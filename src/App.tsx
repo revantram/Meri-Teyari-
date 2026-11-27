@@ -1,5 +1,6 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
 import { type User } from 'firebase/auth';
+import ApkDownloadBar from './components/ApkDownloadBar';
 import {
   Cloud,
   CloudUpload,
@@ -1473,6 +1474,7 @@ export default function App() {
   return (
     <CloudErrorBoundary>
       <CloudWorkspaceHub />
+      <ApkDownloadBar />
     </CloudErrorBoundary>
   );
 }

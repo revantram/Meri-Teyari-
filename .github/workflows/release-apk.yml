@@ -37,8 +37,10 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies & build web bundle for Android WebView
+        env:
+          VITE_GITHUB_REPO: ${{ github.repository }}
         run: |
-          npm ci || npm install
+          npm install --legacy-peer-deps
           npx vite build --base=./
           # Ensure root-relative asset paths work under file:///android_asset/
           sed -i 's|href="/app.css"|href="./app.css"|g' dist/index.html
