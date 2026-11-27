@@ -1,7 +1,7 @@
 window.INITIAL_DATA = {
   "config": {
     "app_name": "मेरी तैयारी • MCQ Prep",
-    "version": "5.5.50",
+    "version": "6.0.1",
     "build_date": "2026-11-27",
     "marking_scheme": {
       "correct": 2,
@@ -13,7 +13,7 @@ window.INITIAL_DATA = {
     "ca_curated_v5538": true,
     "ca_curated_v5539": true,
     "ca_curated_v5541": true,
-    "build_number": 606,
+    "build_number": 610,
     "ca_curated_v5546": true,
     "ca_curated_v5547": true,
     "ca_curated_v5548": true,

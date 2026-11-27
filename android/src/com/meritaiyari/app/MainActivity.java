@@ -21,6 +21,9 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInstaller;
+import android.webkit.CookieManager;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
@@ -259,8 +262,38 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void saveUserSession(final String sessionJson) {
+            try {
+                SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
+                prefs.edit().putString("user_profile_json", sessionJson != null ? sessionJson : "").commit();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        @JavascriptInterface
+        public String loadUserSession() {
+            try {
+                SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
+                return prefs.getString("user_profile_json", "");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearUserSession() {
+            try {
+                SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
+                prefs.edit().remove("user_profile_json").commit();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        @JavascriptInterface
         public void installDownloadedApk(final String filePath) {
-            runOnUiThread(new Runnable() {
+            new Thread(new Runnable() {
                 @Override
                 public void run() {
                     java.io.File apkFile = null;
@@ -273,62 +306,87 @@ public class MainActivity extends Activity {
                             apkFile = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "MeriTaiyari_MCQ_Prep.apk");
                         }
                         if (!apkFile.exists()) {
-                            Toast.makeText(MainActivity.this, "APK फ़ाइल Download फ़ोल्डर में नहीं मिली: " + apkFile.getAbsolutePath(), Toast.LENGTH_LONG).show();
+                            final String missingPath = apkFile.getAbsolutePath();
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    Toast.makeText(MainActivity.this, "APK फ़ाइल Download फ़ोल्डर में नहीं मिली: " + missingPath, Toast.LENGTH_LONG).show();
+                                }
+                            });
                             return;
                         }
 
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            if (!getPackageManager().canRequestPackageInstalls()) {
-                                android.content.Intent permIntent = new android.content.Intent(
-                                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    android.net.Uri.parse("package:" + getPackageName())
-                                );
-                                startActivity(permIntent);
-                                Toast.makeText(MainActivity.this, "कृपया 'Unknown Apps' इंस्टॉल करने की अनुमति दें और पुनः इंस्टॉल करें", Toast.LENGTH_LONG).show();
-                                return;
-                            }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    android.content.Intent permIntent = new android.content.Intent(
+                                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        android.net.Uri.parse("package:" + getPackageName())
+                                    );
+                                    startActivity(permIntent);
+                                    Toast.makeText(MainActivity.this, "कृपया 'Unknown Apps' इंस्टॉल करने की अनुमति दें और पुनः इंस्टॉल बटन दबाएं", Toast.LENGTH_LONG).show();
+                                }
+                            });
+                            return;
                         }
 
-                        // Allow file:// URIs without crash
+                        // Primary: Official Android PackageInstaller.Session API (launches system installer directly; never opens AntiGem / chooser!)
+                        PackageInstaller installer = getPackageManager().getPackageInstaller();
+                        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                            PackageInstaller.SessionParams.MODE_FULL_INSTALL
+                        );
+                        params.setAppPackageName(getPackageName());
+                        int sessionId = installer.createSession(params);
+                        PackageInstaller.Session session = installer.openSession(sessionId);
+                        java.io.FileInputStream fis = null;
+                        java.io.OutputStream os = null;
                         try {
-                            java.lang.reflect.Method m = android.os.StrictMode.class.getMethod("disableDeathOnFileUriExposure");
-                            m.invoke(null);
-                        } catch (Exception ignored) {}
+                            fis = new java.io.FileInputStream(apkFile);
+                            os = session.openWrite("meri_taiyari_update.apk", 0, apkFile.length());
+                            byte[] buf = new byte[16384];
+                            int len;
+                            while ((len = fis.read(buf)) != -1) {
+                                os.write(buf, 0, len);
+                            }
+                            session.fsync(os);
+                        } finally {
+                            try { if (os != null) os.close(); } catch (Exception ignored) {}
+                            try { if (fis != null) fis.close(); } catch (Exception ignored) {}
+                        }
 
-                        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
-                        android.net.Uri apkUri = android.net.Uri.fromFile(apkFile);
-                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                        intent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-                        // Find and explicitly target official Android Package Installer so AntiGem / file choosers are never shown
-                        try {
-                            java.util.List<android.content.pm.ResolveInfo> resolveInfos = getPackageManager().queryIntentActivities(intent, 0);
-                            for (android.content.pm.ResolveInfo info : resolveInfos) {
-                                String pkg = info.activityInfo.packageName;
-                                if (pkg.contains("packageinstaller") || pkg.contains("google.android.packageinstaller") || pkg.contains("android.packageinstaller") || pkg.contains("samsung") || pkg.contains("miui")) {
-                                    intent.setClassName(pkg, info.activityInfo.name);
-                                    break;
+                        Intent callbackIntent = new Intent(MainActivity.this, MainActivity.class);
+                        callbackIntent.setAction("com.meritaiyari.app.APK_INSTALL_COMMIT");
+                        // FLAG_MUTABLE (0x02000000) is required on Android 12+ so OS can attach EXTRA_STATUS & EXTRA_INTENT
+                        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0);
+                        PendingIntent pendingIntent = PendingIntent.getActivity(MainActivity.this, sessionId, callbackIntent, piFlags);
+                        session.commit(pendingIntent.getIntentSender());
+                        session.close();
+                    } catch (final Exception e) {
+                        e.printStackTrace();
+                        // Fallback: ACTION_INSTALL_PACKAGE with content:// GenericFileProvider URI
+                        final java.io.File fallbackFile = apkFile;
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (fallbackFile == null || !fallbackFile.exists()) return;
+                                    android.net.Uri provUri = android.net.Uri.parse("content://" + getPackageName() + ".provider" + fallbackFile.getAbsolutePath());
+                                    Intent installIntent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                                    installIntent.setData(provUri);
+                                    installIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                    installIntent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                                    installIntent.putExtra(Intent.EXTRA_RETURN_RESULT, false);
+                                    startActivity(installIntent);
+                                } catch (Exception ex) {
+                                    Toast.makeText(MainActivity.this, "इंस्टॉल प्रारंभ करने में त्रुटि: " + ex.getMessage(), Toast.LENGTH_LONG).show();
                                 }
                             }
-                        } catch (Exception ignored) {}
-
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        try {
-                            // Fallback using provider URI
-                            android.net.Uri provUri = android.net.Uri.parse("content://" + getPackageName() + ".provider" + apkFile.getAbsolutePath());
-                            android.content.Intent fallbackIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
-                            fallbackIntent.setDataAndType(provUri, "application/vnd.android.package-archive");
-                            fallbackIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(fallbackIntent);
-                        } catch (Exception ex) {
-                            Toast.makeText(MainActivity.this, "इंस्टॉल प्रारंभ करने में त्रुटि: " + ex.getMessage(), Toast.LENGTH_LONG).show();
-                        }
+                        });
                     }
                 }
-            });
+            }).start();
         }
-
 
         @JavascriptInterface
         public void showToast(String message) {
@@ -630,6 +688,13 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setRenderPriority(WebSettings.RenderPriority.HIGH);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            cm.setAcceptCookie(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                cm.setAcceptThirdPartyCookies(mWebView, true);
+            }
+        } catch (Exception ignored) {}
 
         mWebView.setWebChromeClient(new WebChromeClient());
         mWebView.setWebViewClient(new WebViewClient() {
@@ -662,11 +727,38 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null && intent.getBooleanExtra("OPEN_UPDATE_MODAL", false)) {
+        if (intent == null) return;
+        if ("com.meritaiyari.app.APK_INSTALL_COMMIT".equals(intent.getAction())) {
+            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirmIntent = (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirmIntent != null) {
+                    confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(confirmIntent);
+                }
+            } else if (status == PackageInstaller.STATUS_SUCCESS) {
+                Toast.makeText(this, "✅ नया अपडेट सफलतापूर्वक इंस्टॉल हो गया!", Toast.LENGTH_LONG).show();
+            } else {
+                String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                Toast.makeText(this, "इंस्टॉल स्थिति: " + (msg != null ? msg : ("कोड " + status)), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (intent.getBooleanExtra("OPEN_UPDATE_MODAL", false)) {
             if (mWebView != null) {
                 mWebView.evaluateJavascript("window.checkForAppUpdates && window.checkForAppUpdates(true)", null);
             }
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                CookieManager.getInstance().flush();
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override

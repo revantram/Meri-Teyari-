@@ -1,6 +1,5 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
 import { type User } from 'firebase/auth';
-import ApkDownloadBar from './components/ApkDownloadBar';
 import {
   Cloud,
   CloudUpload,
@@ -28,6 +27,7 @@ import {
   initAuthListener,
   isQuotaExceededError,
   isUserBootstrapAdmin,
+  waitForAuthReady,
 } from './firebase';
 import {
   deleteSharedDocFromCloud,
@@ -73,10 +73,12 @@ type StudioTab = 'drive' | 'export' | 'gemini' | 'cloud';
 
 declare global {
   interface Window {
+    MT_GITHUB_REPO?: string;
     MTCloud?: {
       signInWithGoogle: () => Promise<{ user: User; accessToken: string | null }>;
       logout: () => Promise<void>;
       getCurrentUser: () => User | null;
+      waitForAuthReady: (timeoutMs?: number) => Promise<User | null>;
       hasWorkspaceToken: () => boolean;
       isAdmin: () => boolean;
       saveProgress: (payload: UserStudyPayload) => Promise<void>;
@@ -435,12 +437,16 @@ function CloudWorkspaceHub() {
     []
   );
 
-  // Expose unified bridge on window.MTCloud for public/app.js & public/parser.js
+  // Expose unified bridge on window.MTCloud and active GitHub repo for public/app.js & public/parser.js
   useEffect(() => {
+    window.MT_GITHUB_REPO =
+      (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
+      'revantram/meri-taiyari-mcq-prep';
     window.MTCloud = {
       signInWithGoogle: handleGoogleSignIn,
       logout: handleLogout,
       getCurrentUser: () => auth.currentUser,
+      waitForAuthReady,
       hasWorkspaceToken: () => Boolean(getWorkspaceAccessToken()),
       isAdmin: () => isUserBootstrapAdmin(auth.currentUser),
       saveProgress: async (payload: UserStudyPayload) => {
@@ -776,7 +782,7 @@ function CloudWorkspaceHub() {
                 Firebase क्लाउड, Google Docs एवं Gemini AI स्टूडियो
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                v6.0.0 • रियल-टाइम क्लाउड सिंक • Google Drive • Gemini AI MCQ इंजन
+                v6.0.1 • रियल-टाइम क्लाउड सिंक • Google Drive • Gemini AI MCQ इंजन
               </p>
             </div>
           </div>
@@ -1474,7 +1480,6 @@ export default function App() {
   return (
     <CloudErrorBoundary>
       <CloudWorkspaceHub />
-      <ApkDownloadBar />
     </CloudErrorBoundary>
   );
 }

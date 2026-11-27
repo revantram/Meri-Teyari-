@@ -3,8 +3,11 @@ package com.meritaiyari.app;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 
@@ -16,7 +19,25 @@ public class GenericFileProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-        return null;
+        String path = uri != null ? uri.getPath() : null;
+        File file = path != null ? new File(path) : null;
+        String[] cols = (projection != null && projection.length > 0)
+            ? projection
+            : new String[]{ OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE };
+
+        MatrixCursor cursor = new MatrixCursor(cols, 1);
+        Object[] row = new Object[cols.length];
+        for (int i = 0; i < cols.length; i++) {
+            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) {
+                row[i] = (file != null) ? file.getName() : "MeriTaiyari_MCQ_Prep.apk";
+            } else if (OpenableColumns.SIZE.equals(cols[i])) {
+                row[i] = (file != null && file.exists()) ? file.length() : 0L;
+            } else {
+                row[i] = null;
+            }
+        }
+        cursor.addRow(row);
+        return cursor;
     }
 
     @Override

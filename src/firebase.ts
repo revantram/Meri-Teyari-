@@ -1,8 +1,11 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
   getAuth,
   GoogleAuthProvider,
+  indexedDBLocalPersistence,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   signOut,
   type Auth,
@@ -39,6 +42,26 @@ export const BOOTSTRAP_ADMIN_EMAIL = 'revantrambhati@gmail.com';
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth: Auth = getAuth(app);
+
+// Explicitly enforce persistent auth across browser/WebView restarts
+export const authPersistenceReady: Promise<void> = setPersistence(auth, indexedDBLocalPersistence)
+  .catch(() => setPersistence(auth, browserLocalPersistence))
+  .catch((err) => {
+    console.warn('[Firebase Auth] Persistence fallback notice:', err);
+  });
+
+export async function waitForAuthReady(timeoutMs = 2000): Promise<User | null> {
+  await authPersistenceReady;
+  try {
+    await Promise.race([
+      auth.authStateReady(),
+      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  } catch {
+    // Fallback safely if WebView blocks authStateReady
+  }
+  return auth.currentUser;
+}
 
 const googleProvider = new GoogleAuthProvider();
 for (const scope of WORKSPACE_SCOPES) {
@@ -149,6 +172,7 @@ export async function googleSignIn(): Promise<{
 }> {
   try {
     isSigningIn = true;
+    await authPersistenceReady;
     const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken ?? null;
