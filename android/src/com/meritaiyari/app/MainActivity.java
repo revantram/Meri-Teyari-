@@ -701,6 +701,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url == null) return false;
+                if (url.contains("firebaseapp.com/__/auth") || url.contains("accounts.google.com/o/oauth2")) {
+                    // Never allow Firebase web popup/redirect handler to overwrite the local APK WebView
+                    Toast.makeText(MainActivity.this, "कृपया Android Google खाता चुनें", Toast.LENGTH_SHORT).show();
+                    return true;
+                }
                 if (url.startsWith("whatsapp:") || url.startsWith("intent:") || url.startsWith("tel:") || url.startsWith("mailto:")) {
                     try {
                         android.content.Intent intent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME);
@@ -714,6 +719,13 @@ public class MainActivity extends Activity {
                             return true;
                         }
                     }
+                }
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    try {
+                        android.content.Intent browserIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                        view.getContext().startActivity(browserIntent);
+                        return true;
+                    } catch (Exception ignored) {}
                 }
                 return false;
             }

@@ -25,6 +25,7 @@ import {
   getWorkspaceAccessToken,
   googleSignIn,
   initAuthListener,
+  isAndroidFileWebView,
   isQuotaExceededError,
   isUserBootstrapAdmin,
   waitForAuthReady,
@@ -364,6 +365,29 @@ function CloudWorkspaceHub() {
   }, [notifyUserChangeToLegacy]);
 
   const handleGoogleSignIn = useCallback(async () => {
+    const nativeBridge = (window as unknown as {
+      AndroidNative?: { chooseGoogleAccount?: () => void };
+      AndroidInterface?: { chooseGoogleAccount?: () => void };
+    }).AndroidNative || (window as unknown as {
+      AndroidInterface?: { chooseGoogleAccount?: () => void };
+    }).AndroidInterface;
+
+    if (isAndroidFileWebView()) {
+      if (nativeBridge && typeof nativeBridge.chooseGoogleAccount === 'function') {
+        setStatusMsg({
+          type: 'info',
+          text: '🔐 Android Google खाता चयनकर्ता खोला जा रहा है... Google Drive/Docs OAuth के लिए ऐप को Chrome ब्राउज़र में खोलें।',
+        });
+        nativeBridge.chooseGoogleAccount();
+      } else {
+        setStatusMsg({
+          type: 'info',
+          text: 'Google Drive/Docs सीधे एक्सेस करने हेतु कृपया ऐप को Chrome वेब ब्राउज़र में खोलकर Google से साइन इन करें।',
+        });
+      }
+      return { user: auth.currentUser as User, accessToken: null };
+    }
+
     setIsLoggingIn(true);
     setStatusMsg(null);
     try {
@@ -765,12 +789,12 @@ function CloudWorkspaceHub() {
 
   return (
     <div
-      className="fixed inset-0 z-[9500] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-md p-0 sm:p-4"
+      className="fixed inset-0 z-[9500] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !confirmDialog) setStudioOpen(false);
       }}
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-white/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl">
+      <div className="relative flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-emerald-500/10">
           <div className="flex items-center gap-3">

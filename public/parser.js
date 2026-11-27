@@ -1872,7 +1872,11 @@
     if (cIdx < 0 || cIdx >= opts.length) cIdx = 0;
     let ans = opts[cIdx] || '';
 
-    const note = (q.note || q.explanation || '').trim();
+    const rawNote = String(q.note || '').trim();
+    const rawExpl = String(q.explanation || '').trim();
+    const rawDetail = String(q.detailed_solution || q.details || '').trim();
+    let note = rawExpl.length >= rawNote.length ? rawExpl : rawNote;
+    if (rawDetail.length > note.length) note = rawDetail;
     const qLower = questionText.toLowerCase();
 
     // High-priority domain checks
@@ -1982,12 +1986,13 @@
       };
     }
 
-    // Clean options according to user formatting rule: remove extra parenthetical details
+    // Clean options according to user formatting rule: strip trailing punctuation & extra details uniformly
     let ansExtra = '';
     const cleanOpts = opts.map((o, idx) => {
       const res = cleanOptionText(o);
       if (idx === cIdx && res.extra) ansExtra = res.extra;
-      return res.cleaned || o;
+      const base = (res.cleaned || o).replace(/[\s।\.\,;:–—\-_\|\!\?]+$/g, '').replace(/\s+/g, ' ').trim();
+      return base || o;
     });
 
     const targetAns = cleanOpts[cIdx] || ans;
@@ -2013,10 +2018,11 @@
       opts = cleanOpts;
     }
 
-    // Deduplicate and pad to exactly 4 distinct options
+    // Deduplicate, strip trailing punctuation, and pad to exactly 4 distinct options
     const uniqueOpts = [];
     opts.forEach(o => {
-      if (o && !uniqueOpts.includes(o)) uniqueOpts.push(o);
+      const cleanStr = String(o || '').replace(/[\s।\.\,;:–—\-_\|\!\?]+$/g, '').replace(/\s+/g, ' ').trim();
+      if (cleanStr && !uniqueOpts.includes(cleanStr)) uniqueOpts.push(cleanStr);
     });
 
     if (uniqueOpts.length < 4) {

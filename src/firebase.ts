@@ -166,10 +166,22 @@ export function initAuthListener(
   });
 }
 
+export function isAndroidFileWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as { AndroidNative?: { chooseGoogleAccount?: () => void } };
+  return (
+    window.location.protocol === 'file:' ||
+    Boolean(win.AndroidNative && typeof win.AndroidNative.chooseGoogleAccount === 'function')
+  );
+}
+
 export async function googleSignIn(): Promise<{
   user: User;
   accessToken: string | null;
 }> {
+  if (isAndroidFileWebView()) {
+    throw new Error('ANDROID_WEBVIEW_NATIVE_PICKER');
+  }
   try {
     isSigningIn = true;
     await authPersistenceReady;

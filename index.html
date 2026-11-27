@@ -10,18 +10,26 @@
   <meta property="og:description" content="राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक एवं Google Docs/Drive एकीकरण सहित MCQ अभ्यास ऐप।" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/app.css">
 
   <link rel="manifest" href="/manifest.json">
 </head>
 <body>
   
-  <!-- Mandatory First-Launch Login Gate (Full-Screen Auth Wall) -->
+  <!-- Mandatory First-Launch Login Gate (Strict 2-Step Verified Google Sign-In) -->
   <div id="view-auth-gate" class="auth-gate-screen" style="display: none;">
     <div class="auth-gate-card glass-panel">
-      <!-- App Branding -->
+      <!-- App Branding with Taiyari Icon -->
       <div class="auth-gate-logo-wrap">
-        <div class="auth-gate-logo-badge">त</div>
+        <div class="auth-gate-logo-badge taiyari-icon-badge" style="width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35); margin: 0 auto 10px;">
+          <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="तैयारी आइकन">
+            <path d="M14 21C14 18.79 15.79 17 18 17H30C31.1 17 32 17.9 32 19V42C32 40.9 31.1 40 30 40H18C15.79 40 14 38.21 14 36V21Z" fill="rgba(255,255,255,0.22)"/>
+            <path d="M50 21C50 18.79 48.21 17 46 17H34C32.9 17 32 17.9 32 19V42C32 40.9 32.9 40 34 40H46C48.21 40 50 38.21 50 36V21Z" fill="rgba(255,255,255,0.16)"/>
+            <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
+            <rect x="18" y="45" width="28" height="3.5" rx="1.75" fill="#fde047"/>
+          </svg>
+        </div>
         <h1 class="auth-gate-title">मेरी तैयारी</h1>
         <p class="auth-gate-subtitle">राजस्थान प्रतियोगी परीक्षा एवं पशुधन सहायक (LSA)</p>
       </div>
@@ -29,67 +37,85 @@
       <div class="auth-gate-info-box">
         <span class="auth-gate-shield">🔐</span>
         <div>
-          <div class="auth-gate-info-title">अनिवार्य लॉगिन (प्रवेश द्वार)</div>
-          <div class="auth-gate-info-sub">अपनी अध्ययन प्रगति, प्रश्न-उत्तर व टेस्ट स्कोर सुरक्षित करने हेतु लॉगिन करें। बिना लॉगिन ऐप में प्रवेश संभव नहीं है।</div>
+          <div class="auth-gate-info-title">अनिवार्य Google लॉगिन (प्रवेश द्वार)</div>
+          <div class="auth-gate-info-sub" id="auth-gate-step-hint">सुरक्षित प्रवेश के लिए पहले अपने Google खाते से साइन इन करें, फिर अपना नाम और 10 अंकों का मोबाइल नंबर दर्ज करें।</div>
         </div>
       </div>
 
-      <!-- Option 1: 1-Tap Google Login -->
-      <button type="button" class="gsi-material-button" data-action="gate-google-login" style="margin-bottom: 12px;">
-        <div class="gsi-material-button-state"></div>
-        <div class="gsi-material-button-content-wrapper">
-          <div class="gsi-material-button-icon">
-            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-              <path fill="none" d="M0 0h48v48H0z"></path>
-            </svg>
+      <!-- STEP 1: Mandatory Verified Google Sign-In -->
+      <div id="auth-step-google">
+        <button type="button" class="gsi-material-button" data-action="gate-google-login" style="margin-bottom: 12px; width: 100%; height: 48px;">
+          <div class="gsi-material-button-state"></div>
+          <div class="gsi-material-button-content-wrapper">
+            <div class="gsi-material-button-icon">
+              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                <path fill="none" d="M0 0h48v48H0z"></path>
+              </svg>
+            </div>
+            <span class="gsi-material-button-contents">Sign in with Google</span>
+            <span style="display: none;">Sign in with Google</span>
           </div>
-          <span class="gsi-material-button-contents">Sign in with Google</span>
-          <span style="display: none;">Sign in with Google</span>
-        </div>
-      </button>
+        </button>
 
-      <div class="auth-gate-divider" style="margin: 10px 0 14px 0;">
-        <span>अथवा अपनी जानकारी भरें</span>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.16); border-radius: 10px; padding: 10px 12px; text-align: left;">
+          ✅ <strong>केवल सत्यापित Google खाता मान्य है:</strong> एक बार Google से लॉगिन करने के बाद ऐप बंद करने पर दोबारा लॉगिन नहीं मांगेगा।
+        </div>
       </div>
 
-      <!-- Option 2: Direct Name, Gmail & Mobile Form -->
-      <form id="form-gate-login" onsubmit="event.preventDefault();" class="auth-gate-form">
-        <div class="form-group" style="text-align: left; margin-bottom: 10px;">
-          <label style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">👤 विद्यार्थी / उपयोगकर्ता का नाम:</label>
-          <input type="text" id="gate-input-name" class="form-input" placeholder="उदा. राहुल शर्मा" autocomplete="name" required style="width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+      <!-- STEP 2: Name & Mobile Confirmation (Shown ONLY after Google Sign-In succeeds) -->
+      <div id="auth-step-profile" style="display: none;">
+        <div id="gate-verified-email-card" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); margin-bottom: 14px; text-align: left;">
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 11px; font-weight: 800; color: #059669;">✓ Google खाता सत्यापित (लॉक)</div>
+            <div id="gate-verified-email-text" style="font-size: 13.5px; font-weight: 800; color: var(--text-main); word-break: break-all;">-</div>
+          </div>
+          <span style="font-size: 18px;">🔒</span>
         </div>
 
-        <div class="form-group" style="text-align: left; margin-bottom: 10px;">
-          <label style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">✉️ Gmail ID (Google ईमेल):</label>
-          <input type="email" id="gate-input-email" class="form-input" placeholder="उदा. student@gmail.com" autocomplete="email" required style="width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;">
-        </div>
+        <form id="form-gate-login" onsubmit="event.preventDefault();" class="auth-gate-form">
+          <div class="form-group" style="text-align: left; margin-bottom: 10px;">
+            <label style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">👤 आपका पूरा नाम (Full Name):</label>
+            <input type="text" id="gate-input-name" class="form-input" placeholder="उदा. रेवंतराम भाटी" autocomplete="name" required style="width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          </div>
 
-        <div class="form-group" style="text-align: left; margin-bottom: 16px;">
-          <label style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">📱 मोबाइल नंबर (10 अंक):</label>
-          <input type="tel" id="gate-input-phone" class="form-input" placeholder="उदा. 9876543210" maxlength="10" autocomplete="tel" required style="width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;">
-        </div>
+          <div class="form-group" style="text-align: left; margin-bottom: 16px;">
+            <label style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">📱 मोबाइल नंबर (10 अंक):</label>
+            <input type="tel" id="gate-input-phone" class="form-input" placeholder="उदा. 9876543210" maxlength="10" inputmode="numeric" autocomplete="tel" required style="width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+          </div>
 
-        <button type="submit" class="btn btn-secondary btn-full btn-gate-submit" data-action="submit-gate-login" style="padding: 13px; font-weight: 800; font-size: 15px; border-radius: 10px; background: #2563eb; color: #fff; width: 100%; border: none; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
-          🚀 लॉगिन करें और ऐप में प्रवेश करें
-        </button>
-      </form>
+          <button type="submit" class="btn btn-secondary btn-full btn-gate-submit" data-action="submit-gate-login" style="padding: 13px; font-weight: 800; font-size: 15px; border-radius: 10px; background: #2563eb; color: #fff; width: 100%; border: none; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
+            🚀 पुष्टि करें और ऐप में प्रवेश करें
+          </button>
+
+          <button type="button" class="btn btn-secondary btn-full" data-action="reset-gate-google" style="margin-top: 8px; padding: 9px; font-size: 12.5px; font-weight: 700; border-radius: 10px;">
+            ↩️ दूसरा Google खाता चुनें
+          </button>
+        </form>
+      </div>
 
       <div class="auth-gate-footer" style="margin-top: 14px; font-size: 11.5px; color: var(--text-muted);">
-        🔒 आपका नाम, मोबाइल व अध्ययन डेटा क्लाउड डेटाबेस में 100% सुरक्षित रहेगा।
+        🔒 आपका नाम, मोबाइल व अध्ययन डेटा 100% सुरक्षित रहेगा।
       </div>
     </div>
   </div>
   
 
 
-  <!-- Top App Header -->
+  <!-- Top App Header with Clear Taiyari Icon -->
   <header class="app-header">
     <div class="brand-wrapper">
-      <div class="brand-logo-badge">त</div>
+      <div class="brand-logo-badge taiyari-icon-badge" style="width: 44px; height: 44px; border-radius: 13px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32); flex-shrink: 0; padding: 2px;">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="तैयारी आइकन">
+          <path d="M12 20C12 17.79 13.79 16 16 16H30C31.1 16 32 16.9 32 18V42C32 40.9 31.1 40 30 40H16C13.79 40 12 38.21 12 36V20Z" fill="rgba(255,255,255,0.22)"/>
+          <path d="M52 20C52 17.79 50.21 16 48 16H34C32.9 16 32 16.9 32 18V42C32 40.9 32.9 40 34 40H48C50.21 40 52 38.21 52 36V20Z" fill="rgba(255,255,255,0.16)"/>
+          <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18.5" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
+          <rect x="17" y="46" width="30" height="3.5" rx="1.75" fill="#fde047"/>
+        </svg>
+      </div>
       <div class="brand-text">
         <h1>मेरी तैयारी</h1>
         <p>राजस्थान प्रतियोगी परीक्षा एवं LSA</p>
@@ -198,23 +224,20 @@
       <!-- 2. समर्पित कैलेंडर व तारीख-वार विवरण स्क्रीन (कैटेगरी पर टैप करने के बाद यहाँ दिखाई देगी) -->
       <div id="ca-category-detail" style="display: none;">
         
-        <!-- Header with Back Button and Category Title -->
+        <!-- Header with Category Title & Sync Button (Back handled by system Back Gesture) -->
         <div class="glass-card" style="padding: 14px 16px; margin-bottom: 12px;">
-          <div class="glass-card-header" style="margin-bottom: 0;">
-            <button class="btn btn-secondary btn-sm" data-action="back-to-ca-hub">
-              ← वापस (करंट अफेयर)
-            </button>
-            <button class="btn btn-secondary btn-sm" data-action="sync-current-affairs">
+          <div class="glass-card-header" style="margin-bottom: 0; align-items: flex-start; gap: 10px;">
+            <div style="min-width: 0; flex: 1;">
+              <h2 id="ca-detail-title" style="font-size: 18px; font-weight: 800; line-height: 1.25;">
+                राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर
+              </h2>
+              <p id="ca-detail-subtitle" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                कैलेंडर में किसी भी तारीख पर टैप करें, उस तारीख के प्रश्न एवं नोट्स ठीक नीचे लोड होंगे
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-action="sync-current-affairs" style="flex-shrink: 0;">
               🔄 सिंक करें
             </button>
-          </div>
-          <div style="margin-top: 10px;">
-            <h2 id="ca-detail-title" style="font-size: 18px; font-weight: 800; line-height: 1.2;">
-              राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर
-            </h2>
-            <p id="ca-detail-subtitle" style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
-              कैलेंडर में किसी भी तारीख पर टैप करें, उस तारीख के प्रश्न एवं नोट्स ठीक नीचे लोड होंगे
-            </p>
           </div>
         </div>
 
@@ -281,28 +304,27 @@
       <!-- GK 5 Subject Cards View (Main Screen) -->
       <div id="gk-main-subjects-view">
         <div style="margin-bottom: 14px;">
-          <h2 style="font-size: 16px; font-weight: 800; color: var(--text-main);">🏛️ सामान्य ज्ञान एवं कम्प्यूटर (General Knowledge & Computer)</h2>
-          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">RPSC / RSSB / CET परीक्षा हेतु 5 मुख्य विषय • विषय चुनकर अध्याय-वार अभ्यास करें</p>
+          <button type="button" class="btn btn-primary btn-full" data-action="open-custom-test-setup" style="padding: 14px 18px; font-size: 16px; font-weight: 800; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);">
+            <span>📝</span>
+            <span>टेस्ट दें</span>
+          </button>
         </div>
 
         <div id="gk-subjects-container">
-          <!-- 4 Numbered GK Subject Cards rendered dynamically -->
+          <!-- Numbered GK Subject Cards rendered dynamically -->
         </div>
       </div>
 
-      <!-- GK Subject Chapters View (Visible only when a subject card is tapped) -->
+      <!-- GK Subject Chapters View (Visible only when a subject card is tapped; Back via system Back Gesture) -->
       <div id="gk-subject-detail-view" style="display: none;">
-        <div class="glass-card" style="margin-bottom: 14px; padding: 12px 14px;">
-          <div class="glass-card-header" style="justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <button class="btn btn-secondary btn-sm" data-action="close-gk-detail">
-              ← सभी जीके विषय
-            </button>
-            <span class="badge-count" id="gk-detail-badge">23 अध्याय</span>
+        <div class="glass-card" style="margin-bottom: 14px; padding: 14px 16px;">
+          <div class="glass-card-header" style="justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+            <h2 id="gk-detail-title" style="font-size: 16.5px; font-weight: 800; color: var(--text-main); margin: 0;">
+              🗺️ राजस्थान भूगोल
+            </h2>
+            <span class="badge-count" id="gk-detail-badge" style="flex-shrink: 0;">23 अध्याय</span>
           </div>
-          <h2 id="gk-detail-title" style="font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 2px;">
-            🗺️ राजस्थान भूगोल
-          </h2>
-          <p id="gk-detail-desc" style="font-size: 12px; color: var(--text-muted);">
+          <p id="gk-detail-desc" style="font-size: 12px; color: var(--text-muted); margin: 0;">
             अध्याय चुनें और परीक्षा-स्तर के प्रश्नों का अभ्यास करें:
           </p>
         </div>
@@ -340,19 +362,16 @@
         </div>
       </div>
 
-      <!-- Subject Detail View (Chapters List) -->
+      <!-- Subject Detail View (Chapters List; Back handled via system Back Gesture) -->
       <div id="subject-detail-view" style="display: none;">
-        <div class="glass-card" style="margin-bottom: 14px; padding: 12px 14px;">
-          <div class="glass-card-header" style="justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <button class="btn btn-secondary btn-sm" data-action="close-subject-detail">
-              ← सभी विषय
-            </button>
-            <span class="badge-count" id="subject-detail-badge">13 अध्याय</span>
+        <div class="glass-card" style="margin-bottom: 14px; padding: 14px 16px;">
+          <div class="glass-card-header" style="justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+            <h2 id="subject-detail-title" style="font-size: 16.5px; font-weight: 800; color: var(--text-main); margin: 0;">
+              🐾 वेटरनरी विषय
+            </h2>
+            <span class="badge-count" id="subject-detail-badge" style="flex-shrink: 0;">13 अध्याय</span>
           </div>
-          <h2 id="subject-detail-title" style="font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 2px;">
-            💻 कम्प्यूटर (Computer Awareness & Applications)
-          </h2>
-          <p id="subject-detail-desc" style="font-size: 12px; color: var(--text-muted);">
+          <p id="subject-detail-desc" style="font-size: 12px; color: var(--text-muted); margin: 0;">
             अध्याय चुनें और परीक्षा-स्तर के प्रश्नों का अभ्यास करें:
           </p>
         </div>
@@ -415,17 +434,9 @@
             </a>
           </div>
 
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">एपीके संस्करण (APK Version):</span>
-            <span class="dev-badge-ver" id="dev-apk-version-full" style="background: #1e3a8a; color: #ffffff; padding: 4px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.2px;">v6.0.1 (बिल्ड कोड: 608)</span>
-          </div>
-
           <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">क्लाउड डेटाबेस:</span>
-            <span class="dev-cloud-status" style="color: #16a34a; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;">
-              <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 6px #22c55e;"></span>
-              <span>Firebase Firestore कनेक्टेड</span>
-            </span>
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">एपीके संस्करण (APK Version):</span>
+            <span class="dev-badge-ver" id="dev-apk-version-full" style="background: #1e3a8a; color: #ffffff; padding: 4px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.2px;">v6.0.1 (बिल्ड कोड: 610)</span>
           </div>
         </div>
 
@@ -704,6 +715,197 @@
         </button>
       </div>
 
+    </section>
+
+    <!-- ================= CUSTOM TEST SETUP FULL-SCREEN PAGE ================= -->
+    <section id="view-custom-test" class="view-section">
+      <div class="glass-card" style="margin-bottom: 14px; padding: 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; font-weight: 900; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">तैयारी</div>
+            <div>
+              <h2 style="font-size: 17px; font-weight: 800; color: var(--text-main); margin: 0;">📝 कस्टम टेस्ट सेटअप</h2>
+              <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">अपनी पसंद के विषय और प्रश्नों की संख्या चुनकर लाइव टेस्ट दें</p>
+            </div>
+          </div>
+          <span class="badge-count" id="ct-available-count" style="flex-shrink: 0;">0 प्रश्न</span>
+        </div>
+      </div>
+
+      <!-- Step 1: Subject Selection -->
+      <div class="glass-card" style="margin-bottom: 14px; padding: 14px 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+          <h3 style="font-size: 14.5px; font-weight: 800; color: var(--text-main); margin: 0;">1. विषय चुनें (Select Subjects)</h3>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="ct-select-all" style="font-size: 11.5px; padding: 4px 10px;">✨ सभी चुनें</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="ct-clear-all" style="font-size: 11.5px; padding: 4px 10px;">✕ सभी हटाएं</button>
+          </div>
+        </div>
+        <div id="ct-subjects-grid" style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Dynamically populated with ALL subjects across CA, GK, Computer, Science, and 10 LSA Veterinary subjects -->
+        </div>
+      </div>
+
+      <!-- Step 2: Question Count & Auto Timer -->
+      <div class="glass-card" style="margin-bottom: 16px; padding: 14px 16px;">
+        <h3 style="font-size: 14.5px; font-weight: 800; color: var(--text-main); margin: 0 0 4px;">2. प्रश्नों की संख्या व स्वचालित समय सीमा</h3>
+        <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 12px;">प्रश्नों की संख्या के अनुसार RPSC / RSSB मानक समय स्वतः सेट हो जाएगा:</p>
+        <div id="ct-count-options" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+          <button type="button" class="ct-count-card active" data-action="ct-pick-count" data-count="20" data-minutes="15" style="padding: 12px; border-radius: 12px; border: 2px solid #2563eb; background: rgba(37,99,235,0.1); text-align: left; cursor: pointer;">
+            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">⚡ 20 प्रश्न</div>
+            <div style="font-size: 12px; font-weight: 700; color: #2563eb; margin-top: 2px;">⏱️ 15 मिनट टाइमर</div>
+          </button>
+          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="50" data-minutes="40" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
+            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">📘 50 प्रश्न</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 40 मिनट टाइमर</div>
+          </button>
+          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="100" data-minutes="90" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
+            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">🏆 100 प्रश्न</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 90 मिनट टाइमर</div>
+          </button>
+          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="150" data-minutes="120" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
+            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">🔥 150 प्रश्न (फुल मॉक)</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 120 मिनट टाइमर</div>
+          </button>
+        </div>
+
+        <div id="ct-summary-banner" style="margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); font-size: 12.5px; font-weight: 700; color: var(--text-main);">
+          🎯 चयनित: 20 प्रश्न • समय: 15 मिनट • परिणाम डैशबोर्ड में स्वतः सहेजा जाएगा
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" data-action="start-custom-test" style="margin-top: 14px; padding: 14px; font-size: 15.5px; font-weight: 800; border-radius: 12px; box-shadow: 0 6px 18px rgba(37,99,235,0.3);">
+          🚀 कस्टम टेस्ट प्रारंभ करें
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= STUDENT RESULT & PERFORMANCE DASHBOARD (FULL-SCREEN PAGE) ================= -->
+    <section id="view-student-dashboard" class="view-section">
+      <div class="glass-card" style="margin-bottom: 14px; padding: 14px 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; font-weight: 900; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">तैयारी</div>
+            <div>
+              <h2 style="font-size: 17px; font-weight: 800; color: var(--text-main); margin: 0;">📊 परिणाम व तैयारी डैशबोर्ड</h2>
+              <span style="font-size: 11.5px; color: var(--text-muted);">लाइव प्रदर्शन विश्लेषण एवं पूर्ण टेस्ट इतिहास</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-sm" data-action="close-student-dashboard" style="padding: 6px 12px; flex-shrink: 0;">← सेटिंग्स</button>
+        </div>
+      </div>
+
+      <!-- Dashboard Tab Switcher -->
+      <div class="dash-tab-switch" style="margin-bottom: 14px;">
+        <button class="dash-tab-btn active" data-dash-tab="my-stats">📈 मेरा प्रदर्शन (My Stats)</button>
+        <button class="dash-tab-btn" data-dash-tab="members-overview">👥 सदस्य सूची व प्रोग्रेस</button>
+      </div>
+
+      <!-- Tab 1: My Stats View -->
+      <div id="dash-view-my-stats" class="dash-tab-content active">
+        <!-- Student Identity Badge -->
+        <div class="dash-user-card glass-panel">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="dash-user-avatar" id="dash-avatar-initials">छा</div>
+            <div>
+              <div class="dash-user-name" id="dash-display-name">विद्यार्थी</div>
+              <div class="dash-user-email" id="dash-display-email">अतिथि (Guest)</div>
+            </div>
+          </div>
+          <div class="dash-level-badge" id="dash-study-level-badge">🌱 प्रारंभिक स्तर</div>
+        </div>
+
+        <!-- Metrics 4-Grid -->
+        <div class="dash-metrics-grid">
+          <div class="dash-metric-card">
+            <span class="dash-metric-num" id="dash-stat-attempted">0</span>
+            <span class="dash-metric-label">कुल हल प्रश्न</span>
+          </div>
+          <div class="dash-metric-card">
+            <span class="dash-metric-num text-success" id="dash-stat-correct">0</span>
+            <span class="dash-metric-label">सही उत्तर</span>
+          </div>
+          <div class="dash-metric-card">
+            <span class="dash-metric-num text-danger" id="dash-stat-wrong">0</span>
+            <span class="dash-metric-label">गलत उत्तर</span>
+          </div>
+          <div class="dash-metric-card">
+            <span class="dash-metric-num text-primary" id="dash-stat-accuracy">0%</span>
+            <span class="dash-metric-label">सटीकता दर</span>
+          </div>
+        </div>
+
+        <!-- Dainik Rapid Fire & Custom Test History -->
+        <div class="dash-section-wrap">
+          <div class="dash-sec-title" style="display: flex; align-items: center; justify-content: space-between;">
+            <span>⚡ दैनिक रैपिड-फायर एवं कस्टम टेस्ट इतिहास</span>
+            <span style="font-size: 11px; color: var(--primary); font-weight: 700;">विवरण हेतु टैप करें ➔</span>
+          </div>
+          <div id="dash-rf-history-container" class="dash-rf-history-list">
+            <div class="dash-empty-state">अभी तक कोई टेस्ट नहीं दिया गया है। होम स्क्रीन या जीके 'टेस्ट दें' से टेस्ट शुरू करें!</div>
+          </div>
+        </div>
+
+        <!-- Subject-Wise Accuracy Breakdown -->
+        <div class="dash-section-wrap">
+          <div class="dash-sec-title">📚 विषय-वार तैयारी स्थिति (Subject Accuracy)</div>
+          <div id="dash-subject-breakdown-container" class="dash-subject-bars">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Registered Members Overview (Firestore Cloud) -->
+      <div id="dash-view-members" class="dash-tab-content" style="display: none;">
+        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">पंजीकृत सदस्य एवं अध्ययन स्तर:</span>
+          <button class="btn btn-secondary btn-sm" data-action="refresh-members-list" style="padding: 4px 10px; font-size: 11px;">🔄 रीफ्रेश करें</button>
+        </div>
+        <div id="dash-members-list-container" class="dash-members-list">
+          <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TEST HISTORY QUESTION-BY-QUESTION DETAIL PAGE ================= -->
+    <section id="view-test-history-detail" class="view-section">
+      <div class="glass-card" style="margin-bottom: 12px; padding: 14px 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+          <h2 id="history-detail-title" style="font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0;">📝 टेस्ट परिणाम समीक्षा</h2>
+          <button class="btn btn-secondary btn-sm" data-action="close-test-history-detail" style="padding: 5px 10px; flex-shrink: 0;">← डैशबोर्ड</button>
+        </div>
+        <div id="history-detail-meta" style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">-</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center;">
+          <div style="padding: 8px 4px; border-radius: 10px; background: rgba(16,185,129,0.12);">
+            <div id="hd-stat-correct" style="font-size: 16px; font-weight: 800; color: #059669;">0</div>
+            <div style="font-size: 10.5px; font-weight: 700; color: #059669;">सही</div>
+          </div>
+          <div style="padding: 8px 4px; border-radius: 10px; background: rgba(239,68,68,0.12);">
+            <div id="hd-stat-wrong" style="font-size: 16px; font-weight: 800; color: #dc2626;">0</div>
+            <div style="font-size: 10.5px; font-weight: 700; color: #dc2626;">गलत</div>
+          </div>
+          <div style="padding: 8px 4px; border-radius: 10px; background: rgba(245,158,11,0.14);">
+            <div id="hd-stat-skipped" style="font-size: 16px; font-weight: 800; color: #b45309;">0</div>
+            <div style="font-size: 10.5px; font-weight: 700; color: #b45309;">रह गए</div>
+          </div>
+          <div style="padding: 8px 4px; border-radius: 10px; background: rgba(37,99,235,0.12);">
+            <div id="hd-stat-accuracy" style="font-size: 16px; font-weight: 800; color: #2563eb;">0%</div>
+            <div style="font-size: 10.5px; font-weight: 700; color: #2563eb;">सटीकता</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Chips for All / Wrong / Skipped / Correct -->
+      <div id="history-detail-filters" class="bookmark-folders-bar" style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+        <span class="folder-chip active" data-action="filter-history-detail" data-filter="all">सभी प्रश्न</span>
+        <span class="folder-chip" data-action="filter-history-detail" data-filter="wrong">❌ गलत उत्तर</span>
+        <span class="folder-chip" data-action="filter-history-detail" data-filter="skipped">⏭️ रह गए</span>
+        <span class="folder-chip" data-action="filter-history-detail" data-filter="correct">✅ सही उत्तर</span>
+      </div>
+
+      <!-- Question Cards Container -->
+      <div id="history-detail-questions-list" style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Populated dynamically -->
+      </div>
     </section>
 
   </main>
@@ -1011,7 +1213,7 @@
           </span>
           <span style="font-weight: 800; color: var(--primary);">➔</span>
           <span class="badge" style="background: rgba(16,185,129,0.15); color: #059669; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 8px;">
-            नवीनतम: <strong id="update-new-ver">v5.1.8</strong>
+            नवीनतम: <strong id="update-new-ver">v6.0.1</strong>
           </span>
         </div>
 
@@ -1094,38 +1296,39 @@
   <div id="app-toast" class="app-toast-pill"></div>
 
 
-  <!-- Modal: एडमिन मोड लॉगिन / प्रमाणीकरण -->
+  <!-- Modal: एडमिन मोड प्रमाणीकरण (Strict Verified Google Sign-In Only) -->
   <div class="modal-overlay" id="modal-admin-login">
     <div class="modal-sheet" style="max-width: 440px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 22px;">🔐</span>
-          <h3 class="modal-title" style="margin-bottom: 0;">एडमिन प्रमाणीकरण (Admin Login)</h3>
+          <span style="font-size: 22px;">🛡️</span>
+          <h3 class="modal-title" style="margin-bottom: 0;">सत्यापित एडमिन प्रमाणीकरण</h3>
         </div>
         <button class="btn btn-secondary btn-sm" data-action="close-modal-admin-login">✕ बंद करें</button>
       </div>
 
-      <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.5;">
-        सुरक्षित नियंत्रण कक्ष में प्रवेश हेतु व्यवस्थापक क्रेडेंशियल्स दर्ज करें:
-      </p>
+      <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.22); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: var(--text-main); line-height: 1.55; margin-bottom: 14px; text-align: left;">
+        🔒 <strong>सुरक्षा नियम:</strong> बिना Google सत्यापन के एडमिन मोड चालू नहीं किया जा सकता। केवल अधिकृत एडमिन Gmail खाते से <strong>Sign in with Google</strong> करने और पंजीकृत मोबाइल नंबर की पुष्टि के बाद ही एडमिन नियंत्रण स्वतः सक्रिय होते हैं।
+      </div>
 
-      <form id="form-admin-login" onsubmit="event.preventDefault();" style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="form-group" style="text-align: left;">
-          <label style="font-size: 12px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">व्यवस्थापक मोबाइल नंबर या Gmail (Mobile or Gmail):</label>
-          <input type="text" id="admin-input-mobile" class="form-input" placeholder="व्यवस्थापक मोबाइल नंबर या Gmail दर्ज करें" autocomplete="username" style="width: 100%; padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 14px;">
+      <div id="admin-login-error" style="display: none; color: #ef4444; font-size: 12.5px; font-weight: 700; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; text-align: left;"></div>
+
+      <button type="button" class="gsi-material-button" data-action="gate-google-login" style="width: 100%; height: 46px; margin-bottom: 10px;">
+        <div class="gsi-material-button-state"></div>
+        <div class="gsi-material-button-content-wrapper">
+          <div class="gsi-material-button-icon">
+            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+              <path fill="none" d="M0 0h48v48H0z"></path>
+            </svg>
+          </div>
+          <span class="gsi-material-button-contents">Sign in with Google</span>
+          <span style="display: none;">Sign in with Google</span>
         </div>
-
-        <div class="form-group" style="text-align: left;">
-          <label style="font-size: 12px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">सुरक्षा पासवर्ड (Security Password):</label>
-          <input type="password" id="admin-input-password" class="form-input" placeholder="पासवर्ड दर्ज करें" autocomplete="current-password" style="width: 100%; padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 14px;">
-        </div>
-
-        <div id="admin-login-error" style="display: none; color: #ef4444; font-size: 12.5px; font-weight: 700; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 6px; padding: 8px 12px; text-align: left;"></div>
-
-        <button type="submit" class="btn btn-primary btn-full" data-action="submit-admin-login" style="margin-top: 4px; padding: 12px; font-weight: 800; font-size: 14px;">
-          🛡️ एडमिन मोड सक्रिय करें (Unlock Admin)
-        </button>
-      </form>
+      </button>
     </div>
   </div>
 
@@ -1150,91 +1353,6 @@
           ✅ नाम सेव करें और आगे बढ़ें
         </button>
       </form>
-    </div>
-  </div>
-
-  <!-- Modal: Student Result & Performance Dashboard -->
-  <div class="modal-overlay" id="modal-student-dashboard">
-    <div class="modal-sheet modal-fullscreen-sheet" style="max-width: 650px;">
-      <div class="dashboard-header-bar">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 24px;">📊</span>
-          <div>
-            <h3 class="modal-title" style="margin-bottom: 0;">परिणाम व तैयारी डैशबोर्ड</h3>
-            <span style="font-size: 11px; color: var(--text-muted);">लाइव प्रदर्शन विश्लेषण एवं प्रोग्रेस ट्रैकर</span>
-          </div>
-        </div>
-        <button class="btn btn-secondary btn-sm" data-action="close-student-dashboard" style="padding: 6px 12px;">✕ बंद करें</button>
-      </div>
-
-      <!-- Dashboard Tab Switcher -->
-      <div class="dash-tab-switch">
-        <button class="dash-tab-btn active" data-dash-tab="my-stats">📈 मेरा प्रदर्शन (My Stats)</button>
-        <button class="dash-tab-btn" data-dash-tab="members-overview">👥 सदस्य सूची व प्रोग्रेस</button>
-      </div>
-
-      <!-- Tab 1: My Stats View -->
-      <div id="dash-view-my-stats" class="dash-tab-content active">
-        <!-- Student Identity Badge -->
-        <div class="dash-user-card glass-panel">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="dash-user-avatar" id="dash-avatar-initials">छा</div>
-            <div>
-              <div class="dash-user-name" id="dash-display-name">विद्यार्थी</div>
-              <div class="dash-user-email" id="dash-display-email">अतिथि (Guest)</div>
-            </div>
-          </div>
-          <div class="dash-level-badge" id="dash-study-level-badge">🌱 प्रारंभिक स्तर</div>
-        </div>
-
-        <!-- Metrics 4-Grid -->
-        <div class="dash-metrics-grid">
-          <div class="dash-metric-card">
-            <span class="dash-metric-num" id="dash-stat-attempted">0</span>
-            <span class="dash-metric-label">कुल हल प्रश्न</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-success" id="dash-stat-correct">0</span>
-            <span class="dash-metric-label">सही उत्तर</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-danger" id="dash-stat-wrong">0</span>
-            <span class="dash-metric-label">गलत उत्तर</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-primary" id="dash-stat-accuracy">0%</span>
-            <span class="dash-metric-label">सटीकता दर</span>
-          </div>
-        </div>
-
-        <!-- Dainik Rapid Fire Revision History -->
-        <div class="dash-section-wrap">
-          <div class="dash-sec-title">⚡ दैनिक रैपिड-फायर रिवीजन इतिहास</div>
-          <div id="dash-rf-history-container" class="dash-rf-history-list">
-            <div class="dash-empty-state">अभी तक कोई रैपिड-फायर टेस्ट नहीं दिया गया है। होम स्क्रीन से 'दैनिक रैपिड-फायर' शुरू करें!</div>
-          </div>
-        </div>
-
-        <!-- Subject-Wise Accuracy Breakdown -->
-        <div class="dash-section-wrap">
-          <div class="dash-sec-title">📚 विषय-वार तैयारी स्थिति (Subject Accuracy)</div>
-          <div id="dash-subject-breakdown-container" class="dash-subject-bars">
-            <!-- Dynamically populated -->
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab 2: Registered Members Overview (Firestore Cloud) -->
-      <div id="dash-view-members" class="dash-tab-content" style="display: none;">
-        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">पंजीकृत सदस्य एवं अध्ययन स्तर:</span>
-          <button class="btn btn-secondary btn-sm" data-action="refresh-members-list" style="padding: 4px 10px; font-size: 11px;">🔄 रीफ्रेश करें</button>
-        </div>
-        <div id="dash-members-list-container" class="dash-members-list">
-          <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>
-        </div>
-      </div>
-
     </div>
   </div>
 

@@ -3033,8 +3033,9 @@ body {
   --app-header-height: 64px;
 }
 
-/* Allow sticky positioning inside workspace without layout clipping */
-#view-workspace {
+/* Allow sticky positioning inside workspace and CA detail without layout clipping */
+#view-workspace,
+#view-ca {
   contain: style !important;
 }
 

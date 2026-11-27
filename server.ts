@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,7 +64,9 @@ function sanitizeGeneratedMCQs(raw: unknown): GeneratedMCQ[] {
     const obj = item as Record<string, unknown>;
     const question = String(obj.question ?? '').trim();
     const rawOpts = Array.isArray(obj.options) ? obj.options : [];
-    const options = rawOpts.map((o) => String(o ?? '').trim()).filter(Boolean);
+    const options = rawOpts
+      .map((o) => String(o ?? '').replace(/[\s।\.\,;:–—\-_\|\!\?]+$/g, '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
     const uniqueOpts = Array.from(new Set(options));
     const correctIndex = Number(obj.correct_index);
     const note = String(obj.note ?? '').trim();
@@ -237,6 +239,61 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Gemini explanation failed.';
       console.error('[API /api/gemini/explain-mcq] Error:', message);
+      const status = message.includes('429') || message.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
+      res.status(status).json({ error: message });
+    }
+  });
+
+  app.post('/api/gemini/audit-mcqs', async (req: Request, res: Response) => {
+    try {
+      const items = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (items.length === 0 || items.length > 35) {
+        res.status(400).json({ error: 'items array must contain between 1 and 35 MCQs.' });
+        return;
+      }
+
+      const ai = createGeminiClient();
+      const response = await withRetry(() =>
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: `Audit and repair these ${items.length} Hindi Current Affairs / Competitive Exam MCQs. Return a JSON array of exactly ${items.length} objects matching idx 0..${items.length - 1}.\n\n${JSON.stringify(items)}`,
+          config: {
+            systemInstruction:
+              'You are a senior RPSC / RSSB Rajasthan Competitive Exam Hindi MCQ Quality Auditor & Editor. Inspect EVERY question, its 4 options, correct_index, and note. Mark needs_fix = true if ANY option has: (a) boilerplate or semantically mismatched distractors (e.g. Jaipur/Jodhpur/Udaipur or Jammu & Kashmir/Ladakh/Puducherry or Mumbai/Delhi/Bengaluru used for a person, award, scheme, book, date, number, organization, etc.), (b) answer-leaking length asymmetry or explanatory parentheses (...) on only the correct option, (c) duplicates, placeholders, empty values, or trailing "।" / "." / punctuation, or (d) wrong correct_index vs the note. When needs_fix = true: preserve the exact factually correct answer in clean concise Hindi, generate 3 realistic plausible RPSC/RSSB exam-grade distractors of the EXACT same semantic type and similar length, NEVER end any option with "।", ".", ",", ":", or extra spaces, move any stripped parenthetical details into extra_note, and vary correct_index evenly across 0, 1, 2, 3. When all 4 options are already factually accurate, semantically homogeneous, concise, balanced, and clean, set needs_fix = false and echo them.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  idx: { type: Type.INTEGER, description: '0-based index matching input item.' },
+                  needs_fix: { type: Type.BOOLEAN },
+                  options: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                    description: 'Exactly 4 clean, homogeneous Hindi options without trailing punctuation.',
+                  },
+                  correct_index: { type: Type.INTEGER },
+                  extra_note: { type: Type.STRING },
+                },
+                required: ['idx', 'needs_fix', 'options', 'correct_index', 'extra_note'],
+              },
+            },
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        })
+      );
+
+      const rawText = (response.text ?? '[]').trim();
+      const parsed = JSON.parse(rawText);
+      if (!Array.isArray(parsed)) {
+        res.status(502).json({ error: 'Gemini returned non-array audit output.' });
+        return;
+      }
+      res.json({ model: MODEL_NAME, results: parsed });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Gemini MCQ audit failed.';
+      console.error('[API /api/gemini/audit-mcqs] Error:', message);
       const status = message.includes('429') || message.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
       res.status(status).json({ error: message });
     }
