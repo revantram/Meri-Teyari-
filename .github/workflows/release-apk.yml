@@ -1,0 +1,140 @@
+name: Build & Release Android APK (v6.0.0)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag name (e.g., v6.0.0)'
+        required: false
+        default: 'v6.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies & build web bundle for Android WebView
+        run: |
+          npm ci || npm install
+          npx vite build --base=./
+          # Ensure root-relative asset paths work under file:///android_asset/
+          sed -i 's|href="/app.css"|href="./app.css"|g' dist/index.html
+          sed -i 's|href="/manifest.json"|href="./manifest.json"|g' dist/index.html
+          sed -i 's|src="/initial_data.js"|src="./initial_data.js"|g' dist/index.html
+          sed -i 's|src="/parser.js"|src="./parser.js"|g' dist/index.html
+          sed -i 's|src="/app.js"|src="./app.js"|g' dist/index.html
+
+      - name: Compile, package, and sign Android APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          set -e
+          ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS_DIR="$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -n 1)"
+          PLATFORM_JAR="$(ls ${ANDROID_HOME}/platforms/android-*/android.jar | sort -V | tail -n 1)"
+
+          echo "Using build-tools: ${BUILD_TOOLS_DIR}"
+          echo "Using android.jar: ${PLATFORM_JAR}"
+
+          BUILD_DIR="${RUNNER_TEMP}/meri_taiyari_build"
+          rm -rf "${BUILD_DIR}"
+          mkdir -p "${BUILD_DIR}/gen" "${BUILD_DIR}/classes"
+
+          # 1. Compile Android resources with aapt2
+          "${BUILD_TOOLS_DIR}/aapt2" compile --dir android/res -o "${BUILD_DIR}/res.zip"
+          "${BUILD_TOOLS_DIR}/aapt2" link \
+            -I "${PLATFORM_JAR}" \
+            --manifest android/AndroidManifest.xml \
+            -o "${BUILD_DIR}/base.apk" \
+            -A dist \
+            --java "${BUILD_DIR}/gen" \
+            "${BUILD_DIR}/res.zip"
+
+          # 2. Compile Java sources
+          find android/src -name "*.java" > "${BUILD_DIR}/sources.txt"
+          echo "${BUILD_DIR}/gen/com/meritaiyari/app/R.java" >> "${BUILD_DIR}/sources.txt"
+          javac --release 8 -cp "${PLATFORM_JAR}:${BUILD_DIR}/gen" -d "${BUILD_DIR}/classes" @"${BUILD_DIR}/sources.txt"
+
+          # 3. Convert bytecode to DEX using d8
+          find "${BUILD_DIR}/classes" -name "*.class" > "${BUILD_DIR}/classes.txt"
+          "${BUILD_TOOLS_DIR}/d8" --lib "${PLATFORM_JAR}" --output "${BUILD_DIR}/classes" @"${BUILD_DIR}/classes.txt"
+
+          # 4. Package classes.dex and align APK
+          (cd "${BUILD_DIR}/classes" && zip -u "${BUILD_DIR}/base.apk" classes.dex)
+          "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${BUILD_DIR}/base.apk" "${BUILD_DIR}/aligned.apk"
+
+          # 5. Prepare release signing keystore (uses GitHub Secret if set, else generates a fresh keystore)
+          KS_PATH="${BUILD_DIR}/release.keystore"
+          KS_PASS="${KEYSTORE_PASS:-meritaiyari_ci_pass}"
+          KS_ALIAS="${KEY_ALIAS:-meritaiyari}"
+          KS_KEY_PASS="${KEY_PASS:-$KS_PASS}"
+
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${KS_PATH}"
+          else
+            keytool -genkeypair -v \
+              -keystore "${KS_PATH}" \
+              -storepass "${KS_PASS}" \
+              -alias "${KS_ALIAS}" \
+              -keypass "${KS_KEY_PASS}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Meri Taiyari, OU=MCQ Prep, O=Meri Taiyari, L=Jaipur, S=Rajasthan, C=IN"
+          fi
+
+          # 6. Sign & verify APK
+          "${BUILD_TOOLS_DIR}/apksigner" sign \
+            --ks "${KS_PATH}" \
+            --ks-pass "pass:${KS_PASS}" \
+            --ks-key-alias "${KS_ALIAS}" \
+            --key-pass "pass:${KS_KEY_PASS}" \
+            --out MeriTaiyari_MCQ_Prep.apk \
+            "${BUILD_DIR}/aligned.apk"
+
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose MeriTaiyari_MCQ_Prep.apk
+          ls -lh MeriTaiyari_MCQ_Prep.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeriTaiyari_MCQ_Prep-apk
+          path: MeriTaiyari_MCQ_Prep.apk
+
+      - name: Publish GitHub Release with APK Download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.0' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.0' }})"
+          body: |
+            ### ✨ इस रिलीज़ में नया क्या है (v6.0.0)
+            - ☁️ **Firebase Auth & Cloud Firestore सिंक** (प्रगति, बुकमार्क, गलत सवाल तिजोरी व लीडरबोर्ड)
+            - 📂 **Google Docs व Google Drive इंटीग्रेशन** (सीधे Drive से डॉक इम्पोर्ट व रिवीज़न एक्सपोर्ट)
+            - 🤖 **Gemini AI MCQ जनरेटर** (RPSC / RSSB / LSA स्तर के स्मार्ट प्रश्न)
+          files: |
+            MeriTaiyari_MCQ_Prep.apk
+          make_latest: true

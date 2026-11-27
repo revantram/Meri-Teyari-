@@ -1,0 +1,702 @@
+package com.meritaiyari.app;
+
+import android.accounts.AccountManager;
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+
+    private WebView mWebView;
+    private long mLastBackPress = 0;
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                "app_updates",
+                "App Updates",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Notifications for app updates and download progress");
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    public class WebAppInterface {
+        private Context mContext;
+
+        WebAppInterface(Context context) {
+            mContext = context;
+        }
+
+        @JavascriptInterface
+        public void showUpdateAvailableNotification(final String versionName, final String message) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        createNotificationChannel();
+                        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                        if (nm == null) return;
+
+                        Intent intent = new Intent(MainActivity.this, MainActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        intent.putExtra("OPEN_UPDATE_MODAL", true);
+                        PendingIntent pi = PendingIntent.getActivity(
+                            MainActivity.this, 0, intent,
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.FLAG_UPDATE_CURRENT
+                        );
+
+                        Notification.Builder builder;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            builder = new Notification.Builder(MainActivity.this, "app_updates");
+                        } else {
+                            builder = new Notification.Builder(MainActivity.this);
+                        }
+
+                        builder.setContentTitle("🎉 नया अपडेट उपलब्ध है (" + versionName + ")")
+                               .setContentText(message != null ? message : "1-क्लिक में नया अपडेट इंस्टॉल करने हेतु टैप करें")
+                               .setSmallIcon(R.mipmap.ic_launcher)
+                               .setContentIntent(pi)
+                               .setAutoCancel(true);
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            builder.setPriority(Notification.PRIORITY_HIGH);
+                        }
+
+                        nm.notify(1001, builder.build());
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(final String downloadUrl, final String versionName) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection conn = null;
+                    InputStream is = null;
+                    java.io.FileOutputStream fos = null;
+                    final NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    createNotificationChannel();
+
+                    try {
+                        String currentUrl = downloadUrl;
+                        if (currentUrl == null || currentUrl.isEmpty()) {
+                            currentUrl = "https://github.com/revantram/meri-taiyari-mcq-prep/releases/download/" + (versionName.startsWith("v") ? versionName : ("v" + versionName)) + "/MeriTaiyari_MCQ_Prep.apk";
+                        }
+
+                        // Follow HTTP redirects (GitHub Releases redirect 302 to AWS S3)
+                        int redirects = 0;
+                        while (redirects < 6) {
+                            URL url = new URL(currentUrl);
+                            conn = (HttpURLConnection) url.openConnection();
+                            conn.setInstanceFollowRedirects(true);
+                            conn.setConnectTimeout(25000);
+                            conn.setReadTimeout(35000);
+                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + "; MeriTaiyariApp)");
+                            int code = conn.getResponseCode();
+                            if (code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_MOVED_TEMP || code == 307 || code == 308 || code == 302 || code == 301) {
+                                String loc = conn.getHeaderField("Location");
+                                if (loc != null) {
+                                    conn.disconnect();
+                                    currentUrl = loc;
+                                    redirects++;
+                                    continue;
+                                }
+                            }
+                            break;
+                        }
+
+                        final long totalBytes = conn.getContentLengthLong();
+                        is = conn.getInputStream();
+
+                        java.io.File destFile = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "MeriTaiyari_MCQ_Prep.apk");
+                        try {
+                            destFile.getParentFile().mkdirs();
+                            fos = new java.io.FileOutputStream(destFile);
+                        } catch (Exception e) {
+                            destFile = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "MeriTaiyari_MCQ_Prep.apk");
+                            destFile.getParentFile().mkdirs();
+                            fos = new java.io.FileOutputStream(destFile);
+                        }
+
+                        byte[] buffer = new byte[8192];
+                        long downloadedBytes = 0;
+                        int read;
+                        long lastUiUpdate = 0;
+
+                        while ((read = is.read(buffer)) != -1) {
+                            fos.write(buffer, 0, read);
+                            downloadedBytes += read;
+
+                            long now = System.currentTimeMillis();
+                            if (now - lastUiUpdate > 120 || downloadedBytes == totalBytes) {
+                                lastUiUpdate = now;
+                                final int percent = totalBytes > 0 ? (int)((downloadedBytes * 100) / totalBytes) : 50;
+                                final long curBytes = downloadedBytes;
+                                final long totBytes = totalBytes;
+
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(" + percent + ", " + curBytes + ", " + totBytes + ")", null);
+                                    }
+                                });
+
+                                if (nm != null) {
+                                    Notification.Builder pb;
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        pb = new Notification.Builder(MainActivity.this, "app_updates");
+                                    } else {
+                                        pb = new Notification.Builder(MainActivity.this);
+                                    }
+                                    String curMb = String.format(java.util.Locale.US, "%.1f", curBytes / (1024.0 * 1024.0));
+                                    String totMb = String.format(java.util.Locale.US, "%.1f", totBytes / (1024.0 * 1024.0));
+                                    pb.setContentTitle("मेरी तैयारी (" + versionName + ") डाउनलोड हो रही है...")
+                                      .setContentText(percent + "% पूर्ण (" + curMb + " / " + totMb + " MB)")
+                                      .setSmallIcon(R.mipmap.ic_launcher)
+                                      .setProgress(100, percent, false)
+                                      .setOngoing(true);
+                                    nm.notify(1002, pb.build());
+                                }
+                            }
+                        }
+
+                        fos.flush();
+                        fos.close();
+                        fos = null;
+                        is.close();
+                        is = null;
+
+                        final java.io.File finalApk = destFile;
+
+                        if (nm != null) {
+                            Notification.Builder cb;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                cb = new Notification.Builder(MainActivity.this, "app_updates");
+                            } else {
+                                cb = new Notification.Builder(MainActivity.this);
+                            }
+                            cb.setContentTitle("✅ मेरी तैयारी (" + versionName + ") डाउनलोड पूर्ण!")
+                              .setContentText("1-क्लिक में इंस्टॉल करने हेतु टैप करें")
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setAutoCancel(true)
+                              .setOngoing(false);
+                            nm.notify(1002, cb.build());
+                        }
+
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mWebView.evaluateJavascript("window.onUpdateDownloadComplete && window.onUpdateDownloadComplete('" + finalApk.getAbsolutePath().replace("'", "\\'") + "')", null);
+                                installDownloadedApk(finalApk.getAbsolutePath());
+                            }
+                        });
+
+                    } catch (final Exception e) {
+                        e.printStackTrace();
+                        final String errMsg = (e != null && e.getMessage() != null) ? e.getMessage() : (e != null ? e.toString() : "अज्ञात त्रुटि");
+                        if (nm != null) {
+                            Notification.Builder eb;
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                eb = new Notification.Builder(MainActivity.this, "app_updates");
+                            } else {
+                                eb = new Notification.Builder(MainActivity.this);
+                            }
+                            eb.setContentTitle("❌ अपडेट डाउनलोड विफल")
+                              .setContentText(errMsg)
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setAutoCancel(true)
+                              .setOngoing(false);
+                            nm.notify(1002, eb.build());
+                        }
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError('" + errMsg.replace("'", "\\'") + "')", null);
+                                Toast.makeText(MainActivity.this, "अपडेट डाउनलोड में त्रुटि: " + errMsg, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    } finally {
+                        try { if (fos != null) fos.close(); } catch (Exception ignored) {}
+                        try { if (is != null) is.close(); } catch (Exception ignored) {}
+                        if (conn != null) conn.disconnect();
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void installDownloadedApk(final String filePath) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    java.io.File apkFile = null;
+                    try {
+                        apkFile = new java.io.File(filePath != null ? filePath : "/sdcard/Download/MeriTaiyari_MCQ_Prep.apk");
+                        if (!apkFile.exists()) {
+                            apkFile = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "MeriTaiyari_MCQ_Prep.apk");
+                        }
+                        if (!apkFile.exists()) {
+                            apkFile = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "MeriTaiyari_MCQ_Prep.apk");
+                        }
+                        if (!apkFile.exists()) {
+                            Toast.makeText(MainActivity.this, "APK फ़ाइल Download फ़ोल्डर में नहीं मिली: " + apkFile.getAbsolutePath(), Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            if (!getPackageManager().canRequestPackageInstalls()) {
+                                android.content.Intent permIntent = new android.content.Intent(
+                                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:" + getPackageName())
+                                );
+                                startActivity(permIntent);
+                                Toast.makeText(MainActivity.this, "कृपया 'Unknown Apps' इंस्टॉल करने की अनुमति दें और पुनः इंस्टॉल करें", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                        }
+
+                        // Allow file:// URIs without crash
+                        try {
+                            java.lang.reflect.Method m = android.os.StrictMode.class.getMethod("disableDeathOnFileUriExposure");
+                            m.invoke(null);
+                        } catch (Exception ignored) {}
+
+                        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                        android.net.Uri apkUri = android.net.Uri.fromFile(apkFile);
+                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                        intent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                        // Find and explicitly target official Android Package Installer so AntiGem / file choosers are never shown
+                        try {
+                            java.util.List<android.content.pm.ResolveInfo> resolveInfos = getPackageManager().queryIntentActivities(intent, 0);
+                            for (android.content.pm.ResolveInfo info : resolveInfos) {
+                                String pkg = info.activityInfo.packageName;
+                                if (pkg.contains("packageinstaller") || pkg.contains("google.android.packageinstaller") || pkg.contains("android.packageinstaller") || pkg.contains("samsung") || pkg.contains("miui")) {
+                                    intent.setClassName(pkg, info.activityInfo.name);
+                                    break;
+                                }
+                            }
+                        } catch (Exception ignored) {}
+
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        try {
+                            // Fallback using provider URI
+                            android.net.Uri provUri = android.net.Uri.parse("content://" + getPackageName() + ".provider" + apkFile.getAbsolutePath());
+                            android.content.Intent fallbackIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                            fallbackIntent.setDataAndType(provUri, "application/vnd.android.package-archive");
+                            fallbackIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(fallbackIntent);
+                        } catch (Exception ex) {
+                            Toast.makeText(MainActivity.this, "इंस्टॉल प्रारंभ करने में त्रुटि: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    }
+                }
+            });
+        }
+
+
+        @JavascriptInterface
+        public void showToast(String message) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(mContext, message, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareWhatsApp(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.content.Intent sendIntent = new android.content.Intent();
+                        sendIntent.setAction(android.content.Intent.ACTION_SEND);
+                        sendIntent.putExtra(android.content.Intent.EXTRA_TEXT, text);
+                        sendIntent.setType("text/plain");
+                        sendIntent.setPackage("com.whatsapp");
+                        startActivity(sendIntent);
+                    } catch (Exception e) {
+                        try {
+                            android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                            shareIntent.setType("text/plain");
+                            shareIntent.putExtra(android.content.Intent.EXTRA_TEXT, text);
+                            startActivity(android.content.Intent.createChooser(shareIntent, "प्रश्न शेयर करें"));
+                        } catch (Exception ex) {
+                            Toast.makeText(MainActivity.this, "शेयर नहीं हो सका", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveHtmlAsPdf(final String htmlContent, final String fileName, final String jobTitle) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) {
+                            Toast.makeText(MainActivity.this, "PDF निर्माण हेतु Android 4.4+ आवश्यक है", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
+                        final WebView pdfWebView = new WebView(MainActivity.this);
+                        WebSettings settings = pdfWebView.getSettings();
+                        settings.setJavaScriptEnabled(false);
+                        settings.setLoadsImagesAutomatically(true);
+                        settings.setDefaultTextEncodingName("UTF-8");
+
+                        pdfWebView.setWebViewClient(new WebViewClient() {
+                            @Override
+                            public void onPageFinished(WebView view, String url) {
+                                try {
+                                    String safeTitle = (jobTitle != null && !jobTitle.trim().isEmpty()) 
+                                        ? jobTitle.replaceAll("[^a-zA-Z0-9\u0900-\u097F_ -]", "_") 
+                                        : "MeriTaiyari_Quiz";
+                                    String cleanFileName = (fileName != null && !fileName.trim().isEmpty()) 
+                                        ? fileName.replaceAll("[^a-zA-Z0-9\u0900-\u097F_.-]", "_") 
+                                        : (safeTitle + ".pdf");
+                                    if (!cleanFileName.toLowerCase().endsWith(".pdf")) {
+                                        cleanFileName += ".pdf";
+                                    }
+
+                                    java.io.File downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                                    if (!downloadDir.exists()) {
+                                        downloadDir.mkdirs();
+                                    }
+                                    final java.io.File destFile = new java.io.File(downloadDir, cleanFileName);
+
+                                    PrintAttributes printAttributes = new PrintAttributes.Builder()
+                                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                        .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+                                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                        .build();
+
+                                    final PrintDocumentAdapter adapter;
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                        adapter = pdfWebView.createPrintDocumentAdapter(safeTitle);
+                                    } else {
+                                        adapter = pdfWebView.createPrintDocumentAdapter();
+                                    }
+
+                                    android.print.PdfPrintHelper.printToPdf(adapter, printAttributes, destFile, new android.print.PdfPrintHelper.Callback() {
+                                        @Override
+                                        public void onSuccess(final java.io.File file) {
+                                            runOnUiThread(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    Toast.makeText(MainActivity.this, "✅ PDF डाउनलोड हो गई है: Download/" + file.getName(), Toast.LENGTH_LONG).show();
+                                                    try {
+                                                        android.media.MediaScannerConnection.scanFile(
+                                                            MainActivity.this,
+                                                            new String[]{file.getAbsolutePath()},
+                                                            new String[]{"application/pdf"},
+                                                            null
+                                                        );
+                                                    } catch (Exception ignored) {}
+                                                    try {
+                                                        pdfWebView.destroy();
+                                                    } catch (Exception ignored) {}
+                                                }
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onError(final String message) {
+                                            runOnUiThread(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    Toast.makeText(MainActivity.this, "PDF सहेजने में विफल: " + message, Toast.LENGTH_SHORT).show();
+                                                    try { pdfWebView.destroy(); } catch (Exception ignored) {}
+                                                }
+                                            });
+                                        }
+                                    });
+                                } catch (Exception e) {
+                                    Toast.makeText(MainActivity.this, "PDF निर्माण त्रुटि: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                    try { pdfWebView.destroy(); } catch (Exception ignored) {}
+                                }
+                            }
+                        });
+
+                        pdfWebView.loadDataWithBaseURL("file:///android_asset/", htmlContent, "text/html", "UTF-8", null);
+
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "PDF त्रुटि: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void printDocument(String jobName) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                        PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        PrintDocumentAdapter printAdapter = mWebView.createPrintDocumentAdapter();
+                        if (printManager != null && printAdapter != null) {
+                            printManager.print(jobName != null ? jobName : "मेरी तैयारी परीक्षा नोट्स", printAdapter, new PrintAttributes.Builder().build());
+                        }
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void fetchGoogleDocNative(final String urlString, final String callbackId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        String finalUrl = urlString;
+                        if (finalUrl.contains("/document/d/") && !finalUrl.contains("/export?format=txt")) {
+                            int start = finalUrl.indexOf("/document/d/") + 12;
+                            int end = finalUrl.indexOf("/", start);
+                            String docId = (end != -1) ? finalUrl.substring(start, end) : finalUrl.substring(start);
+                            if (docId.contains("?")) docId = docId.substring(0, docId.indexOf("?"));
+                            finalUrl = "https://docs.google.com/document/d/" + docId + "/export?format=txt";
+                        }
+
+                        String currentUrl = finalUrl;
+                        HttpURLConnection conn = null;
+                        int redirects = 0;
+                        while (redirects < 5) {
+                            conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                            conn.setInstanceFollowRedirects(true);
+                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+                            conn.setConnectTimeout(20000);
+                            conn.setReadTimeout(45000);
+
+                            int status = conn.getResponseCode();
+                            if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM 
+                                    || status == 307 || status == 302 || status == 303 || status == 308) {
+                                String redirectUrl = conn.getHeaderField("Location");
+                                if (redirectUrl != null) {
+                                    conn.disconnect();
+                                    currentUrl = redirectUrl;
+                                    redirects++;
+                                    continue;
+                                }
+                            }
+                            break;
+                        }
+
+                        if (conn == null) throw new Exception("Connection failed");
+
+                        InputStream in = conn.getInputStream();
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        byte[] buffer = new byte[8192];
+                        int n;
+                        while ((n = in.read(buffer)) > 0) {
+                            out.write(buffer, 0, n);
+                        }
+                        in.close();
+                        conn.disconnect();
+
+                        final String content = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                        final String base64Content = Base64.encodeToString(content.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mWebView.evaluateJavascript("window.onNativeDocFetched('" + callbackId + "', true, '" + base64Content + "')", null);
+                            }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mWebView.evaluateJavascript("window.onNativeDocFetched('" + callbackId + "', false, '" + e.getMessage().replace("'", "\\'") + "')", null);
+                            }
+                        });
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void chooseGoogleAccount() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent intent = AccountManager.newChooseAccountIntent(
+                            null, null, new String[]{"com.google"}, null, null, null, null
+                        );
+                        startActivityForResult(intent, REQ_CHOOSE_ACCOUNT);
+                    } catch (final Exception e) {
+                        e.printStackTrace();
+                        if (mWebView != null) {
+                            mWebView.evaluateJavascript("window.onGoogleAccountPickerFailed && window.onGoogleAccountPickerFailed('" + e.getMessage().replace("'", "\\'") + "')", null);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    private static final int REQ_CHOOSE_ACCOUNT = 1002;
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CHOOSE_ACCOUNT) {
+            if (resultCode == RESULT_OK && data != null) {
+                String accountName = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                if (accountName != null && !accountName.trim().isEmpty()) {
+                    final String safeEmail = accountName.trim().replace("'", "\\'");
+                    if (mWebView != null) {
+                        mWebView.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                mWebView.evaluateJavascript("window.onGoogleAccountSelected && window.onGoogleAccountSelected('" + safeEmail + "')", null);
+                            }
+                        });
+                    }
+                    return;
+                }
+            }
+            if (mWebView != null) {
+                mWebView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        mWebView.evaluateJavascript("window.onGoogleAccountPickerCancelled && window.onGoogleAccountPickerCancelled()", null);
+                    }
+                });
+            }
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        createNotificationChannel();
+
+        mWebView = new WebView(this);
+        mWebView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        mWebView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+        setContentView(mWebView);
+
+        WebSettings settings = mWebView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setRenderPriority(WebSettings.RenderPriority.HIGH);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        mWebView.setWebChromeClient(new WebChromeClient());
+        mWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url == null) return false;
+                if (url.startsWith("whatsapp:") || url.startsWith("intent:") || url.startsWith("tel:") || url.startsWith("mailto:")) {
+                    try {
+                        android.content.Intent intent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME);
+                        view.getContext().startActivity(intent);
+                        return true;
+                    } catch (Exception e) {
+                        if (url.startsWith("whatsapp://send?text=")) {
+                            String query = url.substring("whatsapp://send?text=".length());
+                            android.content.Intent webIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://api.whatsapp.com/send?text=" + query));
+                            view.getContext().startActivity(webIntent);
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+        });
+        mWebView.addJavascriptInterface(new WebAppInterface(this), "AndroidNative");
+        mWebView.addJavascriptInterface(new WebAppInterface(this), "AndroidInterface");
+
+        mWebView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && intent.getBooleanExtra("OPEN_UPDATE_MODAL", false)) {
+            if (mWebView != null) {
+                mWebView.evaluateJavascript("window.checkForAppUpdates && window.checkForAppUpdates(true)", null);
+            }
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (mWebView != null) {
+            mWebView.evaluateJavascript("window.handleNativeBackPressed ? window.handleNativeBackPressed() : false", new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    // If JavaScript handled the back navigation (closed workspace, modal, or detail screen)
+                    if ("true".equalsIgnoreCase(value) || "\"true\"".equalsIgnoreCase(value)) {
+                        return;
+                    }
+
+                    // Otherwise at root screen: double press back to exit
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            long now = System.currentTimeMillis();
+                            if (now - mLastBackPress < 2000) {
+                                finish();
+                            } else {
+                                mLastBackPress = now;
+                                Toast.makeText(MainActivity.this, "बाहर निकलने के लिए एक बार फिर 'वापस' दबाएं", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+                }
+            });
+        } else {
+            super.onBackPressed();
+        }
+    }
+}
