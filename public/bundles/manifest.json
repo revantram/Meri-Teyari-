@@ -1,0 +1,71 @@
+{
+  "manifestVersion": "5.1.0",
+  "updatedAt": "2026-11-22",
+  "subjects": [
+    {
+      "id": "geography",
+      "category": "rajasthan_gk",
+      "title": "राजस्थान का भूगोल (Geography)",
+      "version": "5.0.0",
+      "chapterCount": 23,
+      "questionCount": 3446,
+      "approxSize": "1.8 MB",
+      "bundleFile": "bundles/geography.json",
+      "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/geography.json",
+      "icon": "🗺️",
+      "starterCount": 25
+    },
+    {
+      "id": "history",
+      "category": "rajasthan_gk",
+      "title": "राजस्थान का इतिहास (History)",
+      "version": "5.0.0",
+      "chapterCount": 23,
+      "questionCount": 3371,
+      "approxSize": "1.9 MB",
+      "bundleFile": "bundles/history.json",
+      "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/history.json",
+      "icon": "⚔️",
+      "starterCount": 25
+    },
+    {
+      "id": "art_culture",
+      "category": "rajasthan_gk",
+      "title": "राजस्थान कला एवं संस्कृति (Art & Culture)",
+      "version": "5.0.0",
+      "chapterCount": 25,
+      "questionCount": 2560,
+      "approxSize": "2.1 MB",
+      "bundleFile": "bundles/art_culture.json",
+      "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/art_culture.json",
+      "icon": "🎭",
+      "starterCount": 25
+    },
+    {
+      "id": "polity",
+      "category": "rajasthan_gk",
+      "title": "राजस्थान पालिटी (Rajasthan Polity)",
+      "version": "5.0.0",
+      "chapterCount": 17,
+      "questionCount": 438,
+      "approxSize": "750 KB",
+      "bundleFile": "bundles/polity.json",
+      "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/polity.json",
+      "icon": "🏛️",
+      "starterCount": 25
+    },
+    {
+      "id": "lsa_subjects",
+      "category": "lsa",
+      "title": "पशुधन सहायक (10 वेटरनरी विषय)",
+      "version": "5.0.0",
+      "chapterCount": 10,
+      "questionCount": 50,
+      "approxSize": "300 KB",
+      "bundleFile": "bundles/lsa_subjects.json",
+      "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/lsa_subjects.json",
+      "icon": "🐾",
+      "starterCount": 10
+    }
+  ]
+}

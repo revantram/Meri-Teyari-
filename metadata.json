@@ -1,0 +1,6 @@
+{
+  "name": "मेरी तैयारी • MCQ Prep",
+  "description": "राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक एवं Google Docs/Drive एकीकरण सहित MCQ अभ्यास ऐप।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

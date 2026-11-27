@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private student profile and cloud-synced study progress (PII isolated to owner and admins).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Student display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Student email address (PII)."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 15,
+          "pattern": "^(|[0-9]{10,15})$",
+          "description": "Optional 10-digit student mobile number (PII)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"],
+          "description": "Access control role."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Aggregate MCQ performance metrics (attempted, correct, wrong)."
+        },
+        "subjectBreakdown": {
+          "type": "array",
+          "description": "Bounded summary of up to 20 active subject mastery stats."
+        },
+        "practiceAnswers": {
+          "type": "object",
+          "description": "Map of questionId to selected option index."
+        },
+        "masteryStats": {
+          "type": "object",
+          "description": "Per-topic mastery counts."
+        },
+        "rapidFireHistory": {
+          "type": "array",
+          "description": "Bounded list of up to 30 recent Rapid Fire sessions."
+        },
+        "wrongVault": {
+          "type": "object",
+          "description": "Map of wrong question IDs saved for revision."
+        },
+        "bookmarks": {
+          "type": "object",
+          "description": "Map of bookmarked question IDs and tags."
+        },
+        "wrongVaultCount": {
+          "type": "number",
+          "description": "Total count of questions in wrong vault."
+        },
+        "bookmarksCount": {
+          "type": "number",
+          "description": "Total count of bookmarked questions."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Current daily study streak."
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Selected visual theme identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last cloud sync server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "stats", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII student ranking entry for the dashboard leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Public student name (no email or phone)."
+        },
+        "attempted": {
+          "type": "number",
+          "description": "Total attempted MCQs."
+        },
+        "correct": {
+          "type": "number",
+          "description": "Total correctly answered MCQs."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage (0 to 100)."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Current study streak days."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this entry appears on the public leaderboard."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "attempted", "correct", "accuracy", "streak", "isPublic", "createdAt", "updatedAt"]
+    },
+    "RegisteredStudent": {
+      "title": "RegisteredStudent",
+      "description": "Student activity registry for owner and admin visibility.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Student display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Student email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 15,
+          "pattern": "^(|[0-9]{10,15})$",
+          "description": "Student mobile number."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"],
+          "description": "Student or admin role."
+        },
+        "attempted": {
+          "type": "number",
+          "description": "Total attempted MCQs."
+        },
+        "correct": {
+          "type": "number",
+          "description": "Total correct MCQs."
+        },
+        "appVersion": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Client app version."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "lastActive": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sync."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "appVersion", "createdAt", "lastActive"]
+    },
+    "SharedDoc": {
+      "title": "SharedDoc",
+      "description": "Cloud-synced Google Docs / Drive study source link and metadata.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firestore document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who linked this Google Doc."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Chapter or document title."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target category key (e.g., national_ca, rajasthan_ca, gk_geography, lsa_anatomy)."
+        },
+        "docUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "pattern": "^https://(docs|drive)\\.google\\.com/.*$",
+          "description": "Google Docs or Google Drive URL."
+        },
+        "googleDocId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Extracted Google Document ID."
+        },
+        "questionCount": {
+          "type": "number",
+          "description": "Number of MCQs parsed from this document."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether other signed-in students can view and sync this doc metadata."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Lifecycle status; archived documents are locked to non-admins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["docId", "ownerId", "ownerName", "title", "category", "docUrl", "googleDocId", "questionCount", "isPublic", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role document used by security rules.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Admin email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Admin display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private student profile, PII, and full MCQ study sync state."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII student performance rankings for dashboard leaderboard."
+    },
+    "/registered_students/{userId}": {
+      "schema": { "$ref": "#/entities/RegisteredStudent" },
+      "description": "Student registry for owner and verified admin tracking."
+    },
+    "/shared_docs/{docId}": {
+      "schema": { "$ref": "#/entities/SharedDoc" },
+      "description": "Cloud-synced Google Docs and Drive study sources."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role lookup records."
+    }
+  }
+}

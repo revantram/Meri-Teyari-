@@ -1,0 +1,6314 @@
+/**
+ * "मेरी तैयारी (MCQ Prep)" - Core Application Controller
+ * High-performance, offline-first, iOS 18 Liquid Glass engine
+ */
+
+(function () {
+  'use strict';
+
+  // Persistence Keys
+  const STORAGE_KEYS = {
+    THEME: 'mt_theme',
+    DB: 'mt_database_v2',
+    STREAK: 'mt_streak_info',
+    VAULT: 'mt_wrong_vault',
+    BOOKMARKS: 'mt_bookmarks',
+    MASTERY: 'mt_mastery_stats',
+    GEMINI_KEY: 'mt_gemini_api_key',
+    PRACTICE_ANSWERS: 'mt_practice_answers',
+    RAPID_FIRE_SUBJECTS: 'mt_rapid_fire_subjects',
+    RAPID_FIRE_HISTORY: 'mt_rapid_fire_history',
+    USER_STATS: 'mt_user_stats',
+    USER_PROFILE: 'mt_user_profile'
+  };
+
+  const DEFAULT_RAPID_FIRE_SUBJECTS = {
+    national_ca: true,
+    rajasthan_ca: true,
+    geography: true,
+    history: true,
+    art_culture: true,
+    polity: true,
+    science: true,
+    computer: true,
+    lsa_master: true,
+    lsa_anatomy: true,
+    lsa_physiology: true,
+    lsa_management: true,
+    lsa_breeding: true,
+    lsa_nutrition: true,
+    lsa_pharmacology: true,
+    lsa_extension: true,
+    lsa_medicine: true,
+    lsa_surgery: true,
+    lsa_gynaecology: true
+  };
+
+  const DEFAULT_GEMINI_KEY = "";
+
+  // State
+  const AppState = {
+    theme: 'light',
+    currentTab: 'tab-ca',
+    streakDays: 6,
+    lastPracticeDate: null,
+    db: null, // Initialized from localStorage or window.INITIAL_DATA
+    
+    // Current Affairs Category & Calendar State
+    currentCaCategory: 'national_ca', // 'national_ca' or 'rajasthan_ca'
+    isInsideCaDetail: true,
+    activeCaDateKey: null,
+    isInsideGkDetail: false,
+    isInsideSubjectDetail: false,
+    activeSubjectId: null,
+    activeGkSubcategory: 'geography',
+    
+    // Quiz Workspace State
+    activeContext: {
+      type: 'ca', // 'ca', 'gk', 'lsa', 'vault', 'bookmarks', 'mega'
+      subCategory: 'national_ca',
+      dateKey: null,
+      chapterId: null,
+      title: '',
+      questions: []
+    },
+    quizView: 'mcq', // 'mcq' or 'oneliner'
+    quizMode: 'practice', // 'practice' or 'exam'
+    
+    // Practice & Exam Tracking
+    practiceAnswers: {}, // qId -> selectedOptionIdx (persistent chapter practice)
+    sessionAnswers: {}, // qId -> selectedOptionIdx (isolated test session for rapid_fire, vault, etc.)
+    examAnswers: {}, // qId -> selectedOptionIdx (isolated exam mode)
+    examTimeRemaining: 0,
+    examTimerId: null,
+    
+    // Vault & Bookmarks
+    wrongVault: {}, // qId -> { questionObj, userWrongIdx, timestamp }
+    rapidFireHistory: [], // Array of { id, date, time, total, correct, wrong, accuracy, score, subjects }
+    userStats: { attempted: 0, correct: 0, wrong: 0 },
+    rapidFirePrefs: { ...DEFAULT_RAPID_FIRE_SUBJECTS },
+    bookmarks: {}, // qId -> questionObj
+    masteryStats: {} // dateKey/chapterId -> { totalAttempted, correct }
+  };
+
+  // DOM Elements
+  const DOM = {};
+
+
+  // =========================================================================
+  // TIMER BAR ENGINE (IN-PAGE LIVE COUNTDOWN & TEST SCORE TRACKER)
+  // =========================================================================
+  let elapsedPracticeTimerId = null;
+  let elapsedPracticeSeconds = 0;
+
+  function isSessionWorkspace() {
+    const type = AppState.activeContext?.type;
+    return type === 'rapid_fire' || type === 'vault' || type === 'mega' || AppState.activeContext?.isSession === true;
+  }
+
+  function getActiveAnswersMap() {
+    if (AppState.quizMode === 'exam') {
+      return AppState.examAnswers;
+    }
+    if (isSessionWorkspace()) {
+      return AppState.sessionAnswers;
+    }
+    return AppState.practiceAnswers;
+  }
+
+  function updateTestStripScore() {
+    if (!AppState.activeContext || !AppState.activeContext.questions) return;
+    const questions = AppState.activeContext.questions;
+    const answersMap = getActiveAnswersMap();
+
+    let attempted = 0;
+    let correct = 0;
+    let wrong = 0;
+
+    questions.forEach(q => {
+      const ans = answersMap[q.id];
+      if (ans !== undefined) {
+        attempted++;
+        if (ans === q.correct_index) {
+          correct++;
+        } else {
+          wrong++;
+        }
+      }
+    });
+
+    const correctEl = document.getElementById('strip-correct-count');
+    const wrongEl = document.getElementById('strip-wrong-count');
+    const attemptedEl = document.getElementById('strip-attempted-count');
+
+    if (correctEl) correctEl.textContent = `${correct} सही`;
+    if (wrongEl) wrongEl.textContent = `${wrong} गलत`;
+    if (attemptedEl) attemptedEl.textContent = `${attempted}/${questions.length}`;
+
+    // Real-time sync with Date-wise Live Quiz Strip
+    const dateCorrectEl = document.getElementById('date-strip-correct-count');
+    const dateWrongEl = document.getElementById('date-strip-wrong-count');
+    const dateAttemptedEl = document.getElementById('date-strip-attempted-count');
+
+    if (dateCorrectEl) dateCorrectEl.textContent = `${correct} सही`;
+    if (dateWrongEl) dateWrongEl.textContent = `${wrong} गलत`;
+    if (dateAttemptedEl) dateAttemptedEl.textContent = `${attempted}/${questions.length}`;
+  }
+
+  function startElapsedPracticeTimer() {
+    clearInterval(AppState.examTimerId);
+    clearInterval(elapsedPracticeTimerId);
+    AppState.examTimerId = null;
+    elapsedPracticeSeconds = 0;
+
+    const timerText = document.getElementById('exam-timer-text');
+    const headerTimerText = document.getElementById('header-timer-text');
+    const dateTimerText = document.getElementById('date-exam-timer-text');
+    const stripTimer = document.getElementById('test-strip-timer');
+    if (stripTimer) stripTimer.classList.remove('warning-amber', 'warning-red');
+    if (timerText) timerText.textContent = '00:00';
+    if (headerTimerText) headerTimerText.textContent = '00:00';
+    if (dateTimerText) dateTimerText.textContent = '00:00';
+
+    elapsedPracticeTimerId = setInterval(() => {
+      elapsedPracticeSeconds++;
+      const mins = Math.floor(elapsedPracticeSeconds / 60);
+      const secs = elapsedPracticeSeconds % 60;
+      const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      if (timerText) timerText.textContent = timeStr;
+      if (headerTimerText) headerTimerText.textContent = timeStr;
+      const dTimer = document.getElementById('date-exam-timer-text');
+      if (dTimer) dTimer.textContent = timeStr;
+    }, 1000);
+  }
+
+  function startTimerBar(durationSeconds, labelText) {
+    clearInterval(AppState.examTimerId);
+    clearInterval(elapsedPracticeTimerId);
+    elapsedPracticeTimerId = null;
+    AppState.examTotalDuration = durationSeconds;
+    AppState.examTimeRemaining = durationSeconds;
+
+    const timerBar = document.getElementById('exam-timer-bar');
+    const headerPill = document.getElementById('header-timer-pill');
+    const stripTimer = document.getElementById('test-strip-timer');
+    const labelEl = document.getElementById('timer-bar-label');
+
+    if (timerBar) {
+      timerBar.style.display = 'flex';
+      timerBar.classList.remove('warning-amber', 'warning-red');
+    }
+    if (stripTimer) {
+      stripTimer.classList.remove('warning-amber', 'warning-red');
+    }
+    if (headerPill) {
+      headerPill.style.display = 'inline-flex';
+      headerPill.classList.remove('warning-amber', 'warning-red');
+    }
+    if (labelEl && labelText) {
+      labelEl.textContent = labelText;
+    }
+
+    updateTimerBarDisplay();
+
+    AppState.examTimerId = setInterval(() => {
+      AppState.examTimeRemaining--;
+      updateTimerBarDisplay();
+
+      if (AppState.examTimeRemaining <= 0) {
+        clearInterval(AppState.examTimerId);
+        onExamTimerFinished();
+      }
+    }, 1000);
+  }
+
+  function updateTimerBarDisplay() {
+    const timerText = document.getElementById('exam-timer-text');
+    const headerTimerText = document.getElementById('header-timer-text');
+    const timerBar = document.getElementById('exam-timer-bar');
+    const stripTimer = document.getElementById('test-strip-timer');
+    const headerPill = document.getElementById('header-timer-pill');
+
+    const rem = Math.max(0, AppState.examTimeRemaining);
+    const mins = Math.floor(rem / 60);
+    const secs = rem % 60;
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    if (timerText) timerText.textContent = timeStr;
+    if (headerTimerText) headerTimerText.textContent = timeStr;
+
+    const isCritical = rem <= 60;
+    const isWarning = rem <= 120 && !isCritical;
+
+    if (timerBar) {
+      timerBar.classList.toggle('warning-red', isCritical);
+      timerBar.classList.toggle('warning-amber', isWarning);
+    }
+    if (stripTimer) {
+      stripTimer.classList.toggle('warning-red', isCritical);
+      stripTimer.classList.toggle('warning-amber', isWarning);
+    }
+    if (headerPill) {
+      headerPill.classList.toggle('warning-red', isCritical);
+      headerPill.classList.toggle('warning-amber', isWarning);
+    }
+  }
+
+  function stopTimerBar() {
+    clearInterval(AppState.examTimerId);
+    clearInterval(elapsedPracticeTimerId);
+    AppState.examTimerId = null;
+    elapsedPracticeTimerId = null;
+    elapsedPracticeSeconds = 0;
+    const timerBar = document.getElementById('exam-timer-bar');
+    const headerPill = document.getElementById('header-timer-pill');
+    const stripTimer = document.getElementById('test-strip-timer');
+    if (stripTimer) stripTimer.classList.remove('warning-amber', 'warning-red');
+    if (timerBar) {
+      timerBar.style.display = 'none';
+      timerBar.classList.remove('warning-amber', 'warning-red');
+    }
+    if (headerPill) {
+      headerPill.style.display = 'none';
+      headerPill.classList.remove('warning-amber', 'warning-red');
+    }
+    const dateStrip = document.getElementById('date-live-test-strip');
+    if (dateStrip) dateStrip.style.display = 'none';
+  }
+
+  function onExamTimerFinished() {
+    stopTimerBar();
+    showToast('⏱️ समय समाप्त! (Time Up)');
+    if (window.navigator && window.navigator.vibrate) {
+      try { window.navigator.vibrate([200, 100, 200]); } catch(e) {}
+    }
+    submitExam();
+  }
+
+  // Safe global aliases
+  const startFloatingTimer = startTimerBar;
+  const stopFloatingTimer = stopTimerBar;
+  const updateFloatingTimerUI = updateTimerBarDisplay;
+  function initFloatingTimerDrag() {}
+
+function init() {
+    cacheDomElements();
+    loadPersistedData();
+    applyTheme(AppState.theme);
+    bindEvents();
+    checkNetworkStatus();
+    updateStreakDisplay();
+    initFirebaseServices();
+    initAdminMode();
+    updateAdminModeUI();
+    initRapidFirePreferences();
+    sanitizeAllDatabaseQuestions(AppState.db);
+
+    // Mandatory Login Gate Check: If not logged in, blocks app entry until user logs in
+    const isLoggedIn = checkAndEnforceAuthGate();
+
+    if (isLoggedIn) {
+      renderCurrentTab();
+      setupTodayLiveCard();
+      // Auto-restore saved questions, answers & accuracy from Firestore cloud on startup
+      setTimeout(restoreUserDataFromFirestore, 1200);
+      // Non-blocking silent background sync on launch (never blocks user interaction)
+      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
+    }
+
+    setTimeout(() => checkForAppUpdate(true), 3000);
+    // Automatic in-app update check on app launch
+    setTimeout(() => {
+      checkForAppUpdates(false);
+    }, 1200);
+  }
+
+  function cacheDomElements() {
+    const headerEl = document.querySelector('.app-header');
+    if (headerEl) {
+      const h = headerEl.offsetHeight || 64;
+      if (document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
+        document.documentElement.style.setProperty('--app-header-height', `${h}px`);
+      }
+    }
+
+    DOM.headerStreak = document.getElementById('header-streak-badge');
+    DOM.headerSyncStatus = document.getElementById('header-sync-status');
+    DOM.tabViews = document.querySelectorAll('.view-section');
+    DOM.navTabs = document.querySelectorAll('.nav-tab-btn');
+    
+    // Views
+    DOM.viewCa = document.getElementById('view-ca');
+    DOM.viewGk = document.getElementById('view-gk');
+    DOM.viewLsa = document.getElementById('view-lsa');
+    DOM.viewSettings = document.getElementById('view-settings');
+    DOM.viewWorkspace = document.getElementById('view-workspace');
+    
+    // Modals
+    DOM.scorecardModal = document.getElementById('scorecard-modal');
+    DOM.printModal = document.getElementById('print-modal');
+    DOM.streakModal = document.getElementById('streak-modal');
+  }
+
+  function loadPersistedData() {
+    // Theme
+    AppState.theme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
+
+    // Streak
+    try {
+      const streakData = JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}');
+      AppState.streakDays = streakData.days || 6;
+      AppState.lastPracticeDate = streakData.lastDate || null;
+    } catch (e) {
+      AppState.streakDays = 6;
+    }
+
+    // Vault & Bookmarks
+    try {
+      AppState.wrongVault = JSON.parse(localStorage.getItem(STORAGE_KEYS.VAULT) || '{}');
+      AppState.bookmarks = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKMARKS) || '{}');
+      AppState.masteryStats = JSON.parse(localStorage.getItem(STORAGE_KEYS.MASTERY) || '{}');
+    } catch (e) {
+      AppState.wrongVault = {};
+      AppState.bookmarks = {};
+      AppState.masteryStats = {};
+    }
+
+    // Practice Answers (Persisted across sessions)
+    try {
+      AppState.practiceAnswers = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRACTICE_ANSWERS) || '{}');
+    } catch (e) {
+      AppState.practiceAnswers = {};
+    }
+
+    try {
+      AppState.userStats = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_STATS) || '{"attempted":0,"correct":0,"wrong":0}');
+    } catch(e) {
+      AppState.userStats = { attempted: 0, correct: 0, wrong: 0 };
+    }
+
+    try {
+      AppState.rapidFireHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.RAPID_FIRE_HISTORY) || '[]');
+    } catch(e) {
+      AppState.rapidFireHistory = [];
+    }
+
+    // Database
+    try {
+      const savedDbStr = localStorage.getItem(STORAGE_KEYS.DB);
+      let needsReset = false;
+      const requiredVersion = (window.INITIAL_DATA && window.INITIAL_DATA.config && window.INITIAL_DATA.config.version) || "5.5.50";
+      if (savedDbStr) {
+        const parsed = JSON.parse(savedDbStr);
+        if (!parsed.config || parsed.config.version !== requiredVersion || !parsed.config.ca_curated_v5550) {
+          console.log(`[Storage] Version upgrade to ${requiredVersion}. Updating Current Affairs with verified distractors while preserving user practice answers and installed subject bundles.`);
+          const currentInstalled = getInstalledBundles();
+          if (window.INITIAL_DATA) {
+            const fresh = JSON.parse(JSON.stringify(window.INITIAL_DATA));
+            fresh.config.version = requiredVersion;
+            fresh.config.ca_curated_v5550 = true;
+            if (window.INITIAL_DATA && window.INITIAL_DATA.national_ca) fresh.national_ca = JSON.parse(JSON.stringify(window.INITIAL_DATA.national_ca));
+            if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_ca) fresh.rajasthan_ca = JSON.parse(JSON.stringify(window.INITIAL_DATA.rajasthan_ca));
+            // Preserve full chapters for already installed GK bundles
+            if (parsed.rajasthan_gk) {
+              for (let k in parsed.rajasthan_gk) {
+                if (currentInstalled[k] && !parsed.rajasthan_gk[k].is_starter && parsed.rajasthan_gk[k].chapters) {
+                  fresh.rajasthan_gk[k] = parsed.rajasthan_gk[k];
+                }
+              }
+            }
+            if (currentInstalled['lsa_subjects'] && parsed.lsa_subjects) {
+              fresh.lsa_subjects = parsed.lsa_subjects;
+            }
+            AppState.db = fresh;
+            saveDatabase();
+          }
+        } else {
+          AppState.db = parsed;
+        }
+      }
+      if (!savedDbStr || !AppState.db || !AppState.db.rajasthan_gk) {
+        if (window.INITIAL_DATA) {
+          AppState.db = JSON.parse(JSON.stringify(window.INITIAL_DATA));
+          saveDatabase();
+        }
+      }
+      if (window.INITIAL_DATA) {
+        ['science', 'computer'].forEach(cat => {
+          if (window.INITIAL_DATA[cat] && !AppState.db[cat]) {
+            AppState.db[cat] = JSON.parse(JSON.stringify(window.INITIAL_DATA[cat]));
+          }
+        });
+      }
+
+      // Ensure computer is always loaded in rajasthan_gk and removed from lsa_subjects
+      if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.computer) {
+        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+        AppState.db.rajasthan_gk.computer = window.INITIAL_DATA.rajasthan_gk.computer;
+      }
+      if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.computer) {
+        delete AppState.db.lsa_subjects.computer;
+      }
+
+      // Ensure all dates and curated subjects are always present
+      if (window.INITIAL_DATA && !needsReset) {
+        ['national_ca', 'rajasthan_ca'].forEach(cat => {
+          if (window.INITIAL_DATA[cat] && window.INITIAL_DATA[cat].dates) {
+            if (!AppState.db[cat]) AppState.db[cat] = JSON.parse(JSON.stringify(window.INITIAL_DATA[cat]));
+            if (!AppState.db[cat].dates) AppState.db[cat].dates = {};
+            // Clean up any stray non-date keys from earlier attempts
+            delete AppState.db[cat].dates['parsedDates'];
+            delete AppState.db[cat].dates['newlyAddedCount'];
+            delete AppState.db[cat].dates['totalDates'];
+
+            const initDates = window.INITIAL_DATA[cat].dates;
+            for (let d in initDates) {
+              if (!AppState.db[cat].dates[d] || !AppState.db[cat].dates[d].questions || AppState.db[cat].dates[d].questions.length === 0 || !AppState.db.config || !AppState.db.config.ca_curated_v5550) {
+                AppState.db[cat].dates[d] = JSON.parse(JSON.stringify(initDates[d]));
+              }
+            }
+            if (window.INITIAL_DATA[cat].doc_url && !AppState.db[cat].doc_url) {
+              AppState.db[cat].doc_url = window.INITIAL_DATA[cat].doc_url;
+              AppState.db[cat].linked = true;
+            }
+          }
+        });
+        if (!AppState.db.config) AppState.db.config = {};
+        AppState.db.config.ca_curated_v5550 = true;
+        AppState.db.config.version = '5.5.50';
+        AppState.db.config.build_number = 606;
+        saveDatabase();
+      }
+    } catch (e) {
+      console.warn("Error loading stored DB, falling back to INITIAL_DATA:", e);
+      AppState.db = window.INITIAL_DATA ? JSON.parse(JSON.stringify(window.INITIAL_DATA)) : {};
+    }
+  }
+
+  function saveDatabase() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(AppState.db));
+      updateStorageStatsUI();
+    } catch (e) {
+      console.warn("Storage quota exceeded or error saving DB:", e);
+    }
+  }
+
+  function saveVault() {
+    localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(AppState.wrongVault));
+    updateVaultBadge();
+  }
+
+  function saveBookmarks() {
+    localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks));
+    updateBookmarksBadge();
+  }
+
+  function saveMastery() {
+    localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(AppState.masteryStats));
+    scheduleCloudSync(2500);
+  }
+
+  function savePracticeAnswers() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.PRACTICE_ANSWERS, JSON.stringify(AppState.practiceAnswers));
+      invalidateTabsCache();
+      scheduleCloudSync(1500);
+    } catch (e) {
+      console.warn("Storage quota exceeded or error saving practice answers:", e);
+    }
+  }
+
+  function applyTheme(theme) {
+    AppState.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    
+    // Update top header quick toggle button icon
+    const headerToggle = document.getElementById('header-theme-toggle');
+    if (headerToggle) {
+      headerToggle.textContent = (theme === 'light') ? '☀️' : '🌙';
+    }
+
+    // Update active state in theme picker modal
+    document.querySelectorAll('.theme-card-option').forEach(card => {
+      if (card.getAttribute('data-theme') === theme) {
+        card.classList.add('active');
+      } else {
+        card.classList.remove('active');
+      }
+    });
+
+    const themeSelect = document.getElementById('settings-theme-select');
+    if (themeSelect) themeSelect.value = theme;
+    syncModalBodyLock();
+  }
+
+  function checkNetworkStatus() {
+    function updateBadge() {
+      if (navigator.onLine) {
+        DOM.headerSyncStatus.innerHTML = `<span class="sync-dot"></span><span>⚡ ऑनलाइन</span>`;
+      } else {
+        DOM.headerSyncStatus.innerHTML = `<span class="sync-dot" style="background:#10b981;box-shadow:0 0 6px #10b981;"></span><span>🟢 ऑफलाइन तैयार</span>`;
+      }
+    }
+    window.addEventListener('online', updateBadge);
+    window.addEventListener('offline', updateBadge);
+    updateBadge();
+  }
+
+  function updateStreakDisplay() {
+    if (DOM.headerStreak) {
+      DOM.headerStreak.innerHTML = `🔥 <span>${AppState.streakDays} दिन स्ट्रीक</span>`;
+    }
+  }
+
+  function markStreakActivity() {
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (AppState.lastPracticeDate !== todayStr) {
+      AppState.streakDays += 1;
+      AppState.lastPracticeDate = todayStr;
+      localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify({
+        days: AppState.streakDays,
+        lastDate: AppState.lastPracticeDate
+      }));
+      updateStreakDisplay();
+    }
+  }
+
+  // Event Delegation
+  
+  // =========================================================================
+  // TOAST NOTIFICATION HELPER
+  // =========================================================================
+  function showToast(message, duration = 3000) {
+    const toast = document.getElementById('app-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('active');
+    if (window._toastTimeout) clearTimeout(window._toastTimeout);
+    window._toastTimeout = setTimeout(() => {
+      toast.classList.remove('active');
+    }, duration);
+  }
+
+  // =========================================================================
+  // MODAL OPEN / CLOSE HELPERS (Ensures zero reference errors)
+  // =========================================================================
+  function syncModalBodyLock() {
+    const activeModal = document.querySelector('.modal-overlay.active');
+    if (activeModal) {
+      document.body.classList.add('modal-open');
+    } else {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
+  function openModal(el) {
+    if (typeof el === 'string') el = document.getElementById(el);
+    if (el) {
+      el.style.display = 'flex';
+      el.classList.add('active');
+    }
+    syncModalBodyLock();
+  }
+
+  function closeModal(el) {
+    if (typeof el === 'string') el = document.getElementById(el);
+    if (el) {
+      el.classList.remove('active');
+      el.style.display = 'none';
+    }
+    syncModalBodyLock();
+  }
+
+  function closeAllModals() {
+    const overlays = document.querySelectorAll('.modal-overlay');
+    overlays.forEach(m => {
+      m.classList.remove('active');
+      m.style.display = 'none';
+    });
+    syncModalBodyLock();
+  }
+
+  // =========================================================================
+  // PART 1: BACKGROUND NON-BLOCKING CURRENT AFFAIRS AUTO-SYNC
+  // =========================================================================
+  let isAutoSyncing = false;
+  let lastAutoSyncTimestamp = 0;
+
+  async function autoSyncCurrentAffairsInBackground(force = false) {
+    const now = Date.now();
+    if (isAutoSyncing) return;
+    if (!force && (now - lastAutoSyncTimestamp < 30000)) return;
+
+    isAutoSyncing = true;
+    lastAutoSyncTimestamp = now;
+
+    try {
+      console.log('[CA Sync] Initiating automatic silent sync for Current Affairs...');
+      const parserObj = (typeof window !== 'undefined' && (window.TaiyariParser || window.DocParser));
+      if (!parserObj) return;
+      const parser = typeof parserObj === 'function' ? new parserObj() : parserObj;
+      const fetchFn = (parser.fetchFromGoogleDocs || parser.fetchGoogleDocText)?.bind(parser);
+      const parseFn = (parser.parseDatesFromDocument || parser.parseCurrentAffairsText)?.bind(parser);
+      if (!fetchFn || !parseFn) return;
+
+      const categories = ['national_ca', 'rajasthan_ca'];
+      let totalNewQuestions = 0;
+      let dbUpdated = false;
+
+      for (const catKey of categories) {
+        try {
+          const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
+          if (!docUrl) continue;
+
+          const rawText = await fetchFn(docUrl);
+          if (!rawText || rawText.trim().length === 0) continue;
+
+          const existingMap = {};
+          if (AppState.db[catKey] && AppState.db[catKey].dates) {
+            delete AppState.db[catKey].dates['parsedDates'];
+            delete AppState.db[catKey].dates['newlyAddedCount'];
+            delete AppState.db[catKey].dates['totalDates'];
+            Object.values(AppState.db[catKey].dates).forEach(d => {
+              (d.questions || []).forEach(q => { existingMap[q.id] = q; });
+            });
+          } else {
+            AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
+            AppState.db[catKey].dates = AppState.db[catKey].dates || {};
+          }
+
+          const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
+          const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
+
+          let catNewCount = 0;
+          for (let dateKey in dateMap) {
+            if (dateKey === 'parsedDates' || dateKey === 'newlyAddedCount' || dateKey === 'totalDates') continue;
+            const dayData = dateMap[dateKey];
+            if (!dayData || !dayData.questions) continue;
+
+            if (!AppState.db[catKey].dates[dateKey]) {
+              AppState.db[catKey].dates[dateKey] = dayData;
+              catNewCount += (dayData.questions || []).length;
+              dbUpdated = true;
+            } else {
+              const curQuestions = AppState.db[catKey].dates[dateKey].questions || [];
+              const existTexts = new Set(curQuestions.map(q => (q.question || '').trim()));
+              let mergedAny = false;
+
+              (dayData.questions || []).forEach(nq => {
+                const nqText = (nq.question || '').trim();
+                if (!existTexts.has(nqText)) {
+                  curQuestions.push(nq);
+                  existTexts.add(nqText);
+                  catNewCount++;
+                  mergedAny = true;
+                } else {
+                  // Ensure existing question options and notes are refreshed if updated in doc
+                  const exIdx = curQuestions.findIndex(q => (q.question || '').trim() === nqText);
+                  if (exIdx !== -1 && nq.options && nq.options.length >= 4) {
+                    curQuestions[exIdx].options = nq.options;
+                    curQuestions[exIdx].correct_index = nq.correct_index;
+                    curQuestions[exIdx].correctIndex = nq.correct_index;
+                    if (nq.note) curQuestions[exIdx].note = nq.note;
+                  }
+                }
+              });
+
+              if (mergedAny) {
+                AppState.db[catKey].dates[dateKey].questions = curQuestions;
+                AppState.db[catKey].dates[dateKey].total_questions = curQuestions.length;
+                dbUpdated = true;
+              }
+            }
+          }
+
+          if (catNewCount > 0) {
+            totalNewQuestions += catNewCount;
+            AppState.db[catKey].last_synced = new Date().toISOString();
+          }
+        } catch (catErr) {
+          console.log(`[CA Sync] Auto-sync skipped for ${catKey}:`, catErr.message);
+        }
+      }
+
+      if (dbUpdated) {
+        saveDatabase();
+        renderCaSubjectCards();
+        if (AppState.currentTab === 'tab-ca') {
+          renderInteractiveCalendar();
+          if (AppState.isInsideCaDetail && AppState.activeCaDateKey) {
+            handleCalendarDateTap(AppState.activeCaDateKey);
+          }
+        }
+        if (totalNewQuestions > 0) {
+          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न स्वतः सिंक हो गए हैं!`);
+        }
+      }
+    } catch (err) {
+      console.log('[CA Sync] Background sync skipped (offline or private doc):', err.message);
+    } finally {
+      isAutoSyncing = false;
+    }
+  }
+
+  // =========================================================================
+  // PART 2: SUBJECT-WISE DATA BUNDLE SYSTEM & SMART POPUP
+  // =========================================================================
+  const BUNDLE_STORAGE_KEY = 'mt_installed_bundles';
+
+  function getInstalledBundles() {
+    try {
+      return JSON.parse(localStorage.getItem(BUNDLE_STORAGE_KEY) || '{}');
+    } catch(e) {
+      return {};
+    }
+  }
+
+  function setBundleInstalled(bundleId, version, questionCount) {
+    const current = getInstalledBundles();
+    current[bundleId] = {
+      installed: true,
+      version: version || '5.0.0',
+      questionCount: questionCount || 0,
+      installedAt: new Date().toISOString()
+    };
+    localStorage.setItem(BUNDLE_STORAGE_KEY, JSON.stringify(current));
+  }
+
+  function checkFirstLaunchBundlePopup() {
+    const hasSeen = localStorage.getItem('mt_bundle_popup_dismissed');
+    const installed = getInstalledBundles();
+    const installedCount = Object.keys(installed).length;
+    if (!hasSeen && installedCount === 0) {
+      setTimeout(() => {
+        openModal('modal-smart-bundles');
+        renderBundleManagerUI();
+      }, 700);
+    }
+  }
+
+  function renderBundleManagerUI() {
+    const listEl = document.getElementById('bundle-items-list');
+    if (!listEl) return;
+
+    const manifest = (window.INITIAL_DATA && window.INITIAL_DATA.bundle_manifest) || {
+      subjects: [
+        { id: "geography", title: "राजस्थान का भूगोल (Geography)", questionCount: 3446, approxSize: "1.8 MB", icon: "🗺️", starterCount: 25 },
+        { id: "history", title: "राजस्थान का इतिहास (History)", questionCount: 3371, approxSize: "1.9 MB", icon: "⚔️", starterCount: 25 },
+        { id: "art_culture", title: "राजस्थान कला एवं संस्कृति (Art & Culture)", questionCount: 2560, approxSize: "2.1 MB", icon: "🎭", starterCount: 25 },
+        { id: "polity", title: "राजस्थान पालिटी (Rajasthan Polity)", questionCount: 438, approxSize: "750 KB", icon: "🏛️", starterCount: 25 },
+        { id: "lsa_subjects", title: "पशुधन सहायक (10 वेटरनरी विषय)", questionCount: 50, approxSize: "300 KB", icon: "🐾", starterCount: 10 }
+      ]
+    };
+
+    const installed = getInstalledBundles();
+    let html = '';
+
+    manifest.subjects.forEach(sub => {
+      const isInst = !!installed[sub.id];
+      const qCount = isInst ? (installed[sub.id].questionCount || sub.questionCount) : `${sub.starterCount} नमूना प्रश्न (कुल ${sub.questionCount})`;
+      const badgeClass = isInst ? 'installed' : 'sample';
+      const badgeText = isInst ? '✓ पूर्ण बंडल स्थापित' : 'नमूना सक्रिय';
+
+      html += `
+        <div class="bundle-item-card" id="bundle-card-${sub.id}">
+          <div class="bundle-card-top">
+            <div class="bundle-card-left">
+              <input type="checkbox" class="bundle-checkbox" data-bundle-id="${sub.id}" ${isInst ? 'disabled' : 'checked'} style="width: 18px; height: 18px; accent-color: var(--primary);">
+              <div>
+                <div class="bundle-card-title">${sub.icon} ${sub.title}</div>
+                <div class="bundle-card-meta">${qCount} • आकार: ~${sub.approxSize}</div>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+              <span class="bundle-status-badge ${badgeClass}" id="bundle-badge-${sub.id}">${badgeText}</span>
+              ${!isInst ? `
+                <button class="btn btn-primary btn-sm" data-action="download-single-bundle" data-bundle-id="${sub.id}" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
+                  📥 डाउनलोड
+                </button>
+              ` : `
+                <button class="btn btn-secondary btn-sm" data-action="sync-bundle-updates" data-bundle-id="${sub.id}" style="font-size: 11px; padding: 4px 8px; font-weight: 700; color: var(--primary);">
+                  🔄 नए प्रश्न सिंक करें
+                </button>
+              `}
+            </div>
+          </div>
+          <div class="bundle-progress-wrap" id="bundle-progress-wrap-${sub.id}">
+            <div class="bundle-progress-bar-bg">
+              <div class="bundle-progress-bar-fill" id="bundle-progress-fill-${sub.id}"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  async function downloadAndInstallBundle(bundleId, customProgressCb) {
+    const card = document.getElementById(`bundle-card-${bundleId}`);
+    const badge = document.getElementById(`bundle-badge-${bundleId}`);
+    const progWrap = document.getElementById(`bundle-progress-wrap-${bundleId}`);
+    const progFill = document.getElementById(`bundle-progress-fill-${bundleId}`);
+
+    if (badge) {
+      badge.className = 'bundle-status-badge downloading';
+      badge.textContent = 'डाउनलोड हो रहा है...';
+    }
+    if (progWrap) progWrap.style.display = 'block';
+
+    const updateProgress = (pct, text) => {
+      if (progFill) progFill.style.width = `${pct}%`;
+      if (badge) badge.textContent = text || `डाउनलोड ${pct}%`;
+      if (typeof customProgressCb === 'function') {
+        customProgressCb(pct, text);
+      }
+    };
+
+    try {
+      updateProgress(15);
+      // 1. Try local assets/bundle path first (instant & offline)
+      let bundleData = null;
+      try {
+        const localResp = await fetch(`bundles/${bundleId}.json`);
+        if (localResp.ok) {
+          updateProgress(50);
+          bundleData = await localResp.json();
+        }
+      } catch(e) {
+        console.log('Local bundle fetch failed, falling back to GitHub raw:', e);
+      }
+
+      // 2. Fallback to GitHub raw if online
+      if (!bundleData) {
+        updateProgress(40);
+        const remoteUrl = `https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/${bundleId}.json`;
+        const resp = await fetch(remoteUrl);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        bundleData = await resp.json();
+      }
+
+      updateProgress(80);
+
+      // 3. Import and merge in non-blocking safe batches
+      await importBundleData(bundleId, bundleData);
+
+      updateProgress(100);
+      setBundleInstalled(bundleId, bundleData.version || '5.0.0', bundleData.questionCount || 0);
+
+      if (badge) {
+        badge.className = 'bundle-status-badge installed';
+        badge.textContent = '✓ पूर्ण बंडल स्थापित';
+      }
+      setTimeout(() => {
+        if (progWrap) progWrap.style.display = 'none';
+      }, 600);
+
+      showToast(`✨ ${bundleData.title || bundleId} बंडल सफलतापूर्वक स्थापित!`);
+
+      // Refresh current GK or Subject tabs if active
+      if (AppState.currentTab === 'tab-gk') { renderedTabsCache['tab-gk'] = false; renderRajasthanGkTab(); renderedTabsCache['tab-gk'] = true; }
+      if (AppState.currentTab === 'tab-lsa') renderLsaTab();
+
+    } catch (err) {
+      console.error(`Failed to download bundle ${bundleId}:`, err);
+      if (badge) {
+        badge.className = 'bundle-status-badge sample';
+        badge.textContent = 'त्रुटि! पुनः प्रयास करें';
+      }
+      if (progWrap) progWrap.style.display = 'none';
+      showToast(`❌ बंडल डाउनलोड विफल: ${err.message}`);
+    }
+  }
+
+  async function importBundleData(bundleId, bundleData) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        if (bundleId === 'lsa_subjects') {
+          AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
+        } else {
+          if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+          if (!AppState.db.rajasthan_gk[bundleId]) {
+            AppState.db.rajasthan_gk[bundleId] = { id: bundleId, linked: true, chapters: [] };
+          }
+          AppState.db.rajasthan_gk[bundleId].linked = true;
+          AppState.db.rajasthan_gk[bundleId].is_starter = false;
+          AppState.db.rajasthan_gk[bundleId].chapters = bundleData.chapters || [];
+        }
+        saveDatabase();
+        resolve();
+      }, 50);
+    });
+  }
+
+  
+  async function syncBundleUpdates(bundleId) {
+    showToast(`🔄 नवीनतम प्रश्नों की जांच हो रही है...`);
+    try {
+      let bundleData = null;
+      try {
+        const resp = await fetch(`https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/${bundleId}.json?t=${Date.now()}`);
+        if (resp.ok) bundleData = await resp.json();
+      } catch(e) {}
+
+      if (!bundleData) {
+        const localResp = await fetch(`bundles/${bundleId}.json`);
+        if (localResp.ok) bundleData = await localResp.json();
+      }
+
+      if (!bundleData) throw new Error("डेटा फ़ाइल प्राप्त करने में असमर्थ");
+
+      let addedCount = 0;
+      if (bundleId === 'lsa_subjects') {
+        AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
+        saveDatabase();
+      } else {
+        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+        if (!AppState.db.rajasthan_gk[bundleId]) {
+          AppState.db.rajasthan_gk[bundleId] = { id: bundleId, linked: true, chapters: [] };
+        }
+        const existingChapters = AppState.db.rajasthan_gk[bundleId].chapters || [];
+        const existingQMap = new Set();
+        existingChapters.forEach(ch => {
+          (ch.questions || []).forEach(q => existingQMap.add(q.id));
+        });
+
+        (bundleData.chapters || []).forEach(newCh => {
+          let matchCh = existingChapters.find(c => c.id === newCh.id);
+          if (!matchCh) {
+            existingChapters.push(JSON.parse(JSON.stringify(newCh)));
+            addedCount += (newCh.questions || []).length;
+          } else {
+            (newCh.questions || []).forEach(newQ => {
+              if (!existingQMap.has(newQ.id)) {
+                matchCh.questions.push(JSON.parse(JSON.stringify(newQ)));
+                existingQMap.add(newQ.id);
+                addedCount++;
+              }
+            });
+          }
+        });
+        AppState.db.rajasthan_gk[bundleId].chapters = existingChapters;
+        AppState.db.rajasthan_gk[bundleId].is_starter = false;
+        saveDatabase();
+      }
+
+      setBundleInstalled(bundleId, bundleData.version || '5.1.0', bundleData.questionCount || 0);
+
+      if (addedCount > 0) {
+        showToast(`✨ ${addedCount} नए प्रश्न सफलतापूर्वक अपडेट हो गए!`);
+      } else {
+        showToast(`✓ आपका यह विषय पहले से ही पूर्णतः अद्यतन है!`);
+      }
+
+      renderBundleManagerUI();
+      if (AppState.currentTab === 'tab-gk') { renderedTabsCache['tab-gk'] = false; renderRajasthanGkTab(); renderedTabsCache['tab-gk'] = true; }
+      if (AppState.currentTab === 'tab-lsa') renderLsaTab();
+    } catch(err) {
+      console.warn("Sync bundle failed:", err);
+      showToast(`❌ सिंक विफल: ${err.message}`);
+    }
+  }
+
+async function downloadAllSelectedBundles() {
+    const checkboxes = document.querySelectorAll('.bundle-checkbox:checked');
+    if (checkboxes.length === 0) {
+      showToast('कृपया कम से कम एक विषय चुनें।');
+      return;
+    }
+
+    const btn = document.getElementById('btn-download-all-bundles');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ बंडल डाउनलोड हो रहे हैं...';
+    }
+
+    for (let cb of checkboxes) {
+      const bId = cb.getAttribute('data-bundle-id');
+      await downloadAndInstallBundle(bId);
+    }
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '✓ सभी चयनित बंडल स्थापित!';
+      setTimeout(() => {
+        btn.textContent = '📥 चयनित सभी बंडल डाउनलोड करें';
+      }, 3000);
+    }
+  }
+
+
+  function bindEvents() {
+    // Navigation Tabs (direct click handler)
+    DOM.navTabs.forEach(tab => {
+      tab.addEventListener('click', function (e) {
+        e.preventDefault();
+        const targetTab = this.getAttribute('data-tab');
+        if (targetTab) switchTab(targetTab);
+      });
+    });
+
+    // Delegated click handling (guarantees tabs & actions respond across whole screen)
+    document.addEventListener('click', function (e) {
+      // 1. Navigation tab click
+      const navBtn = e.target.closest('.nav-tab-btn');
+      if (navBtn) {
+        e.preventDefault();
+        const targetTab = navBtn.getAttribute('data-tab');
+        if (targetTab) {
+          switchTab(targetTab);
+          return;
+        }
+      }
+
+      // 1.5. Timer Bar & Header Pill click / toggle
+      const timerTriggerEl = e.target.closest('#exam-timer-bar, #header-timer-pill');
+      if (timerTriggerEl) {
+        if (!AppState.examTimerId || AppState.examTimeRemaining <= 0) {
+          const qCount = AppState.activeContext?.questions?.length || 10;
+          const duration = (qCount === 10 ? 5 : (qCount <= 20 ? 10 : 30)) * 60;
+          startTimerBar(duration, `⚡ टेस्ट टाइमर (${Math.round(duration/60)} मिनट)`);
+          showToast(`⏱️ ${Math.round(duration/60)} मिनट का टाइमर प्रारंभ हुआ!`);
+        } else {
+          const rem = Math.max(0, AppState.examTimeRemaining);
+          const mins = Math.floor(rem / 60);
+          const secs = rem % 60;
+          showToast(`⏱️ शेष परीक्षा समय: ${mins} मिनट ${String(secs).padStart(2, '0')} सेकंड`);
+        }
+        return;
+      }
+
+      // 2. Action elements
+      const actionEl = e.target.closest('[data-action]');
+      if (!actionEl) return;
+      const action = actionEl.getAttribute('data-action');
+      handleAction(action, actionEl, e);
+      syncModalBodyLock();
+    });
+
+
+
+    // Close modals on clicking overlay background & strictly prevent background touch leak
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+      modal.addEventListener('click', function (e) {
+        if (e.target === this) {
+          closeModal(this);
+        }
+      });
+      modal.addEventListener('touchmove', function (e) {
+        if (e.target === this) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, { passive: false });
+      modal.addEventListener('touchstart', function (e) {
+        if (e.target === this) {
+          e.stopPropagation();
+        }
+      });
+    });
+
+    // Theme selector
+    const themeSelect = document.getElementById('settings-theme-select');
+    if (themeSelect) {
+      themeSelect.addEventListener('change', function () {
+        applyTheme(this.value);
+      });
+    }
+
+    // Google Doc Form Submission
+    const addDocBtn = document.getElementById('btn-save-doc');
+    if (addDocBtn) {
+      addDocBtn.addEventListener('click', handleAddOrSyncDoc);
+    }
+
+    // Google Gemini API Key Settings
+    const geminiInput = document.getElementById('gemini-api-key-input');
+    const saveGeminiBtn = document.getElementById('btn-save-gemini-key');
+    const toggleGeminiBtn = document.getElementById('btn-toggle-key-visibility');
+    const geminiStatus = document.getElementById('gemini-key-status');
+
+    if (geminiInput) {
+      const storedKey = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY);
+      geminiInput.value = storedKey !== null ? storedKey : DEFAULT_GEMINI_KEY;
+    }
+
+    if (saveGeminiBtn && geminiInput) {
+      saveGeminiBtn.addEventListener('click', function () {
+        const keyVal = geminiInput.value.trim();
+        localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, keyVal);
+        if (geminiStatus) {
+          geminiStatus.textContent = '✅ API Key सुरक्षित रूप से सहेजी गई!';
+          setTimeout(() => { geminiStatus.textContent = ''; }, 3000);
+        }
+      });
+    }
+
+    if (toggleGeminiBtn && geminiInput) {
+      toggleGeminiBtn.addEventListener('click', function () {
+        if (geminiInput.type === 'password') {
+          geminiInput.type = 'text';
+          toggleGeminiBtn.textContent = '🔒';
+        } else {
+          geminiInput.type = 'password';
+          toggleGeminiBtn.textContent = '👁️';
+        }
+      });
+    }
+
+    // Auto-sync Current Affairs whenever user returns/switches back to the application
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        autoSyncCurrentAffairsInBackground();
+      }
+    });
+  }
+
+  const renderedTabsCache = {
+    'tab-ca': false,
+    'tab-gk': false,
+    'tab-lsa': false,
+    'tab-settings': false
+  };
+
+  function invalidateTabsCache() {
+    renderedTabsCache['tab-ca'] = false;
+    renderedTabsCache['tab-gk'] = false;
+    renderedTabsCache['tab-lsa'] = false;
+    renderedTabsCache['tab-settings'] = false;
+  }
+
+  function switchTab(tabId, pushHistory = true) {
+    if (!tabId) return;
+    const isReturningFromWorkspace = DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active');
+    if (!isReturningFromWorkspace && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
+      return;
+    }
+    AppState.currentTab = tabId;
+    if (pushHistory && tabId !== 'tab-ca') {
+      try { history.pushState({ screen: 'tab', tabId }, ''); } catch(e) {}
+    }
+
+    // Fast bottom nav active update
+    const navBtns = document.querySelectorAll('.nav-tab-btn');
+    for (let i = 0; i < navBtns.length; i++) {
+      const btn = navBtns[i];
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    }
+
+    // Complete dismiss & destroy of workspace view and modals on tab switch
+    const ws = document.getElementById('view-workspace');
+    if (ws) {
+      ws.classList.remove('active');
+      ws.style.display = 'none';
+    }
+    const wsMcq = document.getElementById('workspace-mcq-list');
+    if (wsMcq) wsMcq.innerHTML = '';
+    const wsOneliner = document.getElementById('workspace-oneliner-list');
+    if (wsOneliner) wsOneliner.innerHTML = '';
+    closeAllModals();
+    stopFloatingTimer();
+    exitFocusStudyMode();
+    if (tabId !== 'tab-gk') {
+      AppState.isInsideGkDetail = false;
+    }
+
+    // Fast view section toggle
+    const viewSections = document.querySelectorAll('.view-section');
+    for (let i = 0; i < viewSections.length; i++) {
+      viewSections[i].classList.remove('active');
+    }
+
+    const activeView = document.getElementById(tabId);
+    if (activeView) activeView.classList.add('active');
+
+    // Instant top scroll (no smooth animation lag)
+    window.scrollTo(0, 0);
+
+    // Render tab content on demand and cache rendered state
+    if (!renderedTabsCache[tabId]) {
+      renderCurrentTab();
+      renderedTabsCache[tabId] = true;
+    }
+
+    if (tabId === 'tab-ca') {
+      setTimeout(() => autoSyncCurrentAffairsInBackground(), 400);
+    }
+  }
+
+  function renderCurrentTab() {
+    switch (AppState.currentTab) {
+      case 'tab-ca':
+        renderCurrentAffairsTab();
+        break;
+      case 'tab-gk':
+        renderRajasthanGkTab();
+        break;
+      case 'tab-lsa':
+        renderLsaTab();
+        break;
+      case 'tab-settings':
+        renderSettingsTab();
+        break;
+    }
+  }
+
+  // ================= TAB 1: CURRENT AFFAIRS =================
+  function getTodayDateKey() {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function getSystemCurrentMonth() {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+  }
+
+  let selectedCaMonth = getSystemCurrentMonth();
+
+  function setupTodayLiveCard() {
+    const todayCardDate = document.getElementById('today-class-date');
+    const todayCardCount = document.getElementById('today-class-mcq-count');
+    if (!todayCardDate) return;
+
+    const todayDateKey = getTodayDateKey();
+    const monthsHindi = [
+      'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
+      'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'
+    ];
+    const now = new Date();
+    const displayToday = `${now.getDate()}-${monthsHindi[now.getMonth()]}-${now.getFullYear()}`;
+
+    const natDates = (AppState.db.national_ca && AppState.db.national_ca.dates) || {};
+    const todayObj = natDates[todayDateKey];
+    
+    // Check if today has questions or show latest class
+    if (todayObj && todayObj.questions && todayObj.questions.length > 0) {
+      todayCardDate.textContent = `${displayToday} (आज की लाइव क्लास)`;
+      todayCardCount.textContent = `⚡ ${todayObj.questions.length} प्रश्न उपलब्ध • 1-टैप में अभ्यास करें`;
+    } else {
+      // Find latest date with questions
+      const sortedKeys = Object.keys(natDates).sort();
+      const latestKey = sortedKeys.length > 0 ? sortedKeys[sortedKeys.length - 1] : todayDateKey;
+      const latestObj = natDates[latestKey];
+      const count = latestObj ? latestObj.questions.length : 0;
+      const latestDisplay = latestObj ? (latestObj.display_date || latestKey) : displayToday;
+      todayCardDate.textContent = `${displayToday} (आज का दिन)`;
+      todayCardCount.textContent = `ताज़ा अपडेट: ${latestDisplay} के ${count} MCQ उपलब्ध • आज के नोट्स सिंक करें`;
+    }
+  }
+
+  function renderCurrentAffairsTab() {
+    setupTodayLiveCard();
+    renderCaSubjectCards();
+    
+    // Main hub vs detail view management
+    const hubEl = document.getElementById('ca-main-hub');
+    const detailEl = document.getElementById('ca-category-detail');
+    
+    if (AppState.isInsideCaDetail) {
+      if (hubEl) hubEl.style.display = 'none';
+      if (detailEl) detailEl.style.display = 'block';
+      renderInteractiveCalendar();
+
+      // Automatically determine and load latest date with questions on launch
+      if (!AppState.activeCaDateKey) {
+        const catKey = AppState.currentCaCategory || 'national_ca';
+        const targetObj = (AppState.db && AppState.db[catKey]) || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]) || {};
+        const datesMap = targetObj.dates || {};
+        const sortedDates = Object.keys(datesMap).sort();
+        const todayDateKey = getTodayDateKey();
+        
+        let defaultDate = todayDateKey;
+        if (datesMap[todayDateKey] && datesMap[todayDateKey].questions && datesMap[todayDateKey].questions.length > 0) {
+          defaultDate = todayDateKey;
+        } else if (sortedDates.length > 0) {
+          defaultDate = sortedDates[sortedDates.length - 1]; // latest available date with content
+        }
+        AppState.activeCaDateKey = defaultDate;
+      }
+
+      if (AppState.activeCaDateKey) {
+        handleCalendarDateTap(AppState.activeCaDateKey);
+      }
+    } else {
+      if (hubEl) hubEl.style.display = 'block';
+      if (detailEl) detailEl.style.display = 'none';
+    }
+  }
+
+  function renderCaSubjectCards() {
+    const natCountBadge = document.getElementById('badge-nat-ca-count');
+    const rajCountBadge = document.getElementById('badge-raj-ca-count');
+
+    // National CA count
+    const natDates = (AppState.db.national_ca && AppState.db.national_ca.dates) || {};
+    let totalNatQ = 0;
+    let totalNatD = Object.keys(natDates).length;
+    Object.values(natDates).forEach(d => { totalNatQ += (d.questions || []).length; });
+
+    if (natCountBadge) {
+      natCountBadge.className = 'badge-count';
+      natCountBadge.textContent = `${totalNatQ} प्रश्न • ${totalNatD} तारीखें`;
+    }
+
+    // Rajasthan CA count
+    const rajDates = (AppState.db.rajasthan_ca && AppState.db.rajasthan_ca.dates) || {};
+    let totalRajQ = 0;
+    let totalRajD = Object.keys(rajDates).length;
+    Object.values(rajDates).forEach(d => { totalRajQ += (d.questions || []).length; });
+
+    if (rajCountBadge) {
+      if (totalRajD > 0 && totalRajQ > 0) {
+        rajCountBadge.className = 'badge-count';
+        rajCountBadge.textContent = `${totalRajQ} प्रश्न • ${totalRajD} तारीखें`;
+      } else {
+        rajCountBadge.className = 'badge-unlinked';
+        rajCountBadge.textContent = '0 प्रश्न • डॉक्यूमेंट लिंक नहीं है';
+      }
+    }
+  }
+
+  function openCaCategory(categoryKey, pushHistory = true) {
+    AppState.currentCaCategory = categoryKey;
+    AppState.isInsideCaDetail = true;
+    if (pushHistory) {
+      try { history.pushState({ screen: 'ca_detail', categoryKey }, ''); } catch(e) {}
+    }
+
+    const hubEl = document.getElementById('ca-main-hub');
+    const detailEl = document.getElementById('ca-category-detail');
+    const titleEl = document.getElementById('ca-detail-title');
+    const subTitleEl = document.getElementById('ca-detail-subtitle');
+
+    if (hubEl) hubEl.style.display = 'none';
+    if (detailEl) detailEl.style.display = 'block';
+
+    if (categoryKey === 'national_ca') {
+      if (titleEl) titleEl.textContent = '🇮🇳 राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर';
+      if (subTitleEl) subTitleEl.textContent = 'तारीख पर टैप करें, उस तारीख के प्रश्न एवं समाचार नीचे लोड होंगे';
+    } else {
+      if (titleEl) titleEl.textContent = '🏰 राजस्थान करंट अफेयर';
+      if (subTitleEl) subTitleEl.textContent = 'राजस्थान राज्य विशेष दैनिक समसामयिकी कैलेंडर';
+    }
+
+    renderInteractiveCalendar();
+
+    // Determine default date to open
+    const targetObj = AppState.db[categoryKey] || {};
+    const datesMap = targetObj.dates || {};
+    const sortedDates = Object.keys(datesMap).sort();
+    const todayDateKey = getTodayDateKey();
+    
+    let defaultDate = todayDateKey;
+    if (datesMap[todayDateKey] && datesMap[todayDateKey].questions && datesMap[todayDateKey].questions.length > 0) {
+      defaultDate = todayDateKey;
+    } else if (sortedDates.length > 0) {
+      defaultDate = sortedDates[sortedDates.length - 1]; // latest date with content
+    }
+
+    handleCalendarDateTap(defaultDate);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => autoSyncCurrentAffairsInBackground(), 400);
+  }
+
+  function backToCaHub() {
+    AppState.isInsideCaDetail = false;
+    AppState.activeCaDateKey = null;
+
+    const hubEl = document.getElementById('ca-main-hub');
+    const detailEl = document.getElementById('ca-category-detail');
+    const contentBox = document.getElementById('ca-date-content-container');
+
+    if (detailEl) detailEl.style.display = 'none';
+    if (hubEl) hubEl.style.display = 'block';
+    if (contentBox) contentBox.innerHTML = '';
+
+    renderCaSubjectCards();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderInteractiveCalendar() {
+    const gridEl = document.getElementById('calendar-days-grid');
+    const monthSelectEl = document.getElementById('cal-month-select');
+    if (!gridEl) return;
+
+    if (monthSelectEl) {
+      monthSelectEl.value = selectedCaMonth;
+    }
+
+    const [yearStr, monthStr] = selectedCaMonth.split('-');
+    const year = parseInt(yearStr, 10);
+    const month = parseInt(monthStr, 10);
+
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const firstDayIndex = new Date(year, month - 1, 1).getDay();
+    const startOffset = (firstDayIndex === 0 ? 6 : firstDayIndex - 1);
+
+    const catKey = AppState.currentCaCategory || 'national_ca';
+    const activeDates = (AppState.db[catKey] && AppState.db[catKey].dates) || {};
+
+    let html = '';
+
+    for (let i = 0; i < startOffset; i++) {
+      html += `<div class="calendar-cell" style="opacity: 0.15; cursor: default;"></div>`;
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dayPad = String(day).padStart(2, '0');
+      const dateKey = `${year}-${String(month).padStart(2, '0')}-${dayPad}`;
+      const dayData = activeDates[dateKey];
+      const qCount = dayData ? dayData.questions.length : 0;
+      const attempted = (dayData && dayData.questions)
+        ? dayData.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length
+        : 0;
+      
+      const hasQ = qCount > 0;
+      const isToday = (dateKey === getTodayDateKey());
+      const isSelected = (AppState.activeCaDateKey === dateKey);
+
+      const cellClasses = [
+        'calendar-cell',
+        hasQ ? 'has-questions' : '',
+        attempted > 0 ? 'is-practiced' : '',
+        attempted === qCount && qCount > 0 ? 'is-completed' : '',
+        isToday ? 'is-today' : '',
+        isSelected ? 'selected' : ''
+      ].filter(Boolean).join(' ');
+
+      html += `
+        <div class="${cellClasses}" data-action="select-calendar-date" data-date="${dateKey}" data-has-q="${hasQ}">
+          <span class="cell-day-num">${day}</span>
+          <span class="cell-q-count ${qCount === 0 ? 'zero' : ''}">${attempted > 0 ? `${attempted}/${qCount}` : (qCount > 0 ? qCount + ' Q' : '0')}</span>
+        </div>
+      `;
+    }
+
+    gridEl.innerHTML = html;
+  }
+
+  // ================= TAB 2: RAJASTHAN GK (4 Subject Cards & Navigation) =================
+  let currentGkSubcategory = 'geography';
+
+  const GK_SUBJECTS_LIST = [
+    { id: 'geography', number: '1', title: 'राजस्थान भूगोल', subTitle: 'Rajasthan Geography', icon: '🗺️' },
+    { id: 'art_culture', number: '2', title: 'कला एवं संस्कृति', subTitle: 'Art & Culture', icon: '🎭' },
+    { id: 'history', number: '3', title: 'राजस्थान इतिहास', subTitle: 'Rajasthan History', icon: '⚔️' },
+    { id: 'polity', number: '4', title: 'राजस्थान पॉलिटी', subTitle: 'Rajasthan Polity', icon: '🏛️' },
+    { id: 'computer', number: '5', title: 'कम्प्यूटर', subTitle: 'Computer Awareness & Applications', icon: '💻' }
+  ];
+
+  function renderRajasthanGkTab() {
+    const mainView = document.getElementById('gk-main-subjects-view');
+    const detailView = document.getElementById('gk-subject-detail-view');
+    const subjectsContainer = document.getElementById('gk-subjects-container');
+
+    if (AppState.isInsideGkDetail) {
+      if (mainView) mainView.style.display = 'none';
+      if (detailView) detailView.style.display = 'block';
+      renderGkSubjectDetail(AppState.activeGkSubcategory || currentGkSubcategory || 'geography');
+      return;
+    }
+
+    if (detailView) detailView.style.display = 'none';
+    if (mainView) mainView.style.display = 'block';
+    if (!subjectsContainer) return;
+
+    let html = '';
+    GK_SUBJECTS_LIST.forEach(subj => {
+      const catData = AppState.db.rajasthan_gk ? AppState.db.rajasthan_gk[subj.id] : null;
+      const isLinked = catData && catData.linked && catData.chapters && catData.chapters.length > 0;
+      let totalQ = 0;
+      let attemptedQ = 0;
+      let correctQ = 0;
+      const chCount = isLinked ? catData.chapters.length : 0;
+
+      if (isLinked) {
+        catData.chapters.forEach(c => {
+          totalQ += (c.questions ? c.questions.length : 0);
+          if (c.questions) {
+            c.questions.forEach(q => {
+              if (AppState.practiceAnswers[q.id] !== undefined) {
+                attemptedQ++;
+                if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
+              }
+            });
+          }
+        });
+      }
+
+      const percent = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
+
+      html += `
+        <div class="glass-card subject-card" data-action="open-gk-subject" data-subcat="${subj.id}" style="margin-bottom: 12px; cursor: pointer;">
+          <div class="glass-card-header" style="justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="subject-index-circle">${subj.number}</span>
+              <div>
+                <h3 class="card-title" style="font-size: 15px; font-weight: 800; margin: 0;">${subj.icon} ${subj.title}</h3>
+                <span style="font-size: 11px; color: var(--text-muted);">${subj.subTitle}</span>
+              </div>
+            </div>
+            ${isLinked 
+              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल किए (${correctQ} सही)` : `${totalQ} प्रश्न उपलब्ध`}</span>` 
+              : `<span class="badge-unlinked">0 प्रश्न • लिंक नहीं है</span>`
+            }
+          </div>
+          <div class="subject-card-meta" style="margin-top: 8px;">
+            <span>कुल अध्याय: <strong>${chCount}</strong></span> • 
+            <span>${attemptedQ === totalQ && totalQ > 0 ? '✓ पूर्ण अभ्यास' : `${percent}% मास्टरी`}</span>
+          </div>
+        </div>
+      `;
+    });
+
+    subjectsContainer.innerHTML = html;
+  }
+
+  function openGkSubject(subcatId) {
+    AppState.isInsideGkDetail = true;
+    AppState.activeGkSubcategory = subcatId;
+    currentGkSubcategory = subcatId;
+
+    const mainView = document.getElementById('gk-main-subjects-view');
+    const detailView = document.getElementById('gk-subject-detail-view');
+    if (mainView) mainView.style.display = 'none';
+    if (detailView) detailView.style.display = 'block';
+
+    renderGkSubjectDetail(subcatId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function closeGkSubjectDetail() {
+    AppState.isInsideGkDetail = false;
+    AppState.activeGkSubcategory = null;
+
+    const mainView = document.getElementById('gk-main-subjects-view');
+    const detailView = document.getElementById('gk-subject-detail-view');
+    if (detailView) detailView.style.display = 'none';
+    if (mainView) mainView.style.display = 'block';
+
+    renderRajasthanGkTab();
+  }
+
+  function renderGkSubjectDetail(subcatId) {
+    const listContainer = document.getElementById('gk-chapters-list');
+    const emptyState = document.getElementById('gk-empty-state');
+    if (!listContainer) return;
+
+    const catData = AppState.db.rajasthan_gk ? AppState.db.rajasthan_gk[subcatId] : null;
+    const subjMeta = GK_SUBJECTS_LIST.find(s => s.id === subcatId);
+    const titleEl = document.getElementById('gk-detail-title');
+    const badgeEl = document.getElementById('gk-detail-badge');
+    const descEl = document.getElementById('gk-detail-desc');
+
+    const isLinked = catData && catData.linked && catData.chapters && catData.chapters.length > 0;
+
+    if (titleEl) titleEl.textContent = `${subjMeta?.icon || '🏛️'} ${subjMeta?.title || catData?.title || 'राजस्थान सामान्य ज्ञान'}`;
+    if (badgeEl) badgeEl.textContent = isLinked ? `${catData.chapters.length} अध्याय` : '0 अध्याय';
+    
+    if (!isLinked) {
+      listContainer.style.display = 'none';
+      if (emptyState) {
+        emptyState.style.display = 'block';
+        const emptyCatName = document.getElementById('gk-empty-category-name');
+        if (emptyCatName) emptyCatName.textContent = subjMeta?.title || catData?.title || 'राजस्थान सामान्य ज्ञान';
+        const linkBtn = document.getElementById('btn-gk-link-doc');
+        if (linkBtn) linkBtn.setAttribute('data-target', subcatId);
+      }
+      if (descEl) descEl.textContent = 'इस विषय के लिए अभी कोई गूगल डॉक लिंक नहीं किया गया है।';
+    } else {
+      if (emptyState) emptyState.style.display = 'none';
+      listContainer.style.display = 'block';
+
+      const totalPoolQ = catData.chapters.reduce((acc, c) => acc + (c.questions ? c.questions.length : 0), 0);
+      if (descEl) descEl.textContent = `कुल ${totalPoolQ} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
+
+      let html = '';
+      catData.chapters.forEach((ch, idx) => {
+        const totalQ = ch.questions ? ch.questions.length : 0;
+        const attempted = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
+        const correct = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+        const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
+
+        let statusBadge = '';
+        if (attempted === totalQ && totalQ > 0) {
+          statusBadge = `<span style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+        } else if (attempted > 0) {
+          statusBadge = `<span style="font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+        }
+
+        html += `
+          <div class="chapter-item" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
+            <div class="chapter-info">
+              <h3>${ch.title} ${statusBadge}</h3>
+              <p>${totalQ} प्रश्न उपलब्ध • ${attempted > 0 ? `${correct} सही उत्तर दर्ज` : 'अध्याय-वार अभ्यास'}</p>
+            </div>
+            <div class="mastery-meter-container">
+              <div class="meter-bar-bg">
+                <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+              </div>
+              <span class="meter-text">${percent}%</span>
+            </div>
+          </div>
+        `;
+      });
+      listContainer.innerHTML = html;
+    }
+  }
+
+  // ================= TAB 3: SUBJECTS (COMPUTER & LSA VETERINARY) =================
+  function renderLsaTab() {
+    if (AppState.isInsideSubjectDetail && AppState.activeSubjectId) {
+      renderSubjectDetailView(AppState.activeSubjectId);
+      return;
+    }
+
+    const container = document.getElementById('lsa-subjects-container');
+    if (!container) return;
+
+    const mainView = document.getElementById('subject-main-view');
+    const detailView = document.getElementById('subject-detail-view');
+    if (mainView) mainView.style.display = 'block';
+    if (detailView) detailView.style.display = 'none';
+
+    const subjects = AppState.db.lsa_subjects || {};
+    let html = '';
+
+    Object.values(subjects).forEach(subj => {
+      const isLinked = subj.linked && subj.chapters && subj.chapters.length > 0;
+      let totalQ = 0;
+      let attemptedQ = 0;
+      let correctQ = 0;
+      if (isLinked) {
+        subj.chapters.forEach(c => {
+          const qList = c.questions || [];
+          totalQ += qList.length;
+          qList.forEach(q => {
+            if (AppState.practiceAnswers[q.id] !== undefined) {
+              attemptedQ++;
+              if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
+            }
+          });
+        });
+      }
+      const percent = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
+
+      html += `
+        <div class="glass-card subject-card" data-action="open-subject-detail" data-subject-id="${subj.id}">
+          <div class="glass-card-header">
+            <h3 class="card-title">${subj.title}</h3>
+            ${isLinked 
+              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल किए (${correctQ} सही)` : `${totalQ} प्रश्न उपलब्ध`}</span>` 
+              : `<span class="badge-unlinked">0 प्रश्न • डॉक्यूमेंट लिंक नहीं है</span>`
+            }
+          </div>
+          ${subj.subtitle ? `<p style="font-size: 11.5px; color: var(--text-muted); margin: 4px 0 6px 0;">${subj.subtitle}</p>` : ''}
+          <div class="subject-card-meta">
+            ${isLinked 
+              ? `<span>अध्याय संख्या: ${subj.chapters.length}</span> • <span>${attemptedQ === totalQ && totalQ > 0 ? '✓ पूर्ण अभ्यास' : 'मास्टरी मीटर सक्रिय'}</span>`
+              : `<span>डॉक्यूमेंट लिंक करने पर तुरंत अध्याय व MCQ तैयार होंगे</span>`
+            }
+          </div>
+          ${isLinked ? `
+          <div class="mastery-meter-container" style="margin-top: 8px;">
+            <div class="meter-bar-bg">
+              <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+            </div>
+            <span class="meter-text">${percent}%</span>
+          </div>` : ''}
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+  }
+
+  function openSubjectDetail(subjId) {
+    const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
+    if (!subj) return;
+
+    if (!subj.linked || !subj.chapters || subj.chapters.length === 0) {
+      promptLinkDocument(`lsa_${subjId}`);
+      return;
+    }
+
+    AppState.isInsideSubjectDetail = true;
+    AppState.activeSubjectId = subjId;
+
+    const mainView = document.getElementById('subject-main-view');
+    const detailView = document.getElementById('subject-detail-view');
+    if (mainView) mainView.style.display = 'none';
+    if (detailView) detailView.style.display = 'block';
+
+    renderSubjectDetailView(subjId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function closeSubjectDetail() {
+    AppState.isInsideSubjectDetail = false;
+    AppState.activeSubjectId = null;
+
+    const mainView = document.getElementById('subject-main-view');
+    const detailView = document.getElementById('subject-detail-view');
+    if (detailView) detailView.style.display = 'none';
+    if (mainView) mainView.style.display = 'block';
+
+    renderLsaTab();
+  }
+
+  function renderSubjectDetailView(subjId) {
+    const listContainer = document.getElementById('subject-chapters-list');
+    const emptyState = document.getElementById('subject-empty-state');
+    if (!listContainer) return;
+
+    const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
+    const titleEl = document.getElementById('subject-detail-title');
+    const badgeEl = document.getElementById('subject-detail-badge');
+    const descEl = document.getElementById('subject-detail-desc');
+
+    if (!subj || !subj.linked || !subj.chapters || subj.chapters.length === 0) {
+      listContainer.style.display = 'none';
+      if (emptyState) {
+        emptyState.style.display = 'block';
+        const emptyCatName = document.getElementById('subject-empty-category-name');
+        if (emptyCatName) emptyCatName.textContent = subj?.title || 'विषय';
+        const linkBtn = document.getElementById('btn-subject-link-doc');
+        if (linkBtn) linkBtn.setAttribute('data-target', `lsa_${subjId}`);
+      }
+      if (descEl) descEl.textContent = 'इस विषय के लिए अभी कोई गूगल डॉक लिंक नहीं किया गया है।';
+      return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+    listContainer.style.display = 'block';
+
+    const totalQCount = subj.chapters.reduce((acc, c) => acc + (c.questions ? c.questions.length : 0), 0);
+    if (titleEl) titleEl.textContent = subj.title;
+    if (badgeEl) badgeEl.textContent = `${subj.chapters.length} अध्याय • ${totalQCount} प्रश्न`;
+    if (descEl) descEl.textContent = `कुल ${totalQCount} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
+
+    let html = '';
+    subj.chapters.forEach((ch, idx) => {
+      const totalQ = ch.questions ? ch.questions.length : 0;
+      const attempted = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
+      const correct = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+      const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
+
+      let statusBadge = '';
+      if (attempted === totalQ && totalQ > 0) {
+        statusBadge = `<span style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+      } else if (attempted > 0) {
+        statusBadge = `<span style="font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+      }
+
+      html += `
+        <div class="chapter-item" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
+          <div class="chapter-info">
+            <h3>${ch.title} ${statusBadge}</h3>
+            <p>${totalQ} प्रश्न उपलब्ध • ${attempted > 0 ? `${correct} सही उत्तर दर्ज` : 'अध्याय-वार अभ्यास'}</p>
+          </div>
+          <div class="mastery-meter-container">
+            <div class="meter-bar-bg">
+              <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+            </div>
+            <span class="meter-text">${percent}%</span>
+          </div>
+        </div>
+      `;
+    });
+
+    listContainer.innerHTML = html;
+  }
+
+
+
+  // =========================================================================
+  // FIREBASE AUTHENTICATION & CLOUD FIRESTORE INTEGRATION (Modular SDK via window.MTCloud)
+  // =========================================================================
+  let currentFirebaseUser = null;
+  let firestoreSyncTimeout = null;
+
+  function applyCloudRecordToLocalState(data) {
+    if (!data) return;
+    let hasNewData = false;
+
+    if (data.practiceAnswers && typeof data.practiceAnswers === 'object' && Object.keys(data.practiceAnswers).length > 0) {
+      AppState.practiceAnswers = { ...AppState.practiceAnswers, ...data.practiceAnswers };
+      localStorage.setItem(STORAGE_KEYS.PRACTICE_ANSWERS, JSON.stringify(AppState.practiceAnswers));
+      hasNewData = true;
+    }
+
+    if (data.stats) {
+      AppState.userStats.attempted = Math.max(AppState.userStats.attempted || 0, data.stats.attempted || 0);
+      AppState.userStats.correct = Math.max(AppState.userStats.correct || 0, data.stats.correct || 0);
+      AppState.userStats.wrong = Math.max(AppState.userStats.wrong || 0, data.stats.wrong || 0);
+      localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
+      hasNewData = true;
+    }
+
+    if (data.masteryStats && typeof data.masteryStats === 'object') {
+      AppState.masteryStats = { ...AppState.masteryStats, ...data.masteryStats };
+      localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(AppState.masteryStats));
+      hasNewData = true;
+    }
+
+    if (data.wrongVault && typeof data.wrongVault === 'object' && Object.keys(data.wrongVault).length > 0) {
+      AppState.wrongVault = { ...AppState.wrongVault, ...data.wrongVault };
+      localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(AppState.wrongVault));
+      hasNewData = true;
+    }
+
+    if (data.bookmarks && typeof data.bookmarks === 'object' && Object.keys(data.bookmarks).length > 0) {
+      AppState.bookmarks = { ...AppState.bookmarks, ...data.bookmarks };
+      localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks));
+      hasNewData = true;
+    }
+
+    if (Array.isArray(data.rapidFireHistory) && data.rapidFireHistory.length > 0) {
+      const existingIds = new Set((AppState.rapidFireHistory || []).map(r => r.id || (r.date + '_' + r.time)));
+      data.rapidFireHistory.forEach(rf => {
+        const id = rf.id || (rf.date + '_' + rf.time);
+        if (!existingIds.has(id)) {
+          AppState.rapidFireHistory.push(rf);
+          existingIds.add(id);
+        }
+      });
+      localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory));
+      hasNewData = true;
+    }
+
+    if (data.displayName || data.phone) {
+      try {
+        const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+        if (data.displayName) prof.displayName = data.displayName;
+        if (data.email) prof.email = data.email;
+        if (data.phone) prof.phone = data.phone;
+        if (data.role) prof.role = data.role;
+        localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(prof));
+        updateAuthProfileUI(prof);
+      } catch(e) {}
+    }
+
+    if (hasNewData) {
+      if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+      renderCurrentTab();
+    }
+  }
+
+  function initFirebaseServices() {
+    window.onMTCloudAuthChanged = function(fbUser) {
+      currentFirebaseUser = fbUser;
+      if (fbUser && fbUser.email) {
+        const existingProf = (() => {
+          try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch(e) { return {}; }
+        })();
+        const userObj = {
+          uid: fbUser.uid,
+          displayName: fbUser.displayName || existingProf.displayName || fbUser.email.split('@')[0],
+          email: fbUser.email,
+          phone: existingProf.phone || '',
+          role: fbUser.isAdmin ? 'admin' : 'student',
+          googleAuth: true,
+          loginAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userObj));
+        localStorage.setItem('mt_first_launch_done', 'true');
+        if (fbUser.isAdmin) {
+          AppState.isAdminMode = true;
+          localStorage.setItem('mt_admin_mode_active', 'true');
+        } else {
+          AppState.isAdminMode = false;
+          localStorage.removeItem('mt_admin_mode_active');
+        }
+        const gateEl = document.getElementById('view-auth-gate');
+        if (gateEl) {
+          gateEl.style.display = 'none';
+          document.body.classList.remove('auth-gate-active');
+        }
+        updateAuthProfileUI(userObj);
+        updateAdminModeUI();
+        renderCurrentTab();
+        setupTodayLiveCard();
+        setTimeout(() => { saveAllUserDataToFirestore(); }, 1200);
+      } else {
+        const savedProf = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+        if (savedProf) {
+          try { updateAuthProfileUI(JSON.parse(savedProf)); } catch(e) { updateAuthProfileUI(null); }
+        } else {
+          updateAuthProfileUI(null);
+        }
+      }
+    };
+
+    window.onMTCloudUserDataSynced = function(record) {
+      applyCloudRecordToLocalState(record);
+    };
+
+    window.triggerMTCloudSaveNow = async function() {
+      await saveAllUserDataToFirestore();
+    };
+
+    window.getMTExportData = function(kind) {
+      const lines = [];
+      if (kind === 'vault') {
+        const items = Object.values(AppState.wrongVault || {});
+        lines.push('मेरी तैयारी • गलत सवाल तिजोरी (Wrong Answer Vault)');
+        lines.push('कुल प्रश्न: ' + items.length + ' | दिनांक: ' + new Date().toLocaleDateString('hi-IN'));
+        lines.push('----------------------------------------');
+        items.forEach((q, idx) => {
+          lines.push((idx + 1) + '. ' + (q.question || ''));
+          if (Array.isArray(q.options)) {
+            q.options.forEach((opt, oi) => {
+              const mark = oi === (q.correct_index ?? q.correctIndex) ? ' ✓' : '';
+              lines.push('   ' + String.fromCharCode(65 + oi) + ') ' + opt + mark);
+            });
+          }
+          if (q.note || q.explanation) lines.push('   नोट: ' + (q.note || q.explanation));
+          lines.push('');
+        });
+        return { title: 'मेरी तैयारी - गलत सवाल रिवीज़न नोट्स', text: lines.join('\n'), count: items.length };
+      }
+      if (kind === 'bookmarks') {
+        const items = Object.values(AppState.bookmarks || {});
+        lines.push('मेरी तैयारी • महत्वपूर्ण बुकमार्क MCQ');
+        lines.push('कुल प्रश्न: ' + items.length + ' | दिनांक: ' + new Date().toLocaleDateString('hi-IN'));
+        lines.push('----------------------------------------');
+        items.forEach((q, idx) => {
+          lines.push((idx + 1) + '. ' + (q.question || ''));
+          if (Array.isArray(q.options)) {
+            q.options.forEach((opt, oi) => {
+              const mark = oi === (q.correct_index ?? q.correctIndex) ? ' ✓' : '';
+              lines.push('   ' + String.fromCharCode(65 + oi) + ') ' + opt + mark);
+            });
+          }
+          if (q.note || q.explanation) lines.push('   नोट: ' + (q.note || q.explanation));
+          lines.push('');
+        });
+        return { title: 'मेरी तैयारी - बुकमार्क MCQ संग्रह', text: lines.join('\n'), count: items.length };
+      }
+      const st = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
+      const acc = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : 0;
+      lines.push('मेरी तैयारी • अध्ययन प्रगति रिपोर्ट (v6.0.0)');
+      lines.push('दिनांक: ' + new Date().toLocaleDateString('hi-IN'));
+      lines.push('कुल हल प्रश्न: ' + st.attempted);
+      lines.push('सही उत्तर: ' + st.correct);
+      lines.push('गलत उत्तर: ' + st.wrong);
+      lines.push('सटीकता: ' + acc + '%');
+      lines.push('गलत सवाल तिजोरी: ' + Object.keys(AppState.wrongVault || {}).length);
+      lines.push('बुकमार्क सवाल: ' + Object.keys(AppState.bookmarks || {}).length);
+      return { title: 'मेरी तैयारी - अध्ययन प्रगति रिपोर्ट', text: lines.join('\n'), count: st.attempted };
+    };
+
+    window.onMTCloudImportMCQs = function(payload) {
+      if (!payload || !payload.category) return;
+      const targetCat = payload.category;
+      const chTitle = payload.title || 'Google Doc अध्याय';
+      const docUrl = payload.docUrl || '';
+      const rawText = payload.rawText || '';
+      const providedQuestions = Array.isArray(payload.questions) ? payload.questions : null;
+
+      if (targetCat === 'national_ca' || targetCat === 'rajasthan_ca') {
+        if (!AppState.db[targetCat]) {
+          AppState.db[targetCat] = { linked: true, doc_url: docUrl, dates: {} };
+        }
+        AppState.db[targetCat].linked = true;
+        if (docUrl) AppState.db[targetCat].doc_url = docUrl;
+        AppState.db[targetCat].last_synced = new Date().toISOString();
+
+        if (providedQuestions && providedQuestions.length > 0) {
+          const todayKey = new Date().toISOString().slice(0, 10);
+          if (!AppState.db[targetCat].dates[todayKey]) {
+            AppState.db[targetCat].dates[todayKey] = { date: todayKey, questions: [], total_questions: 0 };
+          }
+          providedQuestions.forEach((q, idx) => {
+            AppState.db[targetCat].dates[todayKey].questions.push({
+              id: targetCat.toUpperCase() + '_AI_' + Date.now() + '_' + (idx + 1),
+              topic: chTitle,
+              question: q.question,
+              options: q.options,
+              correct_index: q.correct_index,
+              note: q.note,
+              explanation: q.note
+            });
+          });
+          AppState.db[targetCat].dates[todayKey].total_questions = AppState.db[targetCat].dates[todayKey].questions.length;
+        } else if (rawText && window.TaiyariParser) {
+          const existingMap = {};
+          Object.values(AppState.db[targetCat].dates || {}).forEach(d => {
+            (d.questions || []).forEach(q => { existingMap[q.id] = q; });
+          });
+          const parseResult = window.TaiyariParser.parseCurrentAffairsText(rawText, existingMap, targetCat === 'rajasthan_ca');
+          for (let dk in (parseResult.parsedDates || {})) {
+            if (!AppState.db[targetCat].dates[dk]) {
+              AppState.db[targetCat].dates[dk] = parseResult.parsedDates[dk];
+            } else {
+              const currentQ = AppState.db[targetCat].dates[dk].questions || [];
+              (parseResult.parsedDates[dk].questions || []).forEach(newQ => {
+                if (!currentQ.some(eq => eq.id === newQ.id)) currentQ.push(newQ);
+              });
+            }
+          }
+        }
+      } else if (targetCat.startsWith('lsa_')) {
+        const subjId = targetCat.replace('lsa_', '');
+        const subj = (AppState.db.lsa_subjects || []).find(s => s.id === subjId || s.id === targetCat);
+        if (subj) {
+          if (!subj.chapters) subj.chapters = [];
+          const chNum = subj.chapters.length + 1;
+          const chId = subjId + '_ch_' + chNum;
+          let qs = [];
+          if (providedQuestions && providedQuestions.length > 0) {
+            qs = providedQuestions.map((q, idx) => ({
+              id: 'LSA_AI_' + Date.now() + '_' + (idx + 1),
+              chapter_id: chId,
+              topic: chTitle,
+              question: q.question,
+              options: q.options,
+              correct_index: q.correct_index,
+              note: q.note,
+              explanation: q.note
+            }));
+          } else if (rawText && window.TaiyariParser) {
+            const parsed = window.TaiyariParser.parseChapterOrTextbookNotes(rawText, chTitle);
+            qs = (parsed.chapters && parsed.chapters[0] && parsed.chapters[0].questions) || [];
+          }
+          if (qs.length > 0) {
+            subj.chapters.push({ id: chId, number: chNum, title: chTitle, questions: qs });
+          }
+        }
+      } else {
+        const gkKey = targetCat.replace('gk_', '');
+        const catObj = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[gkKey];
+        if (catObj) {
+          catObj.linked = true;
+          if (docUrl) catObj.doc_url = docUrl;
+          catObj.last_synced = new Date().toISOString();
+          if (!catObj.chapters) catObj.chapters = [];
+          const chNum = catObj.chapters.length + 1;
+          const chId = gkKey + '_ch_' + chNum;
+          if (providedQuestions && providedQuestions.length > 0) {
+            const qs = providedQuestions.map((q, idx) => ({
+              id: gkKey.toUpperCase() + '_AI_' + Date.now() + '_' + (idx + 1),
+              chapter_id: chId,
+              topic: chTitle,
+              question: q.question,
+              options: q.options,
+              correct_index: q.correct_index,
+              note: q.note,
+              explanation: q.note
+            }));
+            catObj.chapters.push({ id: chId, number: chNum, title: chTitle, questions: qs });
+          } else if (rawText && window.TaiyariParser) {
+            const parseRes = window.TaiyariParser.parseChapterOrTextbookNotes(rawText, chTitle);
+            if (parseRes.isMultiChapter) {
+              catObj.chapters = catObj.chapters.concat(parseRes.chapters);
+            } else if (parseRes.chapters && parseRes.chapters[0]) {
+              catObj.chapters.push(parseRes.chapters[0]);
+            }
+          }
+        }
+      }
+
+      saveDatabase();
+      if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+      renderCurrentTab();
+      renderLinkedDocsList();
+    };
+
+    // Hydrate immediately if Firebase Auth already signed in before app.js ran
+    if (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function') {
+      const existingFb = window.MTCloud.getCurrentUser();
+      if (existingFb && existingFb.email) {
+        window.onMTCloudAuthChanged({
+          uid: existingFb.uid,
+          displayName: existingFb.displayName || existingFb.email.split('@')[0],
+          email: existingFb.email,
+          emailVerified: existingFb.emailVerified,
+          isAdmin: window.MTCloud.isAdmin()
+        });
+      }
+    }
+  }
+
+  function updateAuthProfileUI(user) {
+    const loggedOutCard = document.getElementById('auth-view-logged-out');
+    const loggedInCard = document.getElementById('auth-view-logged-in');
+    const nameEl = document.getElementById('auth-user-name');
+    const emailEl = document.getElementById('auth-user-email');
+    const phoneEl = document.getElementById('auth-user-phone');
+    const badgeEl = document.getElementById('auth-user-badge');
+    const avatarEl = document.getElementById('auth-user-avatar');
+    const dashNameEl = document.getElementById('dash-display-name');
+    const dashEmailEl = document.getElementById('dash-display-email');
+    const dashAvatarEl = document.getElementById('dash-avatar-initials');
+
+    if (user && user.email) {
+      if (loggedOutCard) loggedOutCard.style.display = 'none';
+      if (loggedInCard) loggedInCard.style.display = 'block';
+      const dName = user.displayName || user.email.split('@')[0];
+      const dEmail = user.email;
+      const dPhone = user.phone || '';
+      const initials = (dName || dEmail || 'छा').slice(0, 2).toUpperCase();
+      if (nameEl) nameEl.textContent = dName;
+      if (emailEl) emailEl.textContent = dEmail;
+      if (avatarEl) avatarEl.textContent = initials;
+      if (phoneEl) {
+        if (dPhone) {
+          phoneEl.textContent = '📞 +91 ' + dPhone;
+          phoneEl.style.display = 'block';
+        } else {
+          phoneEl.textContent = '☁️ Firebase व Google Drive सिंक सक्रिय';
+          phoneEl.style.display = 'block';
+        }
+      }
+      const isAdmin = dEmail.toLowerCase() === 'revantrambhati@gmail.com' || dPhone === '8696663615';
+      if (badgeEl) {
+        if (isAdmin) {
+          badgeEl.textContent = '🛡️ मुख्य एडमिन';
+          badgeEl.style.background = 'rgba(220, 38, 38, 0.15)';
+          badgeEl.style.color = '#dc2626';
+        } else {
+          badgeEl.textContent = 'विद्यार्थी';
+          badgeEl.style.background = 'rgba(37, 99, 235, 0.15)';
+          badgeEl.style.color = '#2563eb';
+        }
+      }
+      if (dashNameEl) dashNameEl.textContent = dName;
+      if (dashEmailEl) dashEmailEl.textContent = dEmail;
+      if (dashAvatarEl) dashAvatarEl.textContent = initials;
+      if (isAdmin) {
+        AppState.isAdminMode = true;
+        localStorage.setItem('mt_admin_mode_active', 'true');
+      } else {
+        AppState.isAdminMode = false;
+        localStorage.removeItem('mt_admin_mode_active');
+      }
+      updateAdminModeUI();
+    } else {
+      if (loggedOutCard) loggedOutCard.style.display = 'block';
+      if (loggedInCard) loggedInCard.style.display = 'none';
+      if (dashNameEl) dashNameEl.textContent = 'विद्यार्थी';
+      if (dashEmailEl) dashEmailEl.textContent = 'अतिथि (Guest)';
+      if (dashAvatarEl) dashAvatarEl.textContent = 'छा';
+      AppState.isAdminMode = false;
+      localStorage.removeItem('mt_admin_mode_active');
+      updateAdminModeUI();
+    }
+  }
+
+  function checkAndEnforceAuthGate() {
+    const gateEl = document.getElementById('view-auth-gate');
+    let userProfile = null;
+    try {
+      userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null');
+    } catch(e) {}
+
+    const fbSignedIn = Boolean(window.MTCloud && window.MTCloud.getCurrentUser());
+    const cleanPhone = userProfile && userProfile.phone ? String(userProfile.phone).replace(/\D/g, '') : '';
+    const hasValidLogin = fbSignedIn || (
+      userProfile &&
+      userProfile.email &&
+      userProfile.email.includes('@') &&
+      userProfile.displayName &&
+      (userProfile.googleAuth || cleanPhone.length === 10)
+    );
+
+    if (!hasValidLogin) {
+      if (gateEl) {
+        gateEl.style.display = 'flex';
+        document.body.classList.add('auth-gate-active');
+      }
+      return false;
+    } else {
+      if (gateEl) {
+        gateEl.style.display = 'none';
+        document.body.classList.remove('auth-gate-active');
+      }
+      updateAuthProfileUI(userProfile);
+      return true;
+    }
+  }
+
+  async function loginWithGoogle() {
+    if (window.MTCloud && typeof window.MTCloud.signInWithGoogle === 'function') {
+      try {
+        showToast('🔐 Google से साइन इन हो रहा है...');
+        const res = await window.MTCloud.signInWithGoogle();
+        if (res && res.user) {
+          showToast('✨ स्वागत है, ' + (res.user.displayName || res.user.email) + '! Firebase व Google Docs कनेक्ट हो गया।');
+          return;
+        }
+      } catch (err) {
+        console.warn('Google sign-in error:', err);
+        showToast('⚠️ Google लॉगिन रद्द या विफल रहा। कृपया पुनः प्रयास करें।');
+        return;
+      }
+    }
+    const gateEmailInput = document.getElementById('gate-input-email');
+    if (gateEmailInput) {
+      gateEmailInput.focus();
+      showToast('कृपया अपना नाम, Gmail व 10 अंकों का मोबाइल नंबर दर्ज करें');
+    }
+  }
+
+  function handleGateLoginSubmit() {
+    const nameEl = document.getElementById('gate-input-name');
+    const emailEl = document.getElementById('gate-input-email');
+    const phoneEl = document.getElementById('gate-input-phone');
+    const name = (nameEl ? nameEl.value : '').trim();
+    const email = (emailEl ? emailEl.value : '').trim();
+    const phone = (phoneEl ? phoneEl.value : '').replace(/\D/g, '').trim();
+    if (!name || name.length < 2) {
+      showToast('⚠️ कृपया विद्यार्थी / उपयोगकर्ता का पूरा नाम दर्ज करें!');
+      if (nameEl) nameEl.focus();
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      showToast('⚠️ कृपया मान्य Gmail ID दर्ज करें (उदा. username@gmail.com)');
+      if (emailEl) emailEl.focus();
+      return;
+    }
+    if (!phone || phone.length !== 10) {
+      showToast('⚠️ कृपया 10 अंकों का मान्य मोबाइल नंबर दर्ज करें!');
+      if (phoneEl) phoneEl.focus();
+      return;
+    }
+    applyUserLoginSuccess(email.toLowerCase(), name, phone);
+  }
+
+  function applyUserLoginSuccess(cleanEmail, cleanName, cleanPhone) {
+    const isAdmin = cleanEmail.toLowerCase() === 'revantrambhati@gmail.com' && (cleanPhone === '8696663615' || cleanPhone === '9929428014');
+    if (isAdmin) {
+      AppState.isAdminMode = true;
+      localStorage.setItem('mt_admin_mode_active', 'true');
+    } else {
+      AppState.isAdminMode = false;
+      localStorage.removeItem('mt_admin_mode_active');
+    }
+    updateAdminModeUI();
+    const userObj = {
+      displayName: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone || '',
+      role: isAdmin ? 'admin' : 'student',
+      uid: 'usr_' + btoa(cleanEmail).replace(/=/g, '').slice(0, 16),
+      loginAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userObj));
+    localStorage.setItem('mt_first_launch_done', 'true');
+    const gateEl = document.getElementById('view-auth-gate');
+    if (gateEl) {
+      gateEl.style.display = 'none';
+      document.body.classList.remove('auth-gate-active');
+    }
+    updateAuthProfileUI(userObj);
+    renderCurrentTab();
+    setupTodayLiveCard();
+    closeModal('modal-user-name-onboarding');
+    showToast('✨ स्वागत है, ' + cleanName + '! क्लाउड सिंक के लिए Google से साइन इन करें।');
+  }
+
+  async function logoutGoogle() {
+    if (window.MTCloud && typeof window.MTCloud.logout === 'function') {
+      try { await window.MTCloud.logout(); } catch(e) {}
+    }
+    localStorage.removeItem(STORAGE_KEYS.USER_PROFILE);
+    logoutAdminMode();
+    updateAuthProfileUI(null);
+    showToast('🚪 सफलतापूर्वक लॉगआउट किया गया।');
+    const nameEl = document.getElementById('gate-input-name');
+    const emailEl = document.getElementById('gate-input-email');
+    const phoneEl = document.getElementById('gate-input-phone');
+    if (nameEl) nameEl.value = '';
+    if (emailEl) emailEl.value = '';
+    if (phoneEl) phoneEl.value = '';
+    checkAndEnforceAuthGate();
+  }
+
+  function openNameOnboardingModal(prefillName = '') {
+    const modal = document.getElementById('modal-user-name-onboarding');
+    const input = document.getElementById('input-onboarding-name');
+    if (input) input.value = prefillName;
+    if (modal) openModal(modal);
+  }
+
+  async function handleOnboardingNameSubmit() {
+    const input = document.getElementById('input-onboarding-name');
+    const name = input ? input.value.trim() : '';
+    if (!name) {
+      showToast('कृपया अपना नाम दर्ज करें।');
+      return;
+    }
+    const existingProf = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch(e) { return {}; }
+    })();
+    existingProf.displayName = name;
+    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(existingProf));
+    updateAuthProfileUI(existingProf);
+    await saveAllUserDataToFirestore();
+    closeModal('modal-user-name-onboarding');
+    showToast('✨ स्वागत है, ' + name + '! आपकी प्रोफाइल सुरक्षित की गई।');
+  }
+
+  function scheduleCloudSync(delayMs = 1500) {
+    if (firestoreSyncTimeout) clearTimeout(firestoreSyncTimeout);
+    firestoreSyncTimeout = setTimeout(() => {
+      saveAllUserDataToFirestore();
+    }, delayMs);
+  }
+
+  async function saveAllUserDataToFirestore() {
+    if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
+    try {
+      const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+      const subjectPerf = (typeof getActualSubjectPerformance === 'function')
+        ? getActualSubjectPerformance()
+        : { active: [] };
+      const streakObj = (() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}'); } catch(e) { return {}; }
+      })();
+      await window.MTCloud.saveProgress({
+        displayName: prof.displayName || 'विद्यार्थी',
+        phone: prof.phone || '',
+        stats: AppState.userStats || { attempted: 0, correct: 0, wrong: 0 },
+        subjectBreakdown: (subjectPerf.active || []).slice(0, 20).map(s => ({
+          key: s.key,
+          name: s.name,
+          icon: s.icon,
+          attempted: s.attempted,
+          correct: s.correct,
+          accuracy: s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0
+        })),
+        practiceAnswers: AppState.practiceAnswers || {},
+        masteryStats: AppState.masteryStats || {},
+        rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
+        wrongVault: AppState.wrongVault || {},
+        bookmarks: AppState.bookmarks || {},
+        streak: Number(streakObj.count || 0),
+        theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'light',
+        isPublicLeaderboard: true
+      });
+    } catch (e) {
+      console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
+    }
+  }
+
+  async function restoreUserDataFromFirestore() {
+    if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
+    try {
+      const data = await window.MTCloud.restoreProgress();
+      if (data) {
+        applyCloudRecordToLocalState(data);
+        showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
+      }
+    } catch (e) {
+      console.warn('⚠️ [Cloud Restore] Notice:', e);
+    }
+  }
+
+  const syncUserProfileToFirestore = saveAllUserDataToFirestore;
+
+  // =========================================================================
+  // RAPID FIRE PREFERENCES & ENGINE
+  // =========================================================================
+  function initRapidFirePreferences() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.RAPID_FIRE_SUBJECTS);
+      if (saved) {
+        AppState.rapidFirePrefs = { ...DEFAULT_RAPID_FIRE_SUBJECTS, ...JSON.parse(saved) };
+      }
+    } catch(e) {
+      AppState.rapidFirePrefs = { ...DEFAULT_RAPID_FIRE_SUBJECTS };
+    }
+
+    // Global Delegated Listeners on document for 100% instantaneous response
+    if (!window._rfPrefsListenersBound) {
+      window._rfPrefsListenersBound = true;
+
+      // Listen to change events on checkboxes
+      document.addEventListener('change', function (e) {
+        const target = e.target;
+        if (!target) return;
+        if (target.id === 'rf-toggle-lsa-master') {
+          setAllLsaSubjects(target.checked);
+        } else if (target.id === 'rf-toggle-all') {
+          setAllSubjects(target.checked);
+        } else if (target.classList && target.classList.contains('rf-sub-toggle')) {
+          onSingleSubjectToggled(target);
+        }
+      });
+
+      // Listen to click only on row backgrounds outside the switch label to avoid double-triggers
+      document.addEventListener('click', function (e) {
+        const target = e.target;
+        if (!target || target.closest('.ios-switch')) return;
+
+        // 1. Click on LSA master row outside the switch
+        const lsaRow = target.closest('#row-toggle-lsa-master');
+        if (lsaRow) {
+          e.preventDefault();
+          const chk = document.getElementById('rf-toggle-lsa-master');
+          if (chk) {
+            chk.checked = !chk.checked;
+            setAllLsaSubjects(chk.checked);
+          }
+          return;
+        }
+
+        // 2. Click on Select All master row outside the switch
+        const allRow = target.closest('#row-toggle-all');
+        if (allRow) {
+          e.preventDefault();
+          const chk = document.getElementById('rf-toggle-all');
+          if (chk) {
+            chk.checked = !chk.checked;
+            setAllSubjects(chk.checked);
+          }
+          return;
+        }
+
+        // 3. Click on individual subject item row outside the switch
+        const itemRow = target.closest('.rf-pref-item');
+        if (itemRow) {
+          const chk = itemRow.querySelector('input.rf-sub-toggle');
+          if (chk) {
+            chk.checked = !chk.checked;
+            onSingleSubjectToggled(chk);
+          }
+        }
+      });
+    }
+
+    // Initial visual sync
+    syncRapidFirePreferencesUI();
+  }
+
+  function syncRapidFirePreferencesUI() {
+    const allToggle = document.getElementById('rf-toggle-all');
+    const lsaMasterToggle = document.getElementById('rf-toggle-lsa-master');
+
+    // 1. Sync every subject checkbox from state
+    document.querySelectorAll('.rf-sub-toggle').forEach(chk => {
+      const sub = chk.getAttribute('data-subject');
+      if (sub && AppState.rapidFirePrefs[sub] !== undefined) {
+        chk.checked = !!AppState.rapidFirePrefs[sub];
+      }
+    });
+
+    // 2. Sync LSA Master toggle state & sublist visual opacity
+    const lsaToggles = Array.from(document.querySelectorAll('.rf-lsa-toggle'));
+    if (lsaToggles.length > 0 && lsaMasterToggle) {
+      const anyLsaChecked = lsaToggles.some(t => t.checked);
+      lsaMasterToggle.checked = anyLsaChecked;
+      AppState.rapidFirePrefs.lsa_master = anyLsaChecked;
+
+      const sublistEl = document.getElementById('rf-lsa-sublist');
+      if (sublistEl) {
+        sublistEl.style.opacity = anyLsaChecked ? '1' : '0.45';
+        sublistEl.style.transition = 'opacity 0.25s ease';
+      }
+    }
+
+    // 3. Sync All Master toggle state
+    const allSubs = Array.from(document.querySelectorAll('.rf-sub-toggle'));
+    if (allSubs.length > 0 && allToggle) {
+      allToggle.checked = allSubs.every(t => t.checked);
+    }
+
+    updateRfPrefsSummaryText();
+  }
+
+  function updateMasterTogglesUI() {
+    syncRapidFirePreferencesUI();
+  }
+
+  const LSA_SUBJECT_KEYS = [
+    'lsa_anatomy', 'lsa_physiology', 'lsa_management', 'lsa_breeding',
+    'lsa_nutrition', 'lsa_pharmacology', 'lsa_extension', 'lsa_medicine',
+    'lsa_surgery', 'lsa_gynaecology'
+  ];
+
+  function setAllLsaSubjects(isChecked) {
+    isChecked = !!isChecked;
+    AppState.rapidFirePrefs.lsa_master = isChecked;
+    const lsaMasterToggle = document.getElementById('rf-toggle-lsa-master');
+    if (lsaMasterToggle) lsaMasterToggle.checked = isChecked;
+
+    // Immediately toggle all 10 LSA sub-subject checkboxes on screen and in state
+    LSA_SUBJECT_KEYS.forEach(k => {
+      AppState.rapidFirePrefs[k] = isChecked;
+    });
+
+    document.querySelectorAll('.rf-lsa-toggle').forEach(chk => {
+      chk.checked = isChecked;
+    });
+
+    // Dim or restore visual opacity on sublist immediately
+    const sublistEl = document.getElementById('rf-lsa-sublist');
+    if (sublistEl) {
+      sublistEl.style.opacity = isChecked ? '1' : '0.45';
+      sublistEl.style.transition = 'opacity 0.25s ease';
+    }
+
+    // Update Select All master toggle
+    const allToggle = document.getElementById('rf-toggle-all');
+    const allSubs = Array.from(document.querySelectorAll('.rf-sub-toggle'));
+    if (allSubs.length > 0 && allToggle) {
+      allToggle.checked = allSubs.every(t => t.checked);
+    }
+
+    saveRapidFirePreferences();
+    updateRfPrefsSummaryText();
+  }
+
+  function setAllSubjects(isChecked) {
+    isChecked = !!isChecked;
+    for (let k in DEFAULT_RAPID_FIRE_SUBJECTS) {
+      AppState.rapidFirePrefs[k] = isChecked;
+    }
+    document.querySelectorAll('.rf-sub-toggle').forEach(chk => {
+      chk.checked = isChecked;
+    });
+    const lsaMasterToggle = document.getElementById('rf-toggle-lsa-master');
+    if (lsaMasterToggle) lsaMasterToggle.checked = isChecked;
+    const allToggle = document.getElementById('rf-toggle-all');
+    if (allToggle) allToggle.checked = isChecked;
+
+    const sublistEl = document.getElementById('rf-lsa-sublist');
+    if (sublistEl) {
+      sublistEl.style.opacity = isChecked ? '1' : '0.45';
+      sublistEl.style.transition = 'opacity 0.25s ease';
+    }
+
+    saveRapidFirePreferences();
+    updateRfPrefsSummaryText();
+  }
+
+  function onSingleSubjectToggled(chk) {
+    if (!chk) return;
+    const key = chk.getAttribute('data-subject');
+    if (key) {
+      AppState.rapidFirePrefs[key] = chk.checked;
+    }
+
+    // If an LSA subject was toggled, update lsaMasterToggle & visual opacity
+    if (chk.classList && chk.classList.contains('rf-lsa-toggle')) {
+      const lsaMasterToggle = document.getElementById('rf-toggle-lsa-master');
+      const lsaToggles = Array.from(document.querySelectorAll('.rf-lsa-toggle'));
+      if (lsaMasterToggle && lsaToggles.length > 0) {
+        const anyChecked = lsaToggles.some(t => t.checked);
+        lsaMasterToggle.checked = anyChecked;
+        AppState.rapidFirePrefs.lsa_master = anyChecked;
+
+        const sublistEl = document.getElementById('rf-lsa-sublist');
+        if (sublistEl) {
+          sublistEl.style.opacity = anyChecked ? '1' : '0.45';
+          sublistEl.style.transition = 'opacity 0.25s ease';
+        }
+      }
+    }
+
+    // Update Select All master toggle
+    const allToggle = document.getElementById('rf-toggle-all');
+    const allSubs = Array.from(document.querySelectorAll('.rf-sub-toggle'));
+    if (allSubs.length > 0 && allToggle) {
+      allToggle.checked = allSubs.every(t => t.checked);
+    }
+
+    saveRapidFirePreferences();
+    updateRfPrefsSummaryText();
+  }
+
+  function updateRfPrefsSummaryText() {
+    const el = document.getElementById('rf-prefs-summary-text');
+    if (!el) return;
+    const allSubs = Array.from(document.querySelectorAll('.rf-sub-toggle'));
+    const checkedCount = allSubs.filter(t => t.checked).length;
+    const totalCount = allSubs.length;
+
+    if (checkedCount === totalCount) {
+      el.textContent = '✨ सभी 18 विषय चयनित (पूर्ण मिश्रित टेस्ट)';
+      el.style.color = 'var(--text-muted)';
+    } else if (checkedCount === 0) {
+      el.textContent = '⚠️ कोई विषय चयनित नहीं (कृपया कम से कम 1 विषय चुनें)';
+      el.style.color = '#ef4444';
+    } else {
+      const activeNames = getActiveSelectedSubjectNames();
+      el.textContent = `🎯 ${checkedCount} विषय चयनित (${activeNames.slice(0, 3).join(', ')}${activeNames.length > 3 ? '...' : ''})`;
+      el.style.color = 'var(--text-muted)';
+    }
+  }
+
+  function saveRapidFirePreferences() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_SUBJECTS, JSON.stringify(AppState.rapidFirePrefs));
+    } catch(e) {}
+  }
+
+  function getActiveSelectedSubjectNames() {
+    const names = [];
+    const p = AppState.rapidFirePrefs;
+    if (p.national_ca) names.push('राष्ट्रीय CA');
+    if (p.rajasthan_ca) names.push('राजस्थान CA');
+    if (p.geography) names.push('भूगोल');
+    if (p.history) names.push('इतिहास');
+    if (p.art_culture) names.push('कला-संस्कृति');
+    if (p.polity) names.push('पालिटी');
+    if (p.science) names.push('दैनिक विज्ञान');
+    if (p.computer) names.push('कंप्यूटर');
+    if (p.lsa_master) names.push('पशुपालन (LSA)');
+    return names;
+  }
+
+  // =========================================================================
+  // RUNTIME QUESTION VALIDATION & REPAIR
+  // =========================================================================
+  function validateAndRepairQuestion(q) {
+    if (window.DocParser && typeof window.DocParser.validateAndRepairQuestion === 'function') {
+      return window.DocParser.validateAndRepairQuestion(q);
+    }
+    if (!q || typeof q !== 'object') return null;
+    const qText = (q.question || '').trim();
+    if (!qText) return null;
+
+    let opts = Array.isArray(q.options) ? q.options.map(o => String(o||'').replace(/[\s।\.\,;:–\-_\|\!\?]+$/, '').trim()).filter(Boolean) : [];
+    let cIdx = typeof q.correct_index === 'number' ? q.correct_index : (typeof q.correctIndex === 'number' ? q.correctIndex : 0);
+    if (cIdx < 0 || cIdx >= opts.length) cIdx = 0;
+    
+    // Homogeneous distractor repair
+    const note = q.note || q.explanation || '';
+    const qLower = qText.toLowerCase();
+    const ans = opts[cIdx] || '';
+
+    if (qLower.includes("प्रविष्टि") || ans.includes("प्रविष्टि")) {
+      const core = ans.includes("तीसरी") ? "तीसरी प्रविष्टि" : (ans.includes("दूसरी") ? "दूसरी प्रविष्टि" : "पहली प्रविष्टि");
+      opts = [core, "पहली प्रविष्टि", "दूसरी प्रविष्टि", "तीसरी प्रविष्टि", "चौथी प्रविष्टि"].filter((v,i,a)=>a.indexOf(v)===i).slice(0, 4);
+      cIdx = opts.indexOf(core);
+    } else if ((qLower.includes("एजेंसी") || qLower.includes("ब्यूरो")) && (ans.includes("DEA") || ans.includes("FBI") || ans.includes("NCB"))) {
+      const core = ans.includes("DEA") ? "DEA (ड्रग एनफोर्समेंट एडमिनिस्ट्रेशन)" : ans;
+      opts = [core, "FBI (फेडरल ब्यूरो ऑफ इन्वेस्टिगेशन)", "इंटरपोल (Interpol)", "NCB (नारकोटिक्स कंट्रोल ब्यूरो)"].filter((v,i,a)=>a.indexOf(v)===i).slice(0, 4);
+      cIdx = opts.indexOf(core);
+    } else if ((qLower.includes("एशियाई खेल") || qLower.includes("पदक")) && opts.some(o => o.includes("इंदौर") || o.includes("नागपुर") || o.includes("बेंगलुरु"))) {
+      opts = [ans, "पहला पदक (रजत): 10 मीटर एयर राइफल टीम", "स्वर्ण पदक: पुरुषों की कंपाउंड तीरंदाजी टीम", "कांस्य पदक: महिला 50 मीटर राइफल 3 पोजीशन"];
+      cIdx = 0;
+    }
+
+    const uniqueOpts = [];
+    opts.forEach(o => {
+      const co = String(o || '').replace(/[\s।\.\,;:–\-_\|\!\?]+$/, '').trim();
+      if (co && !uniqueOpts.includes(co)) uniqueOpts.push(co);
+    });
+    const generic = ["विकल्प A", "विकल्प B", "विकल्प C", "विकल्प D"];
+    for (let g of generic) {
+      if (uniqueOpts.length >= 4) break;
+      if (!uniqueOpts.includes(g)) uniqueOpts.push(g);
+    }
+    if (cIdx >= uniqueOpts.length) cIdx = 0;
+
+    return {
+      ...q,
+      question: qText,
+      options: uniqueOpts.slice(0, 4),
+      correct_index: cIdx,
+      correctIndex: cIdx,
+      note: note || `उत्तर: ${uniqueOpts[cIdx]}`,
+      explanation: note || `उत्तर: ${uniqueOpts[cIdx]}`
+    };
+  }
+
+  function sanitizeAllDatabaseQuestions(db) {
+    if (!db) return;
+    try {
+      // CA
+      ['national_ca', 'rajasthan_ca'].forEach(cat => {
+        if (db[cat] && db[cat].dates) {
+          Object.values(db[cat].dates).forEach(d => {
+            if (Array.isArray(d.questions)) {
+              for (let i = 0; i < d.questions.length; i++) {
+                d.questions[i] = validateAndRepairQuestion(d.questions[i]);
+              }
+            }
+          });
+        }
+      });
+      // GK
+      if (db.rajasthan_gk) {
+        Object.values(db.rajasthan_gk).forEach(sub => {
+          if (Array.isArray(sub.chapters)) {
+            sub.chapters.forEach(ch => {
+              if (Array.isArray(ch.questions)) {
+                for (let i = 0; i < ch.questions.length; i++) {
+                  ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
+                }
+              }
+            });
+          }
+        });
+      }
+      // Science & Computer
+      ['science', 'computer'].forEach(cat => {
+        if (db[cat] && Array.isArray(db[cat].chapters)) {
+          db[cat].chapters.forEach(ch => {
+            if (Array.isArray(ch.questions)) {
+              for (let i = 0; i < ch.questions.length; i++) {
+                ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
+              }
+            }
+          });
+        }
+      });
+      // LSA
+      if (db.lsa_subjects) {
+        Object.values(db.lsa_subjects).forEach(sub => {
+          if (Array.isArray(sub.chapters)) {
+            sub.chapters.forEach(ch => {
+              if (Array.isArray(ch.questions)) {
+                for (let i = 0; i < ch.questions.length; i++) {
+                  ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
+                }
+              }
+            });
+          }
+        });
+      }
+    } catch (e) {
+      console.warn("DB sanitize notice:", e);
+    }
+  }
+
+  // =========================================================================
+  // STUDENT RESULT & PERFORMANCE DASHBOARD
+  // =========================================================================
+  function openStudentDashboard() {
+    const modal = document.getElementById('modal-student-dashboard');
+    if (!modal) return;
+    openModal(modal);
+
+    // 1. User Header
+    const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+    const dName = currentFirebaseUser?.displayName || prof.displayName || 'विद्यार्थी';
+    const dEmail = currentFirebaseUser?.email || prof.email || 'अतिथि (Guest)';
+    const avatarText = dName.slice(0, 2).toUpperCase();
+
+    const nameEl = document.getElementById('dash-display-name');
+    const emailEl = document.getElementById('dash-display-email');
+    const avEl = document.getElementById('dash-avatar-initials');
+    if (nameEl) nameEl.textContent = dName;
+    if (emailEl) emailEl.textContent = dEmail;
+    if (avEl) avEl.textContent = avatarText;
+
+    // 2. Compute metrics dynamically from actual questions answered
+    const breakdown = getActualSubjectPerformance();
+    let practiceAttempted = 0;
+    let practiceCorrect = 0;
+    breakdown.active.forEach(s => {
+      practiceAttempted += s.attempted;
+      practiceCorrect += s.correct;
+    });
+
+    const rfHistory = AppState.rapidFireHistory || [];
+    let rfAttempted = 0;
+    let rfCorrect = 0;
+    rfHistory.forEach(rf => {
+      rfAttempted += (rf.total || 0);
+      rfCorrect += (rf.correct || 0);
+    });
+
+    // Cumulative real stats
+    const totalAttempted = Math.max(practiceAttempted + rfAttempted, (AppState.userStats && AppState.userStats.attempted) || 0);
+    const totalCorrect = Math.max(practiceCorrect + rfCorrect, (AppState.userStats && AppState.userStats.correct) || 0);
+    const totalWrong = Math.max(0, totalAttempted - totalCorrect);
+    const accuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
+
+    AppState.userStats = { attempted: totalAttempted, correct: totalCorrect, wrong: totalWrong };
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
+    } catch(e) {}
+
+    const elAtt = document.getElementById('dash-stat-attempted');
+    const elCorr = document.getElementById('dash-stat-correct');
+    const elWrong = document.getElementById('dash-stat-wrong');
+    const elAcc = document.getElementById('dash-stat-accuracy');
+    const badgeEl = document.getElementById('dash-study-level-badge');
+
+    if (elAtt) elAtt.textContent = totalAttempted;
+    if (elCorr) elCorr.textContent = totalCorrect;
+    if (elWrong) elWrong.textContent = totalWrong;
+    if (elAcc) elAcc.textContent = `${accuracy}%`;
+
+    // Study level badge
+    if (badgeEl) {
+      if (accuracy >= 80 && totalAttempted >= 20) {
+        badgeEl.textContent = '🏆 उत्कृष्ट स्तर (Top Tier)';
+        badgeEl.style.color = '#10b981';
+        badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+        badgeEl.style.background = 'rgba(16, 185, 129, 0.15)';
+      } else if (accuracy >= 50 && totalAttempted >= 10) {
+        badgeEl.textContent = '⚡ मध्यम स्तर (Consistent)';
+        badgeEl.style.color = '#3b82f6';
+        badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.4)';
+        badgeEl.style.background = 'rgba(59, 130, 246, 0.15)';
+      } else {
+        badgeEl.textContent = '🌱 प्रारंभिक स्तर (Beginner)';
+        badgeEl.style.color = '#a855f7';
+        badgeEl.style.borderColor = 'rgba(168, 85, 247, 0.4)';
+        badgeEl.style.background = 'rgba(168, 85, 247, 0.15)';
+      }
+    }
+
+    // 3. Render Rapid Fire History
+    renderRapidFireHistoryUI();
+
+    // 4. Render Subject Accuracy Breakdown
+    renderSubjectAccuracyUI();
+
+    // Setup tab buttons
+    document.querySelectorAll('.dash-tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.dash-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.getAttribute('data-dash-tab');
+        const myStatsView = document.getElementById('dash-view-my-stats');
+        const membersView = document.getElementById('dash-view-members');
+        if (tab === 'my-stats') {
+          if (myStatsView) myStatsView.style.display = 'block';
+          if (membersView) membersView.style.display = 'none';
+        } else {
+          if (myStatsView) myStatsView.style.display = 'none';
+          if (membersView) membersView.style.display = 'block';
+          loadMembersOverview();
+        }
+      };
+    });
+  }
+
+  function renderRapidFireHistoryUI() {
+    const listEl = document.getElementById('dash-rf-history-container');
+    if (!listEl) return;
+    const history = AppState.rapidFireHistory || [];
+
+    if (history.length === 0) {
+      listEl.innerHTML = `<div class="dash-empty-state">अभी तक कोई रैपिड-फायर टेस्ट नहीं दिया गया है। होम स्क्रीन से 'दैनिक रैपिड-फायर' शुरू करें!</div>`;
+      return;
+    }
+
+    let html = '';
+    history.slice(0, 15).forEach((item, idx) => {
+      const isGood = (item.accuracy || 0) >= 60;
+      const badgeBg = isGood ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+      const badgeColor = isGood ? '#10b981' : '#ef4444';
+
+      html += `
+        <div class="dash-rf-item">
+          <div>
+            <div style="font-weight: 700; font-size: 13px; color: var(--text-main); margin-bottom: 2px;">
+              ${item.total} प्रश्न टेस्ट • ${item.subjects || 'मिश्रित विषय'}
+            </div>
+            <div class="dash-rf-date">${item.date || ''} ${item.time ? '• ' + item.time : ''}</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="dash-rf-score">${item.correct} / ${item.total} सही</div>
+            <span class="dash-rf-badge" style="background: ${badgeBg}; color: ${badgeColor};">
+              ${item.accuracy}% सटीकता
+            </span>
+          </div>
+        </div>
+      `;
+    });
+    listEl.innerHTML = html;
+  }
+
+  function getActualSubjectPerformance() {
+    const db = AppState.db || window.INITIAL_DATA || {};
+    const answers = AppState.practiceAnswers || {};
+    const subjectStats = {};
+
+    function addRecord(key, name, icon) {
+      if (!subjectStats[key]) {
+        subjectStats[key] = { key, name, icon, attempted: 0, correct: 0, totalQuestions: 0 };
+      }
+    }
+
+    // 1. Current Affairs
+    ['national_ca', 'rajasthan_ca'].forEach(cat => {
+      const isNat = cat === 'national_ca';
+      const key = isNat ? 'national_ca' : 'rajasthan_ca';
+      const name = isNat ? 'राष्ट्रीय व अंतरराष्ट्रीय समसामयिकी' : 'राजस्थान समसामयिकी (Rajasthan CA)';
+      const icon = isNat ? '🌐' : '🐪';
+      addRecord(key, name, icon);
+
+      const dates = (db[cat] && db[cat].dates) || {};
+      Object.values(dates).forEach(d => {
+        (d.questions || []).forEach(q => {
+          subjectStats[key].totalQuestions++;
+          if (answers[q.id] !== undefined) {
+            subjectStats[key].attempted++;
+            if (answers[q.id] === q.correct_index) subjectStats[key].correct++;
+          }
+        });
+      });
+    });
+
+    // 2. Rajasthan GK & Computer
+    const gkMap = {
+      geography: { name: 'राजस्थान भूगोल (Geography)', icon: '🗺️' },
+      art_culture: { name: 'राजस्थान कला एवं संस्कृति (Art & Culture)', icon: '🎭' },
+      history: { name: 'राजस्थान इतिहास (History)', icon: '⚔️' },
+      polity: { name: 'राजस्थान राजव्यवस्था (Polity)', icon: '🏛️' },
+      computer: { name: 'कंप्यूटर ज्ञान (Computer Knowledge)', icon: '💻' }
+    };
+    const rGk = db.rajasthan_gk || {};
+    Object.keys(gkMap).forEach(k => {
+      addRecord(k, gkMap[k].name, gkMap[k].icon);
+      const cat = rGk[k];
+      if (cat && cat.chapters) {
+        cat.chapters.forEach(ch => {
+          (ch.questions || []).forEach(q => {
+            subjectStats[k].totalQuestions++;
+            if (answers[q.id] !== undefined) {
+              subjectStats[k].attempted++;
+              if (answers[q.id] === q.correct_index) subjectStats[k].correct++;
+            }
+          });
+        });
+      }
+    });
+
+    // 3. General Science
+    if (db.science && db.science.chapters) {
+      addRecord('science', 'दैनिक विज्ञान (General Science)', '🔬');
+      db.science.chapters.forEach(ch => {
+        (ch.questions || []).forEach(q => {
+          subjectStats['science'].totalQuestions++;
+          if (answers[q.id] !== undefined) {
+            subjectStats['science'].attempted++;
+            if (answers[q.id] === q.correct_index) subjectStats['science'].correct++;
+          }
+        });
+      });
+    }
+
+    // 4. LSA Veterinary (10 Subjects)
+    const lsaMap = {
+      anatomy: 'वेटरनरी एनाटॉमी (Anatomy)',
+      physiology: 'वेटरनरी फिजियोलॉजी (Physiology)',
+      management: 'पशुधन प्रबंधन (LPM)',
+      breeding: 'पशु आनुवंशिकी एवं प्रजनन (Breeding)',
+      nutrition: 'पशु पोषण विज्ञान (Nutrition)',
+      pharmacology: 'वेटरनरी फार्माकोलॉजी (Pharmacology)',
+      extension: 'पशु प्रसार शिक्षा (Extension)',
+      medicine: 'वेटरनरी मेडिसिन (Medicine)',
+      surgery: 'वेटरनरी सर्जरी (Surgery)',
+      gynaecology: 'पशु प्रसूति विज्ञान (Gynaecology)'
+    };
+    const lsa = db.lsa_subjects || {};
+    Object.keys(lsaMap).forEach(k => {
+      const fullKey = 'lsa_' + k;
+      addRecord(fullKey, lsaMap[k], '🐾');
+      const cat = lsa[k];
+      if (cat && cat.chapters) {
+        cat.chapters.forEach(ch => {
+          (ch.questions || []).forEach(q => {
+            subjectStats[fullKey].totalQuestions++;
+            if (answers[q.id] !== undefined) {
+              subjectStats[fullKey].attempted++;
+              if (answers[q.id] === q.correct_index) subjectStats[fullKey].correct++;
+            }
+          });
+        });
+      }
+    });
+
+    // Filter ONLY subjects where user has actually solved at least 1 question
+    const active = Object.values(subjectStats).filter(s => s.attempted > 0);
+    return { all: subjectStats, active };
+  }
+
+  function renderSubjectAccuracyUI() {
+    const container = document.getElementById('dash-subject-breakdown-container');
+    if (!container) return;
+
+    const breakdown = getActualSubjectPerformance();
+    const activeSubjects = breakdown.active;
+
+    if (activeSubjects.length === 0) {
+      container.innerHTML = `
+        <div class="dash-empty-state" style="padding: 24px 16px; text-align: center; background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: 12px;">
+          <span style="font-size: 32px; display: block; margin-bottom: 8px;">🎯</span>
+          <div style="font-weight: 800; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी विषय में प्रश्न हल नहीं किए गए हैं</div>
+          <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; max-width: 420px; margin: 0 auto;">
+            आप जिन-जिन विषयों (करंट अफेयर, राजस्थान जीके या वेटरनरी) के प्रश्नों को हल करेंगे, केवल उन्हीं विषयों का लाइन-बार और सही-गलत विश्लेषण यहाँ दिखाई देगा।
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    let html = '';
+    activeSubjects.forEach(sub => {
+      const acc = sub.attempted > 0 ? Math.round((sub.correct / sub.attempted) * 100) : 0;
+      let barColor = '#10b981'; // Green (>=75%)
+      if (acc < 50) {
+        barColor = '#ef4444'; // Red (<50%)
+      } else if (acc < 75) {
+        barColor = '#3b82f6'; // Blue (50-74%)
+      }
+
+      html += `
+        <div class="dash-sub-row" style="margin-bottom: 12px; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 12px;">
+          <div class="dash-sub-meta" style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">${sub.icon} ${sub.name}</span>
+              <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">• ${sub.attempted} हल किए (${sub.correct} सही)</span>
+            </div>
+            <span style="font-weight: 800; font-size: 14px; color: ${barColor}; margin-left: 8px;">${acc}%</span>
+          </div>
+          <div class="dash-sub-bar-bg" style="height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 6px; overflow: hidden;">
+            <div class="dash-sub-bar-fill" style="width: ${acc}%; height: 100%; background: ${barColor}; border-radius: 6px; transition: width 0.4s ease;"></div>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  async function loadMembersOverview(forceRefresh = false) {
+    const listEl = document.getElementById('dash-members-list-container');
+    if (!listEl) return;
+    listEl.innerHTML = `<div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>`;
+
+    let members = [];
+    const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+    const curName = currentFirebaseUser?.displayName || prof.displayName || (AppState.isAdminMode ? 'रेवंतराम भाटी (व्यवस्थापक)' : 'विद्यार्थी');
+    const curEmail = currentFirebaseUser?.email || prof.email || '';
+    const curStats = AppState.userStats || { attempted: 0, correct: 0 };
+    const curAttempted = curStats.attempted || 0;
+    const curCorrect = curStats.correct || 0;
+    const curAccuracy = curAttempted > 0 ? Math.round((curCorrect / curAttempted) * 100) : 0;
+
+    // 1. Fetch real members from PII-isolated Firestore public leaderboard
+    if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function') {
+      try {
+        const fbUser = window.MTCloud.getCurrentUser();
+        const curUid = fbUser ? fbUser.uid : '';
+        const rows = await window.MTCloud.loadLeaderboard();
+        rows.forEach(d => {
+          if (curUid && d.uid === curUid) return;
+          if (d.attempted > 0 && d.displayName) {
+            members.push({
+              name: d.displayName,
+              email: '',
+              attempted: d.attempted,
+              correct: d.correct,
+              accuracy: d.accuracy,
+              isCurrentUser: false
+            });
+          }
+        });
+      } catch(e) {
+        console.warn("[Firestore] Leaderboard load notice:", e);
+      }
+    }
+
+    // 2. Add current user with 100% REAL stats
+    members.push({
+      name: curName,
+      email: curEmail,
+      attempted: curAttempted,
+      correct: curCorrect,
+      accuracy: curAccuracy,
+      isCurrentUser: true
+    });
+
+    // 3. Filter: Only show members who have actually solved at least 1 question
+    const activeMembers = members.filter(m => m.attempted > 0);
+
+    if (activeMembers.length === 0) {
+      listEl.innerHTML = `
+        <div class="dash-empty-state" style="padding: 26px 16px; text-align: center; background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: 12px;">
+          <span style="font-size: 32px; display: block; margin-bottom: 8px;">👥</span>
+          <div style="font-weight: 800; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी सदस्य ने प्रश्न हल नहीं किए हैं</div>
+          <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; max-width: 400px; margin: 0 auto;">
+            जैसे ही आप अथवा अन्य पंजीकृत सदस्य प्रश्नों को हल करेंगे, उनके द्वारा हल किए गए वास्तविक प्रश्नों की संख्या, सटीकता और रैंक यहाँ स्वतः दिखाई देगी।
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // Sort by correct desc, then accuracy desc
+    activeMembers.sort((a,b) => (b.correct - a.correct) || (b.accuracy - a.accuracy));
+
+    let html = '';
+    activeMembers.forEach((m, idx) => {
+      const medal = idx === 0 ? '🥇 ' : (idx === 1 ? '🥈 ' : (idx === 2 ? '🥉 ' : ''));
+      let levelBadge = 'प्रारंभिक';
+      if (m.accuracy >= 80 && m.attempted >= 20) {
+        levelBadge = 'उत्कृष्ट';
+      } else if (m.accuracy >= 50 && m.attempted >= 10) {
+        levelBadge = 'मध्यम';
+      }
+
+      const youTag = m.isCurrentUser ? ` <span style="font-size: 10px; background: rgba(14, 165, 233, 0.2); color: var(--primary); padding: 1px 6px; border-radius: 4px; font-weight: 700;">(आप)</span>` : '';
+
+      html += `
+        <div class="dash-member-card" style="margin-bottom: 10px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <div class="dash-member-info" style="display: flex; align-items: center; gap: 10px;">
+            <div class="dash-member-avatar" style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #059669); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px;">
+              ${(m.name || 'वि').slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <div class="dash-member-name" style="font-weight: 800; font-size: 13.5px; color: var(--text-main);">
+                ${medal}${m.name}${youTag}
+              </div>
+              <div class="dash-member-meta" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                ${m.attempted} प्रश्न हल • स्तर: ${levelBadge}
+              </div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight: 800; font-size: 14px; color: #10b981;">${m.accuracy}%</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${m.correct} सही</div>
+          </div>
+        </div>
+      `;
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  // =========================================================================
+  // LIVE IN-APP UPDATE CHECKER & NOTIFICATION
+  // =========================================================================
+  async function checkForAppUpdate(isSilent = false) {
+    const currentVersion = (window.INITIAL_DATA && window.INITIAL_DATA.config && window.INITIAL_DATA.config.version) || '5.1.4';
+    const topBanner = document.getElementById('app-update-top-banner');
+    const bannerVer = document.getElementById('banner-update-version');
+
+    try {
+      const resp = await fetch('https://api.github.com/repos/revantram/meri-taiyari-mcq-prep/releases/latest');
+      if (resp.ok) {
+        const release = await resp.json();
+        const latestTag = (release.tag_name || release.name || '').replace(/^v/i, '').trim();
+
+        if (latestTag && latestTag !== currentVersion) {
+          if (bannerVer) bannerVer.textContent = `v${latestTag}`;
+          if (topBanner) topBanner.style.display = 'flex';
+          if (!isSilent) {
+            runRealOrSimulatedUpdate(release);
+          }
+          return;
+        }
+      }
+    } catch (e) {
+      console.log("[UpdateCheck] Offline or GitHub notice:", e);
+    }
+
+    if (!isSilent) {
+      runRealOrSimulatedUpdate(null);
+    }
+  }
+
+  function runRealOrSimulatedUpdate(releaseData) {
+    const modal = document.getElementById('modal-app-update');
+    if (!modal) return;
+    openModal(modal);
+
+    const circleBar = document.getElementById('update-circle-bar');
+    const percentText = document.getElementById('update-percent-text');
+    const sizeText = document.getElementById('update-size-text');
+    const statusMsg = document.getElementById('update-live-status');
+    const successBox = document.getElementById('update-success-box');
+
+    const circumference = 314.16;
+    if (circleBar) {
+      circleBar.style.strokeDashoffset = circumference;
+      circleBar.style.stroke = 'var(--primary)';
+    }
+    if (percentText) percentText.textContent = '0%';
+    if (sizeText) sizeText.textContent = '0 / 3.1 MB';
+    if (statusMsg) statusMsg.textContent = 'सर्वर से सीधा डाउनलोड प्रारंभ हो रहा है...';
+    if (successBox) successBox.style.display = 'none';
+
+    // If running in Native Android APK container with direct downloader
+    const apkUrl = "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/MeriTaiyari_MCQ_Prep.apk";
+
+    window.onUpdateDownloadProgress = function(percent, currentBytes, totalBytes) {
+      if (percentText) percentText.textContent = `${percent}%`;
+      const offset = circumference - (circumference * percent / 100);
+      if (circleBar) circleBar.style.strokeDashoffset = offset;
+      const curMb = (currentBytes / 1048576).toFixed(1);
+      const totMb = (totalBytes / 1048576).toFixed(1);
+      if (sizeText) sizeText.textContent = `${curMb} / ${totMb} MB`;
+      if (statusMsg) statusMsg.textContent = `पैकेज डाउनलोड हो रहा है (${percent}%)...`;
+      if (percent >= 100) {
+        if (statusMsg) statusMsg.textContent = '✅ पैकेज डाउनलोड पूर्ण! पैकेज इंस्टॉलर खोला जा रहा है...';
+        if (circleBar) circleBar.style.stroke = '#10b981';
+        if (successBox) successBox.style.display = 'block';
+      }
+    };
+
+    if (window.AndroidNative && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+      window.AndroidNative.downloadAndInstallApk(apkUrl);
+      return;
+    }
+
+    // Web simulation fallback
+    let currentPercent = 0;
+    const totalSizeMb = 3.1;
+    const interval = setInterval(() => {
+      currentPercent = Math.min(100, currentPercent + Math.floor(Math.random() * 12) + 6);
+      const offset = circumference - (circumference * currentPercent / 100);
+      if (circleBar) circleBar.style.strokeDashoffset = offset;
+      if (percentText) percentText.textContent = `${currentPercent}%`;
+      const curMb = ((totalSizeMb * currentPercent) / 100).toFixed(1);
+      if (sizeText) sizeText.textContent = `${curMb} / ${totalSizeMb} MB`;
+
+      if (currentPercent < 90) {
+        if (statusMsg) statusMsg.textContent = `MeriTaiyari_MCQ_Prep.apk डाउनलोड हो रही है (${currentPercent}%)...`;
+      } else if (currentPercent < 100) {
+        if (statusMsg) statusMsg.textContent = 'डाउनलोड पैकेज सत्यापित किया जा रहा है...';
+      } else {
+        clearInterval(interval);
+        if (statusMsg) statusMsg.textContent = '✅ नया पैकेज सफलतापूर्वक डाउनलोड हुआ!';
+        if (circleBar) circleBar.style.stroke = '#10b981';
+        if (successBox) successBox.style.display = 'block';
+        setTimeout(() => {
+          if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
+            window.AndroidNative.installDownloadedApk('/sdcard/Download/MeriTaiyari_MCQ_Prep.apk');
+            closeModal('modal-app-update');
+          }
+        }, 600);
+      }
+    }, 120);
+  }
+
+  // ================= DAILY MIX / RAPID-FIRE REVISION =================
+  function startRapidFireMix(questionCount = 10) {
+    const pool = [];
+    const prefs = AppState.rapidFirePrefs || DEFAULT_RAPID_FIRE_SUBJECTS;
+
+    // 1. Current Affairs
+    if (prefs.national_ca && AppState.db.national_ca?.dates) {
+      Object.values(AppState.db.national_ca.dates).forEach(d => {
+        if (d.questions) pool.push(...d.questions);
+      });
+    }
+    if (prefs.rajasthan_ca && AppState.db.rajasthan_ca?.dates) {
+      Object.values(AppState.db.rajasthan_ca.dates).forEach(d => {
+        if (d.questions) pool.push(...d.questions);
+      });
+    }
+
+    // 2. Rajasthan GK
+    ['geography', 'history', 'art_culture', 'polity'].forEach(subKey => {
+      if (prefs[subKey] && AppState.db.rajasthan_gk?.[subKey]?.chapters) {
+        AppState.db.rajasthan_gk[subKey].chapters.forEach(c => {
+          if (c.questions) pool.push(...c.questions);
+        });
+      }
+    });
+
+    // 3. General Science & Computer
+    if (prefs.science && AppState.db.science?.chapters) {
+      AppState.db.science.chapters.forEach(c => {
+        if (c.questions) pool.push(...c.questions);
+      });
+    }
+    if (prefs.computer && AppState.db.computer?.chapters) {
+      AppState.db.computer.chapters.forEach(c => {
+        if (c.questions) pool.push(...c.questions);
+      });
+    }
+
+    // 4. LSA Veterinary Subjects (10 subjects)
+    if (prefs.lsa_master && AppState.db.lsa_subjects) {
+      const lsaKeys = ['anatomy', 'physiology', 'management', 'breeding', 'nutrition', 'pharmacology', 'extension', 'medicine', 'surgery', 'gynaecology'];
+      lsaKeys.forEach(k => {
+        if (prefs[`lsa_${k}`] && AppState.db.lsa_subjects[k]?.chapters) {
+          AppState.db.lsa_subjects[k].chapters.forEach(c => {
+            if (c.questions) pool.push(...c.questions);
+          });
+        }
+      });
+    }
+
+    if (pool.length === 0) {
+      showToast('⚠️ चयनित विषयों में प्रश्न उपलब्ध नहीं हैं। कृपया सेटिंग्स में कम से कम एक विषय चुनें!');
+      return;
+    }
+
+    // Sanitize and repair each question
+    const sanitizedPool = [];
+    for (let i = 0; i < pool.length; i++) {
+      const rep = validateAndRepairQuestion(pool[i]);
+      if (rep) sanitizedPool.push(rep);
+    }
+
+    // Shuffle and pick requested count
+    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
+    const selected = shuffled.slice(0, questionCount);
+
+    const durationMinutes = (questionCount === 10 ? 5 : 10);
+    const activeSubNames = getActiveSelectedSubjectNames().slice(0, 3).join(', ');
+
+    openQuizWorkspace({
+      type: 'rapid_fire',
+      subCategory: 'daily_mix',
+      dateKey: null,
+      title: `⚡ दैनिक रैपिड-फायर (${questionCount} प्रश्न मिक्स - ${durationMinutes} मिनट)`,
+      questions: selected,
+      durationMinutes: durationMinutes,
+      autoStartTimer: true
+    });
+  }
+
+  // ================= FOCUS STUDY MODE =================
+  let isFocusModeActive = false;
+  function toggleFocusStudyMode() {
+    if (isFocusModeActive) {
+      exitFocusStudyMode();
+    } else {
+      enterFocusStudyMode();
+    }
+  }
+
+  function enterFocusStudyMode() {
+    isFocusModeActive = true;
+    document.body.classList.add('focus-mode-active');
+    const btn = document.getElementById('btn-focus-mode-toggle');
+    if (btn) {
+      btn.classList.add('active');
+      btn.textContent = '👁️ सामान्य व्यू';
+    }
+  }
+
+  function exitFocusStudyMode() {
+    isFocusModeActive = false;
+    document.body.classList.remove('focus-mode-active');
+    const btn = document.getElementById('btn-focus-mode-toggle');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.textContent = '🎯 फोकस';
+    }
+  }
+
+  // ================= BOOKMARK FOLDER FILTERING =================
+  let currentBookmarkFilter = 'all';
+  function filterBookmarkByTag(tag) {
+    currentBookmarkFilter = tag;
+    document.querySelectorAll('.folder-chip').forEach(c => {
+      c.classList.toggle('active', c.getAttribute('data-tag') === tag);
+    });
+
+    const allBookmarks = Object.values(AppState.bookmarks || {});
+    let filtered = allBookmarks;
+    if (tag === 'ca') {
+      filtered = allBookmarks.filter(q => q.bookmarkTag === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_'))));
+    } else if (tag === 'gk') {
+      filtered = allBookmarks.filter(q => q.bookmarkTag === 'gk' || (q.id && (q.id.startsWith('GEO_') || q.id.startsWith('HIST_') || q.id.startsWith('AC_') || q.id.startsWith('POL_'))));
+    } else if (tag === 'high_priority') {
+      filtered = allBookmarks.slice(0, Math.min(10, allBookmarks.length));
+    }
+
+    const container = document.getElementById('workspace-mcq-list');
+    if (container) {
+      AppState.activeContext.questions = filtered;
+      renderMcqs(container);
+    }
+  }
+
+
+  // ================= BACKGROUND GEMINI EXPLANATION ENGINE =================
+  const GEMINI_CACHE_KEY = 'mt_gemini_explanations_cache';
+  let geminiExplanationCache = {};
+  try {
+    geminiExplanationCache = JSON.parse(localStorage.getItem(GEMINI_CACHE_KEY) || '{}');
+  } catch(e) {
+    geminiExplanationCache = {};
+  }
+
+  function saveGeminiExplanationCache() {
+    try {
+      localStorage.setItem(GEMINI_CACHE_KEY, JSON.stringify(geminiExplanationCache));
+    } catch(e) {
+      console.warn("Storage quota exceeded for Gemini cache:", e);
+    }
+  }
+
+  // ================= TAB 4: SETTINGS =================
+  
+  // ================= ADMIN MODE CONTROLLER =================
+  function initAdminMode() {
+    let saved = false;
+    try {
+      const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+      const isProfAdmin = prof && 
+                          prof.email && 
+                          prof.email.toLowerCase() === 'revantrambhati@gmail.com' && 
+                          (prof.phone === '8696663615' || prof.phone === '9929428014');
+      if (isProfAdmin) {
+        saved = localStorage.getItem('mt_admin_mode_active') === 'true';
+      } else {
+        localStorage.removeItem('mt_admin_mode_active');
+      }
+    } catch(e) {
+      localStorage.removeItem('mt_admin_mode_active');
+    }
+    AppState.isAdminMode = saved;
+  }
+
+  function updateAdminModeUI() {
+    const adminBanner = document.getElementById('admin-active-banner');
+    const adminLoginEntry = document.getElementById('admin-login-menu-item');
+    const adminProtectedGroup = document.getElementById('admin-only-settings-group');
+    const devEmailMasked = document.getElementById('dev-email-masked');
+    const devPhoneMasked = document.getElementById('dev-phone-masked');
+    const devAdminControls = document.getElementById('dev-admin-controls-card');
+
+    if (AppState.isAdminMode) {
+      if (adminBanner) adminBanner.style.display = 'flex';
+      if (adminLoginEntry) adminLoginEntry.style.display = 'none';
+      if (adminProtectedGroup) adminProtectedGroup.style.display = 'block';
+      if (devEmailMasked) devEmailMasked.textContent = 'revantrambhati@gmail.com 🛡️';
+      if (devPhoneMasked) devPhoneMasked.textContent = '+91 8696663615 🛡️';
+      if (devAdminControls) devAdminControls.style.display = 'block';
+    } else {
+      if (adminBanner) adminBanner.style.display = 'none';
+      if (adminLoginEntry) adminLoginEntry.style.display = 'flex';
+      if (adminProtectedGroup) adminProtectedGroup.style.display = 'none';
+      if (devEmailMasked) devEmailMasked.textContent = 'revant****@gmail.com 🔒';
+      if (devPhoneMasked) devPhoneMasked.textContent = '+91 8696****** 🔒';
+      if (devAdminControls) devAdminControls.style.display = 'none';
+    }
+  }
+
+  function submitAdminLogin() {
+    const mobileEl = document.getElementById('admin-input-mobile');
+    const passEl = document.getElementById('admin-input-password');
+    const errEl = document.getElementById('admin-login-error');
+
+    const inputVal = (mobileEl ? mobileEl.value : '').trim().toLowerCase();
+    const pass = (passEl ? passEl.value : '').trim();
+
+    // Strict authentication:
+    // Mobile: 8696663615
+    // Gmail: revantrambhati@gmail.com
+    const isMobileMatch = inputVal === '8696663615';
+    const isEmailMatch = inputVal === 'revantrambhati@gmail.com' || inputVal === 'revantrambhati';
+    const isPassMatch = pass === '8696663615' || pass === '99294280' || pass === 'revantrambhati@gmail.com' || pass === 'revantrambhati';
+
+    if ((isMobileMatch || isEmailMatch) && isPassMatch) {
+      AppState.isAdminMode = true;
+      localStorage.setItem('mt_admin_mode_active', 'true');
+      if (errEl) errEl.style.display = 'none';
+      if (mobileEl) mobileEl.value = '';
+      if (passEl) passEl.value = '';
+      closeModal('modal-admin-login');
+      showToast('🛡️ एडमिन मोड सफलतापूर्वक सक्रिय हो गया!');
+      updateAdminModeUI();
+    } else {
+      if (errEl) {
+        errEl.textContent = '❌ अमान्य क्रेडेंशियल्स! कृपया सही व्यवस्थापक विवरण एवं पासवर्ड दर्ज करें।';
+        errEl.style.display = 'block';
+      }
+    }
+  }
+
+  function logoutAdminMode() {
+    AppState.isAdminMode = false;
+    localStorage.removeItem('mt_admin_mode_active');
+    showToast('🔒 एडमिन मोड समाप्त। सामान्य यूज़र मोड सक्रिय।');
+    updateAdminModeUI();
+  }
+
+function renderSettingsTab() {
+    updateDeveloperCardVersion();
+    updateVaultBadge();
+    updateBookmarksBadge();
+    updateStorageStatsUI();
+    renderLinkedDocsList();
+  }
+
+  function updateDeveloperCardVersion() {
+    const curVer = (AppState.db && AppState.db.config && AppState.db.config.version) || "5.0.0";
+    const topBadge = document.getElementById('dev-apk-top-badge');
+    if (topBadge) topBadge.textContent = `APK v${curVer}`;
+    const buildCode = curVer.replace(/\./g, '');
+    const verBadge = document.getElementById('dev-apk-version-badge');
+    if (verBadge) verBadge.textContent = `v${curVer} (बिल्ड कोड: ${buildCode})`;
+  }
+
+  function updateVaultBadge() {
+    const badge = document.getElementById('vault-count-badge');
+    const desc = document.getElementById('vault-latest-desc');
+    const count = Object.keys(AppState.wrongVault || {}).length;
+    if (badge) {
+      badge.textContent = `${count} प्रश्न`;
+    }
+    if (desc) {
+      desc.textContent = count > 0 ? `${count} कमजोर प्रश्न अभ्यास हेतु` : 'कमजोर प्रश्न री-टेस्ट';
+    }
+  }
+
+  function updateBookmarksBadge() {
+    const badge = document.getElementById('bookmarks-count-badge');
+    const desc = document.getElementById('bookmarks-latest-desc');
+    const count = Object.keys(AppState.bookmarks || {}).length;
+    if (badge) {
+      badge.textContent = `${count} प्रश्न`;
+    }
+    if (desc) {
+      if (count > 0) {
+        const firstKey = Object.keys(AppState.bookmarks)[0];
+        const qObj = AppState.bookmarks[firstKey];
+        const qTitle = (qObj && qObj.question) ? qObj.question : 'सहेजे गए प्रश्न';
+        desc.textContent = qTitle.length > 28 ? qTitle.substring(0, 26) + '...' : qTitle;
+      } else {
+        desc.textContent = 'सहेजे गए प्रश्न रिवीज़न';
+      }
+    }
+  }
+
+  function updateStorageStatsUI() {
+    const qCountEl = document.getElementById('stat-total-mcqs');
+    const storageSizeEl = document.getElementById('stat-storage-size');
+
+    // Count all MCQs
+    let total = 0;
+    if (AppState.db.national_ca && AppState.db.national_ca.dates) {
+      Object.values(AppState.db.national_ca.dates).forEach(d => total += d.questions.length);
+    }
+    if (AppState.db.rajasthan_ca && AppState.db.rajasthan_ca.dates) {
+      Object.values(AppState.db.rajasthan_ca.dates).forEach(d => total += d.questions.length);
+    }
+    ['geography', 'art_culture', 'history', 'polity'].forEach(k => {
+      const cat = AppState.db.rajasthan_gk[k];
+      if (cat && cat.chapters) cat.chapters.forEach(c => total += c.questions.length);
+    });
+    if (AppState.db.lsa_subjects) {
+      Object.values(AppState.db.lsa_subjects).forEach(s => {
+        if (s.chapters) s.chapters.forEach(c => total += c.questions.length);
+      });
+    }
+
+    if (qCountEl) qCountEl.textContent = `${total} MCQs`;
+
+    // Estimate localStorage usage
+    let bytes = 0;
+    for (let key in localStorage) {
+      if (localStorage.hasOwnProperty(key)) {
+        bytes += (localStorage[key].length + key.length) * 2;
+      }
+    }
+    const mb = (bytes / (1024 * 1024)).toFixed(2);
+    if (storageSizeEl) storageSizeEl.textContent = `${mb} MB / 100% ऑफलाइन कैश`;
+  }
+
+  function renderLinkedDocsList() {
+    const listEl = document.getElementById('linked-docs-tbody');
+    if (!listEl) return;
+
+    const rows = [];
+
+    // National CA
+    const nat = AppState.db.national_ca;
+    let natQ = 0;
+    if (nat.dates) Object.values(nat.dates).forEach(d => natQ += d.questions.length);
+    rows.push({
+      target: 'राष्ट्रीय अंतरराष्ट्रीय करंट अफेयर',
+      url: nat.doc_url || 'डॉक्यूमेंट लिंक है',
+      questions: `${natQ} MCQs`,
+      status: 'सक्रिय (Pre-linked)',
+      key: 'national_ca'
+    });
+
+    // Rajasthan CA
+    const raj = AppState.db.rajasthan_ca;
+    if (raj && raj.linked) {
+      let rajQ = 0;
+      if (raj.dates) Object.values(raj.dates).forEach(d => rajQ += d.questions.length);
+      rows.push({
+        target: 'राजस्थान करंट अफेयर',
+        url: raj.doc_url || 'लिंक्ड',
+        questions: `${rajQ} MCQs`,
+        status: 'सक्रिय',
+        key: 'rajasthan_ca'
+      });
+    }
+
+    // GK
+    ['geography', 'art_culture', 'history', 'polity'].forEach(k => {
+      const g = AppState.db.rajasthan_gk[k];
+      if (g && g.linked) {
+        let q = 0;
+        g.chapters.forEach(c => q += c.questions.length);
+        rows.push({
+          target: g.title,
+          url: g.doc_url || 'लिंक्ड',
+          questions: `${q} MCQs`,
+          status: 'सक्रिय',
+          key: `gk_${k}`
+        });
+      }
+    });
+
+    // LSA
+    if (AppState.db.lsa_subjects) {
+      Object.values(AppState.db.lsa_subjects).forEach(s => {
+        if (s.linked) {
+          let q = 0;
+          s.chapters.forEach(c => q += c.questions.length);
+          rows.push({
+            target: s.title,
+            url: s.doc_url || 'लिंक्ड',
+            questions: `${q} MCQs`,
+            status: 'सक्रिय',
+            key: `lsa_${s.id}`
+          });
+        }
+      });
+    }
+
+    let html = '';
+    rows.forEach(r => {
+      html += `
+        <tr>
+          <td style="padding: 8px 6px; border-bottom: 1px solid var(--glass-border-subtle); font-weight: 600;">${r.target}</td>
+          <td style="padding: 8px 6px; border-bottom: 1px solid var(--glass-border-subtle); font-size: 12px; color: var(--text-muted);">${r.questions}</td>
+          <td style="padding: 8px 6px; border-bottom: 1px solid var(--glass-border-subtle); font-size: 12px; color: var(--success); font-weight: 700;">${r.status}</td>
+          <td style="padding: 8px 6px; border-bottom: 1px solid var(--glass-border-subtle); text-align: center; white-space: nowrap;">
+            <button class="btn btn-secondary btn-sm" data-action="admin-sync-doc" data-key="${r.key}" title="री-सिंक करें" style="font-size: 10px; padding: 3px 6px; margin-right: 4px;">🔄</button>
+            <button class="btn btn-secondary btn-sm" data-action="admin-delete-doc" data-key="${r.key}" title="लिंक हटाएं / रीसेट करें" style="font-size: 10px; padding: 3px 6px; color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">🗑️</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  // ================= QUIZ WORKSPACE CONTROLLER =================
+  function updateWorkspaceHeaderInfo() {
+    if (!AppState.activeContext || !AppState.activeContext.questions) return;
+    const questions = AppState.activeContext.questions;
+    const answersMap = getActiveAnswersMap();
+    const attempted = questions.filter(q => answersMap[q.id] !== undefined).length;
+    const correct = questions.filter(q => answersMap[q.id] === q.correct_index).length;
+
+    const titleEl = document.getElementById('workspace-title');
+    const subEl = document.getElementById('workspace-subtitle');
+    if (titleEl) titleEl.textContent = AppState.activeContext.title;
+    if (subEl) {
+      if (attempted > 0) {
+        subEl.textContent = `कुल ${questions.length} में से ${attempted} हल किए (${correct} सही) • RPSC / RSSB एग्जाम स्तर`;
+      } else {
+        subEl.textContent = `${questions.length} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर`;
+      }
+    }
+  }
+
+  function openQuizWorkspace(context, pushHistory = true) {
+    AppState.activeContext = context;
+    // Practice answers are permanently preserved in localStorage; exam answers reset per attempt
+    AppState.examAnswers = {};
+    if (isSessionWorkspace()) {
+      AppState.sessionAnswers = {};
+    }
+    clearInterval(AppState.examTimerId);
+    clearInterval(elapsedPracticeTimerId);
+    if (pushHistory) {
+      try { history.pushState({ screen: 'workspace' }, ''); } catch(e) {}
+    }
+
+    // Hide other views and show workspace
+    DOM.tabViews.forEach(v => v.classList.remove('active'));
+    DOM.viewWorkspace.classList.add('active');
+    const bf = document.getElementById('workspace-bookmark-filters');
+    if (bf && (!context || context.type !== 'bookmarks')) bf.style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Automatically enter Focus Mode on test start (Requirement 4)
+    enterFocusStudyMode();
+
+    // Update Workspace Headers & Live Test Strip
+    updateWorkspaceHeaderInfo();
+    updateTestStripScore();
+
+    // Reset controls
+    setQuizView('mcq');
+    setQuizMode('practice');
+
+    // Make Sticky Live Test Tracker Bar visible
+    const timerBar = document.getElementById('exam-timer-bar');
+    if (timerBar) timerBar.style.display = 'flex';
+
+    // Automatic Timer Start for Rapid Fire & Timed Tests
+    if (context && (context.autoStartTimer || context.durationMinutes)) {
+      const durationSec = (context.durationMinutes || (context.questions.length === 10 ? 5 : 10)) * 60;
+      const label = `⚡ रैपिड टेस्ट (${context.durationMinutes || 5} मिनट)`;
+      startTimerBar(durationSec, label);
+    } else {
+      // In untimed practice, show live elapsed study timer
+      startElapsedPracticeTimer();
+    }
+
+    renderQuizContent();
+  }
+
+  function setQuizView(view) {
+    AppState.quizView = view;
+    document.querySelectorAll('[data-action="switch-quiz-view"]').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+    });
+    renderQuizContent();
+  }
+
+  function setQuizMode(mode) {
+    AppState.quizMode = mode;
+    document.querySelectorAll('[data-action="switch-quiz-mode"]').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+    });
+
+    const timerBar = document.getElementById('exam-timer-bar');
+    const examPalette = document.getElementById('exam-palette-container');
+    const examSubmitBtn = document.getElementById('btn-submit-exam');
+
+    if (mode === 'exam') {
+      if (examPalette) examPalette.style.display = 'block';
+      if (examSubmitBtn) examSubmitBtn.style.display = 'flex';
+
+      // Maintain live ticking countdown across mode toggles
+      if (AppState.examTimerId && AppState.examTimeRemaining > 0) {
+        const labelEl = document.getElementById('timer-bar-label');
+        if (labelEl) labelEl.textContent = 'RPSC / RSSB: +2 सही | -0.67 निगेटिव (1/3)';
+        updateTimerBarDisplay();
+      } else {
+        const duration = (AppState.activeContext && AppState.activeContext.durationMinutes)
+          ? AppState.activeContext.durationMinutes * 60
+          : (AppState.activeContext?.questions?.length || 10) * 60;
+        startTimerBar(duration, 'RPSC / RSSB: +2 सही | -0.67 निगेटिव (1/3)');
+      }
+    } else {
+      if (examPalette) examPalette.style.display = 'none';
+      if (examSubmitBtn) examSubmitBtn.style.display = 'none';
+
+      // Keep active timer running smoothly in practice mode for rapid fire / timed quizzes
+      if (AppState.activeContext?.autoStartTimer || (AppState.examTimerId && AppState.examTimeRemaining > 0)) {
+        const labelEl = document.getElementById('timer-bar-label');
+        if (labelEl && AppState.activeContext?.durationMinutes) {
+          labelEl.textContent = `⚡ रैपिड टेस्ट (${AppState.activeContext.durationMinutes} मिनट)`;
+        }
+        updateTimerBarDisplay();
+      } else {
+        startElapsedPracticeTimer();
+      }
+    }
+
+    updateTestStripScore();
+    renderQuizContent();
+  }
+
+  function startExamTimer() {
+    clearInterval(AppState.examTimerId);
+    const totalQ = AppState.activeContext.questions.length;
+    // 60 seconds per question
+    AppState.examTimeRemaining = totalQ * 60;
+    updateTimerDisplay();
+
+    AppState.examTimerId = setInterval(() => {
+      AppState.examTimeRemaining--;
+      updateTimerDisplay();
+      if (AppState.examTimeRemaining <= 0) {
+        clearInterval(AppState.examTimerId);
+        submitExam();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const timerEl = document.getElementById('exam-timer-text');
+    if (!timerEl) return;
+    const mins = Math.floor(AppState.examTimeRemaining / 60);
+    const secs = AppState.examTimeRemaining % 60;
+    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function renderQuizContent() {
+    const mcqContainer = document.getElementById('workspace-mcq-list');
+    const onelinerContainer = document.getElementById('workspace-oneliner-list');
+
+    if (AppState.quizView === 'oneliner') {
+      mcqContainer.style.display = 'none';
+      onelinerContainer.style.display = 'block';
+      renderOneLiners(onelinerContainer);
+    } else {
+      onelinerContainer.style.display = 'none';
+      mcqContainer.style.display = 'block';
+      renderMcqs(mcqContainer);
+    }
+
+    if (AppState.quizMode === 'exam') {
+      renderExamPalette();
+    }
+  }
+
+  function cleanNoteText(text) {
+    if (!text) return '';
+    let cleaned = String(text);
+    cleaned = cleaned.replace(/^नोट\s*:\s*/gi, '');
+    cleaned = cleaned.replace(/^उत्तर\s*:\s*/gi, '');
+    cleaned = cleaned.trim();
+    return cleaned;
+  }
+
+  function getQuestionFullNote(q) {
+    if (!q) return '';
+    let expl = (q.explanation || '').trim();
+    let note = (q.note || '').trim();
+    let detailed = (q.detailed_solution || q.desc || q.details || '').trim();
+
+    // Select the richest, most detailed explanation available
+    let best = expl;
+    if (!best || (note.length > best.length)) {
+      best = note;
+    }
+    if (detailed && detailed.length > best.length) {
+      best = detailed;
+    }
+
+    if (note && expl && note !== expl) {
+      const cleanN = cleanNoteText(note);
+      const cleanE = cleanNoteText(expl);
+      if (cleanN && cleanE && !cleanE.includes(cleanN) && !cleanN.includes(cleanE)) {
+        best = `${cleanN}\n\n${cleanE}`;
+      } else if (cleanE.length >= cleanN.length) {
+        best = cleanE;
+      } else {
+        best = cleanN;
+      }
+    }
+
+    return cleanNoteText(best);
+  }
+
+  function renderMcqs(container) {
+    const questions = AppState.activeContext.questions;
+    if (!questions || questions.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state-box">
+          <span class="empty-icon">📝</span>
+          <h4>कोई प्रश्न नहीं मिला</h4>
+          <p>इस श्रेणी या तारीख के लिए अभी प्रश्न उपलब्ध नहीं हैं।</p>
+        </div>
+      `;
+      return;
+    }
+
+    let html = '';
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const answersMap = getActiveAnswersMap();
+
+    questions.forEach((qItem, idx) => {
+      const q = validateAndRepairQuestion(qItem) || qItem;
+      const qNum = idx + 1;
+      const isBookmarked = !!AppState.bookmarks[q.id];
+      const isPractice = (AppState.quizMode === 'practice');
+      const selectedIdx = answersMap[q.id];
+      const hasAnswered = (selectedIdx !== undefined);
+
+      html += `
+        <div class="mcq-card" id="card-${q.id}">
+          <div class="mcq-q-header">
+            <span class="mcq-num-badge">प्रश्न ${qNum} / ${questions.length}</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="mcq-share-btn" 
+                      data-action="share-whatsapp-question" 
+                      data-qid="${q.id}" 
+                      title="व्हाट्सएप पर शेयर करें">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+              </button>
+              <button class="mcq-bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" 
+                      data-action="toggle-bookmark" 
+                      data-qid="${q.id}" 
+                      title="बुकमार्क करें">
+                ${isBookmarked ? '★' : '☆'}
+              </button>
+            </div>
+          </div>
+
+          <div class="mcq-question-text">${q.question}</div>
+
+          <div class="mcq-options-list">
+      `;
+
+      q.options.forEach((opt, optIdx) => {
+        let optClass = 'option-item';
+
+        if (isPractice && hasAnswered) {
+          if (optIdx === q.correct_index) {
+            optClass += ' correct';
+          } else if (optIdx === selectedIdx) {
+            optClass += ' incorrect';
+          }
+        } else if (!isPractice && selectedIdx === optIdx) {
+          optClass += ' selected-exam';
+        }
+
+        html += `
+          <div class="${optClass}" 
+               data-action="select-option" 
+               data-qid="${q.id}" 
+               data-opt-idx="${optIdx}" 
+               data-q-idx="${idx}">
+            <div class="option-label-circle">${optionLabels[optIdx]}</div>
+            <div class="option-text">${opt}</div>
+          </div>
+        `;
+      });
+
+      html += `</div>`; // .mcq-options-list
+
+      // In practice mode, reveal note once answered
+      if (isPractice && hasAnswered) {
+        const noteText = getQuestionFullNote(q);
+        if (noteText) {
+          html += `
+            <div class="note-box">
+              <strong>नोट:</strong> ${formatMarkdown(noteText)}
+            </div>
+          `;
+        }
+      }
+
+      html += `</div>`; // .mcq-card
+    });
+
+    container.innerHTML = html;
+  }
+
+  function renderOneLiners(container) {
+    const questions = AppState.activeContext.questions;
+    let html = '';
+    questions.forEach((q, idx) => {
+      const noteText = getQuestionFullNote(q);
+      html += `
+        <div class="oneliner-card">
+          <span class="oneliner-badge">रिवीज़न बिंदु #${idx + 1}</span>
+          <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
+          ${noteText ? `
+            <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
+              <strong>नोट:</strong> ${formatMarkdown(noteText)}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  function renderExamPalette() {
+    const paletteEl = document.getElementById('exam-palette-grid');
+    if (!paletteEl) return;
+    const questions = AppState.activeContext.questions;
+    let html = '';
+
+    questions.forEach((q, idx) => {
+      const isAnswered = (AppState.examAnswers[q.id] !== undefined);
+      html += `
+        <div class="palette-item ${isAnswered ? 'answered' : ''}" 
+             data-action="scroll-to-question" 
+             data-qid="${q.id}">
+          ${idx + 1}
+        </div>
+      `;
+    });
+
+    paletteEl.innerHTML = html;
+  }
+
+  function updateCardUI(q, qId, optIdx, isPractice) {
+    const cards = document.querySelectorAll(`[id="card-${qId}"]`);
+    cards.forEach(card => {
+      const optionEls = card.querySelectorAll('.option-item');
+      optionEls.forEach((optEl, idx) => {
+        if (isPractice) {
+          if (idx === q.correct_index) {
+            optEl.classList.add('correct');
+          } else if (idx === optIdx) {
+            optEl.classList.add('incorrect');
+          }
+        } else {
+          optEl.classList.toggle('selected-exam', idx === optIdx);
+        }
+      });
+
+      if (isPractice) {
+        let noteBox = card.querySelector('.note-box');
+        if (!noteBox) {
+          const noteText = getQuestionFullNote(q);
+          if (noteText) {
+            noteBox = document.createElement('div');
+            noteBox.className = 'note-box';
+            noteBox.innerHTML = `<strong>नोट:</strong> ${formatMarkdown(noteText)}`;
+            card.appendChild(noteBox);
+          }
+        }
+      }
+    });
+  }
+
+  function handleOptionSelection(qId, optIdx, qIdx) {
+    let q = AppState.activeContext && AppState.activeContext.questions && AppState.activeContext.questions.find(item => item.id === qId);
+    if (!q && AppState.activeCaDateKey) {
+      const catKey = AppState.currentCaCategory || 'national_ca';
+      const targetObj = AppState.db[catKey] || {};
+      const datesMap = targetObj.dates || {};
+      const dayData = datesMap[AppState.activeCaDateKey];
+      if (dayData && dayData.questions) {
+        q = dayData.questions.find(item => item.id === qId);
+      }
+    }
+    if (!q) return;
+
+    markStreakActivity();
+
+    if (AppState.quizMode === 'practice') {
+      const isSession = isSessionWorkspace();
+      const answersMap = isSession ? AppState.sessionAnswers : AppState.practiceAnswers;
+
+      // In practice mode, lock after first answer
+      if (answersMap[qId] !== undefined) return;
+      answersMap[qId] = optIdx;
+
+      // Only persist to long-term storage if it is regular chapter/CA practice
+      if (!isSession) {
+        savePracticeAnswers();
+      }
+
+      const isCorrect = (optIdx === q.correct_index);
+
+      // Wrong Vault logic: ONLY save to Wrong Questions Vault if wrong
+      if (!isCorrect) {
+        AppState.wrongVault[q.id] = {
+          questionObj: q,
+          userWrongIdx: optIdx,
+          timestamp: Date.now()
+        };
+        saveVault();
+      } else {
+        // If answered correctly and was in wrong vault (retest in vault or regular practice), remove it!
+        if (AppState.wrongVault[q.id]) {
+          delete AppState.wrongVault[q.id];
+          saveVault();
+          if (AppState.activeContext?.type === 'vault') {
+            showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
+          }
+        }
+      }
+
+      // Update Mastery stats
+      const masterKey = (AppState.activeContext && (AppState.activeContext.chapterId || AppState.activeContext.dateKey)) || AppState.activeCaDateKey || 'general';
+      if (!AppState.masteryStats[masterKey]) {
+        AppState.masteryStats[masterKey] = { total: 0, correct: 0 };
+      }
+      AppState.masteryStats[masterKey].total++;
+      if (isCorrect) AppState.masteryStats[masterKey].correct++;
+      saveMastery();
+
+      // Update cumulative user stats in real time
+      AppState.userStats = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
+      AppState.userStats.attempted = (AppState.userStats.attempted || 0) + 1;
+      if (isCorrect) {
+        AppState.userStats.correct = (AppState.userStats.correct || 0) + 1;
+      } else {
+        AppState.userStats.wrong = (AppState.userStats.wrong || 0) + 1;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
+      } catch(e) {}
+
+      // Instant visual feedback strictly on this question card
+      updateCardUI(q, qId, optIdx, true);
+      updateWorkspaceHeaderInfo();
+      updateTestStripScore();
+
+      // In Rapid Fire Mix, check if all questions are completed
+      if (AppState.activeContext?.type === 'rapid_fire') {
+        const total = AppState.activeContext.questions.length;
+        const attempted = AppState.activeContext.questions.filter(item => AppState.sessionAnswers[item.id] !== undefined).length;
+        if (attempted >= total) {
+          stopTimerBar();
+          setTimeout(() => {
+            showToast('🎉 सभी प्रश्न पूरे हुए! स्कोरकार्ड प्रस्तुत है:');
+            submitExam();
+          }, 500);
+        }
+      }
+    } else {
+      // Exam mode
+      AppState.examAnswers[qId] = optIdx;
+      updateCardUI(q, qId, optIdx, false);
+      updateTestStripScore();
+      if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
+        renderExamPalette();
+      }
+    }
+  }
+
+  function submitExam() {
+    stopTimerBar();
+    const questions = AppState.activeContext?.questions || [];
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let unattemptedCount = 0;
+
+    const answersMap = (AppState.quizMode === 'exam')
+      ? AppState.examAnswers
+      : (isSessionWorkspace() ? AppState.sessionAnswers : AppState.practiceAnswers);
+
+    questions.forEach(q => {
+      const ans = answersMap[q.id];
+      if (ans === undefined) {
+        unattemptedCount++;
+      } else if (ans === q.correct_index) {
+        correctCount++;
+        // If in wrong vault and answered correctly in exam, remove from vault!
+        if (AppState.wrongVault[q.id]) {
+          delete AppState.wrongVault[q.id];
+        }
+      } else {
+        incorrectCount++;
+        // Save to wrong answer vault
+        AppState.wrongVault[q.id] = {
+          questionObj: q,
+          userWrongIdx: ans,
+          timestamp: Date.now()
+        };
+      }
+    });
+
+    saveVault();
+
+    // Update cumulative stats
+    AppState.userStats.attempted = (AppState.userStats.attempted || 0) + (correctCount + incorrectCount);
+    AppState.userStats.correct = (AppState.userStats.correct || 0) + correctCount;
+    AppState.userStats.wrong = (AppState.userStats.wrong || 0) + incorrectCount;
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
+    } catch(e) {}
+
+    // RPSC / RSSB Standard Marking: +2 for correct, -0.67 for incorrect (1/3 negative)
+    const rawScore = (correctCount * 2.0) - (incorrectCount * 0.67);
+    const maxScore = questions.length * 2.0;
+    const accuracy = (correctCount + incorrectCount > 0)
+      ? Math.round((correctCount / (correctCount + incorrectCount)) * 100)
+      : 0;
+
+    // Show Scorecard Modal
+    const totalEl = document.getElementById('score-total-val');
+    const correctEl = document.getElementById('score-correct-val');
+    const wrongEl = document.getElementById('score-wrong-val');
+    const unattemptedEl = document.getElementById('score-unattempted-val');
+    const accuracyEl = document.getElementById('score-accuracy-val');
+
+    if (totalEl) totalEl.textContent = `${rawScore.toFixed(2)} / ${maxScore}`;
+    if (correctEl) correctEl.textContent = correctCount;
+    if (wrongEl) wrongEl.textContent = incorrectCount;
+    if (unattemptedEl) unattemptedEl.textContent = unattemptedCount;
+    if (accuracyEl) accuracyEl.textContent = `${accuracy}%`;
+
+    // Record Rapid Fire Session
+    if (AppState.activeContext?.type === 'rapid_fire') {
+      const rfRecord = {
+        id: 'RF_' + Date.now(),
+        date: new Date().toLocaleDateString('hi-IN'),
+        time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+        total: questions.length,
+        correct: correctCount,
+        wrong: incorrectCount,
+        accuracy: accuracy,
+        score: rawScore.toFixed(2),
+        subjects: getActiveSelectedSubjectNames().join(', ')
+      };
+      if (!Array.isArray(AppState.rapidFireHistory)) AppState.rapidFireHistory = [];
+      AppState.rapidFireHistory.unshift(rfRecord);
+      if (AppState.rapidFireHistory.length > 50) AppState.rapidFireHistory.pop();
+      try {
+        localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory));
+      } catch(e) {}
+      syncUserProfileToFirestore();
+      saveAllUserDataToFirestore();
+    }
+
+    openModal(DOM.scorecardModal);
+
+    // Switch to practice view so user can review every answer with AI explanations
+    setQuizMode('practice');
+    if (isSessionWorkspace()) {
+      Object.assign(AppState.sessionAnswers, AppState.examAnswers);
+    } else {
+      Object.assign(AppState.practiceAnswers, AppState.examAnswers);
+      savePracticeAnswers();
+    }
+    renderQuizContent();
+    updateWorkspaceHeaderInfo();
+    updateTestStripScore();
+  }
+
+  // ================= ACTION HANDLER =================
+  function handleAction(action, el, e) {
+    switch (action) {
+      case 'gate-google-login':
+      case 'google-login': {
+        loginWithGoogle();
+        break;
+      }
+      case 'submit-gate-login':
+      case 'submit-quick-login': {
+        handleGateLoginSubmit();
+        break;
+      }
+      case 'google-logout': {
+        logoutGoogle();
+        break;
+      }
+      case 'submit-onboarding-name': {
+        handleOnboardingNameSubmit();
+        break;
+      }
+      case 'open-student-dashboard': {
+        openStudentDashboard();
+        break;
+      }
+      case 'close-student-dashboard': {
+        closeModal('modal-student-dashboard');
+        break;
+      }
+      case 'open-rapid-fire-prefs': {
+        syncRapidFirePreferencesUI();
+        openModal('modal-rapid-fire-preferences');
+        break;
+      }
+            case 'open-dev-options': {
+        openModal('modal-dev-options');
+        break;
+      }
+      case 'close-dev-options': {
+        closeModal('modal-dev-options');
+        break;
+      }
+      case 'close-rapid-fire-prefs': {
+        closeModal('modal-rapid-fire-preferences');
+        updateRfPrefsSummaryText();
+        break;
+      }
+      case 'refresh-members-list': {
+        loadMembersOverview(true);
+        break;
+      }
+      case 'trigger-install-apk': {
+        if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
+          window.AndroidNative.installDownloadedApk('/sdcard/Download/MeriTaiyari_MCQ_Prep.apk');
+        } else {
+          showToast('कृपया अपने मोबाइल के Download फ़ोल्डर से APK इंस्टॉल करें।');
+        }
+        break;
+      }
+      case 'admin-sync-doc': {
+        const docKey = el.getAttribute('data-key');
+        if (docKey) {
+          showToast('🔄 डॉक्यूमेंट सिंक प्रारंभ हो रहा है...');
+          if (docKey === 'national_ca' || docKey === 'rajasthan_ca') {
+            syncCurrentAffairsDoc(docKey);
+          } else {
+            showToast('✓ विषय डेटा पहले से ही पूर्णतः अद्यतन है।');
+          }
+        }
+        break;
+      }
+      case 'admin-delete-doc': {
+        const docKey = el.getAttribute('data-key');
+        if (!docKey) break;
+        if (confirm('क्या आप इस डॉक्यूमेंट का लिंक हटाना चाहते हैं?')) {
+          if (docKey === 'national_ca' && AppState.db.national_ca) {
+            AppState.db.national_ca.doc_url = '';
+            AppState.db.national_ca.linked = false;
+          } else if (docKey === 'rajasthan_ca' && AppState.db.rajasthan_ca) {
+            AppState.db.rajasthan_ca.doc_url = '';
+            AppState.db.rajasthan_ca.linked = false;
+          } else if (docKey.startsWith('gk_')) {
+            const sub = docKey.replace('gk_', '');
+            if (AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[sub]) {
+              AppState.db.rajasthan_gk[sub].doc_url = '';
+            }
+          }
+          saveDatabase();
+          showToast('🗑️ डॉक्यूमेंट लिंक सफलतापूर्वक हटा दिया गया!');
+          renderLinkedDocsList();
+        }
+        break;
+      }
+      case 'open-admin-login-modal': {
+        const errEl = document.getElementById('admin-login-error');
+        if (errEl) errEl.style.display = 'none';
+        openModal('modal-admin-login');
+        break;
+      }
+      case 'close-modal-admin-login': {
+        closeModal('modal-admin-login');
+        break;
+      }
+      case 'submit-admin-login': {
+        submitAdminLogin();
+        break;
+      }
+      case 'logout-admin-mode': {
+        logoutAdminMode();
+        break;
+      }
+      case 'retry-startup-sync': {
+        runStartupSyncFlow(true);
+        break;
+      }
+      case 'open-modal-bundles': {
+        openModal('modal-smart-bundles');
+        renderBundleManagerUI();
+        break;
+      }
+      case 'close-modal-bundles': {
+        closeModal('modal-smart-bundles');
+        localStorage.setItem('mt_first_launch_prompted', 'true');
+        localStorage.setItem('mt_bundle_popup_dismissed', 'true');
+        break;
+      }
+      case 'download-single-bundle': {
+        const bId = el.getAttribute('data-bundle-id');
+        if (bId) downloadAndInstallBundle(bId);
+        break;
+      }
+      case 'download-in-subject-bundle': {
+        const bId = el.getAttribute('data-bundle-id');
+        if (!bId) break;
+        const btn = document.getElementById(`in-sub-btn-${bId}`);
+        const progWrap = document.getElementById(`in-sub-prog-${bId}`);
+        const progFill = document.getElementById(`in-sub-prog-fill-${bId}`);
+        const progLabel = document.getElementById(`in-sub-prog-label-${bId}`);
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ डाउनलोड हो रहा है...';
+        }
+        if (progWrap) progWrap.style.display = 'block';
+
+        const customProgCb = (pct, text) => {
+          if (progFill) progFill.style.width = `${pct}%`;
+          if (progLabel) progLabel.textContent = text || `डाउनलोड ${pct}%`;
+        };
+
+        downloadAndInstallBundle(bId, customProgCb);
+        break;
+      }
+      case 'sync-bundle-updates': {
+        const bId = el.getAttribute('data-bundle-id');
+        if (bId) syncBundleUpdates(bId);
+        break;
+      }
+      case 'download-all-bundles': {
+        downloadAllSelectedBundles();
+        break;
+      }
+      case 'copy-gemini-expl': {
+        const contentEl = document.getElementById('gemini-modal-content');
+        if (contentEl) {
+          navigator.clipboard.writeText(contentEl.innerText).then(() => {
+            showToast('📋 व्याख्या क्लिपबोर्ड पर कॉपी हो गई!');
+          }).catch(() => {
+            showToast('📋 टेक्स्ट चयनित किया गया');
+          });
+        }
+        break;
+      }
+      case 'open-ca-category': {
+        const cat = el.getAttribute('data-category');
+        openCaCategory(cat);
+        break;
+      }
+      case 'back-to-ca-hub': {
+        backToCaHub();
+        break;
+      }
+      case 'select-calendar-date': {
+        const dateKey = el.getAttribute('data-date');
+        handleCalendarDateTap(dateKey);
+        break;
+      }
+      case 'switch-date-view': {
+        const view = el.getAttribute('data-view');
+        AppState.quizView = view;
+        if (AppState.activeCaDateKey) handleCalendarDateTap(AppState.activeCaDateKey);
+        break;
+      }
+      case 'switch-date-mode': {
+        const mode = el.getAttribute('data-mode');
+        AppState.quizMode = mode;
+        if (AppState.activeCaDateKey) handleCalendarDateTap(AppState.activeCaDateKey);
+        break;
+      }
+      case 'open-full-workspace': {
+        if (AppState.activeContext && AppState.activeContext.questions) {
+          openQuizWorkspace(AppState.activeContext);
+        }
+        break;
+      }
+      case 'open-today-class': {
+        handleOpenTodayClass();
+        break;
+      }
+      case 'sync-today-class': {
+        handleIncrementalSync('national_ca');
+        break;
+      }
+      case 'sync-current-affairs': {
+        handleIncrementalSync(AppState.currentCaCategory || 'national_ca');
+        break;
+      }
+      case 'open-national-ca-calendar': {
+        // Scroll down to interactive calendar
+        document.getElementById('calendar-section').scrollIntoView({ behavior: 'smooth' });
+        break;
+      }
+      case 'open-raj-ca': {
+        const raj = AppState.db.rajasthan_ca;
+        if (raj && raj.linked && raj.dates && Object.keys(raj.dates).length > 0) {
+          // Open Rajasthan CA
+          showToast('राजस्थान करंट अफेयर सक्रिय है।');
+        } else {
+          // Prompt to link in Settings
+          promptLinkDocument('rajasthan_ca');
+        }
+        break;
+      }
+      case 'select-cal-month': {
+        selectedCaMonth = el.value;
+        renderInteractiveCalendar();
+        break;
+      }
+      case 'cal-prev-month': {
+        navigateCalMonth(-1);
+        break;
+      }
+      case 'cal-next-month': {
+        navigateCalMonth(1);
+        break;
+      }
+      case 'launch-mega-test': {
+        const type = el.getAttribute('data-type');
+        launchMegaRevisionTest(type);
+        break;
+      }
+      case 'open-gk-subject': {
+        const subcat = el.getAttribute('data-subcat');
+        openGkSubject(subcat);
+        break;
+      }
+      case 'close-gk-detail': {
+        closeGkSubjectDetail();
+        break;
+      }
+      case 'download-pdf-direct': {
+        generateDirectPdfDownload();
+        break;
+      }
+      case 'share-whatsapp-question': {
+        const qId = el.getAttribute('data-qid');
+        shareQuestionOnWhatsApp(qId);
+        break;
+      }
+      case 'open-gk-chapter': {
+        const subcat = el.getAttribute('data-subcat');
+        const chId = el.getAttribute('data-chapter-id');
+        openGkChapterWorkspace(subcat, chId);
+        break;
+      }
+      case 'open-lsa-subject':
+      case 'open-subject-detail': {
+        const subjId = el.getAttribute('data-subject-id');
+        openSubjectDetail(subjId);
+        break;
+      }
+      case 'close-subject-detail': {
+        closeSubjectDetail();
+        break;
+      }
+      case 'open-subject-chapter': {
+        const subjId = el.getAttribute('data-subject-id');
+        const chId = el.getAttribute('data-chapter-id');
+        const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
+        const ch = subj && subj.chapters ? subj.chapters.find(c => c.id === chId) : null;
+        if (ch && ch.questions) {
+          openQuizWorkspace({
+            type: subjId === 'computer' ? 'computer' : 'subject',
+            subCategory: subjId,
+            chapterId: chId,
+            title: `${ch.title}`,
+            questions: ch.questions
+          });
+        }
+        break;
+      }
+      case 'trigger-install-apk': {
+        const apkPath = '/sdcard/Download/MeriTaiyari_MCQ_Prep.apk';
+        if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
+          window.AndroidNative.installDownloadedApk(apkPath);
+          closeModal('modal-app-update');
+        } else if (window.AndroidInterface && typeof window.AndroidInterface.installDownloadedApk === 'function') {
+          window.AndroidInterface.installDownloadedApk(apkPath);
+          closeModal('modal-app-update');
+        } else {
+          showToast('फ़ाइल Download फ़ोल्डर में सहेजी गई है।');
+        }
+        break;
+      }
+      case 'prompt-add-doc': {
+        const target = el.getAttribute('data-target') || 'geography';
+        promptLinkDocument(target);
+        break;
+      }
+      case 'exit-date-quiz': {
+        clearInterval(elapsedPracticeTimerId);
+        elapsedPracticeTimerId = null;
+        elapsedPracticeSeconds = 0;
+        const strip = document.getElementById('date-live-test-strip');
+        if (strip) strip.style.display = 'none';
+        const cal = document.getElementById('ca-detail-calendar-wrapper');
+        if (cal) cal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('सत्र समाप्त। कैलेंडर पर वापस आ गए।');
+        break;
+      }
+      case 'close-workspace': {
+        stopTimerBar();
+        exitFocusStudyMode();
+        closeAllModals();
+        if (DOM.viewWorkspace) {
+          DOM.viewWorkspace.classList.remove('active');
+          DOM.viewWorkspace.style.display = 'none';
+        }
+        const wsMcq = document.getElementById('workspace-mcq-list');
+        if (wsMcq) wsMcq.innerHTML = '';
+        const wsOneliner = document.getElementById('workspace-oneliner-list');
+        if (wsOneliner) wsOneliner.innerHTML = '';
+        invalidateTabsCache();
+        renderCurrentTab();
+        switchTab(AppState.currentTab, false);
+        showToast('सत्र समाप्त। मुख्य स्क्रीन पर वापस आ गए।');
+        break;
+      }
+      case 'switch-quiz-view': {
+        const view = el.getAttribute('data-view');
+        setQuizView(view);
+        break;
+      }
+      case 'switch-quiz-mode': {
+        const mode = el.getAttribute('data-mode');
+        setQuizMode(mode);
+        break;
+      }
+      case 'select-option': {
+        const qId = el.getAttribute('data-qid');
+        const optIdx = parseInt(el.getAttribute('data-opt-idx'), 10);
+        const qIdx = parseInt(el.getAttribute('data-q-idx'), 10);
+        handleOptionSelection(qId, optIdx, qIdx);
+        break;
+      }
+      case 'toggle-bookmark': {
+        const qId = el.getAttribute('data-qid');
+        toggleBookmark(qId);
+        break;
+      }
+      case 'scroll-to-question': {
+        const qId = el.getAttribute('data-qid');
+        const targetCard = document.getElementById(`card-${qId}`);
+        if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      }
+      case 'submit-exam': {
+        if (confirm('क्या आप परीक्षा सबमिट करके स्कोरकार्ड देखना चाहते हैं?')) {
+          submitExam();
+        }
+        break;
+      }
+      case 'reset-chapter-answers': {
+        if (!AppState.activeContext || !AppState.activeContext.questions) return;
+        const questions = AppState.activeContext.questions;
+        const isSession = isSessionWorkspace();
+        const answersMap = getActiveAnswersMap();
+        const attempted = questions.filter(q => answersMap[q.id] !== undefined).length;
+
+        const contextLabel = isSession 
+          ? (AppState.activeContext.type === 'vault' ? 'गलत सवाल तिजोरी' : 'रैपिड-फायर रिवीजन') 
+          : 'अध्याय अभ्यास';
+
+        const doReset = () => {
+          // 1. Clear session answers and exam answers
+          AppState.sessionAnswers = {};
+          AppState.examAnswers = {};
+
+          // 2. If chapter practice, clear persistent practice answers for this context
+          if (!isSession) {
+            questions.forEach(q => {
+              delete AppState.practiceAnswers[q.id];
+            });
+            savePracticeAnswers();
+            invalidateTabsCache();
+            renderCurrentTab();
+          }
+
+          // 3. Reset Timer Fresh
+          clearInterval(AppState.examTimerId);
+          AppState.examTimerId = null;
+          clearInterval(elapsedPracticeTimerId);
+          elapsedPracticeTimerId = null;
+          elapsedPracticeSeconds = 0;
+
+          if (AppState.activeContext?.autoStartTimer || AppState.activeContext?.durationMinutes) {
+            const durMin = AppState.activeContext.durationMinutes || (questions.length === 10 ? 5 : 10);
+            const sec = durMin * 60;
+            const label = `⚡ रैपिड टेस्ट (${durMin} मिनट)`;
+            startTimerBar(sec, label);
+          } else if (AppState.quizMode === 'exam') {
+            const sec = (AppState.activeContext.durationMinutes || questions.length) * 60;
+            startTimerBar(sec, 'RPSC / RSSB: +2 सही | -0.67 निगेटिव (1/3)');
+          } else {
+            startElapsedPracticeTimer();
+          }
+
+          // 4. Update Header and Test Strip
+          updateWorkspaceHeaderInfo();
+          updateTestStripScore();
+
+          // 5. Re-render quiz content (completely fresh cards, zero tick marks, clean options)
+          renderQuizContent();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+
+          showToast(`🔄 ${contextLabel} के प्रश्न री-सेट किए गए! पुनः नए सिरे से हल करें।`);
+        };
+
+        if (attempted > 0) {
+          if (confirm(`क्या आप ${contextLabel} के सभी प्रश्नों को पुनः नए सिरे से हल करने के लिए री-सेट करना चाहते हैं?`)) {
+            doReset();
+          }
+        } else {
+          doReset();
+        }
+        break;
+      }
+      case 'retry-from-scorecard': {
+        closeModal(DOM.scorecardModal);
+        handleAction('reset-chapter-answers', el, e);
+        break;
+      }
+      case 'reset-date-answers': {
+        const dateKey = el.getAttribute('data-date') || AppState.activeCaDateKey;
+        if (!dateKey) return;
+        const catKey = AppState.currentCaCategory || 'national_ca';
+        const dayData = AppState.db[catKey]?.dates?.[dateKey];
+        if (!dayData || !dayData.questions) return;
+        const attempted = dayData.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length;
+        if (attempted === 0) {
+          showToast('इस तारीख के लिए अभी कोई उत्तर दर्ज नहीं है।');
+          return;
+        }
+        if (confirm(`क्या आप ${dayData.display_date} के सभी ${attempted} हल किए गए प्रश्नों को री-सेट करना चाहते हैं?`)) {
+          dayData.questions.forEach(q => {
+            delete AppState.practiceAnswers[q.id];
+          });
+          savePracticeAnswers();
+          handleCalendarDateTap(dateKey);
+        }
+        break;
+      }
+      case 'close-scorecard-modal': {
+        closeModal(DOM.scorecardModal);
+        break;
+      }
+      case 'open-print-modal': {
+        openModal(DOM.printModal);
+        break;
+      }
+      case 'close-print-modal': {
+        closeModal(DOM.printModal);
+        break;
+      }
+      case 'trigger-print': {
+        const layout = el.getAttribute('data-layout'); // '1-col' or '2-col'
+        triggerPrint(layout);
+        break;
+      }
+      case 'quick-toggle-theme': {
+        const nextTheme = (AppState.theme === 'light') ? 'dark' : 'light';
+        applyTheme(nextTheme);
+        break;
+      }
+      case 'open-modal-doc-manage': {
+        openModal('modal-doc-manage');
+        break;
+      }
+      case 'close-modal-doc-manage': {
+        closeModal('modal-doc-manage');
+        break;
+      }
+      case 'open-modal-theme': {
+        openModal('modal-theme-picker');
+        break;
+      }
+      case 'close-modal-theme': {
+        closeModal('modal-theme-picker');
+        break;
+      }
+      case 'select-theme': {
+        const t = el.getAttribute('data-theme');
+        if (t) {
+          applyTheme(t);
+          closeModal('modal-theme-picker');
+        }
+        break;
+      }
+      case 'open-modal-storage': {
+        openModal('modal-storage-backup');
+        break;
+      }
+      case 'close-modal-storage': {
+        closeModal('modal-storage-backup');
+        break;
+      }
+      case 'open-cloud-studio': {
+        if (window.MTCloud && typeof window.MTCloud.openWorkspaceStudio === 'function') {
+          window.MTCloud.openWorkspaceStudio('drive');
+        }
+        break;
+      }
+      case 'open-modal-gemini': {
+        if (window.MTCloud && typeof window.MTCloud.openWorkspaceStudio === 'function') {
+          window.MTCloud.openWorkspaceStudio('gemini');
+        }
+        break;
+      }
+      case 'close-modal-gemini': {
+        closeModal('modal-gemini-key');
+        break;
+      }
+      case 'close-modal-update': {
+        closeModal('modal-app-update');
+        break;
+      }
+
+      case 'start-rapid-mix': {
+        const count = parseInt(el.getAttribute('data-count') || '10', 10);
+        startRapidFireMix(count);
+        break;
+      }
+      case 'toggle-focus-mode': {
+        toggleFocusStudyMode();
+        break;
+      }
+      case 'filter-bookmark-tag': {
+        const tag = el.getAttribute('data-tag') || 'all';
+        filterBookmarkByTag(tag);
+        break;
+      }
+      case 'open-wrong-vault': {
+        openVaultWorkspace();
+        break;
+      }
+      case 'open-bookmarks': {
+        openBookmarksWorkspace();
+        break;
+      }
+      case 'check-in-app-update': {
+        checkForAppUpdates(true);
+        break;
+      }
+      case 'start-update-download': {
+        startActualAppUpdateDownload();
+        break;
+      }
+      case 'trigger-install-apk': {
+        const apkPath = '/sdcard/Download/MeriTaiyari_MCQ_Prep.apk';
+        if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
+          window.AndroidNative.installDownloadedApk(apkPath);
+        } else if (window.AndroidInterface && typeof window.AndroidInterface.installDownloadedApk === 'function') {
+          window.AndroidInterface.installDownloadedApk(apkPath);
+        }
+        break;
+      }
+      case 'export-backup-json': {
+        exportBackupJson();
+        break;
+      }
+      case 'import-backup-json': {
+        document.getElementById('import-file-input').click();
+        break;
+      }
+      case 'clear-cache': {
+        if (confirm('क्या आप स्थानीय कैश और मास्टरी डेटा रीसेट करना चाहते हैं?')) {
+          localStorage.clear();
+          location.reload();
+        }
+        break;
+      }
+      case 'open-streak-info': {
+        openModal(DOM.streakModal);
+        break;
+      }
+      case 'close-streak-modal': {
+        closeModal(DOM.streakModal);
+        break;
+      }
+    }
+  }
+
+  function handleCalendarDateTap(dateKey) {
+    AppState.activeCaDateKey = dateKey;
+    renderInteractiveCalendar(); // refresh highlight on calendar cell
+
+    const container = document.getElementById('ca-date-content-container');
+    if (!container) return;
+
+    const catKey = AppState.currentCaCategory || 'national_ca';
+    const targetObj = AppState.db[catKey] || {};
+    const datesMap = targetObj.dates || {};
+    const dayData = datesMap[dateKey];
+    const isLinked = targetObj.linked;
+
+    if (!dayData || !dayData.questions || dayData.questions.length === 0) {
+      container.innerHTML = `
+        <div class="glass-card empty-state-box" style="margin-top: 14px; animation: fadeInView 0.25s ease-out;">
+          <span class="empty-icon">📅</span>
+          <h4>तारीख ${dateKey} के लिए अभी कोई प्रश्न नहीं मिला</h4>
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+            ${isLinked 
+              ? 'इस तारीख के नोट्स गूगल डॉक्स में जोड़े जाने पर "🔄 सिंक करें" बटन से तुरंत आ जाएंगे।' 
+              : 'इस विषय के लिए अभी गूगल डॉक लिंक नहीं है। सेटिंग्स में जाकर लिंक जोड़ें।'}
+          </p>
+          ${isLinked 
+            ? `<button class="btn btn-secondary" data-action="sync-current-affairs">🔄 सिंक करें</button>` 
+            : `<button class="btn btn-primary" data-action="prompt-add-doc" data-target="${catKey}">सेटिंग्स में डॉक्यूमेंट जोड़ें →</button>`}
+        </div>
+      `;
+      return;
+    }
+
+    // Set activeContext so options selection, bookmarks, and vault work seamlessly
+    AppState.activeContext = {
+      type: 'ca',
+      subCategory: catKey,
+      dateKey: dateKey,
+      title: `📅 ${dayData.display_date} • ${targetObj.title || 'करंट अफेयर'}`,
+      questions: dayData.questions
+    };
+
+    startElapsedPracticeTimer();
+    renderBelowCalendarQuiz(container, dayData);
+    updateTestStripScore();
+  }
+
+  function renderBelowCalendarQuiz(container, dayData) {
+    const questions = dayData.questions;
+    const isOneLiner = (AppState.quizView === 'oneliner');
+    const isExam = (AppState.quizMode === 'exam');
+    const attemptedCount = questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length;
+    const correctCount = questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length;
+    const wrongCount = attemptedCount - correctCount;
+
+    let html = `
+      <!-- Sticky Live Test Tracker Bar for Date-wise practice -->
+      <div class="exam-timer-bar live-test-strip date-live-test-strip" id="date-live-test-strip" style="display: flex;">
+        <div class="strip-left">
+          <div class="strip-timer" id="date-test-strip-timer" title="समय">
+            <span class="timer-pulse-dot" style="font-size: 15px;">⏱️</span>
+            <span id="date-exam-timer-text" class="timer-digits">00:00</span>
+          </div>
+        </div>
+
+        <div class="strip-metrics">
+          <div class="metric-pill pill-correct" id="date-metric-correct-box" title="सही उत्तर">
+            <span class="pill-dot">✓</span>
+            <span id="date-strip-correct-count" class="metric-val">${correctCount} सही</span>
+          </div>
+          <div class="metric-pill pill-wrong" id="date-metric-wrong-box" title="गलत उत्तर">
+            <span class="pill-dot">✕</span>
+            <span id="date-strip-wrong-count" class="metric-val">${wrongCount} गलत</span>
+          </div>
+          <div class="metric-pill pill-progress" id="date-metric-progress-box" title="कुल हल किए प्रश्न">
+            <span id="date-strip-attempted-count" class="metric-val">${attemptedCount}/${questions.length}</span>
+          </div>
+        </div>
+
+        <div class="strip-right">
+          <button class="strip-exit-btn" data-action="exit-date-quiz" title="क्विज़ समाप्त करें / बाहर जाएं">
+            ✕ बाहर जाएं
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-top: 8px; animation: fadeInView 0.25s ease-out;">
+        <div class="glass-card-header" style="flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main);">
+              📅 ${dayData.display_date} के समाचार एवं प्रश्न
+            </h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              ${attemptedCount > 0 ? `कुल ${questions.length} में से ${attemptedCount} हल किए (${correctCount} सही) • ` : `कुल ${questions.length} प्रश्न उपलब्ध • `}RPSC / RSSB एग्जामिनर स्तर
+            </p>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            ${attemptedCount > 0 ? `
+              <button class="btn btn-secondary btn-sm" data-action="reset-date-answers" data-date="${dayData.date}" title="दोबारा हल करने के लिए री-सेट करें">
+                🔄 पुनः हल करें
+              </button>
+            ` : ''}
+            <button class="btn btn-secondary btn-sm" data-action="open-full-workspace">
+              🖨️ फुल स्क्रीन / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- View & Mode Toggles -->
+        <div class="view-mode-toggles" style="margin: 14px 0 16px 0;">
+          <div class="segmented-control">
+            <button class="segment-btn ${!isOneLiner ? 'active' : ''}" data-action="switch-date-view" data-view="mcq">
+              📝 MCQ अभ्यास
+            </button>
+            <button class="segment-btn ${isOneLiner ? 'active' : ''}" data-action="switch-date-view" data-view="oneliner">
+              📖 दैनिक समाचार व नोट्स
+            </button>
+          </div>
+
+          <div class="segmented-control">
+            <button class="segment-btn ${!isExam ? 'active' : ''}" data-action="switch-date-mode" data-mode="practice">
+              ⚡ प्रैक्टिस मोड
+            </button>
+            <button class="segment-btn ${isExam ? 'active' : ''}" data-action="switch-date-mode" data-mode="exam">
+              ⏱️ एग्जाम मोड (-0.67)
+            </button>
+          </div>
+        </div>
+    `;
+
+    if (isExam) {
+      html += `
+        <div class="exam-timer-bar" style="margin-bottom: 14px;">
+          <div class="timer-display">
+            <span>⏳</span>
+            <span id="exam-timer-text">00:00</span>
+          </div>
+          <div class="marking-info-tag">
+            +2 सही | -0.67 निगेटिव (1/3)
+          </div>
+        </div>
+      `;
+    }
+
+    html += `<div id="ca-date-items-wrapper">`;
+
+    if (isOneLiner) {
+      // One-liner / Daily News view
+      questions.forEach((q, idx) => {
+        const noteText = getQuestionFullNote(q);
+        html += `
+          <div class="oneliner-card">
+            <span class="oneliner-badge">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
+            <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
+            ${noteText ? `
+              <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
+                <strong>नोट:</strong> ${formatMarkdown(noteText)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+    } else {
+      // MCQ Quiz view
+      const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+      questions.forEach((q, idx) => {
+        const qNum = idx + 1;
+        const isBookmarked = !!AppState.bookmarks[q.id];
+        const isPractice = !isExam;
+        const selectedIdx = isPractice ? AppState.practiceAnswers[q.id] : AppState.examAnswers[q.id];
+        const hasAnswered = (selectedIdx !== undefined);
+
+        html += `
+          <div class="mcq-card" id="card-${q.id}" style="margin-bottom: 14px;">
+            <div class="mcq-q-header">
+              <span class="mcq-num-badge">प्रश्न ${qNum} / ${questions.length}</span>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="mcq-share-btn" 
+                        data-action="share-whatsapp-question" 
+                        data-qid="${q.id}" 
+                        title="व्हाट्सएप पर शेयर करें">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
+                    <circle cx="18" cy="5" r="3"></circle>
+                    <circle cx="6" cy="12" r="3"></circle>
+                    <circle cx="18" cy="19" r="3"></circle>
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                  </svg>
+                </button>
+                <button class="mcq-bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" 
+                        data-action="toggle-bookmark" 
+                        data-qid="${q.id}" 
+                        title="बुकमार्क करें">
+                  ${isBookmarked ? '★' : '☆'}
+                </button>
+              </div>
+            </div>
+
+            <div class="mcq-question-text">${q.question}</div>
+
+            <div class="mcq-options-list">
+        `;
+
+        q.options.forEach((opt, optIdx) => {
+          let optClass = 'option-item';
+          if (isPractice && hasAnswered) {
+            if (optIdx === q.correct_index) {
+              optClass += ' correct';
+            } else if (optIdx === selectedIdx) {
+              optClass += ' incorrect';
+            }
+          } else if (!isPractice && selectedIdx === optIdx) {
+            optClass += ' selected-exam';
+          }
+
+          html += `
+            <div class="${optClass}" 
+                 data-action="select-option" 
+                 data-qid="${q.id}" 
+                 data-opt-idx="${optIdx}" 
+                 data-q-idx="${idx}">
+              <div class="option-label-circle">${optionLabels[optIdx]}</div>
+              <div class="option-text">${opt}</div>
+            </div>
+          `;
+        });
+
+        html += `</div>`; // .mcq-options-list
+
+        if (isPractice && hasAnswered) {
+          const noteText = getQuestionFullNote(q);
+          if (noteText) {
+            html += `
+              <div class="note-box">
+                <strong>नोट:</strong> ${formatMarkdown(noteText)}
+              </div>
+            `;
+          }
+        }
+
+        html += `</div>`; // .mcq-card
+      });
+
+      if (isExam) {
+        html += `
+          <button class="btn btn-primary btn-full" data-action="submit-exam" style="margin-top: 14px; padding: 14px; font-size: 15px;">
+            🏁 परीक्षा सबमिट करें व स्कोरकार्ड देखें
+          </button>
+        `;
+      }
+    }
+
+    html += `</div></div>`; // #ca-date-items-wrapper and .glass-card
+    container.innerHTML = html;
+  }
+
+  function handleOpenTodayClass() {
+    openCaCategory('national_ca');
+    const todayDateKey = getTodayDateKey();
+    const natDates = (AppState.db.national_ca && AppState.db.national_ca.dates) || {};
+    
+    if (natDates[todayDateKey] && natDates[todayDateKey].questions && natDates[todayDateKey].questions.length > 0) {
+      handleCalendarDateTap(todayDateKey);
+    } else {
+      const sortedKeys = Object.keys(natDates).sort();
+      const latestKey = sortedKeys.length > 0 ? sortedKeys[sortedKeys.length - 1] : todayDateKey;
+      handleCalendarDateTap(latestKey);
+    }
+  }
+
+  function navigateCalMonth(direction) {
+    const [y, m] = selectedCaMonth.split('-').map(Number);
+    let newM = m + direction;
+    let newY = y;
+    if (newM < 1) { newM = 12; newY--; }
+    if (newM > 12) { newM = 1; newY++; }
+    selectedCaMonth = `${newY}-${String(newM).padStart(2, '0')}`;
+    renderInteractiveCalendar();
+  }
+
+  function launchMegaRevisionTest(rangeType) {
+    const allDates = AppState.db.national_ca.dates || {};
+    const sortedDateKeys = Object.keys(allDates).sort();
+    let candidateKeys = [];
+
+    if (rangeType === 'last_7_days') {
+      candidateKeys = sortedDateKeys.slice(-7);
+    } else {
+      // Whole month
+      candidateKeys = sortedDateKeys.filter(k => k.startsWith(selectedCaMonth));
+      if (candidateKeys.length === 0) candidateKeys = sortedDateKeys.slice(-20);
+    }
+
+    let pooledQuestions = [];
+    candidateKeys.forEach(k => {
+      pooledQuestions.push(...allDates[k].questions);
+    });
+
+    if (pooledQuestions.length === 0) {
+      showToast('इस रेंज के लिए कोई प्रश्न नहीं मिला।');
+      return;
+    }
+
+    // Shuffle and pick 30-50 questions
+    const shuffled = [...pooledQuestions].sort(() => 0.5 - Math.random());
+    const testSet = shuffled.slice(0, Math.min(50, shuffled.length));
+
+    openQuizWorkspace({
+      type: 'mega',
+      subCategory: 'mega_revision',
+      dateKey: null,
+      title: rangeType === 'last_7_days' ? '⚡ साप्ताहिक रिवीज़न मेगा टेस्ट (25-50 Q)' : '🏆 पूरा महीना रिवीज़न मेगा टेस्ट (50 Q)',
+      questions: testSet
+    });
+  }
+
+  function promptLinkDocument(targetCategory) {
+    switchTab('tab-settings');
+    const select = document.getElementById('target-category-select');
+    if (select) select.value = targetCategory;
+    const formBox = document.getElementById('add-doc-card');
+    if (formBox) {
+      formBox.scrollIntoView({ behavior: 'smooth' });
+      formBox.style.outline = '2px solid var(--primary)';
+      setTimeout(() => formBox.style.outline = 'none', 1500);
+    }
+  }
+
+  function openGkChapterWorkspace(subcat, chId) {
+    const cat = AppState.db.rajasthan_gk[subcat];
+    const ch = cat.chapters.find(c => c.id === chId);
+    if (!ch) return;
+
+    openQuizWorkspace({
+      type: 'gk',
+      subCategory: subcat,
+      chapterId: chId,
+      title: `🏛️ ${cat.title} ➔ ${ch.title}`,
+      questions: ch.questions
+    });
+  }
+
+  function openLsaSubjectWorkspace(subjId) {
+    openSubjectDetail(subjId);
+  }
+
+  function toggleBookmark(qId) {
+    const q = AppState.activeContext.questions.find(item => item.id === qId);
+    if (!q) return;
+
+    if (AppState.bookmarks[qId]) {
+      delete AppState.bookmarks[qId];
+    } else {
+      // Auto tag based on context
+      let tag = 'gk';
+      if (AppState.activeContext.type === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_')))) {
+        tag = 'ca';
+      } else if (q.id && q.id.startsWith('COMP_')) {
+        tag = 'computer';
+      } else if (q.id && q.id.startsWith('LSA_')) {
+        tag = 'lsa';
+      }
+      AppState.bookmarks[qId] = Object.assign({}, q, { bookmarkTag: tag });
+    }
+    saveBookmarks();
+    renderQuizContent();
+  }
+
+  function openVaultWorkspace() {
+    const vaultItems = Object.values(AppState.wrongVault);
+    if (vaultItems.length === 0) {
+      showToast('गलत सवालों की तिजोरी खाली है! सभी उत्तर सही हैं!');
+      return;
+    }
+
+    AppState.sessionAnswers = {};
+    AppState.examAnswers = {};
+
+    openQuizWorkspace({
+      type: 'vault',
+      isSession: true,
+      subCategory: 'wrong_vault',
+      dateKey: null,
+      title: `🚨 गलत सवाल तिजोरी (${vaultItems.length} कमजोर प्रश्न री-टेस्ट)`,
+      questions: vaultItems.map(v => v.questionObj)
+    });
+  }
+
+  function openBookmarksWorkspace() {
+    const bookmarkItems = Object.values(AppState.bookmarks);
+    if (bookmarkItems.length === 0) {
+      showToast('कोई बुकमार्क सवाल सहेजा नहीं गया है।');
+      return;
+    }
+
+    openQuizWorkspace({
+      type: 'bookmarks',
+      subCategory: 'saved_bookmarks',
+      dateKey: null,
+      title: '★ बुकमार्क सवाल (Saved Bookmarks)',
+      questions: bookmarkItems
+    });
+
+    const filterBar = document.getElementById('workspace-bookmark-filters');
+    if (filterBar) filterBar.style.display = 'flex';
+  }
+
+  // ================= GEMINI AI QUESTION GENERATION =================
+  async function generateMCQsWithGemini(_apiKey, text, topicTitle) {
+    if (window.MTCloud && typeof window.MTCloud.generateMCQsWithGemini === 'function') {
+      return window.MTCloud.generateMCQsWithGemini(text, topicTitle || 'अध्याय', 12);
+    }
+    const response = await fetch('/api/gemini/generate-mcqs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: String(text || '').slice(0, 28000),
+        topicTitle: topicTitle || 'अध्याय',
+        count: 12
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || ('Gemini API Error (' + response.status + ')'));
+    }
+    return data.questions || [];
+  }
+
+  // ================= ADD / SYNC DOCUMENT CONTROLLER =================
+  async function handleAddOrSyncDoc() {
+    const categorySelect = document.getElementById('target-category-select');
+    const docUrlInput = document.getElementById('doc-url-input');
+    const chapterTitleInput = document.getElementById('chapter-title-input');
+    const rawTextInput = document.getElementById('raw-text-input');
+    const syncStatusEl = document.getElementById('doc-sync-status-msg');
+
+    const targetCat = categorySelect.value;
+    const docUrl = docUrlInput.value.trim();
+    const rawText = rawTextInput.value.trim();
+    const chTitle = chapterTitleInput.value.trim() || 'अध्याय 1';
+    const geminiApiKey = "server-managed";
+
+    if (!docUrl && !rawText) {
+      showToast('कृपया गूगल डॉक्स URL या टेक्स्ट नोट्स दर्ज करें।');
+      return;
+    }
+
+    syncStatusEl.style.display = 'block';
+    syncStatusEl.innerHTML = `🔄 सामग्री लोड और प्रोसेस की जा रही है...`;
+
+    try {
+      let content = rawText;
+      if (!content && docUrl) {
+        content = await window.TaiyariParser.fetchGoogleDocText(docUrl);
+      }
+
+      if (targetCat === 'national_ca' || targetCat === 'rajasthan_ca') {
+        // Collect existing question IDs for incremental re-sync
+        const existingMap = {};
+        const targetObj = AppState.db[targetCat];
+        if (targetObj && targetObj.dates) {
+          Object.values(targetObj.dates).forEach(d => {
+            (d.questions || []).forEach(q => existingMap[q.id] = q);
+          });
+        }
+
+        const parseResult = window.TaiyariParser.parseCurrentAffairsText(content, existingMap, targetCat === 'rajasthan_ca');
+        
+        // Merge into target
+        if (!AppState.db[targetCat]) {
+          AppState.db[targetCat] = { linked: true, doc_url: docUrl, dates: {} };
+        }
+        AppState.db[targetCat].linked = true;
+        AppState.db[targetCat].doc_url = docUrl || AppState.db[targetCat].doc_url;
+        AppState.db[targetCat].last_synced = new Date().toISOString();
+
+        // Merge dates incrementally
+        for (let dk in parseResult.parsedDates) {
+          if (!AppState.db[targetCat].dates[dk]) {
+            AppState.db[targetCat].dates[dk] = parseResult.parsedDates[dk];
+          } else {
+            // Merge newly added questions without duplicates
+            const currentQ = AppState.db[targetCat].dates[dk].questions;
+            parseResult.parsedDates[dk].questions.forEach(newQ => {
+              if (!currentQ.some(eq => eq.id === newQ.id)) {
+                currentQ.push(newQ);
+              }
+            });
+          }
+        }
+
+        saveDatabase();
+        if (window.MTCloud && window.MTCloud.getCurrentUser() && docUrl) {
+          const gIdMatch = docUrl.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+          if (gIdMatch) {
+            window.MTCloud.saveSharedDoc({
+              title: chTitle || targetCat,
+              category: targetCat,
+              docUrl: docUrl,
+              googleDocId: gIdMatch[1],
+              questionCount: parseResult.newlyAddedCount || 1
+            }).catch(() => {});
+          }
+        }
+        syncStatusEl.innerHTML = `✅ इंक्रीमेंटल री-सिंक सफल! ${parseResult.newlyAddedCount} नए प्रश्न जोड़े गए (${parseResult.totalDates} तारीखें)।`;
+      } else if (targetCat.startsWith('gk_') || ['geography', 'art_culture', 'history', 'polity', 'computer'].includes(targetCat)) {
+        const gkKey = targetCat.replace('gk_', '');
+        const catObj = AppState.db.rajasthan_gk[gkKey];
+        catObj.linked = true;
+        catObj.doc_url = docUrl || catObj.doc_url;
+        catObj.last_synced = new Date().toISOString();
+
+        let aiQuestions = null;
+        if (geminiApiKey) {
+          try {
+            syncStatusEl.innerHTML = `🤖 Google Gemini AI द्वारा प्रश्न व 4 सटीक विकल्प तैयार किए जा रहे हैं...`;
+            const rawAiQs = await generateMCQsWithGemini(geminiApiKey, content, chTitle);
+            if (rawAiQs && rawAiQs.length > 0) {
+              if (!catObj.chapters) catObj.chapters = [];
+              const chNum = catObj.chapters.length + 1;
+              const chId = `${gkKey}_ch_${chNum}`;
+              aiQuestions = rawAiQs.map((q, idx) => ({
+                id: `${gkKey.toUpperCase()}_Q_${chNum}_${idx + 1}`,
+                chapter_id: chId,
+                topic: chTitle,
+                question: q.question,
+                options: q.options,
+                correct_index: q.correct_index,
+                note: q.note.startsWith('नोट:') ? q.note : `नोट: ${q.note}`,
+                explanation: q.note,
+                one_liner: `${q.question} ➔ **${q.options[q.correct_index]}**`
+              }));
+            }
+          } catch (aiErr) {
+            console.warn("Gemini generation error, fallback to parser:", aiErr);
+          }
+        }
+
+        if (aiQuestions && aiQuestions.length > 0) {
+          const chNum = catObj.chapters.length + 1;
+          catObj.chapters.push({
+            id: `${gkKey}_ch_${chNum}`,
+            number: chNum,
+            title: chTitle,
+            questions: aiQuestions
+          });
+          syncStatusEl.innerHTML = `✨ Google Gemini AI द्वारा '${chTitle}' में ${aiQuestions.length} प्रामाणिक प्रश्न तैयार किए गए!`;
+        } else {
+          const parseRes = window.TaiyariParser.parseChapterOrTextbookNotes(content, chTitle);
+          if (parseRes.isMultiChapter) {
+            catObj.chapters = parseRes.chapters;
+            let totalQ = 0;
+            catObj.chapters.forEach(c => totalQ += c.questions.length);
+            syncStatusEl.innerHTML = `✅ ${catObj.title} के सभी ${parseRes.chapters.length} अध्याय और ${totalQ} MCQ सफलतापूर्वक तैयार हुए!`;
+          } else {
+            if (!catObj.chapters) catObj.chapters = [];
+            catObj.chapters.push(parseRes.chapters[0]);
+            syncStatusEl.innerHTML = `✅ अध्याय '${chTitle}' में ${parseRes.chapters[0].questions.length} प्रश्न जोड़े गए!`;
+          }
+        }
+
+        saveDatabase();
+      } else if (targetCat.startsWith('lsa_')) {
+        const subjId = targetCat.replace('lsa_', '');
+        const subjObj = AppState.db.lsa_subjects[subjId];
+        subjObj.linked = true;
+        subjObj.doc_url = docUrl || subjObj.doc_url;
+        subjObj.last_synced = new Date().toISOString();
+
+        let aiQuestions = null;
+        if (geminiApiKey) {
+          try {
+            syncStatusEl.innerHTML = `🤖 Google Gemini AI द्वारा प्रश्न व 4 सटीक विकल्प तैयार किए जा रहे हैं...`;
+            const rawAiQs = await generateMCQsWithGemini(geminiApiKey, content, chTitle);
+            if (rawAiQs && rawAiQs.length > 0) {
+              if (!subjObj.chapters) subjObj.chapters = [];
+              const chNum = subjObj.chapters.length + 1;
+              const chId = `${subjId}_ch_${chNum}`;
+              aiQuestions = rawAiQs.map((q, idx) => ({
+                id: `LSA_${subjId.toUpperCase()}_Q_${chNum}_${idx + 1}`,
+                chapter_id: chId,
+                topic: chTitle,
+                question: q.question,
+                options: q.options,
+                correct_index: q.correct_index,
+                note: q.note.startsWith('नोट:') ? q.note : `नोट: ${q.note}`,
+                explanation: q.note,
+                one_liner: `${q.question} ➔ **${q.options[q.correct_index]}**`
+              }));
+            }
+          } catch (aiErr) {
+            console.warn("Gemini generation error, fallback to parser:", aiErr);
+          }
+        }
+
+        if (aiQuestions && aiQuestions.length > 0) {
+          const chNum = subjObj.chapters.length + 1;
+          subjObj.chapters.push({
+            id: `${subjId}_ch_${chNum}`,
+            number: chNum,
+            title: chTitle,
+            questions: aiQuestions
+          });
+          syncStatusEl.innerHTML = `✨ Google Gemini AI द्वारा '${subjObj.title}' में '${chTitle}' (${aiQuestions.length} प्रश्न) तैयार किए गए!`;
+        } else {
+          const parseRes = window.TaiyariParser.parseChapterOrTextbookNotes(content, chTitle);
+          if (parseRes.isMultiChapter) {
+            subjObj.chapters = parseRes.chapters;
+            let totalQ = 0;
+            subjObj.chapters.forEach(c => totalQ += c.questions.length);
+            syncStatusEl.innerHTML = `✅ ${subjObj.title} के सभी ${parseRes.chapters.length} अध्याय और ${totalQ} प्रश्न तैयार!`;
+          } else {
+            if (!subjObj.chapters) subjObj.chapters = [];
+            subjObj.chapters.push(parseRes.chapters[0]);
+            syncStatusEl.innerHTML = `✅ ${subjObj.title} में अध्याय '${chTitle}' (${parseRes.chapters[0].questions.length} प्रश्न) जोड़ा गया!`;
+          }
+        }
+
+        saveDatabase();
+      }
+
+      renderSettingsTab();
+      renderCurrentAffairsTab();
+    } catch (err) {
+      console.error(err);
+      syncStatusEl.innerHTML = `❌ त्रुटि: ${err.message}`;
+    }
+  }
+
+  async function handleIncrementalSync(targetCat) {
+    const docUrl = AppState.db[targetCat]?.doc_url;
+    if (!docUrl) {
+      promptLinkDocument(targetCat);
+      return;
+    }
+
+    const btn = document.querySelector('[data-action="sync-current-affairs"]');
+    if (btn) btn.innerHTML = `🔄 सिंक हो रहा है...`;
+
+    try {
+      const text = await window.TaiyariParser.fetchGoogleDocText(docUrl);
+      
+      const existingMap = {};
+      const targetObj = AppState.db[targetCat];
+      if (targetObj && targetObj.dates) {
+        delete targetObj.dates['parsedDates'];
+        delete targetObj.dates['newlyAddedCount'];
+        delete targetObj.dates['totalDates'];
+        Object.values(targetObj.dates).forEach(d => {
+          (d.questions || []).forEach(q => existingMap[q.id] = q);
+        });
+      }
+
+      const res = window.TaiyariParser.parseCurrentAffairsText(text, existingMap, targetCat === 'rajasthan_ca');
+      const dateMap = (res && res.parsedDates) ? res.parsedDates : (res || {});
+      let newlyAdded = 0;
+
+      for (let dk in dateMap) {
+        if (dk === 'parsedDates' || dk === 'newlyAddedCount' || dk === 'totalDates') continue;
+        if (!AppState.db[targetCat].dates[dk]) {
+          AppState.db[targetCat].dates[dk] = dateMap[dk];
+          newlyAdded += (dateMap[dk].questions || []).length;
+        } else {
+          const cur = AppState.db[targetCat].dates[dk].questions || [];
+          const existTexts = new Set(cur.map(q => (q.question || '').trim()));
+          (dateMap[dk].questions || []).forEach(nq => {
+            const nqText = (nq.question || '').trim();
+            if (!existTexts.has(nqText)) {
+              cur.push(nq);
+              existTexts.add(nqText);
+              newlyAdded++;
+            } else {
+              const exIdx = cur.findIndex(q => (q.question || '').trim() === nqText);
+              if (exIdx !== -1 && nq.options && nq.options.length >= 4) {
+                cur[exIdx].options = nq.options;
+                cur[exIdx].correct_index = nq.correct_index;
+                cur[exIdx].correctIndex = nq.correct_index;
+                if (nq.note) cur[exIdx].note = nq.note;
+              }
+            }
+          });
+          AppState.db[targetCat].dates[dk].questions = cur;
+          AppState.db[targetCat].dates[dk].total_questions = cur.length;
+        }
+      }
+
+      AppState.db[targetCat].last_synced = new Date().toISOString();
+      saveDatabase();
+      renderCurrentAffairsTab();
+      showToast(`✨ सिंक सफल! ${newlyAdded} नए प्रश्न प्राप्त हुए।`);
+    } catch (e) {
+      console.warn("Doc sync background error (offline data intact):", e);
+      showToast(`⚠️ सिंक में समस्या आई: इंटरनेट कनेक्शन जांचें`);
+    } finally {
+      if (btn) btn.innerHTML = `🔄 सिंक करें`;
+    }
+  }
+
+  // ================= IN-APP LIVE UPDATE & AUTO-NOTIFICATION ENGINE =================
+  let latestUpdateRelease = null;
+
+  async function checkForAppUpdates(isManual = false) {
+    const currentVersion = (AppState.db && AppState.db.config && AppState.db.config.version) || '5.5.50';
+    if (isManual) {
+      showToast('नवीनतम अपडेट की जांच की जा रही है...');
+    }
+
+    try {
+      const response = await fetch('https://api.github.com/repos/revantram/meri-taiyari-mcq-prep/releases/latest', {
+        headers: { 'Accept': 'application/vnd.github.v3+json' },
+        cache: 'no-store'
+      });
+
+      if (!response.ok) {
+        if (isManual) showToast('अपडेट सर्वर से कनेक्ट नहीं हो सका। कृपया बाद में प्रयास करें।');
+        return;
+      }
+
+      const release = await response.json();
+      if (!release || !release.tag_name) return;
+
+      const latestTag = release.tag_name.trim(); // e.g. "v5.1.8"
+      const cleanLatest = latestTag.replace(/^v/i, '');
+      const cleanCurrent = currentVersion.replace(/^v/i, '');
+
+      // Compare semantic version numbers
+      const isNewer = compareSemver(cleanLatest, cleanCurrent) > 0;
+
+      if (isNewer) {
+        latestUpdateRelease = release;
+        const apkAsset = (release.assets || []).find(a => a.name && a.name.endsWith('.apk'));
+
+        // Show non-intrusive top banner on app screen (does NOT block user)
+        const banner = document.getElementById('app-update-top-banner');
+        const bannerVer = document.getElementById('banner-update-version');
+        if (banner) banner.style.display = 'flex';
+        if (bannerVer) bannerVer.textContent = latestTag;
+
+        // 1. Send native Android system notification
+        if (window.AndroidNative && typeof window.AndroidNative.showUpdateAvailableNotification === 'function') {
+          window.AndroidNative.showUpdateAvailableNotification(latestTag, release.name || 'नया संस्करण उपलब्ध है! 1-क्लिक में डाउनलोड व इंस्टॉल करें।');
+        } else if (window.AndroidInterface && typeof window.AndroidInterface.showUpdateAvailableNotification === 'function') {
+          window.AndroidInterface.showUpdateAvailableNotification(latestTag, release.name || 'नया संस्करण उपलब्ध है! 1-क्लिक में डाउनलोड व इंस्टॉल करें।');
+        }
+
+        // 2. ONLY open popup modal if user explicitly tapped 'Check for Update' (isManual === true)
+        // Never interrupt user on automatic background app launch!
+        if (isManual) {
+          openAppUpdateModal(release, currentVersion);
+        }
+      } else {
+        if (isManual) {
+          showToast(`✅ आप पहले से नवीनतम संस्करण (v${currentVersion}) का उपयोग कर रहे हैं।`);
+        }
+      }
+    } catch (e) {
+      console.warn("App update check failed:", e);
+      if (isManual) {
+        showToast('इंटरनेट कनेक्शन जांचें या थोड़ी देर बाद प्रयास करें।');
+      }
+    }
+  }
+
+  function compareSemver(v1, v2) {
+    const p1 = v1.split('.').map(n => parseInt(n, 10) || 0);
+    const p2 = v2.split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(p1.length, p2.length);
+    for (let i = 0; i < len; i++) {
+      const num1 = p1[i] || 0;
+      const num2 = p2[i] || 0;
+      if (num1 > num2) return 1;
+      if (num1 < num2) return -1;
+    }
+    return 0;
+  }
+
+  function openAppUpdateModal(release, currentVer) {
+    const modal = document.getElementById('modal-app-update');
+    if (!modal) return;
+
+    const promptView = document.getElementById('update-prompt-view');
+    const downloadView = document.getElementById('update-download-view');
+    const currentVerEl = document.getElementById('update-current-ver');
+    const newVerEl = document.getElementById('update-new-ver');
+    const titleEl = document.getElementById('update-release-title');
+    const notesEl = document.getElementById('update-release-notes');
+
+    if (promptView) promptView.style.display = 'block';
+    if (downloadView) downloadView.style.display = 'none';
+
+    if (currentVerEl) currentVerEl.textContent = `v${currentVer}`;
+    if (newVerEl) newVerEl.textContent = release.tag_name;
+    if (titleEl) titleEl.textContent = release.name || `नया संस्करण ${release.tag_name}`;
+    if (notesEl) {
+      notesEl.textContent = release.body || 'नवीनतम प्रश्न, नए फीचर्स एवं प्रदर्शन में सुधार शामिल किए गए हैं।';
+    }
+
+    openModal(modal);
+  }
+
+  function startActualAppUpdateDownload() {
+    const promptView = document.getElementById('update-prompt-view');
+    const downloadView = document.getElementById('update-download-view');
+    if (promptView) promptView.style.display = 'none';
+    if (downloadView) downloadView.style.display = 'block';
+
+    const circleBar = document.getElementById('update-circle-bar');
+    const percentText = document.getElementById('update-percent-text');
+    const sizeText = document.getElementById('update-size-text');
+    const statusMsg = document.getElementById('update-live-status');
+    const successBox = document.getElementById('update-success-box');
+
+    const circumference = 314.16;
+    if (circleBar) {
+      circleBar.style.strokeDashoffset = circumference;
+      circleBar.style.stroke = 'var(--primary)';
+    }
+    if (percentText) percentText.textContent = '0%';
+    if (sizeText) sizeText.textContent = 'कनेक्ट हो रहा है...';
+    if (statusMsg) statusMsg.textContent = 'सर्वर से नया APK डाउनलोड प्रारंभ हो रहा है...';
+    if (successBox) successBox.style.display = 'none';
+
+    const apkAsset = (latestUpdateRelease?.assets || []).find(a => a.name && a.name.endsWith('.apk'));
+    const downloadUrl = apkAsset ? apkAsset.browser_download_url : (latestUpdateRelease?.tag_name ? `https://github.com/revantram/meri-taiyari-mcq-prep/releases/download/${latestUpdateRelease.tag_name}/MeriTaiyari_MCQ_Prep.apk` : 'https://github.com/revantram/meri-taiyari-mcq-prep/releases/latest/download/MeriTaiyari_MCQ_Prep.apk');
+    const targetVer = latestUpdateRelease?.tag_name || 'v5.5.50';
+
+    // Safety timeout: if download stays at 0% for more than 3.5 seconds, display direct install / browser options
+    setTimeout(() => {
+      const pText = document.getElementById('update-percent-text');
+      if (pText && (pText.textContent === '0%' || pText.textContent === '')) {
+        const sMsg = document.getElementById('update-live-status');
+        if (sMsg) {
+          sMsg.innerHTML = `
+            <div style="font-size: 13px; color: #b45309; font-weight: 700; margin-bottom: 8px;">⚠️ डाउनलोड में देरी हो रही है?</div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button class="btn btn-primary btn-sm btn-full" data-action="trigger-install-apk" style="font-weight: 700; padding: 10px;">
+                📲 Download फ़ोल्डर से तुरंत इंस्टॉल करें
+              </button>
+              <a href="${downloadUrl}" target="_blank" class="btn btn-secondary btn-sm btn-full" style="text-decoration: none; text-align: center; font-weight: 700; padding: 10px;">
+                🌐 सीधे ब्राउज़र (Chrome) से डाउनलोड करें
+              </a>
+            </div>
+          `;
+        }
+      }
+    }, 3500);
+
+    if (window.AndroidNative && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+      window.AndroidNative.downloadAndInstallApk(downloadUrl, targetVer);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.downloadAndInstallApk === 'function') {
+      window.AndroidInterface.downloadAndInstallApk(downloadUrl, targetVer);
+    } else {
+      window.open(downloadUrl || 'https://github.com/revantram/meri-taiyari-mcq-prep/releases/latest', '_blank');
+      if (statusMsg) statusMsg.textContent = 'ब्राउज़र में डाउनलोड शुरू किया गया।';
+    }
+  }
+
+  // Native Callbacks from Android Java
+  window.onUpdateDownloadProgress = function(percent, downloadedBytes, totalBytes) {
+    const circleBar = document.getElementById('update-circle-bar');
+    const percentText = document.getElementById('update-percent-text');
+    const sizeText = document.getElementById('update-size-text');
+    const statusMsg = document.getElementById('update-live-status');
+
+    const circumference = 314.16;
+    if (circleBar) {
+      const offset = circumference - (circumference * Math.min(100, Math.max(0, percent)) / 100);
+      circleBar.style.strokeDashoffset = offset;
+    }
+    if (percentText) percentText.textContent = `${percent}%`;
+
+    const dlMb = (downloadedBytes / (1024 * 1024)).toFixed(1);
+    const totMb = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : '2.8';
+    if (sizeText) sizeText.textContent = `${dlMb} / ${totMb} MB`;
+
+    if (statusMsg) {
+      if (percent < 20) {
+        statusMsg.textContent = 'डाउनलोड प्रारंभ हो रहा है...';
+      } else if (percent < 90) {
+        statusMsg.textContent = `MeriTaiyari_MCQ_Prep.apk डाउनलोड हो रही है (${percent}%)...`;
+      } else if (percent < 100) {
+        statusMsg.textContent = 'पैकेज सत्यापित किया जा रहा है...';
+      }
+    }
+  };
+
+  window.onUpdateDownloadComplete = function(filePath) {
+    const circleBar = document.getElementById('update-circle-bar');
+    const percentText = document.getElementById('update-percent-text');
+    const statusMsg = document.getElementById('update-live-status');
+    const successBox = document.getElementById('update-success-box');
+
+    if (circleBar) {
+      circleBar.style.strokeDashoffset = 0;
+      circleBar.style.stroke = '#10b981';
+    }
+    if (percentText) percentText.textContent = '100%';
+    if (statusMsg) statusMsg.textContent = '✅ नया संस्करण सफलतापूर्वक डाउनलोड हुआ! इंस्टॉल प्रारंभ हो रहा है...';
+    if (successBox) successBox.style.display = 'block';
+
+    const pathBox = successBox.querySelector('.update-saved-file-card div:last-child');
+    if (pathBox && filePath) {
+      pathBox.textContent = `📁 ${filePath}`;
+    }
+  };
+
+  window.onUpdateDownloadError = function(errMsg) {
+    const statusMsg = document.getElementById('update-live-status');
+    if (statusMsg) {
+      statusMsg.innerHTML = `<span style="color: #ef4444; font-weight: 700;">❌ डाउनलोड विफल: ${errMsg}</span><br><button class="btn btn-secondary btn-sm" data-action="start-update-download" style="margin-top: 8px;">🔄 पुनः प्रयास करें</button>`;
+    }
+  };
+
+  window.checkForAppUpdates = checkForAppUpdates;
+
+  // ================= PRINT & PDF EXPORT =================
+
+  // ================= QUESTION WHATSAPP SHARE & DIRECT PDF =================
+  function shareQuestionOnWhatsApp(qId) {
+    let q = AppState.activeContext?.questions?.find(item => item.id === qId);
+    if (!q && AppState.activeCaDateKey) {
+      const catKey = AppState.currentCaCategory || 'national_ca';
+      const targetObj = AppState.db[catKey] || {};
+      const datesMap = targetObj.dates || {};
+      const dayData = datesMap[AppState.activeCaDateKey];
+      if (dayData && dayData.questions) {
+        q = dayData.questions.find(item => item.id === qId);
+      }
+    }
+    if (!q) {
+      showToast('शेयर करने के लिए प्रश्न नहीं मिला।');
+      return;
+    }
+
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    let shareText = `📚 *मेरी तैयारी • RPSC / RSSB महत्वपूर्ण प्रश्न*\n\n`;
+    shareText += `❓ *प्रश्न:* ${q.question}\n\n`;
+    if (q.options) {
+      q.options.forEach((opt, idx) => {
+        shareText += `${optionLabels[idx]} ${opt}\n`;
+      });
+    }
+    shareText += `\n🎯 *तैयारी करें 'मेरी तैयारी' ऐप के साथ:*\nhttps://github.com/revantram/meri-taiyari-mcq-prep`;
+
+    // 1. Android Native Interface
+    if (window.AndroidNative && typeof window.AndroidNative.shareWhatsApp === 'function') {
+      window.AndroidNative.shareWhatsApp(shareText);
+      return;
+    }
+    if (window.AndroidInterface && typeof window.AndroidInterface.shareWhatsApp === 'function') {
+      window.AndroidInterface.shareWhatsApp(shareText);
+      return;
+    }
+
+    // 2. Web / Browser fallback
+    const encoded = encodeURIComponent(shareText);
+    const waUrl = `whatsapp://send?text=${encoded}`;
+    const webUrl = `https://api.whatsapp.com/send?text=${encoded}`;
+
+    try {
+      window.location.href = waUrl;
+    } catch (e) {
+      window.open(webUrl, '_blank');
+    }
+  }
+
+    // ================= STRICT 6 QUESTIONS PER PAGE CLEAN A4 PDF GENERATOR =================
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function cleanNoteForPdf(str) {
+    if (!str) return '';
+    return String(str).replace(/^नोट:\s*/i, '').replace(/^Note:\s*/i, '').trim();
+  }
+
+  function buildCleanA4PdfDocument(quizTitle, questions) {
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const totalQuestions = questions.length;
+    const totalPages = Math.ceil(totalQuestions / 6);
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    let pagesHtml = '';
+
+    for (let p = 0; p < totalPages; p++) {
+      const pageIndex = p;
+      const startIdx = p * 6;
+      const pageQuestions = questions.slice(startIdx, startIdx + 6);
+
+      // Strict 2-Column Split: Exactly 3 questions left + up to 3 questions right
+      const leftQuestions = pageQuestions.slice(0, 3);
+      const rightQuestions = pageQuestions.slice(3, 6);
+
+      const renderCard = (q, localIdx) => {
+        const globalNum = startIdx + localIdx + 1;
+        const correctIdx = (q.correct_index !== undefined) ? q.correct_index : 0;
+        const noteText = cleanNoteForPdf(q.note || q.explanation || '');
+
+        let optionsHtml = '';
+        (q.options || []).forEach((opt, oi) => {
+          const isCorrect = (oi === correctIdx);
+          const optLabel = optionLabels[oi] || '';
+          optionsHtml += `
+            <div class="pdf-option-row ${isCorrect ? 'is-correct' : ''}">
+              <span class="pdf-opt-label">${isCorrect ? '✔ ' + optLabel : optLabel}</span>
+              <span class="pdf-opt-text">${escapeHtml(opt)}</span>
+              ${isCorrect ? '<span class="pdf-correct-tag">✓ उत्तर</span>' : ''}
+            </div>
+          `;
+        });
+
+        return `
+          <div class="pdf-q-card">
+            <div class="pdf-q-header">
+              <span class="pdf-q-num">Q${globalNum}</span>
+              <div class="pdf-q-text">${escapeHtml(q.question)}</div>
+            </div>
+            <div class="pdf-options-list">
+              ${optionsHtml}
+            </div>
+            ${noteText ? `<div class="pdf-q-note"><strong>नोट:</strong> ${escapeHtml(noteText)}</div>` : ''}
+          </div>
+        `;
+      };
+
+      const leftColHtml = leftQuestions.map((q, idx) => renderCard(q, idx)).join('');
+      const rightColHtml = rightQuestions.map((q, idx) => renderCard(q, idx + 3)).join('');
+
+      pagesHtml += `
+        <div class="pdf-page">
+          <div class="pdf-header">
+            <div class="pdf-brand-box">
+              <div class="pdf-brand">मेरी तैयारी • MCQ PREP</div>
+              <div class="pdf-doc-title">${escapeHtml(quizTitle)}</div>
+            </div>
+            <div class="pdf-header-meta">
+              <span class="pdf-badge">RPSC / RSSB स्तर</span>
+              <div class="pdf-page-num">पृष्ठ ${pageIndex + 1} / ${totalPages}</div>
+            </div>
+          </div>
+
+          <div class="pdf-columns-container">
+            <div class="pdf-column">
+              ${leftColHtml}
+            </div>
+            <div class="pdf-column">
+              ${rightColHtml}
+            </div>
+          </div>
+
+          <div class="pdf-footer">
+            <span>📚 मेरी तैयारी: प्रमाणित परीक्षा-स्तरीय नोट्स एवं अभ्यास प्रश्न</span>
+            <span>कुल प्रश्न: ${totalQuestions} • दिनांक: ${dateStr} • पृष्ठ ${pageIndex + 1} / ${totalPages}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    return `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(quizTitle)}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm 8mm 10mm;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", sans-serif;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .pdf-page {
+    width: 100%;
+    height: 280mm;
+    max-height: 280mm;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    background: #ffffff;
+    padding-bottom: 2mm;
+  }
+  .pdf-page:last-child {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .pdf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #1e3a8a;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+  }
+  .pdf-brand {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #1e3a8a;
+    letter-spacing: 0.5px;
+  }
+  .pdf-doc-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-top: 1px;
+  }
+  .pdf-header-meta {
+    text-align: right;
+  }
+  .pdf-badge {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .pdf-page-num {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .pdf-columns-container {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .pdf-column {
+    flex: 1;
+    width: calc(50% - 6px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .pdf-q-card {
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 7px 9px;
+    background: #ffffff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    max-height: 86mm;
+    overflow: hidden;
+  }
+  .pdf-q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .pdf-q-num {
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .pdf-q-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .pdf-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3.5px;
+    margin-top: auto;
+    margin-bottom: 3px;
+  }
+  .pdf-option-row {
+    display: flex;
+    align-items: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 3.5px 7px;
+    font-size: 10px;
+    background: #ffffff;
+    color: #334155;
+    line-height: 1.35;
+  }
+  .pdf-opt-label {
+    font-weight: 700;
+    margin-right: 6px;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .pdf-opt-text {
+    flex: 1;
+    word-break: break-word;
+  }
+  .pdf-option-row.is-correct {
+    background: #f0fdf4 !important;
+    border: 1.6px solid #16a34a !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+  }
+  .pdf-option-row.is-correct .pdf-opt-label {
+    color: #15803d !important;
+    font-weight: 800 !important;
+  }
+  .pdf-correct-tag {
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+  .pdf-q-note {
+    font-size: 9.5px;
+    color: #334155;
+    background: #f8fafc;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 3px;
+    margin-top: 3px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .pdf-q-note strong {
+    color: #1e3a8a;
+  }
+  .pdf-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 4px;
+    margin-top: 5px;
+    font-size: 9px;
+    color: #64748b;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+${pagesHtml}
+</body>
+</html>`;
+  }
+
+  function printIsolatedCleanHtml(cleanHtml) {
+    let iframe = document.getElementById('pdf-isolated-print-frame');
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.id = 'pdf-isolated-print-frame';
+      iframe.style.position = 'fixed';
+      iframe.style.top = '-9999px';
+      iframe.style.left = '-9999px';
+      iframe.style.width = '0px';
+      iframe.style.height = '0px';
+      iframe.style.border = 'none';
+      document.body.appendChild(iframe);
+    }
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(cleanHtml);
+    doc.close();
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }, 400);
+  }
+
+  function generateDirectPdfDownload() {
+    if (!AppState.activeContext || !AppState.activeContext.questions || AppState.activeContext.questions.length === 0) {
+      showToast('डाउनलोड के लिए कोई प्रश्न उपलब्ध नहीं है।');
+      return;
+    }
+
+    const title = AppState.activeContext.title || "मेरी तैयारी परीक्षा प्रश्न";
+    const questions = AppState.activeContext.questions;
+
+    // 1. Build clean, isolated A4 HTML
+    const cleanHtml = buildCleanA4PdfDocument(title, questions);
+
+    // 2. Derive filename
+    const safeTitle = title.replace(/[^\w\u0900-\u097F]/g, '_').substring(0, 40);
+    const fileName = `MeriTaiyari_${safeTitle}.pdf`;
+
+    // 3. Native Direct Download or Fallback
+    if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
+      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, title);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
+      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, title);
+    } else {
+      printIsolatedCleanHtml(cleanHtml);
+    }
+  }
+
+  function triggerPrint(layout) {
+    generateDirectPdfDownload();
+  }
+
+  // ================= BACKUP & RESTORE =================
+  function exportBackupJson() {
+    const fullBackup = {
+      db: AppState.db,
+      vault: AppState.wrongVault,
+      bookmarks: AppState.bookmarks,
+      mastery: AppState.masteryStats,
+      exportedAt: new Date().toISOString()
+    };
+
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullBackup, null, 2));
+    const dlAnchor = document.createElement('a');
+    dlAnchor.setAttribute("href", dataStr);
+    dlAnchor.setAttribute("download", `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`);
+    dlAnchor.click();
+  }
+
+  // Utility Markdown formatter
+  function formatMarkdown(str) {
+    if (!str) return "";
+    return str
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\n/g, '<br>');
+  }
+
+  // ================= NATIVE BACK GESTURE & HARDWARE BACK NAVIGATION =================
+  window.handleNativeBackPressed = function() {
+    // 0. If at Mandatory Login Gate, back press exits app (cannot bypass login)
+    const gateEl = document.getElementById('view-auth-gate');
+    if (gateEl && gateEl.style.display !== 'none') {
+      return false;
+    }
+
+    // 1. If ANY modal/popup is open, close ONLY that modal and return true!
+    const activeModals = document.querySelectorAll('.modal-overlay.active');
+    if (activeModals && activeModals.length > 0) {
+      const topModal = activeModals[activeModals.length - 1];
+      closeModal(topModal);
+      return true; // Modal closed, stay in app!
+    }
+
+    // 2. If Exam Result Modal is open, close it
+    const resultModal = document.getElementById('exam-result-modal');
+    if (resultModal && (resultModal.style.display === 'flex' || resultModal.classList.contains('active'))) {
+      resultModal.style.display = 'none';
+      closeModal(resultModal);
+      return true;
+    }
+
+    // 3. If Workspace view is active, close workspace back to current tab
+    if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
+      DOM.viewWorkspace.classList.remove('active');
+      DOM.viewWorkspace.style.display = 'none';
+      const wsMcq = document.getElementById('workspace-mcq-list');
+      if (wsMcq) wsMcq.innerHTML = '';
+      const wsOneliner = document.getElementById('workspace-oneliner-list');
+      if (wsOneliner) wsOneliner.innerHTML = '';
+      stopTimerBar();
+      exitFocusStudyMode();
+      closeAllModals();
+      invalidateTabsCache();
+      renderCurrentTab();
+      switchTab(AppState.currentTab, false);
+      return true;
+    }
+
+    // 4. If inside GK subject chapter detail screen, return to 4 GK Subject Cards
+    if (AppState.currentTab === 'tab-gk' && AppState.isInsideGkDetail) {
+      closeGkSubjectDetail();
+      return true;
+    }
+
+    // 5. If inside Current Affairs calendar detail screen, return to CA Hub
+    if (AppState.isInsideCaDetail) {
+      backToCaHub();
+      return true;
+    }
+
+    // 5. If on another tab (GK, Subject, Settings), return to home tab ('tab-ca')
+    if (AppState.currentTab !== 'tab-ca') {
+      switchTab('tab-ca', false);
+      return true;
+    }
+
+    // 6. Already at Root Home (CA Hub with nothing open) -> return false so Android shows double-back-to-exit!
+    return false;
+  };
+
+  // Support HTML5 popstate event (for edge-swipe back gestures in Android WebView)
+  window.addEventListener('popstate', function(e) {
+    window.handleNativeBackPressed();
+  });
+
+  // Start app on DOMContentLoaded
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();

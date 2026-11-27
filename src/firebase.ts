@@ -1,0 +1,180 @@
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  type Firestore,
+} from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
+
+export const WORKSPACE_SCOPES = [
+  'https://www.googleapis.com/auth/documents',
+  'https://www.googleapis.com/auth/documents.readonly',
+  'https://www.googleapis.com/auth/drive',
+  'https://www.googleapis.com/auth/drive.activity',
+  'https://www.googleapis.com/auth/drive.activity.readonly',
+  'https://www.googleapis.com/auth/drive.appdata',
+  'https://www.googleapis.com/auth/drive.apps.readonly',
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive.install',
+  'https://www.googleapis.com/auth/drive.meet.readonly',
+  'https://www.googleapis.com/auth/drive.metadata',
+  'https://www.googleapis.com/auth/drive.metadata.readonly',
+  'https://www.googleapis.com/auth/drive.photos.readonly',
+  'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/drive.scripts',
+] as const;
+
+export const BOOTSTRAP_ADMIN_EMAIL = 'revantrambhati@gmail.com';
+
+export const app: FirebaseApp = initializeApp(firebaseConfig);
+export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth: Auth = getAuth(app);
+
+const googleProvider = new GoogleAuthProvider();
+for (const scope of WORKSPACE_SCOPES) {
+  googleProvider.addScope(scope);
+}
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// In-memory cache ONLY for Google Workspace OAuth access token (never localStorage/sessionStorage)
+let cachedAccessToken: string | null = null;
+let isSigningIn = false;
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export function isQuotaExceededError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return msg.toLowerCase().includes('quota exceeded') || msg.includes('RESOURCE_EXHAUSTED');
+}
+
+export function getQuotaUpgradeUrl(): string {
+  return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+}
+
+// Mandatory startup connectivity check
+export async function testConnection(): Promise<boolean> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration. Firestore client is offline.');
+      return false;
+    }
+    // Permission denied on test/connection confirms Firestore server is reachable
+    return true;
+  }
+}
+
+void testConnection();
+
+export function initAuthListener(
+  onUserChange: (user: User | null, hasWorkspaceToken: boolean) => void
+): () => void {
+  return onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      cachedAccessToken = null;
+      onUserChange(null, false);
+    } else if (!isSigningIn) {
+      onUserChange(user, Boolean(cachedAccessToken));
+    } else {
+      onUserChange(user, Boolean(cachedAccessToken));
+    }
+  });
+}
+
+export async function googleSignIn(): Promise<{
+  user: User;
+  accessToken: string | null;
+}> {
+  try {
+    isSigningIn = true;
+    const result = await signInWithPopup(auth, googleProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    cachedAccessToken = credential?.accessToken ?? null;
+    return {
+      user: result.user,
+      accessToken: cachedAccessToken,
+    };
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+export function getWorkspaceAccessToken(): string | null {
+  return cachedAccessToken;
+}
+
+export function clearWorkspaceAccessToken(): void {
+  cachedAccessToken = null;
+}
+
+export async function firebaseLogout(): Promise<void> {
+  cachedAccessToken = null;
+  await signOut(auth);
+}
+
+export function isUserBootstrapAdmin(user: User | null): boolean {
+  if (!user || !user.email || !user.emailVerified) return false;
+  return user.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+}

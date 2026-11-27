@@ -1,0 +1,383 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL SAFETY NET (Default Deny Catch-All)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // HARDENED PRIMITIVES & IDENTITY HELPERS
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email == 'revantrambhati@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidStatsMap(stats) {
+      return stats is map
+        && stats.keys().hasAll(['attempted', 'correct', 'wrong'])
+        && stats.keys().hasOnly(['attempted', 'correct', 'wrong'])
+        && stats.attempted is int && stats.attempted >= 0 && stats.attempted <= 1000000
+        && stats.correct is int && stats.correct >= 0 && stats.correct <= stats.attempted
+        && stats.wrong is int && stats.wrong >= 0 && stats.wrong <= stats.attempted;
+    }
+
+    function isValidOptionalPhone(data) {
+      return !('phone' in data) || (
+        data.phone is string
+        && data.phone.size() <= 15
+        && data.phone.matches('^(|[0-9]{10,15})$')
+      );
+    }
+
+    function isValidOptionalBoundedList(data, fieldName, maxLen) {
+      return !(fieldName in data) || (
+        data[fieldName] is list
+        && data[fieldName].size() <= maxLen
+        && (data[fieldName].size() == 0 || data[fieldName][0] is map)
+      );
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (Pillar 2: Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserShape(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'stats', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'role', 'stats',
+          'subjectBreakdown', 'practiceAnswers', 'masteryStats',
+          'rapidFireHistory', 'wrongVault', 'bookmarks',
+          'wrongVaultCount', 'bookmarksCount', 'streak', 'theme',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isValidOptionalPhone(data)
+        && data.role in ['student', 'admin']
+        && isValidStatsMap(data.stats)
+        && isValidOptionalBoundedList(data, 'subjectBreakdown', 20)
+        && (!('practiceAnswers' in data) || (data.practiceAnswers is map && data.practiceAnswers.size() <= 5000))
+        && (!('masteryStats' in data) || (data.masteryStats is map && data.masteryStats.size() <= 500))
+        && isValidOptionalBoundedList(data, 'rapidFireHistory', 30)
+        && (!('wrongVault' in data) || (data.wrongVault is map && data.wrongVault.size() <= 2000))
+        && (!('bookmarks' in data) || (data.bookmarks is map && data.bookmarks.size() <= 2000))
+        && (!('wrongVaultCount' in data) || (data.wrongVaultCount is int && data.wrongVaultCount >= 0 && data.wrongVaultCount <= 2000))
+        && (!('bookmarksCount' in data) || (data.bookmarksCount is int && data.bookmarksCount >= 0 && data.bookmarksCount <= 2000))
+        && (!('streak' in data) || (data.streak is int && data.streak >= 0 && data.streak <= 10000))
+        && (!('theme' in data) || (data.theme is string && data.theme.size() >= 1 && data.theme.size() <= 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardShape(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'attempted', 'correct', 'accuracy', 'streak', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'attempted', 'correct', 'accuracy', 'streak', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.attempted is int && data.attempted >= 0 && data.attempted <= 1000000
+        && data.correct is int && data.correct >= 0 && data.correct <= data.attempted
+        && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+        && data.streak is int && data.streak >= 0 && data.streak <= 10000
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegisteredStudentShape(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'appVersion', 'createdAt', 'lastActive'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'role', 'attempted', 'correct', 'appVersion', 'createdAt', 'lastActive'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isValidOptionalPhone(data)
+        && data.role in ['student', 'admin']
+        && (!('attempted' in data) || (data.attempted is int && data.attempted >= 0 && data.attempted <= 1000000))
+        && (!('correct' in data) || (data.correct is int && data.correct >= 0 && data.correct <= 1000000))
+        && data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 32
+        && data.createdAt is timestamp
+        && data.lastActive is timestamp;
+    }
+
+    function isValidSharedDocShape(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'ownerId', 'ownerName', 'title', 'category',
+          'docUrl', 'googleDocId', 'questionCount', 'isPublic',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'ownerId', 'ownerName', 'title', 'category',
+          'docUrl', 'googleDocId', 'questionCount', 'isPublic',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.docId)
+        && data.docId == docId
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64 && data.category.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.docUrl is string && data.docUrl.size() >= 10 && data.docUrl.size() <= 500 && data.docUrl.matches('^https://(docs|drive)\\.google\\.com/.*$')
+        && data.googleDocId is string && data.googleDocId.size() >= 5 && data.googleDocId.size() <= 128 && data.googleDocId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 100000
+        && data.isPublic is bool
+        && data.status in ['active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminShape(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION 1: /users/{userId} (PII Isolated — Owner & Admin Only)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserShape(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && (incoming().role == 'student' || isBootstrapAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserShape(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner profile & study progress sync
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'stats', 'subjectBreakdown',
+              'practiceAnswers', 'masteryStats', 'rapidFireHistory',
+              'wrongVault', 'bookmarks', 'wrongVaultCount',
+              'bookmarksCount', 'streak', 'theme', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Admin profile management
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'role', 'stats', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 2: /leaderboard/{userId} (Public Non-PII Split Collection)
+    // =========================================================================
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().isPublic == true || isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardShape(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLeaderboardShape(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'attempted', 'correct', 'accuracy', 'streak', 'isPublic', 'updatedAt'
+            ])
+            && existsAfter(/databases/$(database)/documents/users/$(userId))
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'attempted', 'correct', 'accuracy', 'streak', 'isPublic', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 3: /registered_students/{userId} (Owner & Admin Tracking)
+    // =========================================================================
+    match /registered_students/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrapAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidRegisteredStudentShape(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && (incoming().role == 'student' || isBootstrapAdmin())
+        && incoming().createdAt == request.time
+        && incoming().lastActive == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidRegisteredStudentShape(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActive == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'attempted', 'correct', 'appVersion', 'lastActive'
+            ])
+            && existsAfter(/databases/$(database)/documents/users/$(userId))
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'role', 'attempted', 'correct', 'appVersion', 'lastActive'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 4: /shared_docs/{docId} (Google Docs & Drive Study Sources)
+    // =========================================================================
+    match /shared_docs/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (existing().ownerId == request.auth.uid || existing().isPublic == true || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || existing().isPublic == true || isBootstrapAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidSharedDocShape(incoming(), docId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && isValidSharedDocShape(incoming(), docId)
+        && incoming().docId == existing().docId
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerName == existing().ownerName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates active document (locked once archived)
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'docUrl', 'googleDocId', 'questionCount', 'isPublic', 'status', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Admin override (can restore or manage archived docs)
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'docUrl', 'googleDocId', 'questionCount', 'isPublic', 'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(docId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 5: /admins/{adminId} (Trusted Admin Role Registry)
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isBootstrapAdmin());
+      allow list: if false;
+
+      allow create: if isBootstrapAdmin()
+        && isValidId(adminId)
+        && isValidAdminShape(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isBootstrapAdmin()
+        && isValidId(adminId)
+        && isValidAdminShape(incoming(), adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+
+      allow delete: if isBootstrapAdmin() && isValidId(adminId);
+    }
+  }
+}
