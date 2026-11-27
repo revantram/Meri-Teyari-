@@ -115,6 +115,7 @@ declare global {
       uid: string;
       displayName: string;
       email: string;
+      photoURL: string;
       emailVerified: boolean;
       isAdmin: boolean;
     } | null) => void;
@@ -316,6 +317,7 @@ function CloudWorkspaceHub() {
           uid: fbUser.uid,
           displayName: fbUser.displayName || fbUser.email.split('@')[0],
           email: fbUser.email,
+          photoURL: fbUser.photoURL || '',
           emailVerified: fbUser.emailVerified,
           isAdmin: isUserBootstrapAdmin(fbUser),
         });
@@ -794,26 +796,26 @@ function CloudWorkspaceHub() {
         if (e.target === e.currentTarget && !confirmDialog) setStudioOpen(false);
       }}
     >
-      <div className="relative flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl">
+      <div className="relative flex max-h-[86vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-4 bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-emerald-500/10">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-5 py-4 bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-emerald-500/10">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md">
               <Cloud className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-extrabold leading-tight">
-                Firebase क्लाउड, Google Docs एवं Gemini AI स्टूडियो
+            <div className="min-w-0">
+              <h2 className="text-base font-extrabold leading-snug text-slate-900 dark:text-white">
+                क्लाउड सिंक व Google Docs AI स्टूडियो
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                v6.0.1 • रियल-टाइम क्लाउड सिंक • Google Drive • Gemini AI MCQ इंजन
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                अपने Google Drive नोट्स से MCQ बनाएं, गलत सवाल एक्सपोर्ट करें व क्लाउड बैकअप लें
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setStudioOpen(false)}
-            className="rounded-xl p-2 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+            className="shrink-0 rounded-xl p-2 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
             aria-label="Close studio"
           >
             <X className="h-5 w-5" />
@@ -912,15 +914,17 @@ function CloudWorkspaceHub() {
           {activeTab === 'drive' && (
             <div className="space-y-4">
               {!user || !hasToken ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 p-6 text-center space-y-3">
-                  <FolderOpen className="mx-auto h-10 w-10 text-blue-600" />
-                  <h3 className="text-sm font-extrabold">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-6 text-center flex flex-col items-center gap-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400">
+                    <FolderOpen className="h-7 w-7" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                     Google Drive व Google Docs से जुड़ें
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    अपने निजी और साझा Google Docs को सीधे यहाँ से चुनें, उन्हें RPSC/RSSB/LSA MCQ में बदलें और Firebase क्लाउड पर सुरक्षित करें।
+                  <p className="max-w-md text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    इस टूल से आप अपने Google Drive में रखे अध्ययन नोट्स (Google Docs) को सीधे ऐप में लाकर RPSC/RSSB/LSA प्रश्न बना सकते हैं और अपनी प्रैक्टिस क्लाउड पर सेव कर सकते हैं।
                   </p>
-                  <div className="max-w-xs mx-auto pt-1">
+                  <div className="w-full max-w-xs pt-2 flex justify-center">
                     <GoogleSignInButton
                       onClick={() => void handleGoogleSignIn()}
                       disabled={isLoggingIn}

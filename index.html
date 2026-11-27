@@ -15,9 +15,24 @@
 
   <link rel="manifest" href="/manifest.json">
 </head>
-<body>
+<body class="auth-checking">
   
-  <!-- Mandatory First-Launch Login Gate (Strict 2-Step Verified Google Sign-In) -->
+  <!-- Brief Startup Auth Verification Overlay (Blocks main app flash before auth state resolves) -->
+  <div id="view-auth-loading" class="auth-loading-screen">
+    <div style="width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);">
+      <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="तैयारी आइकन">
+        <path d="M14 21C14 18.79 15.79 17 18 17H30C31.1 17 32 17.9 32 19V42C32 40.9 31.1 40 30 40H18C15.79 40 14 38.21 14 36V21Z" fill="rgba(255,255,255,0.22)"/>
+        <path d="M50 21C50 18.79 48.21 17 46 17H34C32.9 17 32 17.9 32 19V42C32 40.9 32.9 40 34 40H46C48.21 40 50 38.21 50 36V21Z" fill="rgba(255,255,255,0.16)"/>
+        <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
+        <rect x="18" y="45" width="28" height="3.5" rx="1.75" fill="#fde047"/>
+      </svg>
+    </div>
+    <div style="font-size: 20px; font-weight: 800; color: var(--text-main);">मेरी तैयारी</div>
+    <div class="auth-loading-spinner" aria-hidden="true"></div>
+    <div style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Google खाता सत्र जांचा जा रहा है...</div>
+  </div>
+
+  <!-- Mandatory Startup Google Gmail Login Gate (Strictly Blocks App Until Signed In) -->
   <div id="view-auth-gate" class="auth-gate-screen" style="display: none;">
     <div class="auth-gate-card glass-panel">
       <!-- App Branding with Taiyari Icon -->
@@ -37,14 +52,14 @@
       <div class="auth-gate-info-box">
         <span class="auth-gate-shield">🔐</span>
         <div>
-          <div class="auth-gate-info-title">अनिवार्य Google लॉगिन (प्रवेश द्वार)</div>
-          <div class="auth-gate-info-sub" id="auth-gate-step-hint">सुरक्षित प्रवेश के लिए पहले अपने Google खाते से साइन इन करें, फिर अपना नाम और 10 अंकों का मोबाइल नंबर दर्ज करें।</div>
+          <div class="auth-gate-info-title">अनिवार्य Google Gmail लॉगिन</div>
+          <div class="auth-gate-info-sub" id="auth-gate-step-hint">ऐप में प्रवेश के लिए अपने Google (Gmail) खाते से साइन इन करें। आपके Gmail खाते का नाम व प्रोफ़ाइल स्वतः जुड़ जाएगी।</div>
         </div>
       </div>
 
       <!-- STEP 1: Mandatory Verified Google Sign-In -->
       <div id="auth-step-google">
-        <button type="button" class="gsi-material-button" data-action="gate-google-login" style="margin-bottom: 12px; width: 100%; height: 48px;">
+        <button type="button" class="gsi-material-button" id="btn-gate-google-login" data-action="gate-google-login" style="margin-bottom: 12px; width: 100%; height: 48px;">
           <div class="gsi-material-button-state"></div>
           <div class="gsi-material-button-content-wrapper">
             <div class="gsi-material-button-icon">
@@ -61,8 +76,10 @@
           </div>
         </button>
 
+        <div id="gate-auth-error-msg" style="display: none; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #dc2626; background: rgba(239, 68, 68, 0.09); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 9px 12px; text-align: left;"></div>
+
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.16); border-radius: 10px; padding: 10px 12px; text-align: left;">
-          ✅ <strong>केवल सत्यापित Google खाता मान्य है:</strong> एक बार Google से लॉगिन करने के बाद ऐप बंद करने पर दोबारा लॉगिन नहीं मांगेगा।
+          ✅ <strong>ऑटोमैटिक सुरक्षित सत्र:</strong> एक बार Google Gmail से लॉगिन करने पर आपका नाम व प्रगति स्वतः सुरक्षित रहेगी और ऐप दोबारा खोलने पर सीधे होम डैशबोर्ड खुलेगा।
         </div>
       </div>
 
@@ -1313,7 +1330,15 @@
 
       <div id="admin-login-error" style="display: none; color: #ef4444; font-size: 12.5px; font-weight: 700; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; text-align: left;"></div>
 
-      <button type="button" class="gsi-material-button" data-action="gate-google-login" style="width: 100%; height: 46px; margin-bottom: 10px;">
+      <div id="admin-phone-verify-box" style="display: none; margin-bottom: 12px; text-align: left;">
+        <label style="display: block; font-size: 12.5px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">📱 सत्यापित एडमिन मोबाइल नंबर पुष्टि (10 अंक):</label>
+        <input type="tel" id="input-admin-phone" class="form-input" placeholder="पंजीकृत 10 अंकों का मोबाइल नंबर दर्ज करें" maxlength="10" inputmode="numeric" style="margin-bottom: 10px;">
+        <button type="button" class="btn btn-primary btn-full" data-action="submit-admin-login" style="padding: 11px; font-weight: 800;">
+          🛡️ एडमिन नियंत्रण सक्रिय करें
+        </button>
+      </div>
+
+      <button type="button" class="gsi-material-button" id="btn-admin-google-signin" data-action="gate-google-login" style="width: 100%; height: 46px; margin-bottom: 10px;">
         <div class="gsi-material-button-state"></div>
         <div class="gsi-material-button-content-wrapper">
           <div class="gsi-material-button-icon">

@@ -236,6 +236,27 @@
     }
   };
 
+  function deriveDisplayNameFromEmail(email) {
+    const prefix = String(email || '').split('@')[0] || 'विद्यार्थी';
+    const cleaned = prefix
+      .replace(/[._-]+/g, ' ')
+      .replace(/\d+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned || cleaned.length < 2) return prefix || 'विद्यार्थी';
+    return cleaned
+      .split(' ')
+      .map(w => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+      .join(' ')
+      .trim();
+  }
+
+  function resolveGoogleDisplayName(rawName, email) {
+    const trimmed = String(rawName || '').trim();
+    if (trimmed.length >= 2 && !trimmed.includes('@')) return trimmed;
+    return deriveDisplayNameFromEmail(email);
+  }
+
   function isStrictVerifiedAdmin(prof) {
     if (!prof || prof.googleAuthVerified !== true) return false;
     const email = String(prof.email || '').trim().toLowerCase();
@@ -245,10 +266,9 @@
 
   function isValidAuthenticatedProfile(prof) {
     if (!prof || prof.googleAuthVerified !== true) return false;
-    const email = String(prof.email || '').trim();
+    const email = String(prof.email || '').trim().toLowerCase();
     const name = String(prof.displayName || '').trim();
-    const phone = String(prof.phone || '').replace(/\D/g, '').trim();
-    return email.includes('@') && name.length >= 2 && phone.length === 10;
+    return email.includes('@') && name.length >= 2;
   }
 
   function navigateToMainHomeDashboard() {
@@ -523,27 +543,82 @@ function init() {
     }, 1500);
   }
 
+  function showAuthLoadingOverlay() {
+    document.body.classList.add('auth-checking');
+    const loader = document.getElementById('view-auth-loading');
+    if (loader) loader.style.display = 'flex';
+  }
+
+  function hideAuthLoadingOverlay() {
+    document.body.classList.remove('auth-checking');
+    const loader = document.getElementById('view-auth-loading');
+    if (loader) loader.style.display = 'none';
+  }
+
   async function hydrateSessionOnStartup() {
+    showAuthLoadingOverlay();
+
     const isExplicitLogout = localStorage.getItem(EXPLICIT_LOGOUT_KEY) === 'true';
     if (isExplicitLogout) {
+      hideAuthLoadingOverlay();
       showAuthGateStep('google');
       return;
     }
 
     let restoredProfile = await MT_SessionStore.load();
 
-    // Also wait for Firebase Auth persistence hydration (especially in Web / WebView)
+    // Wait for Firebase Auth persistence hydration (onAuthStateChanged / authStateReady)
     let fbUser = null;
     if (window.MTCloud && typeof window.MTCloud.waitForAuthReady === 'function') {
       try {
-        fbUser = await window.MTCloud.waitForAuthReady(1800);
+        fbUser = await window.MTCloud.waitForAuthReady(2200);
       } catch (e) {}
     } else if (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function') {
       fbUser = window.MTCloud.getCurrentUser();
     }
 
+    if (fbUser && fbUser.email) {
+      let cloudData = null;
+      if (window.MTCloud && typeof window.MTCloud.restoreProgress === 'function') {
+        try { cloudData = await window.MTCloud.restoreProgress(); } catch (e) {}
+      }
+      const cleanEmail = fbUser.email.trim().toLowerCase();
+      const sameSaved = restoredProfile && String(restoredProfile.email || '').toLowerCase() === cleanEmail;
+      const cleanPhone = String((cloudData && cloudData.phone) || (sameSaved && restoredProfile.phone) || '').replace(/\D/g, '').trim();
+      const cleanName = resolveGoogleDisplayName(
+        fbUser.displayName || (cloudData && cloudData.displayName) || (sameSaved && restoredProfile.displayName) || '',
+        cleanEmail
+      );
+      const photoURL = String(fbUser.photoURL || (sameSaved && restoredProfile.photoURL) || '').trim();
+
+      const mergedProfile = {
+        uid: fbUser.uid,
+        displayName: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        photoURL: photoURL,
+        googleAuth: true,
+        googleAuthVerified: true,
+        authProvider: 'firebase_google',
+        role: (cleanEmail === ADMIN_VERIFIED_EMAIL && cleanPhone === ADMIN_VERIFIED_PHONE) ? 'admin' : 'student',
+        loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
+      };
+      await MT_SessionStore.save(mergedProfile);
+      hideAuthLoadingOverlay();
+      hideAuthGate();
+      updateAuthProfileUI(mergedProfile);
+      navigateToMainHomeDashboard();
+      if (cloudData) applyCloudRecordToLocalState(cloudData);
+      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
+      return;
+    }
+
     if (isValidAuthenticatedProfile(restoredProfile)) {
+      const cleanEmail = String(restoredProfile.email || '').trim().toLowerCase();
+      restoredProfile.email = cleanEmail;
+      restoredProfile.displayName = resolveGoogleDisplayName(restoredProfile.displayName, cleanEmail);
       await MT_SessionStore.save(restoredProfile);
+      hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(restoredProfile);
       navigateToMainHomeDashboard();
@@ -552,50 +627,8 @@ function init() {
       return;
     }
 
-    if (fbUser && fbUser.email) {
-      // Verified Google session restored from Firebase: check if Name & 10-digit Phone exist in cloud or local storage
-      let cloudData = null;
-      if (window.MTCloud && typeof window.MTCloud.restoreProgress === 'function') {
-        try { cloudData = await window.MTCloud.restoreProgress(); } catch (e) {}
-      }
-      const cleanPhone = String((cloudData && cloudData.phone) || (restoredProfile && restoredProfile.phone) || '').replace(/\D/g, '').trim();
-      const cleanName = String((cloudData && cloudData.displayName) || (restoredProfile && restoredProfile.displayName) || fbUser.displayName || '').trim();
-      const cleanEmail = fbUser.email.trim().toLowerCase();
-
-      if (cleanName.length >= 2 && cleanPhone.length === 10) {
-        const mergedProfile = {
-          uid: fbUser.uid,
-          displayName: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          googleAuth: true,
-          googleAuthVerified: true,
-          authProvider: 'firebase_google',
-          role: (cleanEmail === ADMIN_VERIFIED_EMAIL && cleanPhone === ADMIN_VERIFIED_PHONE) ? 'admin' : 'student',
-          loginAt: new Date().toISOString()
-        };
-        await MT_SessionStore.save(mergedProfile);
-        hideAuthGate();
-        updateAuthProfileUI(mergedProfile);
-        navigateToMainHomeDashboard();
-        if (cloudData) applyCloudRecordToLocalState(cloudData);
-        setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
-        return;
-      }
-
-      // Firebase Google account is verified, but Name & 10-digit Mobile confirmation is still needed (Step 2)
-      pendingVerifiedGoogleAuth = {
-        uid: fbUser.uid,
-        email: cleanEmail,
-        displayName: cleanName,
-        provider: 'firebase_google',
-        googleAuthVerified: true
-      };
-      showAuthGateStep('profile', pendingVerifiedGoogleAuth);
-      return;
-    }
-
-    // Genuinely never signed in: show Mandatory Google Sign-In Gate (Step 1)
+    // Not signed in with Google Gmail: strictly lock app and present Mandatory Google Gmail Login Gate
+    hideAuthLoadingOverlay();
     showAuthGateStep('google');
   }
 
@@ -828,6 +861,7 @@ function init() {
 
   function checkNetworkStatus() {
     function updateBadge() {
+      if (!DOM.headerSyncStatus) return;
       if (navigator.onLine) {
         DOM.headerSyncStatus.innerHTML = `<span class="sync-dot"></span><span>⚡ ऑनलाइन</span>`;
       } else {
@@ -2211,30 +2245,35 @@ async function downloadAllSelectedBundles() {
 
         const sameEmail = existingProf && String(existingProf.email || '').toLowerCase() === cleanEmail;
         const existingPhone = sameEmail ? String(existingProf.phone || '').replace(/\D/g, '').trim() : '';
-        const existingName = sameEmail ? String(existingProf.displayName || '').trim() : String(fbUser.displayName || '').trim();
+        const cleanName = resolveGoogleDisplayName(
+          fbUser.displayName || (sameEmail ? existingProf.displayName : '') || '',
+          cleanEmail
+        );
+        const photoURL = String(fbUser.photoURL || (sameEmail ? existingProf.photoURL : '') || '').trim();
+        const isAdmin = (cleanEmail === ADMIN_VERIFIED_EMAIL && existingPhone === ADMIN_VERIFIED_PHONE);
 
-        if (existingName.length >= 2 && existingPhone.length === 10) {
-          const isAdmin = (cleanEmail === ADMIN_VERIFIED_EMAIL && existingPhone === ADMIN_VERIFIED_PHONE);
-          const userObj = {
-            uid: fbUser.uid,
-            displayName: existingName,
-            email: cleanEmail,
-            phone: existingPhone,
-            role: isAdmin ? 'admin' : 'student',
-            googleAuth: true,
-            googleAuthVerified: true,
-            authProvider: 'firebase_google',
-            loginAt: existingProf.loginAt || new Date().toISOString()
-          };
-          MT_SessionStore.save(userObj);
-          hideAuthGate();
-          updateAuthProfileUI(userObj);
-          setTimeout(() => { saveAllUserDataToFirestore(); }, 1200);
-        }
+        const userObj = {
+          uid: fbUser.uid,
+          displayName: cleanName,
+          email: cleanEmail,
+          phone: existingPhone,
+          photoURL: photoURL,
+          role: isAdmin ? 'admin' : 'student',
+          googleAuth: true,
+          googleAuthVerified: true,
+          authProvider: 'firebase_google',
+          loginAt: (sameEmail && existingProf.loginAt) || new Date().toISOString()
+        };
+        MT_SessionStore.save(userObj);
+        hideAuthLoadingOverlay();
+        hideAuthGate();
+        updateAuthProfileUI(userObj);
+        setTimeout(() => { saveAllUserDataToFirestore(); }, 1200);
       } else {
-        const savedProf = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
-        if (savedProf) {
-          try { updateAuthProfileUI(JSON.parse(savedProf)); } catch(e) { updateAuthProfileUI(null); }
+        let savedProf = null;
+        try { savedProf = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+        if (isValidAuthenticatedProfile(savedProf) && localStorage.getItem(EXPLICIT_LOGOUT_KEY) !== 'true') {
+          updateAuthProfileUI(savedProf);
         } else {
           updateAuthProfileUI(null);
         }
@@ -2446,13 +2485,24 @@ async function downloadAllSelectedBundles() {
     if (user && user.email) {
       if (loggedOutCard) loggedOutCard.style.display = 'none';
       if (loggedInCard) loggedInCard.style.display = 'block';
-      const dName = user.displayName || user.email.split('@')[0];
+      const dName = resolveGoogleDisplayName(user.displayName, user.email);
       const dEmail = user.email;
       const dPhone = user.phone || '';
+      const dPhoto = String(user.photoURL || '').trim();
       const initials = (dName || dEmail || 'छा').slice(0, 2).toUpperCase();
       if (nameEl) nameEl.textContent = dName;
       if (emailEl) emailEl.textContent = dEmail;
-      if (avatarEl) avatarEl.textContent = initials;
+
+      const renderAvatarContent = (el) => {
+        if (!el) return;
+        if (dPhoto && /^https?:\/\//i.test(dPhoto)) {
+          el.innerHTML = `<img src="${escapeHtml(dPhoto)}" alt="${escapeHtml(dName)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.parentElement.textContent='${escapeHtml(initials)}'">`;
+        } else {
+          el.textContent = initials;
+        }
+      };
+      renderAvatarContent(avatarEl);
+
       if (phoneEl) {
         if (dPhone) {
           phoneEl.textContent = '📞 +91 ' + dPhone;
@@ -2477,7 +2527,7 @@ async function downloadAllSelectedBundles() {
       }
       if (dashNameEl) dashNameEl.textContent = dName;
       if (dashEmailEl) dashEmailEl.textContent = dEmail;
-      if (dashAvatarEl) dashAvatarEl.textContent = initials;
+      renderAvatarContent(dashAvatarEl);
       if (isAdmin) {
         AppState.isAdminMode = true;
         localStorage.setItem('mt_admin_mode_active', 'true');
@@ -2498,7 +2548,20 @@ async function downloadAllSelectedBundles() {
     }
   }
 
+  function setGateAuthError(msg) {
+    const errEl = document.getElementById('gate-auth-error-msg');
+    if (!errEl) return;
+    if (msg) {
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+    } else {
+      errEl.textContent = '';
+      errEl.style.display = 'none';
+    }
+  }
+
   function showAuthGateStep(step, verifiedIdentity = null) {
+    hideAuthLoadingOverlay();
     const gateEl = document.getElementById('view-auth-gate');
     const stepGoogle = document.getElementById('auth-step-google');
     const stepProfile = document.getElementById('auth-step-profile');
@@ -2530,11 +2593,13 @@ async function downloadAllSelectedBundles() {
       pendingVerifiedGoogleAuth = null;
       if (stepGoogle) stepGoogle.style.display = 'block';
       if (stepProfile) stepProfile.style.display = 'none';
-      if (hintEl) hintEl.textContent = 'सुरक्षित प्रवेश के लिए पहले अपने Google खाते से साइन इन करें, फिर अपना नाम और 10 अंकों का मोबाइल नंबर दर्ज करें।';
+      if (hintEl) hintEl.textContent = 'ऐप में प्रवेश के लिए अपने Google (Gmail) खाते से साइन इन करें। आपके Gmail खाते का नाम व प्रोफ़ाइल स्वतः जुड़ जाएगी।';
     }
   }
 
   function hideAuthGate() {
+    hideAuthLoadingOverlay();
+    setGateAuthError('');
     const gateEl = document.getElementById('view-auth-gate');
     if (gateEl) {
       gateEl.style.display = 'none';
@@ -2560,66 +2625,63 @@ async function downloadAllSelectedBundles() {
 
   async function onVerifiedGoogleIdentityReceived(identity) {
     if (!identity || !identity.email || !String(identity.email).includes('@')) {
+      setGateAuthError('⚠️ मान्य Google Gmail खाता प्राप्त नहीं हुआ। कृपया पुनः Sign in with Google पर टैप करें।');
       showToast('⚠️ मान्य Google खाता प्राप्त नहीं हुआ। कृपया पुनः प्रयास करें।');
       return;
     }
 
+    setGateAuthError('');
     const cleanEmail = String(identity.email).trim().toLowerCase();
     const uid = identity.uid || ('g_' + btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, '').slice(0, 18));
-    const displayName = String(identity.displayName || '').trim();
     const provider = identity.provider || 'google';
+    const photoURL = String(identity.photoURL || '').trim();
 
-    pendingVerifiedGoogleAuth = {
-      uid,
-      email: cleanEmail,
-      displayName,
-      provider,
-      googleAuthVerified: true
-    };
-
-    closeModal('modal-admin-login');
-
-    // Check if returning verified user already has saved Name + 10-digit Phone for THIS exact verified Gmail
+    // Preserve any existing phone or custom display name saved for this exact Gmail account
     let savedProf = null;
     try { savedProf = await MT_SessionStore.load(); } catch(e) {}
     const sameUserSaved = savedProf && String(savedProf.email || '').toLowerCase() === cleanEmail;
-    const savedPhone = sameUserSaved ? String(savedProf.phone || '').replace(/\D/g, '').trim() : '';
-    const savedName = sameUserSaved ? String(savedProf.displayName || '').trim() : '';
+    const preservedPhone = sameUserSaved ? String(savedProf.phone || '').replace(/\D/g, '').trim() : '';
 
-    if (sameUserSaved && savedName.length >= 2 && savedPhone.length === 10) {
-      await completeVerifiedUserLogin(cleanEmail, savedName, savedPhone, uid, provider);
-      return;
-    }
+    // Automatically use the Google account's displayName, falling back to a clean name from the email prefix if empty
+    const resolvedName = resolveGoogleDisplayName(
+      identity.displayName || (sameUserSaved ? savedProf.displayName : '') || '',
+      cleanEmail
+    );
 
-    // Otherwise show Step 2: locked verified Gmail + ask for Name & 10-digit Mobile Number
-    showAuthGateStep('profile', pendingVerifiedGoogleAuth);
-    showToast('✅ Google सत्यापित! अब अपना नाम और 10 अंकों का मोबाइल नंबर दर्ज करें।');
+    closeModal('modal-admin-login');
+
+    // Automatically log directly into the user's account with their selected Gmail name & profile
+    await completeVerifiedUserLogin(cleanEmail, resolvedName, preservedPhone, uid, provider, photoURL);
   }
 
   // Native Android Google Account Picker callbacks (invoked by MainActivity.java)
-  window.onGoogleAccountSelected = function(selectedEmail) {
+  window.onGoogleAccountSelected = function(selectedEmail, selectedName) {
     const email = String(selectedEmail || '').trim().toLowerCase();
     if (!email || !email.includes('@')) {
+      setGateAuthError('⚠️ कोई मान्य Gmail खाता नहीं चुना गया। कृपया Google खाते से लॉगिन करें।');
       showToast('⚠️ कोई मान्य Gmail खाता नहीं चुना गया।');
       return;
     }
-    const fallbackName = email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+    const autoName = resolveGoogleDisplayName(selectedName || '', email);
     onVerifiedGoogleIdentityReceived({
       email,
-      displayName: fallbackName,
+      displayName: autoName,
       provider: 'android_google_picker'
     });
   };
 
   window.onGoogleAccountPickerCancelled = function() {
+    setGateAuthError('Google खाता चयन रद्द किया गया। ऐप उपयोग करने के लिए अपने Gmail खाते से साइन इन करना अनिवार्य है।');
     showToast('Google खाता चयन रद्द किया गया। जारी रखने हेतु Google से साइन इन करें।');
   };
 
-  window.onGoogleAccountPickerFailed = function(errMsg) {
+  window.onGoogleAccountPickerFailed = function() {
+    setGateAuthError('⚠️ Google खाता लोड नहीं हो सका। कृपया अपने फोन में Google खाता जांचें और पुनः प्रयास करें।');
     showToast('⚠️ Google खाता लोड नहीं हो सका। कृपया अपने फोन में Google खाता जांचें।');
   };
 
   async function loginWithGoogle() {
+    setGateAuthError('');
     const nativeBridge =
       (window.AndroidNative && typeof window.AndroidNative.chooseGoogleAccount === 'function' ? window.AndroidNative : null) ||
       (window.AndroidInterface && typeof window.AndroidInterface.chooseGoogleAccount === 'function' ? window.AndroidInterface : null);
@@ -2627,9 +2689,10 @@ async function downloadAllSelectedBundles() {
     // 1. Inside Android APK WebView: ALWAYS use native Android Google Account Picker (NEVER Firebase web popup on file://)
     if (nativeBridge) {
       try {
-        showToast('🔐 अपना Google खाता चुनें...');
+        showToast('🔐 अपना Google Gmail खाता चुनें...');
         nativeBridge.chooseGoogleAccount();
       } catch (e) {
+        setGateAuthError('⚠️ Google खाता चयनकर्ता खुल नहीं सका। कृपया पुनः प्रयास करें।');
         showToast('⚠️ Google खाता चयनकर्ता खुल नहीं सका। कृपया पुनः प्रयास करें।');
       }
       return;
@@ -2637,6 +2700,8 @@ async function downloadAllSelectedBundles() {
 
     // 2. Inside Web Browser: use Firebase Auth Google Sign-In Popup
     if (window.MTCloud && typeof window.MTCloud.signInWithGoogle === 'function') {
+      const btnEl = document.getElementById('btn-gate-google-login');
+      if (btnEl) btnEl.disabled = true;
       try {
         showToast('🔐 Google से साइन इन हो रहा है...');
         const res = await window.MTCloud.signInWithGoogle();
@@ -2645,22 +2710,33 @@ async function downloadAllSelectedBundles() {
             uid: res.user.uid,
             email: res.user.email,
             displayName: res.user.displayName || '',
+            photoURL: res.user.photoURL || '',
             provider: 'firebase_google'
           });
           return;
         }
+        setGateAuthError('⚠️ Google लॉगिन पूरा नहीं हुआ। कृपया पुनः प्रयास करें।');
       } catch (err) {
         console.warn('Google sign-in error:', err);
+        const errMsg = String((err && err.message) || '');
+        if (errMsg.includes('popup-closed-by-user') || errMsg.includes('cancelled-popup-request')) {
+          setGateAuthError('आपने Google साइन-इन विंडो बंद कर दी। ऐप में प्रवेश हेतु Google Gmail लॉगिन अनिवार्य है।');
+        } else {
+          setGateAuthError('⚠️ Google लॉगिन विफल रहा। कृपया इंटरनेट व पॉपअप अनुमति जांचकर पुनः प्रयास करें।');
+        }
         showToast('⚠️ Google लॉगिन रद्द या विफल रहा। कृपया पुनः प्रयास करें।');
         return;
+      } finally {
+        if (btnEl) btnEl.disabled = false;
       }
+      return;
     }
 
+    setGateAuthError('⚠️ Google Sign-In उपलब्ध नहीं है। कृपया इंटरनेट कनेक्शन जांचें।');
     showToast('⚠️ Google Sign-In उपलब्ध नहीं है। कृपया इंटरनेट कनेक्शन जांचें।');
   }
 
   async function handleGateLoginSubmit() {
-    // STRICT SECURITY: Never allow Step 2 submit without verified Step 1 Google Sign-In
     if (!pendingVerifiedGoogleAuth || pendingVerifiedGoogleAuth.googleAuthVerified !== true || !pendingVerifiedGoogleAuth.email) {
       showToast('⚠️ पहले "Sign in with Google" बटन से अपना Google खाता सत्यापित करें!');
       showAuthGateStep('google');
@@ -2669,39 +2745,31 @@ async function downloadAllSelectedBundles() {
 
     const nameEl = document.getElementById('gate-input-name');
     const phoneEl = document.getElementById('gate-input-phone');
-    const name = (nameEl ? nameEl.value : '').trim();
+    const name = resolveGoogleDisplayName((nameEl ? nameEl.value : '').trim(), pendingVerifiedGoogleAuth.email);
     const phone = (phoneEl ? phoneEl.value : '').replace(/\D/g, '').trim();
-
-    if (!name || name.length < 2) {
-      showToast('⚠️ कृपया अपना पूरा नाम दर्ज करें!');
-      if (nameEl) nameEl.focus();
-      return;
-    }
-    if (!phone || phone.length !== 10) {
-      showToast('⚠️ कृपया 10 अंकों का मान्य मोबाइल नंबर दर्ज करें!');
-      if (phoneEl) phoneEl.focus();
-      return;
-    }
 
     await completeVerifiedUserLogin(
       pendingVerifiedGoogleAuth.email,
       name,
       phone,
       pendingVerifiedGoogleAuth.uid,
-      pendingVerifiedGoogleAuth.provider
+      pendingVerifiedGoogleAuth.provider,
+      pendingVerifiedGoogleAuth.photoURL || ''
     );
   }
 
-  async function completeVerifiedUserLogin(cleanEmail, cleanName, cleanPhone, uid, provider) {
+  async function completeVerifiedUserLogin(cleanEmail, cleanName, cleanPhone, uid, provider, photoURL = '') {
     const emailLower = String(cleanEmail || '').trim().toLowerCase();
+    const resolvedName = resolveGoogleDisplayName(cleanName, emailLower);
     const phoneDigits = String(cleanPhone || '').replace(/\D/g, '').trim();
     const isAdmin = (emailLower === ADMIN_VERIFIED_EMAIL && phoneDigits === ADMIN_VERIFIED_PHONE);
 
     const userObj = {
       uid: uid || ('g_' + btoa(emailLower).replace(/[^a-zA-Z0-9]/g, '').slice(0, 18)),
-      displayName: cleanName,
+      displayName: resolvedName,
       email: emailLower,
       phone: phoneDigits,
+      photoURL: String(photoURL || '').trim(),
       role: isAdmin ? 'admin' : 'student',
       googleAuth: true,
       googleAuthVerified: true,
@@ -2712,19 +2780,21 @@ async function downloadAllSelectedBundles() {
     await MT_SessionStore.save(userObj);
     pendingVerifiedGoogleAuth = null;
 
+    hideAuthLoadingOverlay();
     hideAuthGate();
     closeModal('modal-user-name-onboarding');
     closeModal('modal-admin-login');
     updateAuthProfileUI(userObj);
     navigateToMainHomeDashboard();
 
-    setTimeout(() => { saveAllUserDataToFirestore(); }, 900);
+    setTimeout(() => { restoreUserDataFromFirestore(); }, 700);
+    setTimeout(() => { saveAllUserDataToFirestore(); }, 1400);
     setTimeout(() => { autoSyncCurrentAffairsInBackground(true); }, 1200);
 
     if (isAdmin) {
-      showToast('🛡️ सत्यापित मुख्य एडमिन लॉगिन सफल! स्वागत है, ' + cleanName);
+      showToast('🛡️ सत्यापित मुख्य एडमिन लॉगिन सफल! स्वागत है, ' + resolvedName);
     } else {
-      showToast('✨ स्वागत है, ' + cleanName + '! आपकी प्रोफाइल सुरक्षित हो गई।');
+      showToast('✨ स्वागत है, ' + resolvedName + '! Google खाते से लॉगिन सफल।');
     }
   }
 
@@ -2740,6 +2810,7 @@ async function downloadAllSelectedBundles() {
     const phoneEl = document.getElementById('gate-input-phone');
     if (nameEl) nameEl.value = '';
     if (phoneEl) phoneEl.value = '';
+    setGateAuthError('');
     showToast('🚪 सफलतापूर्वक लॉगआउट किया गया।');
     showAuthGateStep('google');
   }
@@ -4159,11 +4230,35 @@ async function downloadAllSelectedBundles() {
     }
   }
 
-  function submitAdminLogin() {
-    // Manual credential bypass is strictly disabled; redirect to verified Google Sign-In
+  async function submitAdminLogin() {
     const errEl = document.getElementById('admin-login-error');
+    const phoneInput = document.getElementById('input-admin-phone');
+    let prof = null;
+    try { prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+
+    // STRICT: Only allow admin phone confirmation if the currently verified Google Sign-In account IS revantrambhati@gmail.com
+    if (prof && prof.googleAuthVerified === true && String(prof.email || '').toLowerCase() === ADMIN_VERIFIED_EMAIL) {
+      const enteredPhone = String(phoneInput ? phoneInput.value : '').replace(/\D/g, '').trim();
+      if (enteredPhone === ADMIN_VERIFIED_PHONE) {
+        prof.phone = ADMIN_VERIFIED_PHONE;
+        prof.role = 'admin';
+        await MT_SessionStore.save(prof);
+        updateAuthProfileUI(prof);
+        closeModal('modal-admin-login');
+        if (phoneInput) phoneInput.value = '';
+        showToast('🛡️ सत्यापित एडमिन मोड सक्रिय हो गया!');
+        return;
+      }
+      if (errEl) {
+        errEl.textContent = '⚠️ पंजीकृत एडमिन मोबाइल नंबर मेल नहीं खाता। कृपया सही 10 अंकों का नंबर दर्ज करें।';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    // Any other user cannot unlock Admin Mode without signing in via verified Google Sign-In as the authorized admin email
     if (errEl) {
-      errEl.textContent = '🔒 एडमिन नियंत्रण केवल सत्यापित Google Sign-In और पंजीकृत मोबाइल नंबर से ही सक्रिय होते हैं।';
+      errEl.textContent = '🔒 एडमिन नियंत्रण केवल सत्यापित एडमिन Google खाते से साइन इन करने पर ही सक्रिय होते हैं।';
       errEl.style.display = 'block';
     }
     loginWithGoogle();
@@ -5078,6 +5173,15 @@ async function downloadAllSelectedBundles() {
       case 'open-admin-login-modal': {
         const errEl = document.getElementById('admin-login-error');
         if (errEl) errEl.style.display = 'none';
+        const phoneBox = document.getElementById('admin-phone-verify-box');
+        const googleBtn = document.getElementById('btn-admin-google-signin');
+        let curProf = null;
+        try { curProf = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+        const isSignedInAsAdminEmail = Boolean(
+          curProf && curProf.googleAuthVerified === true && String(curProf.email || '').toLowerCase() === ADMIN_VERIFIED_EMAIL
+        );
+        if (phoneBox) phoneBox.style.display = isSignedInAsAdminEmail ? 'block' : 'none';
+        if (googleBtn) googleBtn.style.display = isSignedInAsAdminEmail ? 'none' : 'flex';
         openModal('modal-admin-login');
         break;
       }

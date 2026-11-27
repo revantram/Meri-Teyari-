@@ -155,9 +155,60 @@
 }
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep reset scoped so Tailwind v4 @layer utilities inside React Cloud Studio (#mt-cloud-root) are never wiped out */
+*:not(#mt-cloud-root):not(#mt-cloud-root *) {
   margin: 0;
   padding: 0;
-  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mandatory Startup Auth Lock & Loading Screen (Prevents any flash or unauthorized access) */
+body.auth-checking .app-header,
+body.auth-checking .main-container,
+body.auth-checking .bottom-nav-bar,
+body.auth-checking #app-update-top-banner,
+body.auth-gate-active .app-header,
+body.auth-gate-active .main-container,
+body.auth-gate-active .bottom-nav-bar,
+body.auth-gate-active #app-update-top-banner {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.auth-checking,
+body.auth-gate-active {
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+
+.auth-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 25000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--bg-gradient);
+  text-align: center;
+}
+
+.auth-loading-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3.5px solid rgba(37, 99, 235, 0.18);
+  border-top-color: #2563eb;
+  animation: mtSpin 0.8s linear infinite;
+}
+
+@keyframes mtSpin {
+  to { transform: rotate(360deg); }
 }
 
 body {
@@ -3035,7 +3086,7 @@ body {
 
 /* Allow sticky positioning inside workspace and CA detail without layout clipping */
 #view-workspace,
-#view-ca {
+#tab-ca {
   contain: style !important;
 }
 

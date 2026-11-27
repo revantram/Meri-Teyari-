@@ -247,15 +247,16 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
   app.post('/api/gemini/audit-mcqs', async (req: Request, res: Response) => {
     try {
       const items = Array.isArray(req.body?.items) ? req.body.items : [];
-      if (items.length === 0 || items.length > 35) {
-        res.status(400).json({ error: 'items array must contain between 1 and 35 MCQs.' });
+      if (items.length === 0 || items.length > 40) {
+        res.status(400).json({ error: 'items array must contain between 1 and 40 MCQs.' });
         return;
       }
 
+      const auditModel = 'gemini-3.1-flash-lite';
       const ai = createGeminiClient();
       const response = await withRetry(() =>
         ai.models.generateContent({
-          model: MODEL_NAME,
+          model: auditModel,
           contents: `Audit and repair these ${items.length} Hindi Current Affairs / Competitive Exam MCQs. Return a JSON array of exactly ${items.length} objects matching idx 0..${items.length - 1}.\n\n${JSON.stringify(items)}`,
           config: {
             systemInstruction:
@@ -279,7 +280,7 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
                 required: ['idx', 'needs_fix', 'options', 'correct_index', 'extra_note'],
               },
             },
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           },
         })
       );
@@ -290,12 +291,19 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         res.status(502).json({ error: 'Gemini returned non-array audit output.' });
         return;
       }
-      res.json({ model: MODEL_NAME, results: parsed });
+      res.json({ model: auditModel, results: parsed });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Gemini MCQ audit failed.';
+      const isQuota = message.includes('429') || message.includes('RESOURCE_EXHAUSTED');
+      if (isQuota) {
+        console.warn('[API /api/gemini/audit-mcqs] Quota limit reached (429).');
+        res.status(429).json({
+          error: 'Gemini API की दैनिक सीमा पूरी हो गई है। कृपया Settings > Secrets में बिलिंग-सक्रिय API कुंजी चुनें या बाद में पुनः प्रयास करें।',
+        });
+        return;
+      }
       console.error('[API /api/gemini/audit-mcqs] Error:', message);
-      const status = message.includes('429') || message.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
-      res.status(status).json({ error: message });
+      res.status(500).json({ error: message });
     }
   });
 
