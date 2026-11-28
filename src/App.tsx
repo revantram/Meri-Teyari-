@@ -283,6 +283,12 @@ function CloudWorkspaceHub() {
   const [statusMsg, setStatusMsg] = useState<{ type: 'info' | 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [userSubscription, setUserSubscription] = useState<{
+    subscriptionActive?: boolean;
+    subscriptionExpiry?: string | null;
+    planId?: string | null;
+  } | null>(null);
+ 
   // Google Drive Docs Browser state
   const [driveDocs, setDriveDocs] = useState<DriveDocSummary[]>([]);
   const [driveSearch, setDriveSearch] = useState('');
