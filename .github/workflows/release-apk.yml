@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.0.6)
+name: Build & Release Android APK (v6.0.8)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.0.6)'
+        description: 'Release tag name (e.g., v6.0.8)'
         required: false
-        default: 'v6.0.6'
+        default: 'v6.0.8'
 
 permissions:
   contents: write
@@ -156,7 +156,7 @@ jobs:
           {
             echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
             echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
-            echo "- **Version**: \`v6.0.6\` (\`versionCode: 60600\`)"
+            echo "- **Version**: \`v6.0.8\` (\`versionCode: 60800\`)"
             echo "- **Keystore Mode**: ${KS_MODE_SUMMARY}"
             echo "- **SHA-1 Fingerprint** (Add to Firebase Console → Project Settings → \`com.meritaiyari.app\`): \`${SHA1_FP}\`"
             echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
@@ -198,14 +198,14 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.6' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.6' }})"
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.8' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.8' }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.0.6)
-            - ☁️ **Firebase क्लाउड सिंक व SHA-1 Native Google Sign-In सक्रिय**: अपडेटेड `google-services.json` (SHA-1) और लाइव `firestore.rules` के साथ अब आपके सभी हल किए गए प्रश्न स्वतः Firebase क्लाउड में सुरक्षित सेव होंगे
-            - 💾 **3-लेयर उत्तर सुरक्षा (Android Native फ़ाइल + IndexedDB + localStorage)**: 5 MB स्टोरेज सीमा की समस्या जड़ से खत्म — ऐप बंद करने या अपडेट करने पर भी कोई उत्तर नहीं हटेगा
-            - 🎨 **बेहतर टूलबार स्पेसिंग व PDF एक्सपोर्ट**: ऊपर की लाइव टेस्ट पट्टी (`00:00 / सही / गलत / PDF`) और मोड बटनों का स्पेस ठीक किया गया तथा क्लीन 2-कॉलम A4 PDF एक्सपोर्ट जोड़ा गया
-            - 📦 **नवीनतम बिल्ड (`versionCode: 60600`)**
+            ### ✨ इस रिलीज़ में नया क्या है (v6.0.8)
+            - ✅ **संपूर्ण MCQ प्रश्न बैंक ऑडिट व सुधार (22,300+ प्रश्न)**: सभी विषयों, अध्यायों, करंट अफेयर्स और बंडलों से अधूरे विकल्प ('विकल्प A/B/C'), डुप्लीकेट/ओवरलैपिंग विकल्प, प्रश्न में उत्तर लीक, और गलत विकल्पों के हिंट पूरी तरह हटा दिए गए हैं
+            - 🎵 **राजस्थान के वाद्य यंत्र अध्याय का पूर्ण पुनर्निर्माण**: सभी वाद्य यंत्रों की सही श्रेणी (तत्, सुषिर, अवनद्ध, घन) व प्रसिद्ध कलाकारों के सटीक परीक्षा-स्तरीय प्रश्न जोड़े गए हैं
+            - 🛡️ **स्थायी ऑटो-वैलिडेटर**: भविष्य में सिंक या नए जुड़ने वाले सभी प्रश्नों के चारों विकल्प स्वतः संतुलित, सटीक और त्रुटि-रहित रहेंगे
+            - 📦 **नवीनतम बिल्ड (`versionCode: 60800`)**
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.6';
-  const APP_BUILD_CODE = 60600;
+  const APP_VERSION = '6.0.8';
+  const APP_BUILD_CODE = 60800;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -390,16 +390,19 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
+        schemaVersion: '6.0.8',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
           last_synced: dbObj.national_ca && dbObj.national_ca.last_synced,
-          extraDates: {}
+          extraDates: {},
+          removedDates: []
         },
         rajasthan_ca: {
           doc_url: dbObj.rajasthan_ca && dbObj.rajasthan_ca.doc_url,
           last_synced: dbObj.rajasthan_ca && dbObj.rajasthan_ca.last_synced,
-          extraDates: {}
+          extraDates: {},
+          removedDates: []
         },
         installedGk: {},
         installedLsa: null
@@ -414,8 +417,15 @@
           const initDay = initDates[d];
           if (!curDay || !Array.isArray(curDay.questions)) continue;
           const initLen = initDay && Array.isArray(initDay.questions) ? initDay.questions.length : -1;
-          if (!initDay || curDay.questions.length !== initLen) {
+          const curFirstQ = curDay.questions[0] ? String(curDay.questions[0].question || '').trim() : '';
+          const initFirstQ = (initDay && initDay.questions && initDay.questions[0]) ? String(initDay.questions[0].question || '').trim() : '';
+          if (!initDay || curDay.questions.length !== initLen || curFirstQ !== initFirstQ) {
             overlay[cat].extraDates[d] = curDay;
+          }
+        }
+        for (const d in initDates) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!curDates[d] || !Array.isArray(curDates[d].questions) || curDates[d].questions.length === 0)) {
+            overlay[cat].removedDates.push(d);
           }
         }
       });
@@ -849,28 +859,37 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.0.8');
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
           if (!ov || !AppState.db[cat]) return;
           if (ov.doc_url) AppState.db[cat].doc_url = ov.doc_url;
+          if (!isCurrentOverlay) return; // Never let stale pre-6.0.8 cached CA dates overwrite audited question bank
           if (ov.last_synced) AppState.db[cat].last_synced = ov.last_synced;
+          if (Array.isArray(ov.removedDates) && AppState.db[cat].dates) {
+            ov.removedDates.forEach(d => {
+              if (AppState.db[cat].dates[d]) {
+                delete AppState.db[cat].dates[d];
+                changed = true;
+              }
+            });
+          }
           if (ov.extraDates && typeof ov.extraDates === 'object') {
             const isRajCat = (cat === 'rajasthan_ca');
             for (const d in ov.extraDates) {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
               const dayObj = ov.extraDates[d];
-              if (!dayObj || !Array.isArray(dayObj.questions)) continue;
-              const existingDay = AppState.db[cat].dates && AppState.db[cat].dates[d];
-              if (!existingDay || dayObj.questions.length > (existingDay.questions || []).length) {
-                if (window.TaiyariParser && typeof window.TaiyariParser.homogenizeQuestionOptions === 'function') {
-                  dayObj.questions = dayObj.questions.map(q => window.TaiyariParser.homogenizeQuestionOptions(q, isRajCat));
-                }
-                AppState.db[cat].dates[d] = dayObj;
-                changed = true;
+              if (!dayObj || !Array.isArray(dayObj.questions) || dayObj.questions.length === 0) continue;
+              if (window.TaiyariParser && typeof window.TaiyariParser.homogenizeQuestionOptions === 'function') {
+                dayObj.questions = dayObj.questions.map(q => window.TaiyariParser.homogenizeQuestionOptions(q, isRajCat));
               }
+              AppState.db[cat].dates[d] = dayObj;
+              changed = true;
             }
           }
         });
-        if (idbOverlay.installedGk && typeof idbOverlay.installedGk === 'object') {
+        // Only apply cached GK/LSA bundles from v6.0.8+ so older un-audited bundles never overwrite clean 6.0.8 banks
+        if (isCurrentOverlay && idbOverlay.installedGk && typeof idbOverlay.installedGk === 'object') {
           for (const k in idbOverlay.installedGk) {
             if (idbOverlay.installedGk[k] && idbOverlay.installedGk[k].chapters) {
               AppState.db.rajasthan_gk[k] = idbOverlay.installedGk[k];
@@ -878,7 +897,7 @@ function init() {
             }
           }
         }
-        if (idbOverlay.installedLsa) {
+        if (isCurrentOverlay && idbOverlay.installedLsa) {
           AppState.db.lsa_subjects = idbOverlay.installedLsa;
           changed = true;
         }
@@ -1194,21 +1213,10 @@ function init() {
           if (currentInstalled['lsa_subjects'] && legacyParsed.lsa_subjects) {
             fresh.lsa_subjects = legacyParsed.lsa_subjects;
           }
+          // Preserve custom user doc_url links if any, while keeping verified INITIAL_DATA dates cleanly intact
           ['national_ca', 'rajasthan_ca'].forEach(cat => {
-            if (legacyParsed[cat] && legacyParsed[cat].dates && fresh[cat] && fresh[cat].dates) {
-              const isRajCat = (cat === 'rajasthan_ca');
-              for (let d in legacyParsed[cat].dates) {
-                if (d === 'parsedDates' || d === 'newlyAddedCount' || d === 'totalDates') continue;
-                if (!fresh[cat].dates[d]) {
-                  const dayObj = legacyParsed[cat].dates[d];
-                  if (dayObj && Array.isArray(dayObj.questions)) {
-                    if (window.TaiyariParser && typeof window.TaiyariParser.homogenizeQuestionOptions === 'function') {
-                      dayObj.questions = dayObj.questions.map(q => window.TaiyariParser.homogenizeQuestionOptions(q, isRajCat));
-                    }
-                    fresh[cat].dates[d] = dayObj;
-                  }
-                }
-              }
+            if (legacyParsed[cat] && legacyParsed[cat].doc_url && fresh[cat]) {
+              fresh[cat].doc_url = legacyParsed[cat].doc_url;
             }
           });
         }
@@ -1639,6 +1647,91 @@ function init() {
   let isAutoSyncing = false;
   let lastAutoSyncTimestamp = 0;
 
+  function reconcileCategoryDatesFromDoc(catKey, dateMap) {
+    if (!AppState.db[catKey]) {
+      AppState.db[catKey] = { linked: true, dates: {} };
+    }
+    const existingDates = AppState.db[catKey].dates || {};
+    const validKeys = Object.keys(dateMap || {})
+      .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && dateMap[k] && Array.isArray(dateMap[k].questions) && dateMap[k].questions.length > 0)
+      .sort();
+
+    // Safety guard: never wipe offline dates if live fetch returned zero valid dates
+    if (validKeys.length === 0) {
+      return { changed: false, addedCount: 0, removedDatesCount: 0, totalDates: Object.keys(existingDates).length };
+    }
+
+    const reconciled = {};
+    let addedCount = 0;
+    let changed = false;
+
+    for (const dateKey of validKeys) {
+      const incomingDay = dateMap[dateKey];
+      const incomingQs = incomingDay.questions || [];
+      const oldDay = existingDates[dateKey];
+      const oldQs = (oldDay && Array.isArray(oldDay.questions)) ? oldDay.questions : [];
+
+      if (!oldDay || oldQs.length !== incomingQs.length) {
+        changed = true;
+      }
+
+      // Map existing questions on THIS EXACT SAME DATE ONLY (never match across different dates)
+      const oldByNormText = new Map();
+      oldQs.forEach(oq => {
+        const k = String(oq.question || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (k && !oldByNormText.has(k)) oldByNormText.set(k, oq);
+      });
+
+      const finalQs = incomingQs.map(nq => {
+        const normText = String(nq.question || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const existingQ = oldByNormText.get(normText);
+        if (existingQ) {
+          // Preserve existing question ID on the same date so user practiceAnswers & bookmarks stay intact
+          const mergedQ = { ...nq, id: existingQ.id || nq.id };
+          const oldCorrectIdx = getSafeCorrectIndex(existingQ);
+          const newCorrectIdx = getSafeCorrectIndex(mergedQ);
+          const oldAns = String((existingQ.options && existingQ.options[oldCorrectIdx]) || '').trim();
+          const newAns = String((mergedQ.options && mergedQ.options[newCorrectIdx]) || '').trim();
+          if (
+            oldAns !== newAns ||
+            String(existingQ.note || '').trim() !== String(mergedQ.note || '').trim() ||
+            !Array.isArray(existingQ.options) || existingQ.options.length < 4
+          ) {
+            changed = true;
+          }
+          return mergedQ;
+        }
+        addedCount++;
+        changed = true;
+        return nq;
+      });
+
+      reconciled[dateKey] = {
+        date: dateKey,
+        display_date: incomingDay.display_date || dateKey,
+        month: incomingDay.month || '',
+        questions: finalQs,
+        total_questions: finalQs.length
+      };
+    }
+
+    // Check if any stale/empty dates were removed compared to existingDates
+    let removedDatesCount = 0;
+    Object.keys(existingDates).forEach(oldKey => {
+      if (!reconciled[oldKey]) {
+        removedDatesCount++;
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      AppState.db[catKey].dates = reconciled;
+      AppState.db[catKey].last_synced = new Date().toISOString();
+    }
+
+    return { changed, addedCount, removedDatesCount, totalDates: validKeys.length };
+  }
+
   async function autoSyncCurrentAffairsInBackground(force = false) {
     const now = Date.now();
     if (isAutoSyncing) return;
@@ -1683,74 +1776,11 @@ function init() {
 
           const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
           const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
+          const syncReport = reconcileCategoryDatesFromDoc(catKey, dateMap);
 
-          let catNewCount = 0;
-          for (let dateKey in dateMap) {
-            if (dateKey === 'parsedDates' || dateKey === 'newlyAddedCount' || dateKey === 'totalDates') continue;
-            const dayData = dateMap[dateKey];
-            if (!dayData || !dayData.questions) continue;
-
-            if (!AppState.db[catKey].dates[dateKey]) {
-              AppState.db[catKey].dates[dateKey] = dayData;
-              catNewCount += (dayData.questions || []).length;
-              dbUpdated = true;
-            } else {
-              const curQuestions = AppState.db[catKey].dates[dateKey].questions || [];
-              const existTexts = new Set(curQuestions.map(q => (q.question || '').trim()));
-              let mergedAny = false;
-
-              (dayData.questions || []).forEach(nq => {
-                const nqText = (nq.question || '').trim();
-                if (!existTexts.has(nqText)) {
-                  curQuestions.push(nq);
-                  existTexts.add(nqText);
-                  catNewCount++;
-                  mergedAny = true;
-                } else {
-                  // Never silently mutate rendered options/correct_index in memory without re-rendering!
-                  const exIdx = curQuestions.findIndex(q => (q.question || '').trim() === nqText);
-                  if (exIdx !== -1 && nq.options && nq.options.length >= 4) {
-                    const existingQ = curQuestions[exIdx];
-                    const exCorrectIdx = getSafeCorrectIndex(existingQ);
-                    const nqCorrectIdx = getSafeCorrectIndex(nq);
-                    const exAnsNorm = String((existingQ.options && existingQ.options[exCorrectIdx]) || '').replace(/[\s।\.\,;:()]+/g, '').toLowerCase();
-                    const nqAnsNorm = String((nq.options && nq.options[nqCorrectIdx]) || '').replace(/[\s।\.\,;:()]+/g, '').toLowerCase();
-
-                    // Refresh options/correct_index if existing options were broken, imbalanced/mismatched, or the actual answer text changed in the doc
-                    const hasImbalancedOpts = (window.TaiyariParser && typeof window.TaiyariParser.needsOptionHomogenization === 'function')
-                      ? window.TaiyariParser.needsOptionHomogenization(existingQ, catKey === 'rajasthan_ca')
-                      : false;
-                    const needsOptionsRepair = !Array.isArray(existingQ.options) || existingQ.options.length < 4 || hasImbalancedOpts || (exAnsNorm && nqAnsNorm && exAnsNorm !== nqAnsNorm);
-                    if (needsOptionsRepair) {
-                      existingQ.options = nq.options;
-                      existingQ.correct_index = nqCorrectIdx;
-                      existingQ.correctIndex = nqCorrectIdx;
-                      mergedAny = true;
-                    }
-                    // Safely upgrade note/extra_info when synced doc has richer notes
-                    if (nq.note && nq.note.length > String(existingQ.note || '').length) {
-                      existingQ.note = nq.note;
-                      existingQ.explanation = nq.explanation || nq.note;
-                      if (Array.isArray(nq.extra_info) && nq.extra_info.length > 0) {
-                        existingQ.extra_info = nq.extra_info;
-                      }
-                      mergedAny = true;
-                    }
-                  }
-                }
-              });
-
-              if (mergedAny) {
-                AppState.db[catKey].dates[dateKey].questions = curQuestions;
-                AppState.db[catKey].dates[dateKey].total_questions = curQuestions.length;
-                dbUpdated = true;
-              }
-            }
-          }
-
-          if (catNewCount > 0) {
-            totalNewQuestions += catNewCount;
-            AppState.db[catKey].last_synced = new Date().toISOString();
+          if (syncReport.changed) {
+            dbUpdated = true;
+            totalNewQuestions += syncReport.addedCount;
           }
         } catch (catErr) {
           console.log(`[CA Sync] Auto-sync skipped for ${catKey}:`, catErr.message);
@@ -1762,8 +1792,12 @@ function init() {
         renderCaSubjectCards();
         if (AppState.currentTab === 'tab-ca') {
           renderInteractiveCalendar();
-          if (AppState.isInsideCaDetail && AppState.activeCaDateKey) {
-            handleCalendarDateTap(AppState.activeCaDateKey);
+          if (AppState.isInsideCaDetail) {
+            if (AppState.activeCaDateKey && AppState.activeCaDateKey.startsWith(selectedCaMonth + '-')) {
+              handleCalendarDateTap(AppState.activeCaDateKey);
+            } else {
+              selectDateForActiveCalendarMonth(selectedCaMonth);
+            }
           }
         }
         if (totalNewQuestions > 0) {
@@ -2439,12 +2473,10 @@ async function downloadAllSelectedBundles() {
       if (subTitleEl) subTitleEl.textContent = 'राजस्थान राज्य विशेष दैनिक समसामयिकी कैलेंडर';
     }
 
-    renderInteractiveCalendar();
-
-    // Determine default date to open
+    // Determine default date to open and synchronize selected calendar month
     const targetObj = AppState.db[categoryKey] || {};
     const datesMap = targetObj.dates || {};
-    const sortedDates = Object.keys(datesMap).sort();
+    const sortedDates = getUploadedDateKeysForCategory(categoryKey);
     const todayDateKey = getTodayDateKey();
     
     let defaultDate = todayDateKey;
@@ -2452,6 +2484,10 @@ async function downloadAllSelectedBundles() {
       defaultDate = todayDateKey;
     } else if (sortedDates.length > 0) {
       defaultDate = sortedDates[sortedDates.length - 1]; // latest date with content
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(defaultDate)) {
+      selectedCaMonth = defaultDate.slice(0, 7);
     }
 
     handleCalendarDateTap(defaultDate);
@@ -4030,8 +4066,13 @@ async function downloadAllSelectedBundles() {
   // RUNTIME QUESTION VALIDATION & REPAIR
   // =========================================================================
   function validateAndRepairQuestion(q) {
+    let repaired = q;
     if (window.DocParser && typeof window.DocParser.validateAndRepairQuestion === 'function') {
-      return window.DocParser.validateAndRepairQuestion(q);
+      repaired = window.DocParser.validateAndRepairQuestion(q);
+      if (repaired && window.TaiyariParser && typeof window.TaiyariParser.validateAndSanitizeMCQ === 'function') {
+        repaired = window.TaiyariParser.validateAndSanitizeMCQ(repaired, false);
+      }
+      return repaired;
     }
     if (!q || typeof q !== 'object') return null;
     const qText = String(q.question || q.text || q.prompt || '').trim();
@@ -6339,8 +6380,7 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'select-cal-month': {
-        selectedCaMonth = el.value;
-        renderInteractiveCalendar();
+        selectDateForActiveCalendarMonth(el.value);
         break;
       }
       case 'cal-prev-month': {
@@ -6730,6 +6770,9 @@ async function downloadAllSelectedBundles() {
 
   function handleCalendarDateTap(dateKey) {
     AppState.activeCaDateKey = dateKey;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) {
+      selectedCaMonth = String(dateKey).slice(0, 7);
+    }
     renderInteractiveCalendar(); // refresh highlight on calendar cell
 
     const container = document.getElementById('ca-date-content-container');
@@ -6958,14 +7001,79 @@ async function downloadAllSelectedBundles() {
     }
   }
 
+  function selectDateForActiveCalendarMonth(monthStr) {
+    if (!monthStr) return;
+    selectedCaMonth = monthStr;
+    const catKey = AppState.currentCaCategory || 'national_ca';
+    const monthKeys = getUploadedDateKeysForCategory(catKey).filter(k => k.startsWith(monthStr + '-'));
+    const todayKey = getTodayDateKey();
+    const todayMonth = todayKey.slice(0, 7);
+
+    if (monthKeys.length > 0) {
+      let targetDateKey;
+      if (monthStr === todayMonth && monthKeys.includes(todayKey)) {
+        targetDateKey = todayKey;
+      } else if (monthStr === todayMonth) {
+        targetDateKey = monthKeys[monthKeys.length - 1];
+      } else {
+        targetDateKey = monthKeys[0];
+      }
+      handleCalendarDateTap(targetDateKey);
+      return;
+    }
+
+    // Selected month has zero questions: clear previous month's questions so dates never mix visually
+    AppState.activeCaDateKey = null;
+    AppState.activeContext = null;
+    renderInteractiveCalendar();
+    const container = document.getElementById('ca-date-content-container');
+    if (container) {
+      const targetObj = AppState.db[catKey] || {};
+      const isLinked = targetObj.linked;
+      const [y, m] = monthStr.split('-');
+      const monthNames = {
+        '01': 'जनवरी', '02': 'फरवरी', '03': 'मार्च', '04': 'अप्रैल',
+        '05': 'मई', '06': 'जून', '07': 'जुलाई', '08': 'अगस्त',
+        '09': 'सितंबर', '10': 'अक्टूबर', '11': 'नवंबर', '12': 'दिसंबर'
+      };
+      const monthLabel = `${monthNames[m] || m} ${y}`;
+      container.innerHTML = `
+        <div class="glass-card empty-state-box" style="margin-top: 14px; animation: fadeInView 0.25s ease-out;">
+          <span class="empty-icon">📅</span>
+          <h4>${monthLabel} के लिए अभी कोई करंट अफेयर उपलब्ध नहीं है</h4>
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+            ${isLinked
+              ? 'गूगल डॉक्यूमेंट में इस महीने के प्रश्न जुड़ते ही "🔄 सिंक करें" से तुरंत लोड हो जाएंगे।'
+              : 'इस विषय के लिए अभी गूगल डॉक लिंक नहीं है। सेटिंग्स में जाकर लिंक जोड़ें।'}
+          </p>
+          ${isLinked
+            ? `<button class="btn btn-secondary" data-action="sync-current-affairs">🔄 सिंक करें</button>`
+            : `<button class="btn btn-primary" data-action="prompt-add-doc" data-target="${catKey}">सेटिंग्स में डॉक्यूमेंट जोड़ें →</button>`}
+        </div>
+      `;
+    }
+  }
+
   function navigateCalMonth(direction) {
     const [y, m] = selectedCaMonth.split('-').map(Number);
     let newM = m + direction;
     let newY = y;
     if (newM < 1) { newM = 12; newY--; }
     if (newM > 12) { newM = 1; newY++; }
-    selectedCaMonth = `${newY}-${String(newM).padStart(2, '0')}`;
-    renderInteractiveCalendar();
+    const nextMonth = `${newY}-${String(newM).padStart(2, '0')}`;
+    const monthSelectEl = document.getElementById('cal-month-select');
+    if (monthSelectEl && !Array.from(monthSelectEl.options).some(o => o.value === nextMonth)) {
+      const monthNames = {
+        '01': 'जनवरी', '02': 'फरवरी', '03': 'मार्च', '04': 'अप्रैल',
+        '05': 'मई', '06': 'जून', '07': 'जुलाई', '08': 'अगस्त',
+        '09': 'सितंबर', '10': 'अक्टूबर', '11': 'नवंबर', '12': 'दिसंबर'
+      };
+      const opt = document.createElement('option');
+      opt.value = nextMonth;
+      opt.textContent = `${monthNames[String(newM).padStart(2, '0')] || newM} ${newY}`;
+      monthSelectEl.appendChild(opt);
+    }
+    selectDateForActiveCalendarMonth(nextMonth);
   }
 
   const MEGA_IMPORTANT_KEYWORD_RE = /(कथन|सुमेलित|असत्य|निम्नलिखित|निम्न में से|योजना|पुरस्कार|सम्मान|सूचकांक|रैंक|सम्मेलन|बजट|नियुक्ति|अभ्यारण्य|संविधान|संशोधन|विधेयक|अधिनियम|ISRO|DRDO|RBI|UNESCO|ओलंपिक|विश्व कप|नोबेल|पद्म|भारत रत्न|प्रथम|पहला|पहली|सर्वोच्च|शीर्ष|मुख्यमंत्री|प्रधानमंत्री|राष्ट्रपति|उच्च न्यायालय|अंतरिक्ष|मिसाइल|सैन्य अभ्यास)/i;
@@ -7327,24 +7435,10 @@ async function downloadAllSelectedBundles() {
         if (!AppState.db[targetCat]) {
           AppState.db[targetCat] = { linked: true, doc_url: docUrl, dates: {} };
         }
+        const syncReport = reconcileCategoryDatesFromDoc(targetCat, parseResult.parsedDates || {});
         AppState.db[targetCat].linked = true;
         AppState.db[targetCat].doc_url = docUrl || AppState.db[targetCat].doc_url;
         AppState.db[targetCat].last_synced = new Date().toISOString();
-
-        // Merge dates incrementally
-        for (let dk in parseResult.parsedDates) {
-          if (!AppState.db[targetCat].dates[dk]) {
-            AppState.db[targetCat].dates[dk] = parseResult.parsedDates[dk];
-          } else {
-            // Merge newly added questions without duplicates
-            const currentQ = AppState.db[targetCat].dates[dk].questions;
-            parseResult.parsedDates[dk].questions.forEach(newQ => {
-              if (!currentQ.some(eq => eq.id === newQ.id)) {
-                currentQ.push(newQ);
-              }
-            });
-          }
-        }
 
         saveDatabase();
         if (window.MTCloud && window.MTCloud.getCurrentUser() && docUrl) {
@@ -7514,41 +7608,22 @@ async function downloadAllSelectedBundles() {
 
       const res = window.TaiyariParser.parseCurrentAffairsText(text, existingMap, targetCat === 'rajasthan_ca');
       const dateMap = (res && res.parsedDates) ? res.parsedDates : (res || {});
-      let newlyAdded = 0;
-
-      for (let dk in dateMap) {
-        if (dk === 'parsedDates' || dk === 'newlyAddedCount' || dk === 'totalDates') continue;
-        if (!AppState.db[targetCat].dates[dk]) {
-          AppState.db[targetCat].dates[dk] = dateMap[dk];
-          newlyAdded += (dateMap[dk].questions || []).length;
-        } else {
-          const cur = AppState.db[targetCat].dates[dk].questions || [];
-          const existTexts = new Set(cur.map(q => (q.question || '').trim()));
-          (dateMap[dk].questions || []).forEach(nq => {
-            const nqText = (nq.question || '').trim();
-            if (!existTexts.has(nqText)) {
-              cur.push(nq);
-              existTexts.add(nqText);
-              newlyAdded++;
-            } else {
-              const exIdx = cur.findIndex(q => (q.question || '').trim() === nqText);
-              if (exIdx !== -1 && nq.options && nq.options.length >= 4) {
-                cur[exIdx].options = nq.options;
-                cur[exIdx].correct_index = nq.correct_index;
-                cur[exIdx].correctIndex = nq.correct_index;
-                if (nq.note) cur[exIdx].note = nq.note;
-              }
-            }
-          });
-          AppState.db[targetCat].dates[dk].questions = cur;
-          AppState.db[targetCat].dates[dk].total_questions = cur.length;
-        }
-      }
+      const syncReport = reconcileCategoryDatesFromDoc(targetCat, dateMap);
+      const newlyAdded = syncReport.addedCount || 0;
 
       AppState.db[targetCat].last_synced = new Date().toISOString();
       saveDatabase();
       renderCurrentAffairsTab();
-      showToast(`✨ सिंक सफल! ${newlyAdded} नए प्रश्न प्राप्त हुए।`);
+      if (AppState.isInsideCaDetail) {
+        if (AppState.activeCaDateKey && AppState.activeCaDateKey.startsWith(selectedCaMonth + '-')) {
+          handleCalendarDateTap(AppState.activeCaDateKey);
+        } else {
+          selectDateForActiveCalendarMonth(selectedCaMonth);
+        }
+      }
+      showToast(newlyAdded > 0
+        ? `✨ सिंक सफल! ${newlyAdded} नए प्रश्न अपडेट हो गए।`
+        : `✅ गूगल डॉक्यूमेंट के अनुसार सभी तारीखें 100% अपडेट हैं।`);
     } catch (e) {
       console.warn("Doc sync background error (offline data intact):", e);
       showToast(`⚠️ सिंक में समस्या आई: इंटरनेट कनेक्शन जांचें`);

@@ -10,12 +10,12 @@ android {
         applicationId "com.meritaiyari.app"
         minSdk 24
         targetSdk 34
-        versionCode 60600
-        versionName "6.0.6"
+        versionCode 60800
+        versionName "6.0.8"
 
         buildConfigField "String", "FIRESTORE_DATABASE_ID", "\"ai-studio-meritaiyari-6f732dbf-4a5e-46fa-9bd7-338343edfd8d\""
         buildConfigField "String", "FALLBACK_WEB_CLIENT_ID", "\"54425302172-qbh6i8di4dhsrtq4ncggth62id61u3o8.apps.googleusercontent.com\""
-        buildConfigField "String", "APP_VERSION_NAME", "\"6.0.6\""
+        buildConfigField "String", "APP_VERSION_NAME", "\"6.0.8\""
         buildConfigField "String", "BOOTSTRAP_ADMIN_EMAIL", "\"revantrambhati@gmail.com\""
     }
 

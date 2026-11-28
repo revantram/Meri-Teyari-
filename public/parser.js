@@ -1937,16 +1937,22 @@
   }
 
   const monthMap = {
-    'जनवरी': '01', 'फरवरी': '02', 'मार्च': '03', 'अप्रैल': '04',
+    'जनवरी': '01', 'फरवरी': '02', 'फ़रवरी': '02', 'मार्च': '03', 'अप्रैल': '04',
     'मई': '05', 'जून': '06', 'जुलाई': '07', 'अगस्त': '08',
-    'सितंबर': '09', 'अक्टूबर': '10', 'नवंबर': '11', 'दिसंबर': '12'
+    'सितंबर': '09', 'सितम्बर': '09', 'अक्टूबर': '10', 'अक्तूबर': '10',
+    'नवंबर': '11', 'नवम्बर': '11', 'दिसंबर': '12', 'दिसम्बर': '12'
+  };
+
+  const monthCanonicalHindi = {
+    '01': 'जनवरी', '02': 'फरवरी', '03': 'मार्च', '04': 'अप्रैल',
+    '05': 'मई', '06': 'जून', '07': 'जुलाई', '08': 'अगस्त',
+    '09': 'सितंबर', '10': 'अक्टूबर', '11': 'नवंबर', '12': 'दिसंबर'
   };
 
   function cleanRawText(raw) {
     if (!raw) return '';
     return raw
-      .replace(/\u200b/g, '')
-      .replace(/\ufeff/g, '')
+      .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
       .replace(/\u00a0/g, ' ')
       .replace(/\r\n/g, '\n')
       .replace(/\r/g, '\n');
@@ -2005,10 +2011,17 @@
     }
 
     if (s.includes(":") && !s.startsWith("http")) {
+      const colonCount = (s.match(/:/g) || []).length;
       const parts = s.split(":");
-      if (parts[0].trim().length <= 30 && parts[1].trim().length > 10 && !/पुरुष एकल|महिला एकल/.test(s)) {
-        extras.push(parts[1].trim());
-        s = parts[0].trim();
+      const left = parts[0].trim();
+      const right = parts.slice(1).join(":").trim();
+      const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि)/i.test(left);
+      const isAcronymOrPair = colonCount >= 2 || /^[A-Z0-9\.\-\/]{2,10}$/.test(left) || /^(?:लेयर|1st|2nd|3rd|4th|पहले|SC|ST|OBC|NOS|NVRAM|ALU|CPU|RAM|ROM)\b/i.test(left);
+      if (isLabelPrefix && !isAcronymOrPair && right.length >= 2) {
+        s = right;
+      } else if (!isLabelPrefix && !isAcronymOrPair && left.length >= 5 && left.length <= 32 && right.length > 18 && !/पुरुष एकल|महिला एकल/.test(s)) {
+        extras.push(right);
+        s = left;
       }
     }
 
@@ -2221,7 +2234,7 @@
       finalNote = lines.join('\n');
     }
 
-    return {
+    return validateAndSanitizeMCQ({
       ...q,
       options: finalOpts,
       correct_index: finalIdx,
@@ -2229,92 +2242,419 @@
       note: finalNote,
       explanation: finalNote,
       one_liner: `${questionText} ➔ **${finalOpts[finalIdx]}**`
+    }, isRajasthan);
+  }
+
+  // =========================================================================
+  // PERMANENT MCQ QUALITY VALIDATOR & AUTO-SANITIZER
+  // Prevents placeholders, duplicates, overlaps, wrong-option hints, and leaks
+  // =========================================================================
+  const MCQ_PLACEHOLDER_OPT_RE = /^(?:विकल्प\s*[A-Dअ-द1-4]|option\s*[A-D1-4]|choice\s*[A-D1-4]|n\/?a|null|undefined|none|—|-|\.+|\?+)$/i;
+  const MCQ_WRONG_HINT_RE = /\((?:पुरानी|पुराने|पुराना|गलत|अन्य|पहले|पूर्व|वर्तमान नहीं|केवल पुराना|old|legacy|deprecated|wrong|incorrect)[^)]*\)/i;
+  const MCQ_STOP_LEAK_SET = new Set([
+    'भारत', 'राजस्थान', 'प्रथम', 'द्वितीय', 'तृतीय', 'चौथा', 'पहला', 'दूसरा', 'तीसरा',
+    'सभी', 'कोई नहीं', 'उपर्युक्त सभी', 'दोनों', 'हाँ', 'नहीं', 'सही', 'गलत', 'अधिक', 'कम',
+    'उत्तर', 'दक्षिण', 'पूर्व', 'पश्चिम', 'केवल 1', 'केवल 2', '1 और 2 दोनों'
+  ]);
+
+  function _stripOptPunct(s) {
+    return String(s || '')
+      .replace(/[\s\u200b\u200c\u200d\ufeff\uFFFD]+/g, ' ')
+      .replace(/[‘’'"“”()\[\]{}।.,;:!?–—\-]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function _stripHonorifics(s) {
+    const base = _stripOptPunct(s);
+    const stripped = base
+      .replace(/^(?:श्री|श्रीमती|सुश्री|डॉ|डॉक्टर|प्रो|न्यायमूर्ति|सर|पंडित|पं|महाराजा|राजा|राव|राणा|सवाई|ठाकुर|मेजर|जनरल|कर्नल)\s+/i, '')
+      .trim();
+    if (!stripped || /^(?:और|एवं|तथा|व)\b/.test(stripped)) return base;
+    return stripped;
+  }
+
+  function auditMCQQuality(q) {
+    const issues = [];
+    if (!q || typeof q !== 'object') return { valid: false, issues: ['invalid_object'] };
+    const qt = String(q.question || '').replace(/[\s\u200b\u200c\u200d\ufeff]+/g, ' ').trim();
+    const opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()) : [];
+    const ci = typeof q.correct_index === 'number'
+      ? q.correct_index
+      : (typeof q.correctIndex === 'number' ? q.correctIndex : -1);
+
+    if (!qt || qt.length < 6) issues.push('empty_or_short_question');
+    if (opts.length !== 4 || ci < 0 || ci > 3 || !opts[ci]) {
+      issues.push('invalid_options_or_index');
+      return { valid: false, issues };
+    }
+    if (opts.some(o => !o || MCQ_PLACEHOLDER_OPT_RE.test(o))) issues.push('placeholder_option');
+    if (new Set(opts.map(_stripOptPunct)).size < 4) issues.push('duplicate_option');
+    if (new Set(opts.map(_stripHonorifics)).size < 4) issues.push('honorific_duplicate_option');
+
+    // Check confusing substring overlap between options
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        if (i === j) continue;
+        const a = _stripOptPunct(opts[i]);
+        const b = _stripOptPunct(opts[j]);
+        if (a.length >= 6 && b.length > a.length + 1 && !/^\d/.test(a)) {
+          if (a.split(' ').filter(Boolean).length >= 2 && b.includes(a) && !/एवं|और|तथा|दोनों|सभी|उपर्युक्त/.test(b)) {
+            if (!issues.includes('overlapping_options')) issues.push('overlapping_options');
+          }
+        }
+      }
+    }
+
+    // Wrong option hint check
+    if (opts.some((o, idx) => idx !== ci && MCQ_WRONG_HINT_RE.test(o))) {
+      issues.push('wrong_option_hint');
+    }
+
+    // Direct answer leak in question stem
+    const ansClean = opts[ci].replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (ansClean.length >= 3 && !MCQ_STOP_LEAK_SET.has(ansClean) && !/^\d+(\.\d+)?\s*(%|वर्ष|साल|किमी|मीटर|करोड़|लाख)?$/.test(ansClean)) {
+      const esc = ansClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const leakRe = new RegExp(`(^|[\\s‘’'"“”(\\-])${esc}($|[\\s‘’'"“”)\\-।,?:;])`, 'i');
+      if (leakRe.test(qt) && !/निम्नलिखित में से कौन|सत्य|असत्य|सुमेलित|असंगत|या\s+/.test(qt)) {
+        issues.push('direct_answer_leak');
+      }
+    }
+
+    // Encoding / stray chars / unbalanced parens
+    if ([qt, ...opts].some(t => /[\uFFFD\u200b\ufeff]|_{3,}|\*\*/.test(t) || ((t.match(/\(/g) || []).length !== (t.match(/\)/g) || []).length))) {
+      issues.push('formatting_or_encoding_error');
+    }
+
+    if (!String(q.note || q.explanation || '').trim()) issues.push('missing_note');
+
+    return { valid: issues.length === 0, issues };
+  }
+
+  function validateAndSanitizeMCQ(q, isRajasthan = false) {
+    if (!q || typeof q !== 'object' || !Array.isArray(q.options) || q.options.length < 4) return q;
+    const qt = String(q.question || '').replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '').replace(/\s+/g, ' ').trim();
+    let ci = typeof q.correct_index === 'number' ? q.correct_index : (typeof q.correctIndex === 'number' ? q.correctIndex : 0);
+    if (ci < 0 || ci >= q.options.length) ci = 0;
+
+    let noteText = String(q.note || q.explanation || '').replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '').trim();
+    const extractedExtras = [];
+
+    // 1. Clean stray chars, wrong-option hints, and unbalanced parens on all 4 options
+    let opts = q.options.slice(0, 4).map((o, idx) => {
+      let s = String(o || '')
+        .replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/_{3,}/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (idx !== ci && MCQ_WRONG_HINT_RE.test(s)) {
+        s = s.replace(MCQ_WRONG_HINT_RE, '').replace(/\s+/g, ' ').trim();
+      }
+      // Fix unbalanced parens
+      const oc = (s.match(/\(/g) || []).length;
+      const cc = (s.match(/\)/g) || []).length;
+      if (oc > cc) {
+        const li = s.lastIndexOf('(');
+        if (li > 1) {
+          const det = s.slice(li + 1).trim();
+          if (idx === ci && det) extractedExtras.push(det);
+          s = s.slice(0, li).trim();
+        } else {
+          s = s.replace(/\(/g, '').trim();
+        }
+      } else if (cc > oc) {
+        s = s.replace(/\)+$/g, '').trim();
+      }
+      return s;
+    });
+
+    // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a parenthetical explanation >= 5 chars)
+    const parenIndices = [];
+    opts.forEach((o, idx) => {
+      if (/\([^)]{5,}\)/.test(o)) parenIndices.push(idx);
+    });
+    if (parenIndices.length === 1) {
+      const pIdx = parenIndices[0];
+      const orig = opts[pIdx];
+      const m = orig.match(/\s*\(([^)]{5,})\)/);
+      const stripped = orig.replace(/\s*\([^)]{5,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
+      if (stripped.length >= 2) {
+        const strippedNorm = _stripOptPunct(stripped);
+        const collides = opts.some((other, oi) => oi !== pIdx && _stripOptPunct(other) === strippedNorm);
+        if (!collides) {
+          opts[pIdx] = stripped;
+          if (pIdx === ci && m && m[1]) extractedExtras.push(m[1].trim());
+        }
+      }
+    }
+
+    // 3. Replace any placeholders, exact duplicates, honorific duplicates, or confusing substring overlaps
+    const ans = opts[ci] || '';
+    const ansNorm = _stripOptPunct(ans);
+    const usedNorm = new Set([ansNorm]);
+    const usedHon = new Set([_stripHonorifics(ans)]);
+    const isConfusingOverlap = (aNorm, bNorm) => {
+      if (!aNorm || !bNorm || aNorm === bNorm) return false;
+      const [shorter, longer] = aNorm.length <= bNorm.length ? [aNorm, bNorm] : [bNorm, aNorm];
+      if (shorter.length < 6 || longer.length <= shorter.length + 1 || /^\d/.test(shorter)) return false;
+      const words = shorter.split(' ').filter(Boolean);
+      if (words.length < 2) return false;
+      if (/एवं|और|तथा|दोनों|सभी|उपर्युक्त|\+/.test(longer)) return false;
+      // Must match on whole-word boundaries (prevents false positives like 'वन दुर्ग' in 'धान्वन दुर्ग' or 'सागर झील' in 'मानसागर झील')
+      if (!(` ${longer} `).includes(` ${shorter} `)) return false;
+      // Ignore valid administrative/directional/qualifier prefix distinctions (e.g. 'अतिरिक्त मुख्य सचिव' vs 'मुख्य सचिव')
+      const extraPart = longer.replace(shorter, '').trim();
+      if (/^(?:अतिरिक्त|उप|सहायक|मुख्य|गैर|उत्तर|दक्षिण|पूर्व|पश्चिम|अर्ध|महा|परम)$/.test(extraPart)) return false;
+      return true;
+    };
+    let needsReplacement = [];
+    for (let i = 0; i < 4; i++) {
+      if (i === ci) continue;
+      const o = opts[i];
+      const n = _stripOptPunct(o);
+      const h = _stripHonorifics(o);
+      const overlapsExisting = Array.from(usedNorm).some(u => isConfusingOverlap(n, u));
+      if (!o || MCQ_PLACEHOLDER_OPT_RE.test(o) || !n || usedNorm.has(n) || (h.length >= 4 && usedHon.has(h)) || overlapsExisting) {
+        needsReplacement.push(i);
+      } else {
+        usedNorm.add(n);
+        if (h.length >= 4) usedHon.add(h);
+      }
+    }
+
+    if (needsReplacement.length > 0 && ans) {
+      const cat = classifySemanticCategory(qt, ans, isRajasthan);
+      const candidates = [
+        ...pickDistractors(ans, cat, isRajasthan, qt),
+        ...(DISTRACTORS[cat] || []),
+        ...(isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain)
+      ];
+      for (const slotIdx of needsReplacement) {
+        for (const cand of candidates) {
+          const formatted = cleanOptionText(formatDistractorToMatchAnswer(cand, ans, cat)).cleaned || cand;
+          const n = _stripOptPunct(formatted);
+          const h = _stripHonorifics(formatted);
+          if (formatted && !MCQ_PLACEHOLDER_OPT_RE.test(formatted) && n && !usedNorm.has(n) && !(h.length >= 4 && usedHon.has(h))) {
+            opts[slotIdx] = formatted;
+            usedNorm.add(n);
+            if (h.length >= 4) usedHon.add(h);
+            break;
+          }
+        }
+      }
+    }
+
+    // 4. Append any stripped answer detail into note so no information is ever lost
+    if (!noteText) noteText = `नोट: ${opts[ci]}`;
+    extractedExtras.forEach(det => {
+      if (det && det.length >= 3 && !noteText.includes(det)) {
+        const lines = noteText.split('\n');
+        if (!lines[0].endsWith('.') && !lines[0].endsWith('।')) lines[0] += '।';
+        lines[0] += ` (${det})`;
+        noteText = lines.join('\n');
+      }
+    });
+
+    return {
+      ...q,
+      question: qt,
+      options: opts,
+      correct_index: ci,
+      correctIndex: ci,
+      note: noteText,
+      explanation: noteText,
+      one_liner: `${qt} ➔ **${opts[ci]}**`
     };
   }
 
   function parseCurrentAffairsText(rawText, existingQuestionsMap = {}, isRajasthan = false) {
     const text = cleanRawText(rawText);
-    const dateRegex = /^[ \t]*([0-9]{1,2})\s*[-–]?\s*(नवंबर|अक्टूबर|सितंबर|अगस्त|जुलाई|जून|मई|अप्रैल|मार्च|फरवरी|जनवरी)[ \t]*/gm;
+    const lines = text.split('\n');
 
-    const dateMatches = [];
-    let match;
-    while ((match = dateRegex.exec(text)) !== null) {
-      dateMatches.push({
-        day: parseInt(match[1], 10),
-        monthHindi: match[2],
-        index: match.index,
-        end: match.index + match[0].length
+    // Strict single-date line matcher: supports all 12 Hindi months (including दिसंबर), optional year & parenthetical label like "(रिवीजन क्लास)".
+    // Deliberately rejects multi-date ranges (e.g. "1-6-सितंबर", "(1-8)-अगस्त", "8-9-10-11-नवंबर") and note bullets ("* 3 नवंबर: ...").
+    const singleDateLineRe = /^[ \t]*([0-9]{1,2})\s*[-–]?\s*(जनवरी|फरवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)(?:\s*,?\s*(20\d{2}))?(?:\s*\([^\n)]{1,40}\))?[ \t]*$/;
+    const dividerLineRe = /^[ \t]*_{4,}[ \t]*$/;
+    const questionLineRe = /^[ \t]*(?:[\*•▪➤→\-]+[ \t]*)?(?:\d+[\.:)\-][ \t]*)?(?:[\*•▪➤→\-]+[ \t]*)?प्रश्न\s*[:：]\s*(.*)$/i;
+    const answerLineRe = /^[ \t]*(?:[\*•▪➤→\-]+[ \t]*)?उत्तर\s*[:：]\s*(.*)$/i;
+    const topicHeadingLineRe = /^[ \t]*\d{1,3}[\.:]\s+\S/;
+    const EXTRA_FIELD_PATTERN = /^(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|नोट|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तथ्य|महत्वपूर्ण\s*बिंदु|तकनीकी\s*विशेषताएं|तकनीकी\s*विशेषताएँ|उद्देश्य|उपनाम|अन्य\s*नाम|शासक|काल|समय|युद्ध|नदी|ऊंचाई|लंबाई|क्षेत्रफल|पुरस्कार|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उपलब्धि|रचना|रचनाकार|लेखक|मेला|त्योहार|उत्सव|थीम|आयोजक|विजेता|उपविजेता|संदर्भ|उदाहरण|Note|Extra|Details|Location|Founder|Specialty|Feature|Fact)\s*[:：\-]/i;
+
+    // Step 1: Extract strictly isolated single-date sections (stopping at horizontal divider "____" or next single-date header)
+    const dateSections = [];
+    for (let li = 0; li < lines.length; li++) {
+      const m = lines[li].match(singleDateLineRe);
+      if (!m) continue;
+
+      const day = parseInt(m[1], 10);
+      const monthCode = monthMap[m[2]];
+      const year = m[3] ? parseInt(m[3], 10) : 2026;
+      if (!monthCode || !day || day < 1) continue;
+      const maxDay = new Date(year, parseInt(monthCode, 10), 0).getDate();
+      if (day > maxDay) continue;
+
+      const bodyLines = [];
+      let j = li + 1;
+      while (j < lines.length) {
+        if (dividerLineRe.test(lines[j])) break;
+        if (singleDateLineRe.test(lines[j])) break;
+        bodyLines.push(lines[j]);
+        j++;
+      }
+
+      const monthHindi = monthCanonicalHindi[monthCode] || m[2];
+      const dayStr = String(day).padStart(2, '0');
+      dateSections.push({
+        dateKey: `${year}-${monthCode}-${dayStr}`,
+        displayDate: `${day} ${monthHindi} ${year}`,
+        monthHindi,
+        bodyLines
       });
+      li = j - 1;
+    }
+
+    // Step 2: Line-by-line Q&A extractor inside a single date's isolated body lines
+    function extractQABlocksFromLines(bodyLines) {
+      const blocks = [];
+      let current = null;
+
+      function flushCurrent() {
+        if (current && current.questionText && (current.rawAnswer || current.answerSubLines.length > 0)) {
+          blocks.push(current);
+        }
+        current = null;
+      }
+
+      for (let i = 0; i < bodyLines.length; i++) {
+        const rawLine = bodyLines[i];
+        const trimmed = rawLine.trim();
+        if (!trimmed) continue;
+        if (/^[-=]{3,}$/.test(trimmed) || /^_{3,}$/.test(trimmed)) continue;
+
+        const qMatch = rawLine.match(questionLineRe);
+        if (qMatch) {
+          flushCurrent();
+          const rest = qMatch[1].trim();
+          const inlineAnsMatch = rest.match(/^([\s\S]*?)\s+उत्तर\s*[:：]\s*(.*)$/i);
+          if (inlineAnsMatch) {
+            current = {
+              state: 'answer',
+              questionText: inlineAnsMatch[1].trim(),
+              rawAnswer: inlineAnsMatch[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim(),
+              answerSubLines: [],
+              extraLines: []
+            };
+          } else {
+            current = {
+              state: 'question',
+              questionText: rest,
+              rawAnswer: '',
+              answerSubLines: [],
+              extraLines: []
+            };
+          }
+          continue;
+        }
+
+        if (!current) continue;
+
+        const aMatch = rawLine.match(answerLineRe);
+        if (aMatch) {
+          current.state = 'answer';
+          current.rawAnswer = aMatch[1].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
+          continue;
+        }
+
+        if (current.state === 'question') {
+          // Stop question continuation if an unindented new numbered topic starts without an answer
+          if (!/^[ \t]{2,}/.test(rawLine) && topicHeadingLineRe.test(rawLine) && !trimmed.startsWith('*')) {
+            flushCurrent();
+            continue;
+          }
+          const inlineContAns = trimmed.match(/^([\s\S]*?)\s+उत्तर\s*[:：]\s*(.*)$/i);
+          if (inlineContAns) {
+            current.questionText = `${current.questionText} ${inlineContAns[1].trim()}`.trim();
+            current.state = 'answer';
+            current.rawAnswer = inlineContAns[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
+          } else {
+            current.questionText = `${current.questionText} ${trimmed}`.trim();
+          }
+          continue;
+        }
+
+        // We are after "उत्तर:" -> check if a new unindented numbered topic heading starts (NOT an indented answer sub-item)
+        const isIndented = /^[ \t]{2,}/.test(rawLine);
+        if (!isIndented && topicHeadingLineRe.test(rawLine)) {
+          // If rawAnswer was empty AND this numbered line directly follows "उत्तर:", treat it as an answer sub-item
+          if (!current.rawAnswer && current.extraLines.length === 0) {
+            const subClean = trimmed.replace(/^\d+[\.:)\-]\s*/, '').replace(/^[\*•▪➤→\-]+\s*/, '').trim();
+            if (subClean) current.answerSubLines.push(subClean);
+            continue;
+          }
+          flushCurrent();
+          continue;
+        }
+
+        const cleanedLine = trimmed
+          .replace(/_{3,}/g, '')
+          .replace(/[-=]{3,}/g, '')
+          .replace(/^[\*•▪➤→\-]+[ \t]*/, '')
+          .trim();
+        if (!cleanedLine) continue;
+
+        // If the "उत्तर:" line had no inline text, capture immediate indented sub-items before any extra-info section heading
+        if (!current.rawAnswer && current.extraLines.length === 0 && (!EXTRA_FIELD_PATTERN.test(cleanedLine) || current.answerSubLines.length === 0)) {
+          const itemClean = cleanedLine.replace(/^\d+[\.:)\-]\s*/, '').trim();
+          if (itemClean) current.answerSubLines.push(itemClean);
+        } else {
+          const extraClean = cleanedLine.replace(/^नोट\s*[:：]\s*/i, '').trim();
+          if (extraClean) current.extraLines.push(extraClean);
+        }
+      }
+      flushCurrent();
+      return blocks;
     }
 
     const parsedDates = {};
     let newlyAddedCount = 0;
 
-    for (let i = 0; i < dateMatches.length; i++) {
-      const cur = dateMatches[i];
-      const mCode = monthMap[cur.monthHindi] || "11";
-      const dayStr = String(cur.day).padStart(2, '0');
-      const dateKey = `2026-${mCode}-${dayStr}`;
-      const displayDate = `${cur.day} ${cur.monthHindi} 2026`;
+    for (let sIdx = 0; sIdx < dateSections.length; sIdx++) {
+      const sec = dateSections[sIdx];
+      const { dateKey, displayDate, monthHindi, bodyLines } = sec;
+      const qaBlocks = extractQABlocksFromLines(bodyLines);
+      if (qaBlocks.length === 0) continue;
 
-      const start = cur.end;
-      const end = (i + 1 < dateMatches.length) ? dateMatches[i + 1].index : text.length;
-      const sectionChunk = text.slice(start, end).trim();
+      const existingDay = parsedDates[dateKey];
+      const parsedQuestions = existingDay ? existingDay.questions : [];
+      const seenQNorm = new Set(
+        parsedQuestions.map(q => String(q.question || '').replace(/\s+/g, ' ').trim().toLowerCase())
+      );
 
-      const rawItems = sectionChunk.split(/(?=(?:^|\n)[ \t]*(?:\d+[\.:]|[•*])[ \t]*(?:[^\n]*\n)?[ \t]*\*?[ \t]*प्रश्न:)/g);
-      const parsedQuestions = [];
+      for (let bIdx = 0; bIdx < qaBlocks.length; bIdx++) {
+        const blk = qaBlocks[bIdx];
+        const qText = blk.questionText.replace(/\s+/g, ' ').trim();
+        if (!qText || qText.length < 8) continue;
 
-      const EXTRA_FIELD_PATTERN = /^(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|नोट|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तथ्य|महत्वपूर्ण\s*बिंदु|तकनीकी\s*विशेषताएं|तकनीकी\s*विशेषताएँ|उद्देश्य|उपनाम|अन्य\s*नाम|शासक|काल|समय|युद्ध|नदी|ऊंचाई|लंबाई|क्षेत्रफल|पुरस्कार|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उपलब्धि|रचना|रचनाकार|लेखक|मेला|त्योहार|उत्सव|थीम|आयोजक|विजेता|उपविजेता|संदर्भ|उदाहरण|Note|Extra|Details|Location|Founder|Specialty|Feature|Fact)\s*[:：\-]/i;
+        const qNormKey = qText.toLowerCase();
+        if (seenQNorm.has(qNormKey)) continue;
 
-      function extractExtraInfoLinesFromBlock(blockText, baseNoteText) {
-        const lines = String(blockText || '').split('\n');
-        const extras = [];
-        const baseNorm = String(baseNoteText || '').replace(/\s+/g, ' ').trim();
-        let afterAnswer = false;
-        let inExtraSection = false;
-
-        for (let rawLine of lines) {
-          let line = rawLine
-            .replace(/_{3,}/g, '')
-            .replace(/[-=]{3,}/g, '')
-            .replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '')
-            .trim();
-          if (!line) continue;
-          if (/^(?:\d+[\.:]\s*)?प्रश्न\s*[:：]/i.test(line)) continue;
-          if (/^उत्तर\s*[:：]/i.test(line)) {
-            afterAnswer = true;
-            continue;
-          }
-          if (!afterAnswer) continue;
-
-          if (EXTRA_FIELD_PATTERN.test(line)) {
-            inExtraSection = true;
-            const cleanLine = line.replace(/^नोट\s*[:：]\s*/i, '').trim();
-            if (cleanLine && !baseNorm.includes(cleanLine.slice(0, Math.min(36, cleanLine.length)))) {
-              extras.push(cleanLine);
-            }
-          } else if (inExtraSection || line.length >= 12) {
-            if (!baseNorm.includes(line.slice(0, Math.min(36, line.length)))) {
-              extras.push(line);
-            }
+        let rawAns = blk.rawAnswer;
+        const extraLinesFromSub = [];
+        if (!rawAns && blk.answerSubLines.length > 0) {
+          // Join concise sub-items (e.g., "एंजेल, वंश और खुशी" or "सर्वश्रेष्ठ अभिनेता: रणवीर सिंह; सर्वश्रेष्ठ फिल्म: 'धुरंधर'")
+          const compactParts = blk.answerSubLines.slice(0, 3).map(s => s.replace(/[।\.]+$/, '').trim());
+          rawAns = compactParts.join('; ');
+          if (blk.answerSubLines.length > 1) {
+            blk.answerSubLines.forEach(s => extraLinesFromSub.push(s));
           }
         }
-        return extras;
-      }
-
-      for (let item of rawItems) {
-        if (!item.includes('प्रश्न:') || !item.includes('उत्तर:')) continue;
-        const qMatch = item.match(/प्रश्न:\s*([\s\S]+?)(?=\n[ \t]*\*?[ \t]*उत्तर:|$)/);
-        const aMatch = item.match(/उत्तर:\s*([^\n]+)/);
-
-        if (!qMatch || !aMatch) continue;
-
-        const qText = qMatch[1].trim().replace(/\n+/g, ' ');
-        let rawAns = aMatch[1].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
+        if (!rawAns) continue;
 
         // Check AI curated rule first
         let curated = getAiCuratedRule(qText, rawAns);
-        let displayAns = "";
+        let displayAns = '';
         let options = [];
         let correctIdx = 0;
 
@@ -2330,7 +2670,7 @@
               s = s.replace(/^\d{1,2}[\.\)\-][ \t]+/, '').trim();
             }
           }
-          s = s.replace(/^(?:उद्घाटन|आयोजक|विजेता|उपविजेता|स्थान|मुख्यालय|अध्यक्ष|थीम|पहला|उत्तर|नोट)\s*:\s*/i, '').trim();
+          s = s.replace(/^(?:उद्घाटन|आयोजक|विजेता|उपविजेता|स्थान|मुख्यालय|अध्यक्ष|थीम|पहला|उत्तर|नोट|उद्देश्य|सर्वश्रेष्ठ\s*(?:फीचर\s*फिल्म|फिल्म|अभिनेता|अभिनेत्री|निर्देशक)|प्रथम\s*स्थान)\s*[:：]\s*/i, '').trim();
           if (s.includes(';')) s = s.split(';')[0].trim();
           s = s.replace(/\([0-9]{1,2}\s*से\s*[0-9]{1,2}\s*(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)[^\)]*\)/g, '').trim();
           s = s.replace(/\([^\)]*(?:हराकर|पराजित|विरुद्ध|खिलाफ|पाकिस्तान|फाइनल|स्कोर|सहित)[^\)]*\)/g, '').trim();
@@ -2382,7 +2722,7 @@
           if (o && !uniqueCleanOpts.includes(o)) uniqueCleanOpts.push(o);
         });
         const targetAns = cleanedOpts[correctIdx];
-        const genericPool = ["विकल्प A", "विकल्प B", "विकल्प C", "विकल्प D"];
+        const genericPool = ['विकल्प A', 'विकल्प B', 'विकल्प C', 'विकल्प D'];
         for (let g of genericPool) {
           if (uniqueCleanOpts.length >= 4) break;
           if (!uniqueCleanOpts.includes(g)) uniqueCleanOpts.push(g);
@@ -2395,7 +2735,7 @@
         }
         displayAns = targetAns;
 
-        let noteText = "";
+        let noteText = '';
         if (curated && curated.note) {
           noteText = curated.note;
         } else {
@@ -2406,31 +2746,49 @@
           }
         }
 
-        // Preserve ALL supplementary extra info lines (निर्माणकर्ता, स्थान, विशेषता, विवरण, तथ्य, आदि) underneath the note
-        const extraLines = extractExtraInfoLinesFromBlock(item, noteText);
-        if (extraLines.length > 0) {
-          noteText = `${noteText}\n${extraLines.join('\n')}`;
+        // Preserve ALL supplementary extra info lines underneath the note without duplicating base note
+        const baseNorm = String(noteText || '').replace(/\s+/g, ' ').trim();
+        const combinedExtras = [];
+        [...extraLinesFromSub, ...blk.extraLines].forEach(line => {
+          const cleanL = String(line || '').trim();
+          if (!cleanL) return;
+          const prefixSlice = cleanL.slice(0, Math.min(36, cleanL.length));
+          if (baseNorm.includes(prefixSlice) || combinedExtras.includes(cleanL)) return;
+          combinedExtras.push(cleanL);
+        });
+
+        if (combinedExtras.length > 0) {
+          noteText = `${noteText}\n${combinedExtras.join('\n')}`;
         }
         if (!noteText.startsWith('नोट:')) noteText = `नोट: ${noteText}`;
 
         const qHash = Math.abs(qText.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)).toString(36);
-        const prefix = isRajasthan ? "RCA" : "NCA";
+        const prefix = isRajasthan ? 'RCA' : 'NCA';
         const qId = `${prefix}_${dateKey.replace(/-/g, '')}_${qHash}`;
 
-        parsedQuestions.push({
+        let qObj = {
           id: qId,
           date: dateKey,
           display_date: displayDate,
-          category: "current_affairs",
+          category: 'current_affairs',
           topic: `करंट अफेयर (${displayDate})`,
           question: qText,
           options: options,
           correct_index: correctIdx,
+          correctIndex: correctIdx,
           note: noteText,
           explanation: noteText,
-          extra_info: extraLines,
+          extra_info: combinedExtras,
           one_liner: `${qText} ➔ **${displayAns}**`
-        });
+        };
+
+        // Always balance & homogenize all 4 options so future synced dates never have giveaway/imbalanced choices
+        if (typeof homogenizeQuestionOptions === 'function') {
+          qObj = homogenizeQuestionOptions(qObj, isRajasthan);
+        }
+
+        seenQNorm.add(qNormKey);
+        parsedQuestions.push(qObj);
         newlyAddedCount++;
       }
 
@@ -2438,7 +2796,7 @@
         parsedDates[dateKey] = {
           date: dateKey,
           display_date: displayDate,
-          month: cur.monthHindi,
+          month: monthHindi,
           questions: parsedQuestions,
           total_questions: parsedQuestions.length
         };
@@ -2675,18 +3033,19 @@
       const correctIdx = options.indexOf(coreAns);
       qCounter++;
 
-      questions.push({
+      questions.push(validateAndSanitizeMCQ({
         id: `${chIdPrefix}_Q_${qCounter}`,
         chapter_id: chIdPrefix,
         topic: chapterTitle,
         question: qText,
         options: options,
         correct_index: correctIdx,
+        correctIndex: correctIdx,
         note: `नोट: ${line}`,
         explanation: `नोट: ${line}`,
         extra_info: [],
         one_liner: `${qText} ➔ **${coreAns}**`
-      });
+      }, true));
       i++;
     }
 
@@ -3025,6 +3384,8 @@
     parseChapterOrTextbookNotes,
     parseCrispExaminerQuestions,
     validateAndRepairQuestion,
+    validateAndSanitizeMCQ,
+    auditMCQQuality,
     homogenizeQuestionOptions,
     needsOptionHomogenization,
     classifySemanticCategory,
