@@ -103,18 +103,27 @@ jobs:
           ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS_DIR="$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -n 1)"
 
-          KS_DIR="${RUNNER_TEMP}/meri_taiyari_keystore"
-          mkdir -p "${KS_DIR}"
-          KS_PATH="${KS_DIR}/release.keystore"
-          KS_PASS="${KEYSTORE_PASS:-meritaiyari_ci_pass}"
-          KS_ALIAS="${KEY_ALIAS:-meritaiyari}"
-          KS_KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          KS_PATH="android/app/release-keystore.jks"
+          rm -f "${KS_PATH}"
 
+          USING_PERSISTENT_KS="false"
           if [ -n "${KEYSTORE_BASE64}" ]; then
-            echo "🔐 Decoding persistent release keystore from GitHub Secret (ANDROID_KEYSTORE_BASE64)..."
+            if [ -z "${KEYSTORE_PASS}" ] || [ -z "${KEY_ALIAS}" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEYSTORE_PASS or ANDROID_KEY_ALIAS is missing in GitHub Repository Secrets."
+              exit 1
+            fi
+            KS_PASS="${KEYSTORE_PASS}"
+            KS_ALIAS="${KEY_ALIAS}"
+            KS_KEY_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+            echo "🔐 Decoding persistent release keystore from GitHub Secret (ANDROID_KEYSTORE_BASE64) -> ${KS_PATH}..."
             printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KS_PATH}"
+            keytool -list -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" >/dev/null
+            USING_PERSISTENT_KS="true"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set! Generating an ephemeral keystore — APKs signed with ephemeral keys CANNOT update previously installed APKs in-place or match your Firebase SHA-1. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS in GitHub Repository Secrets."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set yet! Generating a temporary ephemeral keystore at ${KS_PATH}. APKs signed with ephemeral keys CANNOT update previously installed APKs in-place or match your persistent Firebase SHA-1. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASS in GitHub Repository Secrets."
+            KS_PASS="$(openssl rand -hex 16)"
+            KS_ALIAS="meritaiyari_ephemeral"
+            KS_KEY_PASS="${KS_PASS}"
             keytool -genkeypair -v \
               -keystore "${KS_PATH}" \
               -storepass "${KS_PASS}" \
@@ -124,10 +133,36 @@ jobs:
               -dname "CN=Meri Taiyari, OU=MCQ Prep, O=Meri Taiyari, L=Jaipur, S=Rajasthan, C=IN"
           fi
 
-          echo "📋 Signing Key Fingerprints (Add this SHA-1 to Firebase Console -> Android App com.meritaiyari.app):"
-          keytool -list -v -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" | grep -E "Alias name:|SHA1:|SHA256:" || true
+          CERT_INFO="$(keytool -list -v -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}")"
+          SHA1_FP="$(printf '%s\n' "${CERT_INFO}" | grep -m1 'SHA1:' | sed 's/^[[:space:]]*SHA1:[[:space:]]*//')"
+          SHA256_FP="$(printf '%s\n' "${CERT_INFO}" | grep -m1 'SHA256:' | sed 's/^[[:space:]]*SHA256:[[:space:]]*//')"
 
-          export ANDROID_KEYSTORE_PATH="${KS_PATH}"
+          if [ "${USING_PERSISTENT_KS}" = "true" ]; then
+            KS_MODE_LOG="PERSISTENT RELEASE KEYSTORE"
+            KS_MODE_SUMMARY="✅ Persistent Release Keystore"
+          else
+            KS_MODE_LOG="EPHEMERAL FALLBACK KEYSTORE"
+            KS_MODE_SUMMARY="⚠️ Ephemeral Fallback Keystore (set ANDROID_KEYSTORE_BASE64 secret)"
+          fi
+
+          echo "================================================================================"
+          echo "📋 ANDROID RELEASE SIGNING CERTIFICATE FINGERPRINTS (com.meritaiyari.app)"
+          echo "   Firebase Project : gen-lang-client-0999923385"
+          echo "   Keystore Mode    : ${KS_MODE_LOG}"
+          echo "   SHA-1            : ${SHA1_FP}"
+          echo "   SHA-256          : ${SHA256_FP}"
+          echo "================================================================================"
+
+          {
+            echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
+            echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
+            echo "- **Version**: \`v6.0.4\` (\`versionCode: 60400\`)"
+            echo "- **Keystore Mode**: ${KS_MODE_SUMMARY}"
+            echo "- **SHA-1 Fingerprint** (Add to Firebase Console → Project Settings → \`com.meritaiyari.app\`): \`${SHA1_FP}\`"
+            echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          export ANDROID_KEYSTORE_PATH="release-keystore.jks"
           export ANDROID_KEYSTORE_PASS="${KS_PASS}"
           export ANDROID_KEY_ALIAS="${KS_ALIAS}"
           export ANDROID_KEY_PASS="${KS_KEY_PASS}"
@@ -144,6 +179,15 @@ jobs:
           cp "${RELEASE_APK}" MeriTaiyari_MCQ_Prep.apk
           "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs MeriTaiyari_MCQ_Prep.apk
           ls -lh MeriTaiyari_MCQ_Prep.apk
+
+          # Immediately remove decoded keystore from workspace
+          rm -f "${KS_PATH}"
+
+      - name: Cleanup temporary release keystore
+        if: always()
+        run: |
+          rm -f android/app/release-keystore.jks
+          echo "🧹 Verified android/app/release-keystore.jks cleaned up."
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4

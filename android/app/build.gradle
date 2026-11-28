@@ -37,14 +37,26 @@ android {
         }
     }
 
+    def releaseKeystorePath = (project.findProperty("ANDROID_KEYSTORE_PATH") ?: System.getenv("ANDROID_KEYSTORE_PATH") ?: "release-keystore.jks").toString().trim()
+    def releaseKeystoreFile = releaseKeystorePath ? file(releaseKeystorePath) : null
+    def releaseStorePassword = (project.findProperty("ANDROID_KEYSTORE_PASS") ?: System.getenv("ANDROID_KEYSTORE_PASS") ?: "").toString()
+    def releaseKeyAlias = (project.findProperty("ANDROID_KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS") ?: "").toString()
+    def releaseKeyPassword = (project.findProperty("ANDROID_KEY_PASS") ?: System.getenv("ANDROID_KEY_PASS") ?: releaseStorePassword).toString()
+    def hasReleaseSigning = (
+        releaseKeystoreFile != null &&
+        releaseKeystoreFile.exists() &&
+        !releaseStorePassword.isEmpty() &&
+        !releaseKeyAlias.isEmpty() &&
+        !releaseKeyPassword.isEmpty()
+    )
+
     signingConfigs {
         release {
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
-                storeFile file(ksPath)
-                storePassword System.getenv("ANDROID_KEYSTORE_PASS") ?: "meritaiyari_ci_pass"
-                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "meritaiyari"
-                keyPassword System.getenv("ANDROID_KEY_PASS") ?: (System.getenv("ANDROID_KEYSTORE_PASS") ?: "meritaiyari_ci_pass")
+            if (hasReleaseSigning) {
+                storeFile releaseKeystoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -57,8 +69,7 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
+            if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
         }
