@@ -146,6 +146,34 @@ function sanitizePhone(val: unknown): string {
   return BLUEPRINT_LIMITS.PHONE_REGEX.test(digits) ? digits : '';
 }
 
+function stripUndefinedDeep(value: unknown, depth = 0): unknown {
+  if (depth > 8 || value === undefined) return undefined;
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') {
+    return value;
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const item of value) {
+      const cleaned = stripUndefinedDeep(item, depth + 1);
+      if (cleaned !== undefined) out.push(cleaned);
+    }
+    return out;
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (!k) continue;
+      const cleaned = stripUndefinedDeep(v, depth + 1);
+      if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+  }
+  return String(value);
+}
+
 function truncateMap<T extends Record<string, unknown>>(
   raw: unknown,
   maxEntries: number
@@ -155,7 +183,29 @@ function truncateMap<T extends Record<string, unknown>>(
   const out: Record<string, unknown> = {};
   for (const [k, v] of entries) {
     if (k && k.length <= 128 && v !== undefined) {
-      out[k] = v;
+      const cleaned = stripUndefinedDeep(v);
+      if (cleaned !== undefined) {
+        out[k] = cleaned;
+      }
+    }
+  }
+  return out;
+}
+
+function sanitizePracticeAnswersMap(
+  raw: unknown,
+  maxEntries: number
+): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const entries = Object.entries(raw as Record<string, unknown>);
+  // Keep most recent entries if exceeding limit
+  const sliced = entries.length > maxEntries ? entries.slice(-maxEntries) : entries;
+  const out: Record<string, number> = {};
+  for (const [k, v] of sliced) {
+    if (!k || k.length > 128) continue;
+    const n = Number(v);
+    if (Number.isInteger(n) && n >= 0 && n <= 20) {
+      out[k] = n;
     }
   }
   return out;
@@ -177,7 +227,10 @@ function sanitizeArrayOfMaps(
   for (const item of raw) {
     if (cleaned.length >= maxItems) break;
     if (item && typeof item === 'object' && !Array.isArray(item)) {
-      cleaned.push(item as Record<string, unknown>);
+      const cleanObj = stripUndefinedDeep(item);
+      if (cleanObj && typeof cleanObj === 'object' && !Array.isArray(cleanObj)) {
+        cleaned.push(cleanObj as Record<string, unknown>);
+      }
     }
   }
   return cleaned;
@@ -238,7 +291,7 @@ export async function saveAllUserDataToCloud(
   const streak = clampInt(input.streak, 0, 10000);
   const theme = sanitizeString(input.theme || 'light', BLUEPRINT_LIMITS.THEME_MAX, 'light');
 
-  const practiceAnswers = truncateMap(
+  const practiceAnswers = sanitizePracticeAnswersMap(
     input.practiceAnswers,
     BLUEPRINT_LIMITS.PRACTICE_ANSWERS_MAX
   );
@@ -246,16 +299,38 @@ export async function saveAllUserDataToCloud(
     input.masteryStats,
     BLUEPRINT_LIMITS.MASTERY_STATS_MAX
   );
-  const wrongVault = truncateMap(input.wrongVault, BLUEPRINT_LIMITS.VAULT_MAX);
-  const bookmarks = truncateMap(input.bookmarks, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
+  let wrongVault = truncateMap(input.wrongVault, BLUEPRINT_LIMITS.VAULT_MAX);
+  let bookmarks = truncateMap(input.bookmarks, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
   const subjectBreakdown = sanitizeArrayOfMaps(
     input.subjectBreakdown,
     BLUEPRINT_LIMITS.SUBJECT_BREAKDOWN_MAX
   );
-  const rapidFireHistory = sanitizeArrayOfMaps(
+  let rapidFireHistory = sanitizeArrayOfMaps(
     input.rapidFireHistory,
     BLUEPRINT_LIMITS.RAPID_FIRE_MAX
   );
+
+  // Enforce Firestore 1 MiB single-document safety ceiling while always prioritizing practiceAnswers
+  const approxPayloadBytes = () =>
+    JSON.stringify({
+      practiceAnswers,
+      masteryStats,
+      wrongVault,
+      bookmarks,
+      subjectBreakdown,
+      rapidFireHistory,
+    }).length * 2;
+  if (approxPayloadBytes() > 750000) {
+    rapidFireHistory = rapidFireHistory.slice(0, 10).map((r) => {
+      const copy = { ...r };
+      delete copy.questionDetails;
+      return copy;
+    });
+  }
+  if (approxPayloadBytes() > 750000) {
+    wrongVault = truncateMap(wrongVault, 250);
+    bookmarks = truncateMap(bookmarks, 250);
+  }
 
   const wrongVaultCount = clampInt(
     Object.keys(wrongVault).length,
@@ -339,7 +414,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.0.5', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('6.0.6', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,

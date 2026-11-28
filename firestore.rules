@@ -226,7 +226,7 @@ service cloud.firestore {
     // COLLECTION 2: /leaderboard/{userId} (Public Non-PII Split Collection)
     // =========================================================================
     match /leaderboard/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && (existing().isPublic == true || isOwner(userId) || isAdmin());
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin() || (resource != null && existing().isPublic == true));
       allow list: if isSignedIn() && existing().isPublic == true;
 
       allow create: if isVerifiedUser()
@@ -314,7 +314,7 @@ service cloud.firestore {
     // COLLECTION 4: /shared_docs/{docId} (Google Docs & Drive Study Sources)
     // =========================================================================
     match /shared_docs/{docId} {
-      allow get: if isSignedIn() && isValidId(docId) && (existing().ownerId == request.auth.uid || existing().isPublic == true || isAdmin());
+      allow get: if isSignedIn() && isValidId(docId) && (isAdmin() || (resource != null && (existing().ownerId == request.auth.uid || existing().isPublic == true)));
       allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || existing().isPublic == true || isBootstrapAdmin());
 
       allow create: if isVerifiedUser()

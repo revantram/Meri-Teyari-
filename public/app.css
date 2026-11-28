@@ -830,7 +830,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -840,6 +840,8 @@ body {
   border-radius: var(--radius-full);
   padding: 3px;
   display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .segment-btn {
@@ -847,10 +849,16 @@ body {
   border: none;
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: var(--radius-full);
   color: var(--text-secondary);
   cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1.25;
   transition: all 0.15s ease;
 }
 
@@ -858,6 +866,70 @@ body {
   background: var(--primary);
   color: #fff;
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+/* Compact, evenly balanced Date-wise Quiz Card & Mode Toggles */
+.ca-date-quiz-card {
+  margin-top: 6px !important;
+  padding: 10px 10px 12px 10px !important;
+  animation: fadeInView 0.25s ease-out;
+}
+
+.ca-date-toggles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+  margin: 0 0 10px 0 !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ca-date-toggles .segmented-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid var(--glass-border);
+}
+
+[data-theme="dark"] .ca-date-toggles .segmented-control {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ca-date-toggles .segmented-control .segment-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 6px;
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ca-date-toggles .mode-pill-btn {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 390px) {
+  .ca-date-toggles {
+    gap: 5px;
+  }
+  .ca-date-toggles .segmented-control .segment-btn {
+    padding: 6px 5px;
+    font-size: 11px;
+  }
+  .ca-date-toggles .mode-pill-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
 }
 
 /* Exam Mode Timer Bar */
@@ -3211,14 +3283,17 @@ body {
   -webkit-backdrop-filter: blur(20px) !important;
   border: 1.5px solid var(--primary-border) !important;
   border-radius: var(--radius-md) !important;
-  padding: 8px 12px !important;
-  margin: 6px 0 14px 0 !important;
+  padding: 6px 8px !important;
+  margin: 6px 0 8px 0 !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 8px !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1) !important;
+  gap: 5px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09) !important;
   transition: all 0.2s ease !important;
   box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 #view-workspace.active .exam-timer-bar,
@@ -3252,16 +3327,22 @@ body {
 .strip-timer {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.3);
   border-radius: var(--radius-full);
-  padding: 4px 9px;
+  padding: 4px 7px;
   font-family: monospace;
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--primary);
+  white-space: nowrap;
   user-select: none;
+}
+
+.strip-timer .timer-pulse-dot {
+  font-size: 12.5px;
+  line-height: 1;
 }
 
 [data-theme="dark"] .strip-timer {
@@ -3285,18 +3366,19 @@ body {
 .strip-metrics {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: 1;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
   justify-content: center;
 }
 
 .metric-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 8px;
+  gap: 2px;
+  padding: 4px 6px;
   border-radius: var(--radius-full);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   user-select: none;
@@ -3330,7 +3412,7 @@ body {
   border: 1px solid rgba(100, 116, 139, 0.25);
   color: var(--text-secondary);
   font-family: monospace;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .strip-right {
@@ -3343,14 +3425,15 @@ body {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: #dc2626;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 5px 9px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -3369,14 +3452,14 @@ body {
   background: rgba(37, 99, 235, 0.12);
   border: 1px solid rgba(37, 99, 235, 0.3);
   color: var(--primary);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
@@ -3390,6 +3473,27 @@ body {
   background: rgba(59, 130, 246, 0.22);
   color: #93c5fd;
   border-color: rgba(59, 130, 246, 0.45);
+}
+
+@media (max-width: 390px) {
+  .exam-timer-bar,
+  .live-test-strip,
+  .date-live-test-strip {
+    padding: 5px 6px !important;
+    gap: 4px !important;
+  }
+  .strip-timer {
+    padding: 3px 6px;
+    font-size: 11.5px;
+  }
+  .metric-pill {
+    padding: 3px 5px;
+    font-size: 10.5px;
+  }
+  .strip-pdf-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
 }
 
 @keyframes pulseTimerAlert {

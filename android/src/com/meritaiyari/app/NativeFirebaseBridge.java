@@ -300,7 +300,7 @@ public class NativeFirebaseBridge {
             final long accuracy = attempted > 0
                 ? clampLong(Math.round((correct * 100.0) / (double) attempted), 0L, 100L)
                 : 0L;
-            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.5");
+            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.6");
 
             final DocumentReference userRef = mDb.collection("users").document(uid);
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);
@@ -567,15 +567,23 @@ public class NativeFirebaseBridge {
         int count = 0;
         while (keys.hasNext() && count < maxEntries) {
             String key = keys.next();
-            if (key == null || key.isEmpty()) continue;
+            if (key == null || key.isEmpty() || key.length() > 128) continue;
             Object val = obj.opt(key);
             if (val == null || val == JSONObject.NULL) continue;
+            long parsed = -1L;
             if (val instanceof Number) {
-                map.put(key, ((Number) val).longValue());
+                parsed = ((Number) val).longValue();
             } else {
-                map.put(key, fromJsonValue(val));
+                try {
+                    parsed = Long.parseLong(String.valueOf(val).trim());
+                } catch (Exception ignored) {
+                    continue;
+                }
             }
-            count++;
+            if (parsed >= 0L && parsed <= 20L) {
+                map.put(key, parsed);
+                count++;
+            }
         }
         return map;
     }
@@ -587,11 +595,15 @@ public class NativeFirebaseBridge {
         int count = 0;
         while (keys.hasNext() && count < maxEntries) {
             String key = keys.next();
-            if (key == null || key.isEmpty()) continue;
+            if (key == null || key.isEmpty() || key.length() > 128) continue;
             JSONObject entry = obj.optJSONObject(key);
             if (entry == null) continue;
+            long totalVal = entry.has("totalAttempted")
+                ? entry.optLong("totalAttempted", 0L)
+                : entry.optLong("total", 0L);
             Map<String, Object> m = new HashMap<>();
-            m.put("totalAttempted", clampLong(entry.optLong("totalAttempted", 0L), 0L, 1000000L));
+            m.put("total", clampLong(totalVal, 0L, 1000000L));
+            m.put("totalAttempted", clampLong(totalVal, 0L, 1000000L));
             m.put("correct", clampLong(entry.optLong("correct", 0L), 0L, 1000000L));
             map.put(key, m);
             count++;

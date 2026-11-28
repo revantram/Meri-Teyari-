@@ -312,6 +312,74 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean saveStudyProgress(final String progressJson) {
+            if (progressJson == null || progressJson.trim().isEmpty()) return false;
+            try {
+                java.io.File targetFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json");
+                java.io.File tempFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json.tmp");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(tempFile);
+                try {
+                    fos.write(progressJson.getBytes(StandardCharsets.UTF_8));
+                    fos.flush();
+                    try {
+                        fos.getFD().sync();
+                    } catch (Exception ignored) {}
+                } finally {
+                    fos.close();
+                }
+                if (targetFile.exists()) {
+                    targetFile.delete();
+                }
+                if (!tempFile.renameTo(targetFile)) {
+                    // Direct fallback write if renameTo fails on older filesystems
+                    java.io.FileOutputStream directFos = new java.io.FileOutputStream(targetFile);
+                    try {
+                        directFos.write(progressJson.getBytes(StandardCharsets.UTF_8));
+                        directFos.flush();
+                    } finally {
+                        directFos.close();
+                    }
+                    tempFile.delete();
+                }
+                return true;
+            } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String loadStudyProgress() {
+            try {
+                java.io.File targetFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json");
+                if (!targetFile.exists() || !targetFile.isFile()) return "";
+                java.io.FileInputStream fis = new java.io.FileInputStream(targetFile);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = fis.read(buffer)) != -1) {
+                        out.write(buffer, 0, n);
+                    }
+                } finally {
+                    fis.close();
+                }
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearStudyProgress() {
+            try {
+                java.io.File targetFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json");
+                if (targetFile.exists()) targetFile.delete();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
         public void installDownloadedApk(final String filePath) {
             new Thread(new Runnable() {
                 @Override
