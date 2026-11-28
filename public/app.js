@@ -1882,6 +1882,40 @@ async function downloadAllSelectedBundles() {
     }
 
     gridEl.innerHTML = html;
+    updateMegaRevisionButtonLabels(catKey, activeDates, selectedCaMonth);
+  }
+
+  function getUploadedDateKeysForCategory(catKey) {
+    const strictKey = (catKey === 'rajasthan_ca') ? 'rajasthan_ca' : 'national_ca';
+    const datesObj = (AppState.db && AppState.db[strictKey] && AppState.db[strictKey].dates) || {};
+    return Object.keys(datesObj)
+      .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && datesObj[k] && Array.isArray(datesObj[k].questions) && datesObj[k].questions.length > 0)
+      .sort();
+  }
+
+  function updateMegaRevisionButtonLabels(catKey, activeDates, monthPrefix) {
+    const fullMonthBtn = document.getElementById('btn-mega-full-month');
+    const last7Btn = document.getElementById('btn-mega-last-7');
+    const allUploadedKeys = getUploadedDateKeysForCategory(catKey);
+    const monthKeys = allUploadedKeys.filter(k => k.startsWith(monthPrefix));
+
+    if (fullMonthBtn) {
+      if (monthKeys.length > 0) {
+        const latestDay = parseInt(monthKeys[monthKeys.length - 1].split('-')[2], 10);
+        fullMonthBtn.textContent = `🏆 पूरा महीना (1 से ${latestDay})`;
+      } else if (allUploadedKeys.length > 0) {
+        const latestMonth = allUploadedKeys[allUploadedKeys.length - 1].slice(0, 7);
+        const latestMonthKeys = allUploadedKeys.filter(k => k.startsWith(latestMonth));
+        const latestDay = parseInt(latestMonthKeys[latestMonthKeys.length - 1].split('-')[2], 10);
+        fullMonthBtn.textContent = `🏆 पूरा महीना (1 से ${latestDay})`;
+      } else {
+        fullMonthBtn.textContent = '🏆 पूरा महीना (मासिक)';
+      }
+    }
+
+    if (last7Btn) {
+      last7Btn.textContent = '⏱️ पिछले 7 दिन (साप्ताहिक)';
+    }
   }
 
   // ================= TAB 2: RAJASTHAN GK (4 Subject Cards & Navigation) =================
@@ -3762,10 +3796,11 @@ async function downloadAllSelectedBundles() {
 
       html += `</div>`;
 
-      if (item.note) {
+      const histNoteText = getQuestionFullNote(item);
+      if (histNoteText) {
         html += `
           <div class="note-box">
-            <strong>नोट:</strong> ${formatMarkdown(item.note)}
+            ${formatNoteBoxInnerHtml(histNoteText)}
           </div>
         `;
       }
@@ -4830,8 +4865,8 @@ async function downloadAllSelectedBundles() {
   function cleanNoteText(text) {
     if (!text) return '';
     let cleaned = String(text);
-    cleaned = cleaned.replace(/^नोट\s*:\s*/gi, '');
-    cleaned = cleaned.replace(/^उत्तर\s*:\s*/gi, '');
+    cleaned = cleaned.replace(/^नोट\s*[:：]\s*/gi, '');
+    cleaned = cleaned.replace(/^उत्तर\s*[:：]\s*/gi, '');
     cleaned = cleaned.trim();
     return cleaned;
   }
@@ -4855,7 +4890,7 @@ async function downloadAllSelectedBundles() {
       const cleanN = cleanNoteText(note);
       const cleanE = cleanNoteText(expl);
       if (cleanN && cleanE && !cleanE.includes(cleanN) && !cleanN.includes(cleanE)) {
-        best = `${cleanN}\n\n${cleanE}`;
+        best = `${cleanN}\n${cleanE}`;
       } else if (cleanE.length >= cleanN.length) {
         best = cleanE;
       } else {
@@ -4863,7 +4898,69 @@ async function downloadAllSelectedBundles() {
       }
     }
 
-    return cleanNoteText(best);
+    let full = cleanNoteText(best);
+
+    // Append any structured extra_info / extra_facts array or text not already present
+    const extraRaw = q.extra_info || q.extraInfo || q.extra_facts || q.extraFacts;
+    if (extraRaw) {
+      const extraArr = Array.isArray(extraRaw)
+        ? extraRaw
+        : String(extraRaw).split('\n');
+      const appendLines = [];
+      extraArr.forEach(item => {
+        const line = cleanNoteText(item);
+        if (!line) return;
+        const snippet = line.slice(0, Math.min(36, line.length));
+        if (!full.includes(snippet)) {
+          appendLines.push(line);
+        }
+      });
+      if (appendLines.length > 0) {
+        full = full ? `${full}\n${appendLines.join('\n')}` : appendLines.join('\n');
+      }
+    }
+
+    return full;
+  }
+
+  const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
+  const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,36})\s*[:：]\s*([\s\S]+)$/;
+
+  function formatNoteBoxInnerHtml(rawNoteText) {
+    const cleaned = cleanNoteText(rawNoteText);
+    if (!cleaned) return '';
+
+    // Split by explicit newlines first, then split any inline supplementary key-value segments onto their own lines
+    const rawLines = cleaned
+      .replace(/\r\n/g, '\n')
+      .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
+      .split('\n')
+      .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+      .filter(Boolean);
+
+    if (rawLines.length === 0) return '';
+
+    const mainLine = rawLines[0];
+    const extraLines = rawLines.slice(1);
+
+    let html = `<div class="note-main-line"><strong>नोट:</strong> ${formatMarkdown(mainLine)}</div>`;
+
+    if (extraLines.length > 0) {
+      html += `<div class="note-extra-list">`;
+      extraLines.forEach(line => {
+        const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
+        if (labelMatch) {
+          const lbl = labelMatch[1].trim();
+          const val = labelMatch[2].trim();
+          html += `<div class="note-extra-item"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatMarkdown(val)}</span></div>`;
+        } else {
+          html += `<div class="note-extra-item"><span class="note-extra-text">${formatMarkdown(line)}</span></div>`;
+        }
+      });
+      html += `</div>`;
+    }
+
+    return html;
   }
 
   function renderMcqs(container) {
@@ -4955,7 +5052,7 @@ async function downloadAllSelectedBundles() {
         if (noteText) {
           html += `
             <div class="note-box">
-              <strong>नोट:</strong> ${formatMarkdown(noteText)}
+              ${formatNoteBoxInnerHtml(noteText)}
             </div>
           `;
         }
@@ -4978,7 +5075,7 @@ async function downloadAllSelectedBundles() {
           <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
           ${noteText ? `
             <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
-              <strong>नोट:</strong> ${formatMarkdown(noteText)}
+              ${formatNoteBoxInnerHtml(noteText)}
             </div>
           ` : ''}
         </div>
@@ -5030,7 +5127,7 @@ async function downloadAllSelectedBundles() {
           if (noteText) {
             noteBox = document.createElement('div');
             noteBox.className = 'note-box';
-            noteBox.innerHTML = `<strong>नोट:</strong> ${formatMarkdown(noteText)}`;
+            noteBox.innerHTML = formatNoteBoxInnerHtml(noteText);
             card.appendChild(noteBox);
           }
         }
@@ -5571,6 +5668,21 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'download-pdf-direct': {
+        const reqDate = el.getAttribute('data-date');
+        if (reqDate) {
+          const catKey = AppState.currentCaCategory || 'national_ca';
+          const targetObj = AppState.db[catKey] || {};
+          const dayData = targetObj.dates && targetObj.dates[reqDate];
+          if (dayData && Array.isArray(dayData.questions) && dayData.questions.length > 0) {
+            AppState.activeContext = {
+              type: 'ca',
+              subCategory: catKey,
+              dateKey: reqDate,
+              title: `📅 ${dayData.display_date} • ${targetObj.title || 'करंट अफेयर'}`,
+              questions: dayData.questions
+            };
+          }
+        }
         generateDirectPdfDownload();
         break;
       }
@@ -5964,7 +6076,7 @@ async function downloadAllSelectedBundles() {
   function renderBelowCalendarQuiz(container, dayData) {
     const questions = dayData.questions;
     const isOneLiner = (AppState.quizView === 'oneliner');
-    const isExam = (AppState.quizMode === 'exam');
+    const isExam = false;
     const attemptedCount = questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length;
     const correctCount = questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length;
     const wrongCount = attemptedCount - correctCount;
@@ -5994,8 +6106,8 @@ async function downloadAllSelectedBundles() {
         </div>
 
         <div class="strip-right">
-          <button class="strip-exit-btn" data-action="exit-date-quiz" title="क्विज़ समाप्त करें / बाहर जाएं">
-            ✕ बाहर जाएं
+          <button class="strip-pdf-btn" data-action="download-pdf-direct" data-date="${dayData.date}" title="सीधे PDF डाउनलोड करें">
+            📄 PDF
           </button>
         </div>
       </div>
@@ -6033,25 +6145,11 @@ async function downloadAllSelectedBundles() {
             </button>
           </div>
 
-          <div class="segmented-control">
-            <button class="segment-btn ${!isExam ? 'active' : ''}" data-action="switch-date-mode" data-mode="practice">
-              ⚡ प्रैक्टिस मोड
-            </button>
-            <button class="segment-btn ${isExam ? 'active' : ''}" data-action="switch-date-mode" data-mode="exam">
-              ⏱️ एग्जाम मोड (-0.67)
-            </button>
-          </div>
+          <button class="segment-btn active" data-action="switch-date-mode" data-mode="practice">
+            ⚡ प्रैक्टिस मोड
+          </button>
         </div>
     `;
-
-    if (isExam) {
-      html += `
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; margin-bottom: 14px; border-radius: 12px; background: var(--primary-light); border: 1px solid var(--primary-border); font-size: 12px; font-weight: 700; color: var(--primary);">
-          <span>⏱️ एग्जाम मोड सक्रिय (ऊपर लाइव टाइमर देखें)</span>
-          <span>+2 सही | -0.67 निगेटिव</span>
-        </div>
-      `;
-    }
 
     html += `<div id="ca-date-items-wrapper">`;
 
@@ -6065,7 +6163,7 @@ async function downloadAllSelectedBundles() {
             <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
             ${noteText ? `
               <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
-                <strong>नोट:</strong> ${formatMarkdown(noteText)}
+                ${formatNoteBoxInnerHtml(noteText)}
               </div>
             ` : ''}
           </div>
@@ -6143,7 +6241,7 @@ async function downloadAllSelectedBundles() {
           if (noteText) {
             html += `
               <div class="note-box">
-                <strong>नोट:</strong> ${formatMarkdown(noteText)}
+                ${formatNoteBoxInnerHtml(noteText)}
               </div>
             `;
           }
@@ -6189,38 +6287,205 @@ async function downloadAllSelectedBundles() {
     renderInteractiveCalendar();
   }
 
-  function launchMegaRevisionTest(rangeType) {
-    const allDates = AppState.db.national_ca.dates || {};
-    const sortedDateKeys = Object.keys(allDates).sort();
-    let candidateKeys = [];
+  const MEGA_IMPORTANT_KEYWORD_RE = /(कथन|सुमेलित|असत्य|निम्नलिखित|निम्न में से|योजना|पुरस्कार|सम्मान|सूचकांक|रैंक|सम्मेलन|बजट|नियुक्ति|अभ्यारण्य|संविधान|संशोधन|विधेयक|अधिनियम|ISRO|DRDO|RBI|UNESCO|ओलंपिक|विश्व कप|नोबेल|पद्म|भारत रत्न|प्रथम|पहला|पहली|सर्वोच्च|शीर्ष|मुख्यमंत्री|प्रधानमंत्री|राष्ट्रपति|उच्च न्यायालय|अंतरिक्ष|मिसाइल|सैन्य अभ्यास)/i;
 
-    if (rangeType === 'last_7_days') {
-      candidateKeys = sortedDateKeys.slice(-7);
-    } else {
-      // Whole month
-      candidateKeys = sortedDateKeys.filter(k => k.startsWith(selectedCaMonth));
-      if (candidateKeys.length === 0) candidateKeys = sortedDateKeys.slice(-20);
+  function scoreQuestionImportanceForMega(q) {
+    if (!q) return 0;
+    let score = 0;
+
+    // 1. Explicit importance / priority metadata on the question
+    if (
+      q.important === true ||
+      q.is_important === true ||
+      q.isImportant === true ||
+      q.high_priority === true ||
+      q.priority === 'high' ||
+      q.tag === 'high_priority' ||
+      (Array.isArray(q.tags) && q.tags.some(t => /important|high|exam|मुख्य|महत्वपूर्ण/i.test(String(t))))
+    ) {
+      score += 100;
     }
 
-    let pooledQuestions = [];
-    candidateKeys.forEach(k => {
-      pooledQuestions.push(...allDates[k].questions);
-    });
+    // 2. Bookmarked / High-priority starred by student
+    const bm = AppState.bookmarks && AppState.bookmarks[q.id];
+    if (bm) {
+      score += (bm.tag === 'high_priority' || bm.highPriority) ? 90 : 45;
+    }
 
-    if (pooledQuestions.length === 0) {
+    // 3. Previously answered wrong (Wrong Vault) — high revision value
+    if (AppState.wrongVault && AppState.wrongVault[q.id]) {
+      score += 65;
+    }
+
+    // 4. Exam-grade analytical question markers & rich study explanation
+    const qText = String(q.question || '');
+    if (MEGA_IMPORTANT_KEYWORD_RE.test(qText)) {
+      score += 22;
+    }
+    const noteText = String(q.note || q.explanation || '');
+    if ((Array.isArray(q.extra_info) && q.extra_info.length > 0) || noteText.length >= 90) {
+      score += 15;
+    }
+    if (qText.length >= 75) {
+      score += 6;
+    }
+
+    // Small tie-breaker so equally ranked questions rotate slightly on retakes
+    score += Math.random() * 4;
+    return score;
+  }
+
+  function isQuestionBelongingToCaCategory(q, strictCatKey) {
+    if (!q || !q.question || !Array.isArray(q.options) || q.options.length < 2) return false;
+    const rawCat = String(q.category || q.source_cat || q.subCategory || '').toLowerCase();
+    if (strictCatKey === 'national_ca') {
+      if (rawCat.includes('rajasthan_ca') || rawCat === 'raj_ca' || String(q.id || '').startsWith('RAJ_CA_')) {
+        return false;
+      }
+    } else if (strictCatKey === 'rajasthan_ca') {
+      if (rawCat.includes('national_ca') || rawCat === 'nat_ca' || String(q.id || '').startsWith('NAT_CA_')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function selectImportantQuestionsAcrossDates(dateBuckets, targetLimit) {
+    // Score and rank questions inside every uploaded date bucket
+    const rankedBuckets = dateBuckets
+      .map(bucket => {
+        const ranked = bucket.questions
+          .map(q => ({ q, score: scoreQuestionImportanceForMega(q), dateKey: bucket.dateKey }))
+          .sort((a, b) => b.score - a.score);
+        return { dateKey: bucket.dateKey, items: ranked };
+      })
+      .filter(b => b.items.length > 0);
+
+    if (rankedBuckets.length === 0) return [];
+
+    // Round-robin across ALL uploaded dates so every uploaded date is represented with its most important questions
+    const selected = [];
+    const seenKeys = new Set();
+    let round = 0;
+
+    while (selected.length < targetLimit) {
+      let addedInRound = false;
+      // Within each round, prioritize dates whose next candidate has the highest importance score
+      const roundCandidates = [];
+      for (let i = 0; i < rankedBuckets.length; i++) {
+        const item = rankedBuckets[i].items[round];
+        if (item) roundCandidates.push(item);
+      }
+      if (roundCandidates.length === 0) break;
+
+      roundCandidates.sort((a, b) => b.score - a.score);
+
+      for (let i = 0; i < roundCandidates.length && selected.length < targetLimit; i++) {
+        const q = roundCandidates[i].q;
+        const dedupeKey = q.id || String(q.question || '').trim();
+        if (seenKeys.has(dedupeKey)) continue;
+        seenKeys.add(dedupeKey);
+        selected.push(q);
+        addedInRound = true;
+      }
+
+      if (!addedInRound) break;
+      round++;
+    }
+
+    return selected;
+  }
+
+  function launchMegaRevisionTest(rangeType) {
+    // 1. Strict category isolation: NEVER mix National & International CA with Rajasthan CA
+    const activeCatKey = (AppState.currentCaCategory === 'rajasthan_ca') ? 'rajasthan_ca' : 'national_ca';
+    const isRajasthan = (activeCatKey === 'rajasthan_ca');
+    const catObj = (AppState.db && AppState.db[activeCatKey]) ? AppState.db[activeCatKey] : null;
+    const allDates = (catObj && catObj.dates) ? catObj.dates : {};
+    const sortedUploadedKeys = getUploadedDateKeysForCategory(activeCatKey);
+
+    if (sortedUploadedKeys.length === 0) {
+      showToast(isRajasthan
+        ? 'राजस्थान करंट अफेयर में अभी कोई प्रश्न उपलब्ध नहीं है।'
+        : 'राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर में अभी कोई प्रश्न उपलब्ध नहीं है।'
+      );
+      return;
+    }
+
+    // 2. Dynamic date range up to the latest uploaded date in the selected month (never hardcoded 1–20)
+    let candidateKeys = [];
+    const selectedMonthKeys = sortedUploadedKeys.filter(k => k.startsWith(selectedCaMonth));
+    let effectiveMonthPrefix = selectedCaMonth;
+
+    if (rangeType === 'last_7_days') {
+      const anchorKey = selectedMonthKeys.length > 0
+        ? selectedMonthKeys[selectedMonthKeys.length - 1]
+        : sortedUploadedKeys[sortedUploadedKeys.length - 1];
+      const anchorDate = new Date(`${anchorKey}T00:00:00`);
+      const startDate = new Date(anchorDate);
+      startDate.setDate(startDate.getDate() - 6);
+      const startKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
+
+      candidateKeys = sortedUploadedKeys.filter(k => k >= startKey && k <= anchorKey);
+      // If fewer than 2 uploaded dates fell within the 7-day calendar window, include up to the latest 7 uploaded dates in this category
+      if (candidateKeys.length < 2) {
+        candidateKeys = (selectedMonthKeys.length > 0 ? selectedMonthKeys : sortedUploadedKeys).slice(-7);
+      }
+    } else {
+      // Full month: include ALL uploaded dates from day 1 up to the latest uploaded date in that month
+      if (selectedMonthKeys.length > 0) {
+        const latestKeyInMonth = selectedMonthKeys[selectedMonthKeys.length - 1];
+        const monthStartKey = `${selectedCaMonth}-01`;
+        candidateKeys = selectedMonthKeys.filter(k => k >= monthStartKey && k <= latestKeyInMonth);
+      } else {
+        // Fallback to the latest month that has uploaded questions in THIS category only
+        effectiveMonthPrefix = sortedUploadedKeys[sortedUploadedKeys.length - 1].slice(0, 7);
+        const fallbackMonthKeys = sortedUploadedKeys.filter(k => k.startsWith(effectiveMonthPrefix));
+        const latestKeyInMonth = fallbackMonthKeys[fallbackMonthKeys.length - 1];
+        candidateKeys = fallbackMonthKeys.filter(k => k >= `${effectiveMonthPrefix}-01` && k <= latestKeyInMonth);
+      }
+    }
+
+    // 3. Build strictly category-isolated date buckets
+    const dateBuckets = candidateKeys
+      .map(k => {
+        const dayEntry = allDates[k];
+        const validQs = (dayEntry && Array.isArray(dayEntry.questions))
+          ? dayEntry.questions.filter(q => isQuestionBelongingToCaCategory(q, activeCatKey))
+          : [];
+        return { dateKey: k, questions: validQs };
+      })
+      .filter(b => b.questions.length > 0);
+
+    if (dateBuckets.length === 0) {
+      showToast('चयनित श्रेणी और तारीख-रेंज के लिए कोई प्रश्न नहीं मिला।');
+      return;
+    }
+
+    // 4. Automatically select important questions evenly across all uploaded dates in range
+    const targetLimit = (rangeType === 'last_7_days') ? 35 : 50;
+    const testSet = selectImportantQuestionsAcrossDates(dateBuckets, targetLimit);
+
+    if (testSet.length === 0) {
       showToast('इस रेंज के लिए कोई प्रश्न नहीं मिला।');
       return;
     }
 
-    // Shuffle and pick 30-50 questions
-    const shuffled = [...pooledQuestions].sort(() => 0.5 - Math.random());
-    const testSet = shuffled.slice(0, Math.min(50, shuffled.length));
+    const catBadge = isRajasthan ? '🏰 राजस्थान CA' : '🇮🇳 राष्ट्रीय एवं अंतरराष्ट्रीय CA';
+    const latestDayNum = parseInt(dateBuckets[dateBuckets.length - 1].dateKey.split('-')[2], 10);
+    const rangeLabel = (rangeType === 'last_7_days')
+      ? `साप्ताहिक महत्वपूर्ण मेगा टेस्ट (${testSet.length} प्रश्न)`
+      : `पूरा महीना महत्वपूर्ण टेस्ट (1 से ${latestDayNum} • ${testSet.length} प्रश्न)`;
 
     openQuizWorkspace({
       type: 'mega',
-      subCategory: 'mega_revision',
+      subCategory: activeCatKey,
+      caCategory: activeCatKey,
       dateKey: null,
-      title: rangeType === 'last_7_days' ? '⚡ साप्ताहिक रिवीज़न मेगा टेस्ट (25-50 Q)' : '🏆 पूरा महीना रिवीज़न मेगा टेस्ट (50 Q)',
+      isSession: true,
+      autoStartTimer: true,
+      durationMinutes: testSet.length,
+      title: `${catBadge} • ${rangeLabel}`,
       questions: testSet
     });
   }
@@ -6458,15 +6723,17 @@ async function downloadAllSelectedBundles() {
           syncStatusEl.innerHTML = `✨ Google Gemini AI द्वारा '${chTitle}' में ${aiQuestions.length} प्रामाणिक प्रश्न तैयार किए गए!`;
         } else {
           const parseRes = window.TaiyariParser.parseChapterOrTextbookNotes(content, chTitle);
-          if (parseRes.isMultiChapter) {
-            catObj.chapters = parseRes.chapters;
+          const parsedChapters = Array.isArray(parseRes) ? parseRes : (parseRes && Array.isArray(parseRes.chapters) ? parseRes.chapters : []);
+          const isMulti = Array.isArray(parseRes) ? parsedChapters.length > 1 : !!(parseRes && parseRes.isMultiChapter);
+          if (isMulti && parsedChapters.length > 0) {
+            catObj.chapters = parsedChapters;
             let totalQ = 0;
-            catObj.chapters.forEach(c => totalQ += c.questions.length);
-            syncStatusEl.innerHTML = `✅ ${catObj.title} के सभी ${parseRes.chapters.length} अध्याय और ${totalQ} MCQ सफलतापूर्वक तैयार हुए!`;
-          } else {
+            catObj.chapters.forEach(c => totalQ += (c.questions || []).length);
+            syncStatusEl.innerHTML = `✅ ${catObj.title} के सभी ${parsedChapters.length} अध्याय और ${totalQ} MCQ सफलतापूर्वक तैयार हुए!`;
+          } else if (parsedChapters[0]) {
             if (!catObj.chapters) catObj.chapters = [];
-            catObj.chapters.push(parseRes.chapters[0]);
-            syncStatusEl.innerHTML = `✅ अध्याय '${chTitle}' में ${parseRes.chapters[0].questions.length} प्रश्न जोड़े गए!`;
+            catObj.chapters.push(parsedChapters[0]);
+            syncStatusEl.innerHTML = `✅ अध्याय '${chTitle}' में ${(parsedChapters[0].questions || []).length} प्रश्न जोड़े गए!`;
           }
         }
 
@@ -6515,15 +6782,17 @@ async function downloadAllSelectedBundles() {
           syncStatusEl.innerHTML = `✨ Google Gemini AI द्वारा '${subjObj.title}' में '${chTitle}' (${aiQuestions.length} प्रश्न) तैयार किए गए!`;
         } else {
           const parseRes = window.TaiyariParser.parseChapterOrTextbookNotes(content, chTitle);
-          if (parseRes.isMultiChapter) {
-            subjObj.chapters = parseRes.chapters;
+          const parsedChapters = Array.isArray(parseRes) ? parseRes : (parseRes && Array.isArray(parseRes.chapters) ? parseRes.chapters : []);
+          const isMulti = Array.isArray(parseRes) ? parsedChapters.length > 1 : !!(parseRes && parseRes.isMultiChapter);
+          if (isMulti && parsedChapters.length > 0) {
+            subjObj.chapters = parsedChapters;
             let totalQ = 0;
-            subjObj.chapters.forEach(c => totalQ += c.questions.length);
-            syncStatusEl.innerHTML = `✅ ${subjObj.title} के सभी ${parseRes.chapters.length} अध्याय और ${totalQ} प्रश्न तैयार!`;
-          } else {
+            subjObj.chapters.forEach(c => totalQ += (c.questions || []).length);
+            syncStatusEl.innerHTML = `✅ ${subjObj.title} के सभी ${parsedChapters.length} अध्याय और ${totalQ} प्रश्न तैयार!`;
+          } else if (parsedChapters[0]) {
             if (!subjObj.chapters) subjObj.chapters = [];
-            subjObj.chapters.push(parseRes.chapters[0]);
-            syncStatusEl.innerHTML = `✅ ${subjObj.title} में अध्याय '${chTitle}' (${parseRes.chapters[0].questions.length} प्रश्न) जोड़ा गया!`;
+            subjObj.chapters.push(parsedChapters[0]);
+            syncStatusEl.innerHTML = `✅ ${subjObj.title} में अध्याय '${chTitle}' (${(parsedChapters[0].questions || []).length} प्रश्न) जोड़ा गया!`;
           }
         }
 
@@ -6885,61 +7154,174 @@ async function downloadAllSelectedBundles() {
 
   function cleanNoteForPdf(str) {
     if (!str) return '';
-    return String(str).replace(/^नोट:\s*/i, '').replace(/^Note:\s*/i, '').trim();
+    return String(str).replace(/^नोट\s*[:：]\s*/i, '').replace(/^Note\s*[:：]\s*/i, '').trim();
+  }
+
+  function formatPdfNoteHtml(q) {
+    const fullNote = (typeof getQuestionFullNote === 'function')
+      ? getQuestionFullNote(q)
+      : cleanNoteForPdf(q.note || q.explanation || '');
+    if (!fullNote) return '';
+
+    const rawLines = fullNote
+      .replace(/\r\n/g, '\n')
+      .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
+      .split('\n')
+      .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+      .filter(Boolean);
+
+    if (rawLines.length === 0) return '';
+
+    const mainLine = rawLines[0];
+    const extraLines = rawLines.slice(1);
+    let html = `<div class="pdf-note-main"><strong>नोट:</strong> ${escapeHtml(mainLine)}</div>`;
+
+    if (extraLines.length > 0) {
+      html += `<div class="pdf-note-extras">`;
+      extraLines.forEach(line => {
+        const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
+        if (labelMatch) {
+          html += `<div class="pdf-note-extra-row"><span class="pdf-note-extra-lbl">${escapeHtml(labelMatch[1].trim())}:</span> ${escapeHtml(labelMatch[2].trim())}</div>`;
+        } else {
+          html += `<div class="pdf-note-extra-row">• ${escapeHtml(line)}</div>`;
+        }
+      });
+      html += `</div>`;
+    }
+    return html;
+  }
+
+  function estimatePdfCardHeightMm(q) {
+    // Estimate rendered vertical height (in mm) for a half-width A4 column (~92mm wide)
+    const charsPerLineQ = 42;
+    const charsPerLineOpt = 44;
+    const charsPerLineNote = 50;
+
+    const qLines = Math.max(1, Math.ceil(String(q.question || '').length / charsPerLineQ));
+    let optLinesTotal = 0;
+    const opts = Array.isArray(q.options) ? q.options : [];
+    opts.forEach(opt => {
+      optLinesTotal += Math.max(1, Math.ceil((String(opt || '').length + 8) / charsPerLineOpt));
+    });
+
+    const fullNote = (typeof getQuestionFullNote === 'function')
+      ? getQuestionFullNote(q)
+      : cleanNoteForPdf(q.note || q.explanation || '');
+    let noteLines = 0;
+    if (fullNote) {
+      const splitLines = fullNote
+        .replace(/\r\n/g, '\n')
+        .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+      splitLines.forEach(line => {
+        noteLines += Math.max(1, Math.ceil((line.length + 5) / charsPerLineNote));
+      });
+    }
+
+    // Padding + borders + gaps (~7.5mm) + question lines + option rows + note lines
+    const qHeight = qLines * 4.0;
+    const optsHeight = optLinesTotal * 3.5 + opts.length * 2.4;
+    const noteHeight = noteLines > 0 ? (noteLines * 3.4 + 3.5) : 0;
+    return Math.ceil(7.5 + qHeight + optsHeight + noteHeight);
   }
 
   function buildCleanA4PdfDocument(quizTitle, questions) {
     const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
     const totalQuestions = questions.length;
-    const totalPages = Math.ceil(totalQuestions / 6);
     const now = new Date();
     const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-    let pagesHtml = '';
+    // Dynamic 2-column A4 pagination: pack natural-height cards tightly with ZERO empty card gaps
+    const MAX_COL_HEIGHT_MM = 244; // A4 (297mm) - margins (14mm) - header/footer (~26mm) - safety (~13mm)
+    const CARD_GAP_MM = 2.0;
+    const pages = [];
+    let currentPage = { left: [], right: [], leftH: 0, rightH: 0 };
 
-    for (let p = 0; p < totalPages; p++) {
-      const pageIndex = p;
-      const startIdx = p * 6;
-      const pageQuestions = questions.slice(startIdx, startIdx + 6);
+    questions.forEach((q, idx) => {
+      const cardH = estimatePdfCardHeightMm(q);
+      const item = { q, globalNum: idx + 1, cardH };
 
-      // Strict 2-Column Split: Exactly 3 questions left + up to 3 questions right
-      const leftQuestions = pageQuestions.slice(0, 3);
-      const rightQuestions = pageQuestions.slice(3, 6);
+      // Fill left column first, then right column; open a new page only when both columns are full
+      if (currentPage.right.length === 0 && (currentPage.left.length === 0 || currentPage.leftH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM)) {
+        currentPage.left.push(item);
+        currentPage.leftH += (currentPage.left.length > 1 ? CARD_GAP_MM : 0) + cardH;
+      } else if (currentPage.right.length === 0 || currentPage.rightH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM) {
+        currentPage.right.push(item);
+        currentPage.rightH += (currentPage.right.length > 1 ? CARD_GAP_MM : 0) + cardH;
+      } else {
+        pages.push(currentPage);
+        currentPage = { left: [item], right: [], leftH: cardH, rightH: 0 };
+      }
+    });
 
-      const renderCard = (q, localIdx) => {
-        const globalNum = startIdx + localIdx + 1;
-        const correctIdx = (q.correct_index !== undefined) ? q.correct_index : 0;
-        const noteText = cleanNoteForPdf(q.note || q.explanation || '');
+    if (currentPage.left.length > 0 || currentPage.right.length > 0) {
+      pages.push(currentPage);
+    }
 
-        let optionsHtml = '';
-        (q.options || []).forEach((opt, oi) => {
-          const isCorrect = (oi === correctIdx);
-          const optLabel = optionLabels[oi] || '';
-          optionsHtml += `
-            <div class="pdf-option-row ${isCorrect ? 'is-correct' : ''}">
-              <span class="pdf-opt-label">${isCorrect ? '✔ ' + optLabel : optLabel}</span>
-              <span class="pdf-opt-text">${escapeHtml(opt)}</span>
-              ${isCorrect ? '<span class="pdf-correct-tag">✓ उत्तर</span>' : ''}
-            </div>
-          `;
-        });
+    // Rebalance columns on pages where left column is noticeably taller than right (e.g., last page with 2-8 items)
+    pages.forEach(pg => {
+      const allItems = [...pg.left, ...pg.right];
+      if (allItems.length >= 2 && Math.abs(pg.leftH - pg.rightH) > 40) {
+        let bestSplit = pg.left.length;
+        let bestDiff = Math.abs(pg.leftH - pg.rightH);
+        const calcH = (arr) => arr.reduce((sum, it, i) => sum + it.cardH + (i > 0 ? CARD_GAP_MM : 0), 0);
+        for (let split = 1; split < allItems.length; split++) {
+          const lH = calcH(allItems.slice(0, split));
+          const rH = calcH(allItems.slice(split));
+          if (lH <= MAX_COL_HEIGHT_MM && rH <= MAX_COL_HEIGHT_MM) {
+            const diff = Math.abs(lH - rH);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestSplit = split;
+            }
+          }
+        }
+        pg.left = allItems.slice(0, bestSplit);
+        pg.right = allItems.slice(bestSplit);
+        pg.leftH = calcH(pg.left);
+        pg.rightH = calcH(pg.right);
+      }
+    });
 
-        return `
-          <div class="pdf-q-card">
-            <div class="pdf-q-header">
-              <span class="pdf-q-num">Q${globalNum}</span>
-              <div class="pdf-q-text">${escapeHtml(q.question)}</div>
-            </div>
-            <div class="pdf-options-list">
-              ${optionsHtml}
-            </div>
-            ${noteText ? `<div class="pdf-q-note"><strong>नोट:</strong> ${escapeHtml(noteText)}</div>` : ''}
+    const totalPages = Math.max(1, pages.length);
+
+    const renderCard = ({ q, globalNum }) => {
+      const correctIdx = (q.correct_index !== undefined) ? q.correct_index : 0;
+      const noteHtml = formatPdfNoteHtml(q);
+
+      let optionsHtml = '';
+      (q.options || []).forEach((opt, oi) => {
+        const isCorrect = (oi === correctIdx);
+        const optLabel = optionLabels[oi] || '';
+        optionsHtml += `
+          <div class="pdf-option-row ${isCorrect ? 'is-correct' : ''}">
+            <span class="pdf-opt-label">${isCorrect ? '✔ ' + optLabel : optLabel}</span>
+            <span class="pdf-opt-text">${escapeHtml(opt)}</span>
+            ${isCorrect ? '<span class="pdf-correct-tag">✓ उत्तर</span>' : ''}
           </div>
         `;
-      };
+      });
 
-      const leftColHtml = leftQuestions.map((q, idx) => renderCard(q, idx)).join('');
-      const rightColHtml = rightQuestions.map((q, idx) => renderCard(q, idx + 3)).join('');
+      return `
+        <div class="pdf-q-card">
+          <div class="pdf-q-header">
+            <span class="pdf-q-num">Q${globalNum}</span>
+            <div class="pdf-q-text">${escapeHtml(q.question)}</div>
+          </div>
+          <div class="pdf-options-list">
+            ${optionsHtml}
+          </div>
+          ${noteHtml ? `<div class="pdf-q-note">${noteHtml}</div>` : ''}
+        </div>
+      `;
+    };
+
+    let pagesHtml = '';
+    pages.forEach((pg, pageIndex) => {
+      const leftColHtml = pg.left.map(renderCard).join('');
+      const rightColHtml = pg.right.map(renderCard).join('');
 
       pagesHtml += `
         <div class="pdf-page">
@@ -6969,7 +7351,7 @@ async function downloadAllSelectedBundles() {
           </div>
         </div>
       `;
-    }
+    });
 
     return `<!DOCTYPE html>
 <html lang="hi">
@@ -6980,7 +7362,7 @@ async function downloadAllSelectedBundles() {
 <style>
   @page {
     size: A4 portrait;
-    margin: 8mm 10mm 8mm 10mm;
+    margin: 7mm 8mm 7mm 8mm;
   }
   * {
     box-sizing: border-box;
@@ -6993,21 +7375,17 @@ async function downloadAllSelectedBundles() {
     background: #ffffff !important;
     color: #0f172a !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", sans-serif;
-    font-size: 11px;
-    line-height: 1.45;
+    font-size: 10.5px;
+    line-height: 1.4;
   }
   .pdf-page {
     width: 100%;
-    height: 280mm;
-    max-height: 280mm;
+    min-height: 276mm;
     page-break-after: always;
     break-after: page;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    overflow: hidden;
     background: #ffffff;
-    padding-bottom: 2mm;
   }
   .pdf-page:last-child {
     page-break-after: avoid;
@@ -7018,17 +7396,18 @@ async function downloadAllSelectedBundles() {
     justify-content: space-between;
     align-items: center;
     border-bottom: 2px solid #1e3a8a;
-    padding-bottom: 5px;
-    margin-bottom: 7px;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
   }
   .pdf-brand {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 900;
     color: #1e3a8a;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
   }
   .pdf-doc-title {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     color: #1e293b;
     margin-top: 1px;
@@ -7041,13 +7420,13 @@ async function downloadAllSelectedBundles() {
     background: #eff6ff;
     color: #1d4ed8;
     border: 1px solid #bfdbfe;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
   }
   .pdf-page-num {
-    font-size: 10px;
+    font-size: 9.5px;
     color: #64748b;
     font-weight: 600;
     margin-top: 2px;
@@ -7055,30 +7434,27 @@ async function downloadAllSelectedBundles() {
   .pdf-columns-container {
     display: flex;
     flex: 1;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 10px;
     width: 100%;
-    overflow: hidden;
   }
   .pdf-column {
     flex: 1;
-    width: calc(50% - 6px);
+    width: calc(50% - 5px);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 6px;
   }
   .pdf-q-card {
-    border: 1.2px solid #cbd5e1;
+    border: 1.1px solid #cbd5e1;
     border-radius: 6px;
-    padding: 7px 9px;
+    padding: 6px 8px;
     background: #ffffff;
     page-break-inside: avoid;
     break-inside: avoid;
     display: flex;
     flex-direction: column;
-    flex: 1;
-    max-height: 86mm;
-    overflow: hidden;
   }
   .pdf-q-header {
     display: flex;
@@ -7089,41 +7465,41 @@ async function downloadAllSelectedBundles() {
   .pdf-q-num {
     background: #1e293b;
     color: #ffffff;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
-    padding: 1px 6px;
+    padding: 1px 5.5px;
     border-radius: 3px;
     flex-shrink: 0;
     margin-top: 1px;
   }
   .pdf-q-text {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #0f172a;
-    line-height: 1.4;
+    line-height: 1.38;
     word-break: break-word;
   }
   .pdf-options-list {
     display: flex;
     flex-direction: column;
-    gap: 3.5px;
-    margin-top: auto;
-    margin-bottom: 3px;
+    gap: 3px;
+    margin-top: 2px;
+    margin-bottom: 4px;
   }
   .pdf-option-row {
     display: flex;
     align-items: center;
     border: 1px solid #e2e8f0;
     border-radius: 4px;
-    padding: 3.5px 7px;
-    font-size: 10px;
+    padding: 3px 6.5px;
+    font-size: 9.5px;
     background: #ffffff;
     color: #334155;
-    line-height: 1.35;
+    line-height: 1.32;
   }
   .pdf-opt-label {
     font-weight: 700;
-    margin-right: 6px;
+    margin-right: 5px;
     color: #475569;
     flex-shrink: 0;
   }
@@ -7133,7 +7509,7 @@ async function downloadAllSelectedBundles() {
   }
   .pdf-option-row.is-correct {
     background: #f0fdf4 !important;
-    border: 1.6px solid #16a34a !important;
+    border: 1.4px solid #16a34a !important;
     color: #14532d !important;
     font-weight: 700 !important;
   }
@@ -7144,26 +7520,44 @@ async function downloadAllSelectedBundles() {
   .pdf-correct-tag {
     background: #16a34a;
     color: #ffffff;
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 800;
-    padding: 1px 6px;
+    padding: 1px 5px;
     border-radius: 3px;
-    margin-left: 6px;
+    margin-left: 5px;
     white-space: nowrap;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
   }
   .pdf-q-note {
-    font-size: 9.5px;
+    font-size: 9px;
     color: #334155;
     background: #f8fafc;
     border-top: 1px dashed #cbd5e1;
-    padding-top: 3px;
-    margin-top: 3px;
+    border-radius: 0 0 4px 4px;
+    padding: 4px 5px 3px 5px;
+    margin-top: 2px;
     line-height: 1.35;
     word-break: break-word;
   }
   .pdf-q-note strong {
     color: #1e3a8a;
+  }
+  .pdf-note-extras {
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px dotted #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pdf-note-extra-row {
+    font-size: 8.75px;
+    line-height: 1.34;
+    color: #1e293b;
+  }
+  .pdf-note-extra-lbl {
+    font-weight: 800;
+    color: #1d4ed8;
   }
   .pdf-footer {
     display: flex;
@@ -7171,10 +7565,11 @@ async function downloadAllSelectedBundles() {
     align-items: center;
     border-top: 1px solid #e2e8f0;
     padding-top: 4px;
-    margin-top: 5px;
+    margin-top: auto;
     font-size: 9px;
     color: #64748b;
     font-weight: 600;
+    flex-shrink: 0;
   }
 </style>
 </head>

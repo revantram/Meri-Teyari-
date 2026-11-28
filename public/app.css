@@ -1041,6 +1041,54 @@ body {
   margin-right: 4px;
 }
 
+.note-box .note-main-line {
+  line-height: 1.62;
+}
+
+.note-box .note-extra-list {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(37, 99, 235, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-theme="dark"] .note-box .note-extra-list {
+  border-top-color: rgba(96, 165, 250, 0.28);
+}
+
+.note-box .note-extra-item {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text-main);
+  padding-left: 10px;
+  position: relative;
+}
+
+.note-box .note-extra-item::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--primary, #2563eb);
+  font-weight: 800;
+}
+
+.note-box .note-extra-label {
+  color: var(--primary, #1d4ed8);
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+[data-theme="dark"] .note-box .note-extra-label {
+  color: #60a5fa;
+}
+
+.note-box .note-extra-text {
+  color: var(--text-main);
+}
+
 /* Detailed AI Explanation Box */
 .explanation-box {
   background: var(--glass-bg-subtle);
@@ -3305,6 +3353,33 @@ body {
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
   border-color: rgba(239, 68, 68, 0.4);
+}
+
+.strip-pdf-btn {
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.strip-pdf-btn:active {
+  transform: scale(0.94);
+  background: rgba(37, 99, 235, 0.22);
+}
+
+[data-theme="dark"] .strip-pdf-btn {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.45);
 }
 
 @keyframes pulseTimerAlert {

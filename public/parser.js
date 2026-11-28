@@ -1608,10 +1608,48 @@
       const rawItems = sectionChunk.split(/(?=(?:^|\n)[ \t]*(?:\d+[\.:]|[•*])[ \t]*(?:[^\n]*\n)?[ \t]*\*?[ \t]*प्रश्न:)/g);
       const parsedQuestions = [];
 
+      const EXTRA_FIELD_PATTERN = /^(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|नोट|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तथ्य|महत्वपूर्ण\s*बिंदु|तकनीकी\s*विशेषताएं|तकनीकी\s*विशेषताएँ|उद्देश्य|उपनाम|अन्य\s*नाम|शासक|काल|समय|युद्ध|नदी|ऊंचाई|लंबाई|क्षेत्रफल|पुरस्कार|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उपलब्धि|रचना|रचनाकार|लेखक|मेला|त्योहार|उत्सव|थीम|आयोजक|विजेता|उपविजेता|संदर्भ|उदाहरण|Note|Extra|Details|Location|Founder|Specialty|Feature|Fact)\s*[:：\-]/i;
+
+      function extractExtraInfoLinesFromBlock(blockText, baseNoteText) {
+        const lines = String(blockText || '').split('\n');
+        const extras = [];
+        const baseNorm = String(baseNoteText || '').replace(/\s+/g, ' ').trim();
+        let afterAnswer = false;
+        let inExtraSection = false;
+
+        for (let rawLine of lines) {
+          let line = rawLine
+            .replace(/_{3,}/g, '')
+            .replace(/[-=]{3,}/g, '')
+            .replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '')
+            .trim();
+          if (!line) continue;
+          if (/^(?:\d+[\.:]\s*)?प्रश्न\s*[:：]/i.test(line)) continue;
+          if (/^उत्तर\s*[:：]/i.test(line)) {
+            afterAnswer = true;
+            continue;
+          }
+          if (!afterAnswer) continue;
+
+          if (EXTRA_FIELD_PATTERN.test(line)) {
+            inExtraSection = true;
+            const cleanLine = line.replace(/^नोट\s*[:：]\s*/i, '').trim();
+            if (cleanLine && !baseNorm.includes(cleanLine.slice(0, Math.min(36, cleanLine.length)))) {
+              extras.push(cleanLine);
+            }
+          } else if (inExtraSection || line.length >= 12) {
+            if (!baseNorm.includes(line.slice(0, Math.min(36, line.length)))) {
+              extras.push(line);
+            }
+          }
+        }
+        return extras;
+      }
+
       for (let item of rawItems) {
         if (!item.includes('प्रश्न:') || !item.includes('उत्तर:')) continue;
         const qMatch = item.match(/प्रश्न:\s*([\s\S]+?)(?=\n[ \t]*\*?[ \t]*उत्तर:|$)/);
-        const aMatch = item.match(/उत्तर:\s*([\s\S]+?)(?=\n[ \t]*\*?[ \t]*(?:विवरण|तकनीकी विशेषताएं|महत्वपूर्ण तथ्य|विशेषताएं):|$)/);
+        const aMatch = item.match(/उत्तर:\s*([^\n]+)/);
 
         if (!qMatch || !aMatch) continue;
 
@@ -1705,19 +1743,12 @@
             if (!noteText.endsWith('.') && !noteText.endsWith('।')) noteText += '।';
             noteText += ` (${ansExtra})`;
           }
-          // Extract full supplementary details (विवरण, विशेषताएं, तथ्य, आदि) from the item block
-          const detailMatch = item.match(/(?:विवरण|तकनीकी विशेषताएं|महत्वपूर्ण तथ्य|विशेषताएं|अन्य प्रमुख पुरस्कार|मार्ग एवं प्रमुख स्टेशन|तथ्य)\s*:?\s*([\s\S]+?)(?=\n[ \t]*\*?[ \t]*(?:प्रश्न|\d+\.)|$)/i);
-          if (detailMatch) {
-            const detailClean = detailMatch[0]
-              .replace(/_{3,}/g, '')
-              .replace(/[-=]{3,}/g, '')
-              .replace(/^[ \t]*[\*•\-]+[ \t]*/gm, '')
-              .trim();
-            if (detailClean && !noteText.includes(detailClean.slice(0, 30))) {
-              if (!noteText.endsWith('.') && !noteText.endsWith('।')) noteText += '।';
-              noteText += ` ${detailClean}`;
-            }
-          }
+        }
+
+        // Preserve ALL supplementary extra info lines (निर्माणकर्ता, स्थान, विशेषता, विवरण, तथ्य, आदि) underneath the note
+        const extraLines = extractExtraInfoLinesFromBlock(item, noteText);
+        if (extraLines.length > 0) {
+          noteText = `${noteText}\n${extraLines.join('\n')}`;
         }
         if (!noteText.startsWith('नोट:')) noteText = `नोट: ${noteText}`;
 
@@ -1736,6 +1767,7 @@
           correct_index: correctIdx,
           note: noteText,
           explanation: noteText,
+          extra_info: extraLines,
           one_liner: `${qText} ➔ **${displayAns}**`
         });
         newlyAddedCount++;
@@ -1805,24 +1837,153 @@
   }
 
   function parseCrispExaminerQuestions(chunkText, chapterTitle, chIdPrefix) {
+    const EXTRA_LINE_RE = /^(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|नोट|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तथ्य|महत्वपूर्ण\s*बिंदु|तकनीकी\s*विशेषताएं|उद्देश्य|उपनाम|अन्य\s*नाम|शासक|काल|समय|युद्ध|नदी|ऊंचाई|लंबाई|क्षेत्रफल|पुरस्कार|उपलब्धि|रचना|रचनाकार|लेखक|मेला|त्योहार|उत्सव|थीम|आयोजक|विजेता|उपविजेता|संदर्भ|उदाहरण|Note|Extra|Details|Location|Founder|Specialty|Feature|Fact)\s*[:：\-]/i;
+    const OPTION_LINE_RE = /^(?:\(?([A-Dअ-द])[\)\.]|([A-D])\s*[:\)])\s*(.+)$/i;
+
     const lines = chunkText.split('\n').map(l => l.trim()).filter(Boolean);
     const questions = [];
     let qCounter = 0;
 
-    for (let line of lines) {
-      if (line.length < 15 || line.startsWith('#') || line.startsWith('---') || line.startsWith('===') || line.startsWith('__')) continue;
+    function appendExtraToLastQuestion(extraLine) {
+      if (questions.length === 0 || !extraLine) return false;
+      const lastQ = questions[questions.length - 1];
+      const cleaned = extraLine
+        .replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '')
+        .replace(/^नोट\s*[:：]\s*/i, '')
+        .trim();
+      if (!cleaned) return false;
+      if (lastQ.note && lastQ.note.includes(cleaned.slice(0, Math.min(36, cleaned.length)))) return true;
+      lastQ.note = lastQ.note ? `${lastQ.note}\n${cleaned}` : `नोट: ${cleaned}`;
+      lastQ.explanation = lastQ.note;
+      if (!Array.isArray(lastQ.extra_info)) lastQ.extra_info = [];
+      lastQ.extra_info.push(cleaned);
+      return true;
+    }
+
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.length < 4 || line.startsWith('#') || line.startsWith('---') || line.startsWith('===') || line.startsWith('__')) {
+        i++;
+        continue;
+      }
+
+      // Attach supplementary extra info lines (निर्माणकर्ता:, स्थान:, विशेषता:, नोट:, विवरण:, आदि) to the preceding question
+      if (questions.length > 0 && EXTRA_LINE_RE.test(line.replace(/^[\*•▪➤→\-\s]+/, ''))) {
+        appendExtraToLastQuestion(line);
+        i++;
+        continue;
+      }
+
+      // 1. Multi-line explicit Q&A block (प्रश्न: ... + optional A/B/C/D options + उत्तर: ... + extra info lines)
+      if (/^(?:[\d\.\*•\-\s]*)(?:प्रश्न|Q\.?\s*\d*)\s*[:：]/i.test(line) && !line.includes('उत्तर:')) {
+        let qText = line.replace(/^(?:[\d\.\*•\-\s]*)(?:प्रश्न|Q\.?\s*\d*)\s*[:：]\s*/i, '').trim();
+        let explicitOpts = [];
+        let coreAns = "";
+        let ansLetter = "";
+        let blockExtras = [];
+        let j = i + 1;
+
+        while (j < lines.length) {
+          const nextLine = lines[j];
+          if (/^(?:[\d\.\*•\-\s]*)(?:प्रश्न|Q\.?\s*\d*)\s*[:：]/i.test(nextLine) || /^(?:अध्याय|पाठ|Chapter)\s*[-:]?\s*\d+/i.test(nextLine)) {
+            break;
+          }
+          const optMatch = nextLine.match(OPTION_LINE_RE);
+          if (optMatch && !coreAns && explicitOpts.length < 4) {
+            explicitOpts.push(optMatch[3].trim());
+            j++;
+            continue;
+          }
+          if (/^(?:[\*•\-\s]*)(?:उत्तर|सही\s*उत्तर|Ans(?:wer)?)\s*[:：]/i.test(nextLine)) {
+            const ansVal = nextLine.replace(/^(?:[\*•\-\s]*)(?:उत्तर|सही\s*उत्तर|Ans(?:wer)?)\s*[:：]\s*/i, '').trim();
+            const letterM = ansVal.match(/^\(?([A-D])\)?[\.\-\s]*(.*)$/i);
+            if (letterM && explicitOpts.length >= 2) {
+              ansLetter = letterM[1].toUpperCase();
+              coreAns = (letterM[2] || '').trim() || explicitOpts[ansLetter.charCodeAt(0) - 65] || ansVal;
+            } else {
+              coreAns = ansVal;
+            }
+            j++;
+            continue;
+          }
+          if (coreAns) {
+            const cleanExtra = nextLine.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').replace(/^नोट\s*[:：]\s*/i, '').trim();
+            if (cleanExtra && !cleanExtra.startsWith('---') && !cleanExtra.startsWith('___')) {
+              blockExtras.push(cleanExtra);
+            }
+          } else if (nextLine.length > 0 && !nextLine.startsWith('---')) {
+            qText += ' ' + nextLine;
+          }
+          j++;
+        }
+
+        if (qText && coreAns) {
+          let options = [];
+          let correctIdx = 0;
+          if (explicitOpts.length >= 2) {
+            options = explicitOpts.slice(0, 4);
+            if (ansLetter) {
+              const lIdx = ansLetter.charCodeAt(0) - 65;
+              if (lIdx >= 0 && lIdx < options.length) correctIdx = lIdx;
+            } else {
+              const matchIdx = options.findIndex(o => cleanBase(o) === cleanBase(coreAns) || o.includes(coreAns) || coreAns.includes(o));
+              correctIdx = matchIdx !== -1 ? matchIdx : 0;
+            }
+            coreAns = options[correctIdx] || coreAns;
+          } else {
+            const cleanAns = coreAns.split('(')[0].split('।')[0].replace(/^['"•*]+|['"•*]+$/g, '').trim();
+            const cat = classifySemanticCategory(qText, cleanAns, true);
+            const dists = pickDistractors(cleanAns, cat, true);
+            options = [cleanAns, ...dists].slice(0, 4).sort(() => 0.5 - Math.random());
+            correctIdx = Math.max(0, options.indexOf(cleanAns));
+            coreAns = cleanAns;
+          }
+
+          qCounter++;
+          let noteStr = `नोट: ${coreAns}`;
+          if (blockExtras.length > 0) {
+            const firstExtra = blockExtras[0];
+            if (!EXTRA_LINE_RE.test(firstExtra)) {
+              noteStr = `नोट: ${firstExtra}` + (blockExtras.length > 1 ? `\n${blockExtras.slice(1).join('\n')}` : '');
+            } else {
+              noteStr = `नोट: ${coreAns}\n${blockExtras.join('\n')}`;
+            }
+          }
+
+          questions.push({
+            id: `${chIdPrefix}_Q_${qCounter}`,
+            chapter_id: chIdPrefix,
+            topic: chapterTitle,
+            question: qText,
+            options: options,
+            correct_index: correctIdx,
+            note: noteStr,
+            explanation: noteStr,
+            extra_info: blockExtras,
+            one_liner: `${qText} ➔ **${coreAns}**`
+          });
+        }
+        i = j;
+        continue;
+      }
+
+      if (line.length < 15) {
+        i++;
+        continue;
+      }
 
       let qText = "";
       let coreAns = "";
       let dists = [];
 
-      // 1. Explicit Q&A
+      // 2. Single-line Explicit Q&A
       if (line.includes('प्रश्न:') && line.includes('उत्तर:')) {
         const parts = line.split('उत्तर:');
         qText = parts[0].replace(/^[ \t\d\.\*•\-]+प्रश्न:/, '').trim();
         coreAns = parts[1].split('(')[0].split('।')[0].trim();
       }
-      // 2. Colon fact
+      // 3. Colon fact (excluding supplementary labels already handled above)
       else if (line.includes(':') || line.includes(':-') || line.includes('➔') || line.includes('=')) {
         const sep = line.includes('➔') ? '➔' : (line.includes(':-') ? ':-' : (line.includes(':') ? ':' : '='));
         const parts = line.split(sep);
@@ -1835,12 +1996,18 @@
         }
       }
 
-      if (!qText || !coreAns || coreAns.length < 1 || coreAns.length > 50) continue;
+      if (!qText || !coreAns || coreAns.length < 1 || coreAns.length > 50) {
+        i++;
+        continue;
+      }
 
       coreAns = coreAns.replace(/^['"•*]+|['"•*]+$/g, '').trim();
       dists = pickDistractors(coreAns, "district");
 
-      if (dists.length < 3) continue;
+      if (dists.length < 3) {
+        i++;
+        continue;
+      }
 
       const options = [coreAns, ...dists].sort(() => 0.5 - Math.random());
       const correctIdx = options.indexOf(coreAns);
@@ -1855,8 +2022,10 @@
         correct_index: correctIdx,
         note: `नोट: ${line}`,
         explanation: `नोट: ${line}`,
+        extra_info: [],
         one_liner: `${qText} ➔ **${coreAns}**`
       });
+      i++;
     }
 
     return questions;
