@@ -4871,56 +4871,71 @@ async function downloadAllSelectedBundles() {
     return cleaned;
   }
 
+  function normalizeNoteCompareKey(str) {
+    return String(str || '')
+      .replace(/^नोट\s*[:：]\s*/i, '')
+      .replace(/^Note\s*[:：]\s*/i, '')
+      .replace(/^[•▪➤→\-\*]+\s*/, '')
+      .replace(/[।.,;:!?'"`()\[\]{}\-–—\s]+/g, '')
+      .toLowerCase();
+  }
+
   function getQuestionFullNote(q) {
     if (!q) return '';
-    let expl = (q.explanation || '').trim();
-    let note = (q.note || '').trim();
-    let detailed = (q.detailed_solution || q.desc || q.details || '').trim();
+    const sources = [];
+    const note = (q.note || '').trim();
+    const expl = (q.explanation || '').trim();
+    const detailed = (q.detailed_solution || q.desc || q.details || '').trim();
 
-    // Select the richest, most detailed explanation available
-    let best = expl;
-    if (!best || (note.length > best.length)) {
-      best = note;
-    }
-    if (detailed && detailed.length > best.length) {
-      best = detailed;
-    }
+    // Order richest / primary sources first
+    const primary = [note, expl, detailed].filter(Boolean).sort((a, b) => b.length - a.length);
+    primary.forEach(src => sources.push(src));
 
-    if (note && expl && note !== expl) {
-      const cleanN = cleanNoteText(note);
-      const cleanE = cleanNoteText(expl);
-      if (cleanN && cleanE && !cleanE.includes(cleanN) && !cleanN.includes(cleanE)) {
-        best = `${cleanN}\n${cleanE}`;
-      } else if (cleanE.length >= cleanN.length) {
-        best = cleanE;
-      } else {
-        best = cleanN;
-      }
-    }
-
-    let full = cleanNoteText(best);
-
-    // Append any structured extra_info / extra_facts array or text not already present
     const extraRaw = q.extra_info || q.extraInfo || q.extra_facts || q.extraFacts;
     if (extraRaw) {
-      const extraArr = Array.isArray(extraRaw)
-        ? extraRaw
-        : String(extraRaw).split('\n');
-      const appendLines = [];
-      extraArr.forEach(item => {
-        const line = cleanNoteText(item);
-        if (!line) return;
-        const snippet = line.slice(0, Math.min(36, line.length));
-        if (!full.includes(snippet)) {
-          appendLines.push(line);
-        }
-      });
-      if (appendLines.length > 0) {
-        full = full ? `${full}\n${appendLines.join('\n')}` : appendLines.join('\n');
+      if (Array.isArray(extraRaw)) {
+        extraRaw.forEach(item => { if (item) sources.push(String(item)); });
+      } else {
+        sources.push(String(extraRaw));
       }
     }
 
-    return full;
+    const uniqueLines = [];
+    const seenKeys = [];
+
+    sources.forEach(src => {
+      const cleaned = cleanNoteText(src);
+      if (!cleaned) return;
+      const splitLines = cleaned
+        .replace(/\r\n/g, '\n')
+        .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
+        .split('\n')
+        .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+        .filter(Boolean);
+
+      splitLines.forEach(line => {
+        const key = normalizeNoteCompareKey(line);
+        if (!key) return;
+        const alreadyCovered = seenKeys.some(existingKey =>
+          existingKey === key ||
+          (key.length >= 12 && existingKey.includes(key)) ||
+          (existingKey.length >= 12 && key.includes(existingKey) && existingKey.length >= key.length - 4)
+        );
+        if (!alreadyCovered) {
+          // If this line is strictly a richer superset of an earlier shorter line, replace the earlier one
+          const supersetIdx = seenKeys.findIndex(existingKey => existingKey.length >= 8 && key.includes(existingKey));
+          if (supersetIdx !== -1 && line.length > uniqueLines[supersetIdx].length) {
+            uniqueLines[supersetIdx] = line;
+            seenKeys[supersetIdx] = key;
+          } else {
+            uniqueLines.push(line);
+            seenKeys.push(key);
+          }
+        }
+      });
+    });
+
+    return uniqueLines.join('\n').trim();
   }
 
   const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
@@ -6113,29 +6128,8 @@ async function downloadAllSelectedBundles() {
       </div>
 
       <div class="glass-card" style="margin-top: 8px; animation: fadeInView 0.25s ease-out;">
-        <div class="glass-card-header" style="flex-wrap: wrap; gap: 8px;">
-          <div>
-            <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main);">
-              📅 ${dayData.display_date} के समाचार एवं प्रश्न
-            </h3>
-            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              ${attemptedCount > 0 ? `कुल ${questions.length} में से ${attemptedCount} हल किए (${correctCount} सही) • ` : `कुल ${questions.length} प्रश्न उपलब्ध • `}RPSC / RSSB एग्जामिनर स्तर
-            </p>
-          </div>
-          <div style="display: flex; gap: 6px;">
-            ${attemptedCount > 0 ? `
-              <button class="btn btn-secondary btn-sm" data-action="reset-date-answers" data-date="${dayData.date}" title="दोबारा हल करने के लिए री-सेट करें">
-                🔄 पुनः हल करें
-              </button>
-            ` : ''}
-            <button class="btn btn-secondary btn-sm" data-action="open-full-workspace">
-              🖨️ फुल स्क्रीन / PDF
-            </button>
-          </div>
-        </div>
-
         <!-- View & Mode Toggles -->
-        <div class="view-mode-toggles" style="margin: 14px 0 16px 0;">
+        <div class="view-mode-toggles" style="margin: 0 0 14px 0;">
           <div class="segmented-control">
             <button class="segment-btn ${!isOneLiner ? 'active' : ''}" data-action="switch-date-view" data-view="mcq">
               📝 MCQ अभ्यास
@@ -6145,9 +6139,16 @@ async function downloadAllSelectedBundles() {
             </button>
           </div>
 
-          <button class="segment-btn active" data-action="switch-date-mode" data-mode="practice">
-            ⚡ प्रैक्टिस मोड
-          </button>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            ${attemptedCount > 0 ? `
+              <button class="btn btn-secondary btn-sm" data-action="reset-date-answers" data-date="${dayData.date}" title="दोबारा हल करने के लिए री-सेट करें">
+                🔄 पुनः हल करें
+              </button>
+            ` : ''}
+            <button class="segment-btn active" data-action="switch-date-mode" data-mode="practice">
+              ⚡ प्रैक्टिस मोड
+            </button>
+          </div>
         </div>
     `;
 
@@ -7191,11 +7192,130 @@ async function downloadAllSelectedBundles() {
     return html;
   }
 
+  const PDF_CARD_SHARED_CSS = `
+  .pdf-q-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 4px 6px;
+    background: #ffffff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .pdf-q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 3.5px;
+  }
+  .pdf-q-num {
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 8.8px;
+    font-weight: 800;
+    padding: 1px 4.5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    line-height: 1.25;
+  }
+  .pdf-q-text {
+    font-size: 9.8px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.32;
+    word-break: break-word;
+  }
+  .pdf-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 1px;
+    margin-bottom: 3px;
+  }
+  .pdf-option-row {
+    display: flex;
+    align-items: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 3.5px;
+    padding: 1.8px 5px;
+    font-size: 8.9px;
+    background: #ffffff;
+    color: #334155;
+    line-height: 1.24;
+  }
+  .pdf-opt-label {
+    font-weight: 700;
+    margin-right: 4.5px;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .pdf-opt-text {
+    flex: 1;
+    word-break: break-word;
+  }
+  .pdf-option-row.is-correct {
+    background: #f0fdf4 !important;
+    border: 1.3px solid #16a34a !important;
+    color: #14532d !important;
+    font-weight: 700 !important;
+  }
+  .pdf-option-row.is-correct .pdf-opt-label {
+    color: #15803d !important;
+    font-weight: 800 !important;
+  }
+  .pdf-correct-tag {
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 7.8px;
+    font-weight: 800;
+    padding: 0.5px 4px;
+    border-radius: 2.5px;
+    margin-left: 4px;
+    white-space: nowrap;
+    letter-spacing: 0.15px;
+  }
+  .pdf-q-note {
+    font-size: 8.5px;
+    color: #334155;
+    background: #f8fafc;
+    border-top: 1px dashed #cbd5e1;
+    border-radius: 0 0 3.5px 3.5px;
+    padding: 3px 5px 2.5px 5px;
+    margin-top: 1.5px;
+    line-height: 1.28;
+    word-break: break-word;
+  }
+  .pdf-q-note strong {
+    color: #1e3a8a;
+  }
+  .pdf-note-extras {
+    margin-top: 2px;
+    padding-top: 2px;
+    border-top: 1px dotted #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5px;
+  }
+  .pdf-note-extra-row {
+    font-size: 8.2px;
+    line-height: 1.27;
+    color: #1e293b;
+  }
+  .pdf-note-extra-lbl {
+    font-weight: 800;
+    color: #1d4ed8;
+  }
+`;
+
   function estimatePdfCardHeightMm(q) {
-    // Estimate rendered vertical height (in mm) for a half-width A4 column (~92mm wide)
-    const charsPerLineQ = 42;
-    const charsPerLineOpt = 44;
-    const charsPerLineNote = 50;
+    // Fallback estimator calibrated to compact 98mm half-width A4 column
+    const charsPerLineQ = 47;
+    const charsPerLineOpt = 50;
+    const charsPerLineNote = 58;
 
     const qLines = Math.max(1, Math.ceil(String(q.question || '').length / charsPerLineQ));
     let optLinesTotal = 0;
@@ -7220,11 +7340,41 @@ async function downloadAllSelectedBundles() {
       });
     }
 
-    // Padding + borders + gaps (~7.5mm) + question lines + option rows + note lines
-    const qHeight = qLines * 4.0;
-    const optsHeight = optLinesTotal * 3.5 + opts.length * 2.4;
-    const noteHeight = noteLines > 0 ? (noteLines * 3.4 + 3.5) : 0;
-    return Math.ceil(7.5 + qHeight + optsHeight + noteHeight);
+    const qHeight = qLines * 3.35;
+    const optsHeight = optLinesTotal * 2.85 + opts.length * 1.75;
+    const noteHeight = noteLines > 0 ? (noteLines * 2.85 + 2.2) : 0;
+    return Math.ceil(4.6 + qHeight + optsHeight + noteHeight);
+  }
+
+  function measurePdfCardsExactHeightMm(renderedCardsHtml, questions) {
+    // Measure exact rendered card heights in an offscreen 98mm column matching A4 print CSS
+    try {
+      if (typeof document !== 'undefined' && document.body) {
+        const host = document.createElement('div');
+        host.id = 'pdf-height-measurer';
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;width:98mm;visibility:hidden;pointer-events:none;z-index:-1;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari","Helvetica Neue",sans-serif;font-size:9.8px;line-height:1.32;box-sizing:border-box;';
+        host.innerHTML = `<style>#pdf-height-measurer *{box-sizing:border-box;margin:0;padding:0;}${PDF_CARD_SHARED_CSS}</style>${renderedCardsHtml.join('')}`;
+        document.body.appendChild(host);
+
+        const cardNodes = host.querySelectorAll('.pdf-q-card');
+        const heights = [];
+        const PX_PER_MM = 96 / 25.4;
+        for (let i = 0; i < renderedCardsHtml.length; i++) {
+          const node = cardNodes[i];
+          const pxH = node ? node.getBoundingClientRect().height : 0;
+          if (pxH > 20) {
+            heights.push((pxH / PX_PER_MM) + 0.6);
+          } else {
+            heights.push(estimatePdfCardHeightMm(questions[i]));
+          }
+        }
+        host.remove();
+        return heights;
+      }
+    } catch (e) {
+      // Fallback to calibrated mathematical estimation
+    }
+    return questions.map(q => estimatePdfCardHeightMm(q));
   }
 
   function buildCleanA4PdfDocument(quizTitle, questions) {
@@ -7233,61 +7383,7 @@ async function downloadAllSelectedBundles() {
     const now = new Date();
     const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-    // Dynamic 2-column A4 pagination: pack natural-height cards tightly with ZERO empty card gaps
-    const MAX_COL_HEIGHT_MM = 244; // A4 (297mm) - margins (14mm) - header/footer (~26mm) - safety (~13mm)
-    const CARD_GAP_MM = 2.0;
-    const pages = [];
-    let currentPage = { left: [], right: [], leftH: 0, rightH: 0 };
-
-    questions.forEach((q, idx) => {
-      const cardH = estimatePdfCardHeightMm(q);
-      const item = { q, globalNum: idx + 1, cardH };
-
-      // Fill left column first, then right column; open a new page only when both columns are full
-      if (currentPage.right.length === 0 && (currentPage.left.length === 0 || currentPage.leftH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM)) {
-        currentPage.left.push(item);
-        currentPage.leftH += (currentPage.left.length > 1 ? CARD_GAP_MM : 0) + cardH;
-      } else if (currentPage.right.length === 0 || currentPage.rightH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM) {
-        currentPage.right.push(item);
-        currentPage.rightH += (currentPage.right.length > 1 ? CARD_GAP_MM : 0) + cardH;
-      } else {
-        pages.push(currentPage);
-        currentPage = { left: [item], right: [], leftH: cardH, rightH: 0 };
-      }
-    });
-
-    if (currentPage.left.length > 0 || currentPage.right.length > 0) {
-      pages.push(currentPage);
-    }
-
-    // Rebalance columns on pages where left column is noticeably taller than right (e.g., last page with 2-8 items)
-    pages.forEach(pg => {
-      const allItems = [...pg.left, ...pg.right];
-      if (allItems.length >= 2 && Math.abs(pg.leftH - pg.rightH) > 40) {
-        let bestSplit = pg.left.length;
-        let bestDiff = Math.abs(pg.leftH - pg.rightH);
-        const calcH = (arr) => arr.reduce((sum, it, i) => sum + it.cardH + (i > 0 ? CARD_GAP_MM : 0), 0);
-        for (let split = 1; split < allItems.length; split++) {
-          const lH = calcH(allItems.slice(0, split));
-          const rH = calcH(allItems.slice(split));
-          if (lH <= MAX_COL_HEIGHT_MM && rH <= MAX_COL_HEIGHT_MM) {
-            const diff = Math.abs(lH - rH);
-            if (diff < bestDiff) {
-              bestDiff = diff;
-              bestSplit = split;
-            }
-          }
-        }
-        pg.left = allItems.slice(0, bestSplit);
-        pg.right = allItems.slice(bestSplit);
-        pg.leftH = calcH(pg.left);
-        pg.rightH = calcH(pg.right);
-      }
-    });
-
-    const totalPages = Math.max(1, pages.length);
-
-    const renderCard = ({ q, globalNum }) => {
+    const renderCard = (q, globalNum) => {
       const correctIdx = (q.correct_index !== undefined) ? q.correct_index : 0;
       const noteHtml = formatPdfNoteHtml(q);
 
@@ -7318,10 +7414,69 @@ async function downloadAllSelectedBundles() {
       `;
     };
 
+    // Pre-render every card once and measure its exact rendered height (in mm)
+    const renderedCards = questions.map((q, idx) => renderCard(q, idx + 1));
+    const measuredHeights = measurePdfCardsExactHeightMm(renderedCards, questions);
+
+    // Pack cards tightly into 2 full-height A4 columns (297mm - 10mm @page margins - 16mm header/footer = 271mm usable)
+    const MAX_COL_HEIGHT_MM = 264;
+    const CARD_GAP_MM = 1.3;
+    const pages = [];
+    let currentPage = { left: [], right: [], leftH: 0, rightH: 0 };
+
+    questions.forEach((q, idx) => {
+      const cardH = measuredHeights[idx];
+      const item = { html: renderedCards[idx], cardH };
+
+      // Fill left column all the way down, then right column all the way down, before opening a new page
+      if (currentPage.right.length === 0 && (currentPage.left.length === 0 || currentPage.leftH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM)) {
+        currentPage.left.push(item);
+        currentPage.leftH += (currentPage.left.length > 1 ? CARD_GAP_MM : 0) + cardH;
+      } else if (currentPage.right.length === 0 || currentPage.rightH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM) {
+        currentPage.right.push(item);
+        currentPage.rightH += (currentPage.right.length > 1 ? CARD_GAP_MM : 0) + cardH;
+      } else {
+        pages.push(currentPage);
+        currentPage = { left: [item], right: [], leftH: cardH, rightH: 0 };
+      }
+    });
+
+    if (currentPage.left.length > 0 || currentPage.right.length > 0) {
+      pages.push(currentPage);
+    }
+
+    // Balance columns on the last page (or single-page PDF) so left and right heights match neatly
+    const lastPage = pages[pages.length - 1];
+    if (lastPage) {
+      const allItems = [...lastPage.left, ...lastPage.right];
+      if (allItems.length >= 2 && Math.abs(lastPage.leftH - lastPage.rightH) > 25) {
+        let bestSplit = lastPage.left.length;
+        let bestDiff = Math.abs(lastPage.leftH - lastPage.rightH);
+        const calcH = (arr) => arr.reduce((sum, it, i) => sum + it.cardH + (i > 0 ? CARD_GAP_MM : 0), 0);
+        for (let split = 1; split < allItems.length; split++) {
+          const lH = calcH(allItems.slice(0, split));
+          const rH = calcH(allItems.slice(split));
+          if (lH <= MAX_COL_HEIGHT_MM && rH <= MAX_COL_HEIGHT_MM) {
+            const diff = Math.abs(lH - rH);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestSplit = split;
+            }
+          }
+        }
+        lastPage.left = allItems.slice(0, bestSplit);
+        lastPage.right = allItems.slice(bestSplit);
+        lastPage.leftH = calcH(lastPage.left);
+        lastPage.rightH = calcH(lastPage.right);
+      }
+    }
+
+    const totalPages = Math.max(1, pages.length);
+
     let pagesHtml = '';
     pages.forEach((pg, pageIndex) => {
-      const leftColHtml = pg.left.map(renderCard).join('');
-      const rightColHtml = pg.right.map(renderCard).join('');
+      const leftColHtml = pg.left.map(it => it.html).join('');
+      const rightColHtml = pg.right.map(it => it.html).join('');
 
       pagesHtml += `
         <div class="pdf-page">
@@ -7362,7 +7517,7 @@ async function downloadAllSelectedBundles() {
 <style>
   @page {
     size: A4 portrait;
-    margin: 7mm 8mm 7mm 8mm;
+    margin: 5mm 6mm 5mm 6mm;
   }
   * {
     box-sizing: border-box;
@@ -7375,12 +7530,12 @@ async function downloadAllSelectedBundles() {
     background: #ffffff !important;
     color: #0f172a !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", sans-serif;
-    font-size: 10.5px;
-    line-height: 1.4;
+    font-size: 9.8px;
+    line-height: 1.32;
   }
   .pdf-page {
     width: 100%;
-    min-height: 276mm;
+    min-height: 280mm;
     page-break-after: always;
     break-after: page;
     display: flex;
@@ -7395,19 +7550,19 @@ async function downloadAllSelectedBundles() {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 2px solid #1e3a8a;
-    padding-bottom: 4px;
-    margin-bottom: 6px;
+    border-bottom: 1.8px solid #1e3a8a;
+    padding-bottom: 3px;
+    margin-bottom: 5px;
     flex-shrink: 0;
   }
   .pdf-brand {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 900;
     color: #1e3a8a;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.35px;
   }
   .pdf-doc-title {
-    font-size: 11px;
+    font-size: 10.2px;
     font-weight: 700;
     color: #1e293b;
     margin-top: 1px;
@@ -7420,153 +7575,41 @@ async function downloadAllSelectedBundles() {
     background: #eff6ff;
     color: #1d4ed8;
     border: 1px solid #bfdbfe;
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 4px;
+    padding: 1px 5px;
+    border-radius: 3.5px;
   }
   .pdf-page-num {
-    font-size: 9.5px;
+    font-size: 8.8px;
     color: #64748b;
     font-weight: 600;
-    margin-top: 2px;
+    margin-top: 1.5px;
   }
   .pdf-columns-container {
     display: flex;
     flex: 1;
     align-items: flex-start;
-    gap: 10px;
+    gap: 2mm;
     width: 100%;
   }
   .pdf-column {
     flex: 1;
-    width: calc(50% - 5px);
+    width: calc(50% - 1mm);
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 5px;
   }
-  .pdf-q-card {
-    border: 1.1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 6px 8px;
-    background: #ffffff;
-    page-break-inside: avoid;
-    break-inside: avoid;
-    display: flex;
-    flex-direction: column;
-  }
-  .pdf-q-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin-bottom: 5px;
-  }
-  .pdf-q-num {
-    background: #1e293b;
-    color: #ffffff;
-    font-size: 9.5px;
-    font-weight: 800;
-    padding: 1px 5.5px;
-    border-radius: 3px;
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
-  .pdf-q-text {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #0f172a;
-    line-height: 1.38;
-    word-break: break-word;
-  }
-  .pdf-options-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    margin-top: 2px;
-    margin-bottom: 4px;
-  }
-  .pdf-option-row {
-    display: flex;
-    align-items: center;
-    border: 1px solid #e2e8f0;
-    border-radius: 4px;
-    padding: 3px 6.5px;
-    font-size: 9.5px;
-    background: #ffffff;
-    color: #334155;
-    line-height: 1.32;
-  }
-  .pdf-opt-label {
-    font-weight: 700;
-    margin-right: 5px;
-    color: #475569;
-    flex-shrink: 0;
-  }
-  .pdf-opt-text {
-    flex: 1;
-    word-break: break-word;
-  }
-  .pdf-option-row.is-correct {
-    background: #f0fdf4 !important;
-    border: 1.4px solid #16a34a !important;
-    color: #14532d !important;
-    font-weight: 700 !important;
-  }
-  .pdf-option-row.is-correct .pdf-opt-label {
-    color: #15803d !important;
-    font-weight: 800 !important;
-  }
-  .pdf-correct-tag {
-    background: #16a34a;
-    color: #ffffff;
-    font-size: 8.5px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 3px;
-    margin-left: 5px;
-    white-space: nowrap;
-    letter-spacing: 0.2px;
-  }
-  .pdf-q-note {
-    font-size: 9px;
-    color: #334155;
-    background: #f8fafc;
-    border-top: 1px dashed #cbd5e1;
-    border-radius: 0 0 4px 4px;
-    padding: 4px 5px 3px 5px;
-    margin-top: 2px;
-    line-height: 1.35;
-    word-break: break-word;
-  }
-  .pdf-q-note strong {
-    color: #1e3a8a;
-  }
-  .pdf-note-extras {
-    margin-top: 3px;
-    padding-top: 3px;
-    border-top: 1px dotted #cbd5e1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .pdf-note-extra-row {
-    font-size: 8.75px;
-    line-height: 1.34;
-    color: #1e293b;
-  }
-  .pdf-note-extra-lbl {
-    font-weight: 800;
-    color: #1d4ed8;
-  }
+${PDF_CARD_SHARED_CSS}
   .pdf-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-top: 1px solid #e2e8f0;
-    padding-top: 4px;
+    padding-top: 3px;
     margin-top: auto;
-    font-size: 9px;
+    font-size: 8.5px;
     color: #64748b;
     font-weight: 600;
     flex-shrink: 0;
