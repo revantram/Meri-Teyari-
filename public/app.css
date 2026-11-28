@@ -3287,7 +3287,7 @@ body {
   margin: 6px 0 8px 0 !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 5px !important;
+  gap: 6px !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09) !important;
   transition: all 0.2s ease !important;
   box-sizing: border-box;
@@ -3300,6 +3300,16 @@ body {
 #view-workspace.active .live-test-strip,
 .date-live-test-strip {
   display: flex !important;
+}
+
+/* Flatten wrapper groups so all 5 pills share one uniform flex row with equal spacing */
+.live-test-strip .strip-left,
+.live-test-strip .strip-metrics,
+.live-test-strip .strip-right,
+.date-live-test-strip .strip-left,
+.date-live-test-strip .strip-metrics,
+.date-live-test-strip .strip-right {
+  display: contents;
 }
 
 /* In Focus Mode: sticks right to top of mobile screen */
@@ -3318,30 +3328,29 @@ body {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45) !important;
 }
 
-.strip-left {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
 .strip-timer {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.3);
   border-radius: var(--radius-full);
-  padding: 4px 7px;
+  padding: 0 8px;
   font-family: monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--primary);
   white-space: nowrap;
   user-select: none;
+  box-sizing: border-box;
 }
 
 .strip-timer .timer-pulse-dot {
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -3363,25 +3372,21 @@ body {
   animation: pulseTimerAlert 0.85s infinite alternate;
 }
 
-.strip-metrics {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.metric-pill {
   flex: 1 1 auto;
   min-width: 0;
-  justify-content: center;
-}
-
-.metric-pill {
+  height: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 7px;
   border-radius: var(--radius-full);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   white-space: nowrap;
   user-select: none;
+  box-sizing: border-box;
   transition: transform 0.15s ease, background-color 0.2s ease;
 }
 
@@ -3412,28 +3417,27 @@ body {
   border: 1px solid rgba(100, 116, 139, 0.25);
   color: var(--text-secondary);
   font-family: monospace;
-  font-size: 11px;
-}
-
-.strip-right {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+  font-size: 11.5px;
 }
 
 .strip-exit-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: #dc2626;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   white-space: nowrap;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
@@ -3449,18 +3453,23 @@ body {
 }
 
 .strip-pdf-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
   background: rgba(37, 99, 235, 0.12);
   border: 1px solid rgba(37, 99, 235, 0.3);
   color: var(--primary);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   white-space: nowrap;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
@@ -3480,19 +3489,15 @@ body {
   .live-test-strip,
   .date-live-test-strip {
     padding: 5px 6px !important;
-    gap: 4px !important;
+    gap: 5px !important;
   }
-  .strip-timer {
-    padding: 3px 6px;
-    font-size: 11.5px;
-  }
-  .metric-pill {
-    padding: 3px 5px;
-    font-size: 10.5px;
-  }
-  .strip-pdf-btn {
-    padding: 4px 6px;
-    font-size: 10.5px;
+  .strip-timer,
+  .metric-pill,
+  .strip-pdf-btn,
+  .strip-exit-btn {
+    height: 28px;
+    padding: 0 5px;
+    font-size: 11px;
   }
 }
 
