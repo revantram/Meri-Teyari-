@@ -54,7 +54,7 @@ jobs:
           sed -i 's|src="/parser.js"|src="./parser.js"|g' dist/index.html
           sed -i 's|src="/app.js"|src="./app.js"|g' dist/index.html
 
-      - name: Prepare Firebase google-services.json (if provided)
+      - name: Verify Firebase google-services.json
         env:
           GS_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
           GS_JSON_RAW: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
@@ -70,127 +70,109 @@ jobs:
             echo "🔐 Writing ${GS_TARGET} from ANDROID_GOOGLE_SERVICES_JSON secret..."
             printf '%s' "${GS_JSON_RAW}" > "${GS_TARGET}"
           else
-            echo "::warning::google-services.json is NOT configured yet! Add android/app/google-services.json (or GitHub Secret ANDROID_GOOGLE_SERVICES_JSON / ANDROID_GOOGLE_SERVICES_JSON_BASE64) to activate Native Firebase Auth & Cloud Firestore auto-sync inside the APK."
+            echo "::error::android/app/google-services.json is missing! Commit android/app/google-services.json to the repository."
+            exit 1
           fi
 
-          if [ -f "${GS_TARGET}" ]; then
-            node -e "
-              const fs = require('fs');
-              const j = JSON.parse(fs.readFileSync('${GS_TARGET}', 'utf8'));
-              const clients = Array.isArray(j.client) ? j.client : [];
-              const matched = clients.find(c => c && c.client_info && c.client_info.android_client_info && c.client_info.android_client_info.package_name === 'com.meritaiyari.app');
-              if (!matched) {
-                const found = clients.map(c => c && c.client_info && c.client_info.android_client_info && c.client_info.android_client_info.package_name).filter(Boolean).join(', ');
-                console.error('::error::google-services.json package_name mismatch! Expected com.meritaiyari.app, found: ' + (found || 'none'));
-                process.exit(1);
-              }
-              const hasSha1Client = Array.isArray(matched.oauth_client) && matched.oauth_client.some(o => o && o.client_type === 1);
-              if (!hasSha1Client) {
-                console.log('::warning::google-services.json for com.meritaiyari.app does NOT have an Android SHA-1 OAuth client (client_type: 1). Add your release keystore SHA-1 in Firebase Console and re-download google-services.json for Native Google Sign-In!');
-              }
-              console.log('✅ Verified google-services.json for com.meritaiyari.app (project:', j.project_info && j.project_info.project_id, ', SHA-1 OAuth client:', hasSha1Client ? 'YES' : 'MISSING', ')');
-            "
-          fi
+          node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('${GS_TARGET}', 'utf8'));
+            const clients = Array.isArray(j.client) ? j.client : [];
+            const matched = clients.find(c => c?.client_info?.android_client_info?.package_name === 'com.meritaiyari.app');
+            if (!matched) {
+              const found = clients.map(c => c?.client_info?.android_client_info?.package_name).filter(Boolean).join(', ');
+              console.error('::error::google-services.json package_name mismatch! Expected com.meritaiyari.app, found: ' + (found || 'none'));
+              process.exit(1);
+            }
+            const appId = matched.client_info?.mobilesdk_app_id || '';
+            if (appId !== '1:54425302172:android:b89fffca1543cbfa0aa959') {
+              console.error('::error::google-services.json mobilesdk_app_id mismatch! Expected 1:54425302172:android:b89fffca1543cbfa0aa959, found: ' + appId);
+              process.exit(1);
+            }
+            const sha1Hashes = (matched.oauth_client || [])
+              .filter(o => o && o.client_type === 1 && o.android_info?.certificate_hash)
+              .map(o => String(o.android_info.certificate_hash).toLowerCase());
+            if (sha1Hashes.length === 0) {
+              console.error('::error::google-services.json is missing Android SHA-1 OAuth client (client_type: 1).');
+              process.exit(1);
+            }
+            console.log('✅ Verified google-services.json:', {
+              project_id: j.project_info?.project_id,
+              package_name: 'com.meritaiyari.app',
+              mobilesdk_app_id: appId,
+              sha1_hashes: sha1Hashes
+            });
+          "
 
-      - name: Build & sign Android APK with Gradle + Native Firebase SDK
+      - name: Build & sign Android Release APK with persistent meri-taiyari-release.jks
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASS }}
         run: |
           set -e
           ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS_DIR="$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -n 1)"
 
-          KS_PATH="android/app/release-keystore.jks"
-          rm -f "${KS_PATH}"
+          KS_FILE="meri-taiyari-release.jks"
+          KS_PATH="android/app/${KS_FILE}"
+          rm -f "${KS_PATH}" android/app/release-keystore.jks
 
-          USING_PERSISTENT_KS="false"
-          if [ -n "${KEYSTORE_BASE64}" ]; then
-            if [ -z "${KEYSTORE_PASS}" ] || [ -z "${KEY_ALIAS}" ]; then
-              echo "::error::ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEYSTORE_PASS or ANDROID_KEY_ALIAS is missing in GitHub Repository Secrets."
-              exit 1
-            fi
-            KS_PASS="${KEYSTORE_PASS}"
-            KS_ALIAS="${KEY_ALIAS}"
-            KS_KEY_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
-            echo "🔐 Decoding persistent release keystore from GitHub Secret (ANDROID_KEYSTORE_BASE64) -> ${KS_PATH}..."
-            printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KS_PATH}"
-            keytool -list -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" >/dev/null
-            USING_PERSISTENT_KS="true"
-          else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set yet! Generating a temporary ephemeral keystore at ${KS_PATH}. APKs signed with ephemeral keys CANNOT update previously installed APKs in-place or match your persistent Firebase SHA-1. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASS in GitHub Repository Secrets."
-            KS_PASS="$(openssl rand -hex 16)"
-            KS_ALIAS="meritaiyari_ephemeral"
-            KS_KEY_PASS="${KS_PASS}"
-            keytool -genkeypair -v \
-              -keystore "${KS_PATH}" \
-              -storepass "${KS_PASS}" \
-              -alias "${KS_ALIAS}" \
-              -keypass "${KS_KEY_PASS}" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Meri Taiyari, OU=MCQ Prep, O=Meri Taiyari, L=Jaipur, S=Rajasthan, C=IN"
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${KEYSTORE_PASSWORD}" ] || [ -z "${KEY_ALIAS}" ]; then
+            echo "::error::Missing required GitHub Secrets for release signing! Please configure ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in Repository Settings → Secrets and variables → Actions."
+            exit 1
           fi
 
-          CERT_INFO="$(keytool -list -v -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}")"
+          KS_KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          echo "🔐 Decoding persistent release keystore from ANDROID_KEYSTORE_BASE64 -> ${KS_PATH}..."
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KS_PATH}"
+
+          CERT_INFO="$(keytool -list -v -keystore "${KS_PATH}" -storepass "${KEYSTORE_PASSWORD}" -alias "${KEY_ALIAS}")"
           SHA1_FP="$(printf '%s\n' "${CERT_INFO}" | grep -m1 'SHA1:' | sed 's/^[[:space:]]*SHA1:[[:space:]]*//')"
           SHA256_FP="$(printf '%s\n' "${CERT_INFO}" | grep -m1 'SHA256:' | sed 's/^[[:space:]]*SHA256:[[:space:]]*//')"
-
-          if [ "${USING_PERSISTENT_KS}" = "true" ]; then
-            KS_MODE_LOG="PERSISTENT RELEASE KEYSTORE"
-            KS_MODE_SUMMARY="✅ Persistent Release Keystore"
-          else
-            KS_MODE_LOG="EPHEMERAL FALLBACK KEYSTORE"
-            KS_MODE_SUMMARY="⚠️ Ephemeral Fallback Keystore (set ANDROID_KEYSTORE_BASE64 secret)"
-          fi
 
           echo "================================================================================"
           echo "📋 ANDROID RELEASE SIGNING CERTIFICATE FINGERPRINTS (com.meritaiyari.app)"
           echo "   Firebase Project : gen-lang-client-0999923385"
-          echo "   Keystore Mode    : ${KS_MODE_LOG}"
+          echo "   Keystore File    : ${KS_FILE} (Persistent GitHub Secret)"
+          echo "   Key Alias        : ${KEY_ALIAS}"
           echo "   SHA-1            : ${SHA1_FP}"
           echo "   SHA-256          : ${SHA256_FP}"
           echo "================================================================================"
 
           SHA1_CLEAN="$(printf '%s' "${SHA1_FP}" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          GS_SHA1_MATCH="UNKNOWN"
-          if [ -f "android/app/google-services.json" ]; then
-            GS_SHA1_MATCH="$(node -e "
-              const fs = require('fs');
-              const j = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
-              const matched = (j.client || []).find(c => c?.client_info?.android_client_info?.package_name === 'com.meritaiyari.app');
-              const hashes = (matched?.oauth_client || [])
-                .filter(o => o && o.client_type === 1 && o.android_info && o.android_info.certificate_hash)
-                .map(o => String(o.android_info.certificate_hash).toLowerCase());
-              if (hashes.includes('${SHA1_CLEAN}')) {
-                console.log('MATCH');
-              } else {
-                console.log('MISMATCH:' + (hashes.join(',') || 'none'));
-              }
-            ")"
-          fi
+          GS_SHA1_MATCH="$(node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
+            const matched = (j.client || []).find(c => c?.client_info?.android_client_info?.package_name === 'com.meritaiyari.app');
+            const hashes = (matched?.oauth_client || [])
+              .filter(o => o && o.client_type === 1 && o.android_info?.certificate_hash)
+              .map(o => String(o.android_info.certificate_hash).toLowerCase());
+            console.log(hashes.includes('${SHA1_CLEAN}') ? 'MATCH' : ('MISMATCH:' + (hashes.join(',') || 'none')));
+          ")"
 
           if [ "${GS_SHA1_MATCH}" != "MATCH" ]; then
-            echo "::warning::CRITICAL SHA-1 MISMATCH! APK signing SHA-1 (${SHA1_FP}) does NOT match android/app/google-services.json (${GS_SHA1_MATCH}). Native Firebase Google Sign-In & Firestore cloud sync will fall back to local-only mode until ANDROID_KEYSTORE_BASE64 matches the SHA-1 registered in Firebase Console!"
-          else
-            echo "✅ APK signing SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync will be 100% active."
+            echo "::error::SHA-1 MISMATCH! Keystore SHA-1 (${SHA1_FP}) does NOT match android/app/google-services.json (${GS_SHA1_MATCH})."
+            exit 1
           fi
+          echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           {
             echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
             echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
+            echo "- **Mobile SDK App ID**: \`1:54425302172:android:b89fffca1543cbfa0aa959\`"
             echo "- **Version**: \`v6.0.9\` (\`versionCode: 60900\`)"
-            echo "- **Keystore Mode**: ${KS_MODE_SUMMARY}"
-            echo "- **SHA-1 Fingerprint** (Add to Firebase Console → Project Settings → \`com.meritaiyari.app\`): \`${SHA1_FP}\`"
+            echo "- **Keystore**: ✅ Persistent \`${KS_FILE}\` (GitHub Secrets)"
+            echo "- **SHA-1 Fingerprint**: \`${SHA1_FP}\`"
             echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
-            echo "- **google-services.json SHA-1 Match**: \`${GS_SHA1_MATCH}\`"
+            echo "- **google-services.json SHA-1 Match**: ✅ \`MATCH\`"
           } >> "${GITHUB_STEP_SUMMARY}"
 
-          export ANDROID_KEYSTORE_PATH="release-keystore.jks"
-          export ANDROID_KEYSTORE_PASS="${KS_PASS}"
-          export ANDROID_KEY_ALIAS="${KS_ALIAS}"
-          export ANDROID_KEY_PASS="${KS_KEY_PASS}"
+          export ANDROID_KEYSTORE_PATH="${KS_FILE}"
+          export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD}"
+          export KEY_ALIAS="${KEY_ALIAS}"
+          export KEY_PASSWORD="${KS_KEY_PASS}"
 
           gradle -p android assembleRelease --no-daemon --stacktrace
 
@@ -211,8 +193,8 @@ jobs:
       - name: Cleanup temporary release keystore
         if: always()
         run: |
-          rm -f android/app/release-keystore.jks
-          echo "🧹 Verified android/app/release-keystore.jks cleaned up."
+          rm -f android/app/meri-taiyari-release.jks android/app/release-keystore.jks
+          echo "🧹 Verified temporary keystore files cleaned up."
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4

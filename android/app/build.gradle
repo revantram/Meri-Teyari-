@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'com.google.gms.google-services'
 }
 
 android {
@@ -37,11 +38,11 @@ android {
         }
     }
 
-    def releaseKeystorePath = (project.findProperty("ANDROID_KEYSTORE_PATH") ?: System.getenv("ANDROID_KEYSTORE_PATH") ?: "release-keystore.jks").toString().trim()
+    def releaseKeystorePath = (project.findProperty("ANDROID_KEYSTORE_PATH") ?: System.getenv("ANDROID_KEYSTORE_PATH") ?: "meri-taiyari-release.jks").toString().trim()
     def releaseKeystoreFile = releaseKeystorePath ? file(releaseKeystorePath) : null
-    def releaseStorePassword = (project.findProperty("ANDROID_KEYSTORE_PASS") ?: System.getenv("ANDROID_KEYSTORE_PASS") ?: "").toString()
-    def releaseKeyAlias = (project.findProperty("ANDROID_KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS") ?: "").toString()
-    def releaseKeyPassword = (project.findProperty("ANDROID_KEY_PASS") ?: System.getenv("ANDROID_KEY_PASS") ?: releaseStorePassword).toString()
+    def releaseStorePassword = (project.findProperty("KEYSTORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD") ?: project.findProperty("ANDROID_KEYSTORE_PASS") ?: System.getenv("ANDROID_KEYSTORE_PASS") ?: "").toString()
+    def releaseKeyAlias = (project.findProperty("KEY_ALIAS") ?: System.getenv("KEY_ALIAS") ?: project.findProperty("ANDROID_KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS") ?: "").toString()
+    def releaseKeyPassword = (project.findProperty("KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD") ?: project.findProperty("ANDROID_KEY_PASS") ?: System.getenv("ANDROID_KEY_PASS") ?: releaseStorePassword).toString()
     def hasReleaseSigning = (
         releaseKeystoreFile != null &&
         releaseKeystoreFile.exists() &&
@@ -101,10 +102,4 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
-}
-
-if (file('google-services.json').exists()) {
-    apply plugin: 'com.google.gms.google-services'
-} else {
-    logger.warn('⚠️ android/app/google-services.json not found! APK will build with safe fallback auth until google-services.json is added.')
 }

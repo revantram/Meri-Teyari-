@@ -11,6 +11,7 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/release-keystore.jks
+android/app/meri-taiyari-release.jks
 *.keystore
 *.jks
 
