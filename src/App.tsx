@@ -611,6 +611,87 @@ function CloudWorkspaceHub() {
 
       if (enhanceWithGemini && driveCategory !== 'national_ca' && driveCategory !== 'rajasthan_ca') {
         setStatusMsg({
+            const isSubscribed = hasActiveSubscription(userSubscription);
+
+    if (authReady && user && user.emailVerified && !isSubscribed) {
+    return (
+      <div className="fixed inset-0 z-[9800] bg-black text-white overflow-y-auto p-5 flex flex-col justify-between">
+        <div className="max-w-md w-full mx-auto space-y-5 pt-3">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <span className="text-sm font-extrabold text-amber-400">
+              Meri Teyari • Subscription Required
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Logout
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-1.5">
+            <h2 className="text-lg font-extrabold">
+              {userSubscription?.subscriptionExpiry
+                ? 'Aapka subscription samapt ho gaya hai'
+                : 'App ka upyog karne ke liye plan active karein'}
+            </h2>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Account: {user.email}
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {[
+              { title: 'Monthly Plan (30 Days)', sub: 'Masik subscription' },
+              { title: 'Quarterly Plan (90 Days)', sub: 'Traimasik subscription' },
+              { title: 'Yearly Plan (365 Days)', sub: 'Varshik subscription' },
+            ].map((p) => (
+              <div
+                key={p.title}
+                className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-sm font-bold">{p.title}</div>
+                  <div className="text-xs text-zinc-400">{p.sub}</div>
+                </div>
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const restored = await restoreUserDataFromCloud(user);
+              if (restored) {
+                const rAny = restored as CloudUserRecord & {
+                  subscriptionActive?: boolean;
+                  subscriptionExpiry?: string | null;
+                  planId?: string | null;
+                };
+                setUserSubscription({
+                  subscriptionActive: Boolean(rAny.subscriptionActive),
+                  subscriptionExpiry: rAny.subscriptionExpiry ?? null,
+                  planId: rAny.planId ?? null,
+                });
+              }
+            }}
+            className="w-full rounded-xl bg-white text-black py-3 text-xs font-extrabold flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Subscription status refresh karein
+          </button>
+        </div>
+
+        <div className="text-center text-[11px] text-zinc-600 pt-5">
+          Meri Teyari • Subscription Gate
+        </div>
+      </div>
+    );
+  }
+
           type: 'info',
           text: `✨ Gemini AI द्वारा "${docItem.name}" से परीक्षा-स्तरीय MCQ बनाए जा रहे हैं...`,
         });
