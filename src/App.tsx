@@ -352,10 +352,19 @@ function CloudWorkspaceHub() {
         unsubUserDoc = subscribeToUserCloudData(
           fbUser,
           (record) => {
-            if (record) {
-              setLastSyncedTime(new Date().toLocaleTimeString('hi-IN'));
-              if (typeof window.onMTCloudUserDataSynced === 'function') {
+                          const recAny = record as CloudUserRecord & {
+                subscriptionActive?: boolean;
+                subscriptionExpiry?: string | null;
+                planId?: string | null;
+              };
+              setUserSubscription({
+                subscriptionActive: Boolean(recAny.subscriptionActive),
+                subscriptionExpiry: recAny.subscriptionExpiry ?? null,
+                planId: recAny.planId ?? null,
+              });
+                            if (typeof window.onMTCloudUserDataSynced === 'function') {
                 window.onMTCloudUserDataSynced(record);
+              }
               }
             }
           },
