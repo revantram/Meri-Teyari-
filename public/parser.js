@@ -1864,7 +1864,7 @@
 
   function validateAndRepairQuestion(q) {
     if (!q || typeof q !== 'object') return null;
-    const questionText = (q.question || '').trim();
+    const questionText = String(q.question || q.text || q.prompt || '').trim();
     if (!questionText) return null;
 
     let opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()).filter(Boolean) : [];

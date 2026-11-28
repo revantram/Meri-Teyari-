@@ -47,8 +47,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.1';
-  const APP_BUILD_CODE = 610;
+  const APP_VERSION = '6.0.2';
+  const APP_BUILD_CODE = 60200;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -317,6 +317,10 @@
     if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
     renderCurrentTab();
     setupTodayLiveCard();
+    if (typeof syncAppHeaderHeight === 'function') {
+      syncAppHeaderHeight();
+      requestAnimationFrame(syncAppHeaderHeight);
+    }
     window.scrollTo(0, 0);
   }
 
@@ -632,13 +636,20 @@ function init() {
     showAuthGateStep('google');
   }
 
-  function cacheDomElements() {
+  function syncAppHeaderHeight() {
     const headerEl = document.querySelector('.app-header');
-    if (headerEl) {
-      const h = headerEl.offsetHeight || 64;
-      if (document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
-        document.documentElement.style.setProperty('--app-header-height', `${h}px`);
-      }
+    if (!headerEl) return;
+    const h = Math.round(headerEl.getBoundingClientRect().height || headerEl.offsetHeight || 0);
+    if (h >= 40 && document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
+      document.documentElement.style.setProperty('--app-header-height', `${h}px`);
+    }
+  }
+
+  function cacheDomElements() {
+    syncAppHeaderHeight();
+    if (!window._mtHeaderResizeBound) {
+      window._mtHeaderResizeBound = true;
+      window.addEventListener('resize', syncAppHeaderHeight, { passive: true });
     }
 
     DOM.headerStreak = document.getElementById('header-streak-badge');
@@ -1856,15 +1867,15 @@ async function downloadAllSelectedBundles() {
 
       if (isLinked) {
         catData.chapters.forEach(c => {
-          totalQ += (c.questions ? c.questions.length : 0);
-          if (c.questions) {
-            c.questions.forEach(q => {
-              if (AppState.practiceAnswers[q.id] !== undefined) {
-                attemptedQ++;
-                if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
-              }
-            });
-          }
+          if (!c || !Array.isArray(c.questions)) return;
+          c.questions.forEach(q => {
+            if (!q) return;
+            totalQ++;
+            if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
+              attemptedQ++;
+              if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
+            }
+          });
         });
       }
 
@@ -2016,10 +2027,11 @@ async function downloadAllSelectedBundles() {
       let correctQ = 0;
       if (isLinked) {
         subj.chapters.forEach(c => {
-          const qList = c.questions || [];
-          totalQ += qList.length;
-          qList.forEach(q => {
-            if (AppState.practiceAnswers[q.id] !== undefined) {
+          if (!c || !Array.isArray(c.questions)) return;
+          c.questions.forEach(q => {
+            if (!q) return;
+            totalQ++;
+            if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
               attemptedQ++;
               if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
             }
@@ -2605,6 +2617,9 @@ async function downloadAllSelectedBundles() {
       gateEl.style.display = 'none';
       document.body.classList.remove('auth-gate-active');
     }
+    if (typeof syncAppHeaderHeight === 'function') {
+      requestAnimationFrame(syncAppHeaderHeight);
+    }
   }
 
   function checkAndEnforceAuthGate() {
@@ -3158,7 +3173,7 @@ async function downloadAllSelectedBundles() {
       return window.DocParser.validateAndRepairQuestion(q);
     }
     if (!q || typeof q !== 'object') return null;
-    const qText = (q.question || '').trim();
+    const qText = String(q.question || q.text || q.prompt || '').trim();
     if (!qText) return null;
 
     let opts = Array.isArray(q.options) ? q.options.map(o => String(o||'').replace(/[\s।\.\,;:–\-_\|\!\?]+$/, '').trim()).filter(Boolean) : [];
@@ -3212,15 +3227,22 @@ async function downloadAllSelectedBundles() {
 
   function sanitizeAllDatabaseQuestions(db) {
     if (!db) return;
+    const cleanList = (arr) => {
+      if (!Array.isArray(arr)) return [];
+      const out = [];
+      for (let i = 0; i < arr.length; i++) {
+        const rep = validateAndRepairQuestion(arr[i]);
+        if (rep) out.push(rep);
+      }
+      return out;
+    };
     try {
       // CA
       ['national_ca', 'rajasthan_ca'].forEach(cat => {
         if (db[cat] && db[cat].dates) {
           Object.values(db[cat].dates).forEach(d => {
-            if (Array.isArray(d.questions)) {
-              for (let i = 0; i < d.questions.length; i++) {
-                d.questions[i] = validateAndRepairQuestion(d.questions[i]);
-              }
+            if (d && Array.isArray(d.questions)) {
+              d.questions = cleanList(d.questions);
             }
           });
         }
@@ -3228,12 +3250,10 @@ async function downloadAllSelectedBundles() {
       // GK
       if (db.rajasthan_gk) {
         Object.values(db.rajasthan_gk).forEach(sub => {
-          if (Array.isArray(sub.chapters)) {
+          if (sub && Array.isArray(sub.chapters)) {
             sub.chapters.forEach(ch => {
-              if (Array.isArray(ch.questions)) {
-                for (let i = 0; i < ch.questions.length; i++) {
-                  ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
-                }
+              if (ch && Array.isArray(ch.questions)) {
+                ch.questions = cleanList(ch.questions);
               }
             });
           }
@@ -3243,10 +3263,8 @@ async function downloadAllSelectedBundles() {
       ['science', 'computer'].forEach(cat => {
         if (db[cat] && Array.isArray(db[cat].chapters)) {
           db[cat].chapters.forEach(ch => {
-            if (Array.isArray(ch.questions)) {
-              for (let i = 0; i < ch.questions.length; i++) {
-                ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
-              }
+            if (ch && Array.isArray(ch.questions)) {
+              ch.questions = cleanList(ch.questions);
             }
           });
         }
@@ -3254,12 +3272,10 @@ async function downloadAllSelectedBundles() {
       // LSA
       if (db.lsa_subjects) {
         Object.values(db.lsa_subjects).forEach(sub => {
-          if (Array.isArray(sub.chapters)) {
+          if (sub && Array.isArray(sub.chapters)) {
             sub.chapters.forEach(ch => {
-              if (Array.isArray(ch.questions)) {
-                for (let i = 0; i < ch.questions.length; i++) {
-                  ch.questions[i] = validateAndRepairQuestion(ch.questions[i]);
-                }
+              if (ch && Array.isArray(ch.questions)) {
+                ch.questions = cleanList(ch.questions);
               }
             });
           }

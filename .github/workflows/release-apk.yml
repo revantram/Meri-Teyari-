@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.0.1)
+name: Build & Release Android APK (v6.0.2)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.0.1)'
+        description: 'Release tag name (e.g., v6.0.2)'
         required: false
-        default: 'v6.0.1'
+        default: 'v6.0.2'
 
 permissions:
   contents: write
@@ -98,8 +98,11 @@ jobs:
           KS_KEY_PASS="${KEY_PASS:-$KS_PASS}"
 
           if [ -n "${KEYSTORE_BASE64}" ]; then
-            echo "${KEYSTORE_BASE64}" | base64 -d > "${KS_PATH}"
+            echo "🔐 Decoding persistent release keystore from GitHub Secret (ANDROID_KEYSTORE_BASE64)..."
+            printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KS_PATH}"
+            keytool -list -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" >/dev/null
           else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set! Generating an ephemeral keystore — APKs signed with ephemeral keys CANNOT update previously installed APKs in-place. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS in GitHub Repository Secrets."
             keytool -genkeypair -v \
               -keystore "${KS_PATH}" \
               -storepass "${KS_PASS}" \
@@ -109,8 +112,11 @@ jobs:
               -dname "CN=Meri Taiyari, OU=MCQ Prep, O=Meri Taiyari, L=Jaipur, S=Rajasthan, C=IN"
           fi
 
-          # 6. Sign & verify APK
+          # 6. Sign & verify APK (v1 + v2 + v3 schemes for full Android 7–15 compatibility)
           "${BUILD_TOOLS_DIR}/apksigner" sign \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
             --ks "${KS_PATH}" \
             --ks-pass "pass:${KS_PASS}" \
             --ks-key-alias "${KS_ALIAS}" \
@@ -118,7 +124,7 @@ jobs:
             --out MeriTaiyari_MCQ_Prep.apk \
             "${BUILD_DIR}/aligned.apk"
 
-          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose MeriTaiyari_MCQ_Prep.apk
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs MeriTaiyari_MCQ_Prep.apk
           ls -lh MeriTaiyari_MCQ_Prep.apk
 
       - name: Upload APK as Workflow Artifact
@@ -130,13 +136,13 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.1' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.1' }})"
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.2' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.2' }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.0.1)
-            - 🔐 **सुरक्षित Google Sign-In एवं स्थायी लॉगिन सेशन**: ऐप बंद कर दोबारा खोलने पर बार-बार लॉगिन नहीं मांगेगा और एडमिन कंट्रोल केवल सत्यापित Google खाते व नंबर से ही सक्रिय होगा
-            - 🏠 **मुख्य होम डैशबोर्ड रीडायरेक्ट**: लॉगिन के बाद सीधे 'मेरी तैयारी' होम डैशबोर्ड खुलेगा
-            - 🚀 **एकीकृत ऑटो-अपडेट एवं सीधा Android इंस्टॉलर**: केवल नया अपडेट आने पर ऊपर की तरफ नोटिफिकेशन दिखेगा और 1-क्लिक में सीधा सिस्टम इंस्टॉलर खुलेगा
+            ### ✨ इस रिलीज़ में नया क्या है (v6.0.2)
+            - 🎨 **संपूर्ण UI व लेआउट सुधार**: सभी कार्ड, विकल्प, सेटिंग्स, लॉगिन स्क्रीन व हेडर की स्पेसिंग और पठनीयता पूरी तरह दुरुस्त
+            - 📚 **GK टैब फिक्स**: राजस्थान भूगोल, कला-संस्कृति, इतिहास, पॉलिटी व कंप्यूटर के सभी 5 विषय व प्रश्न सही रूप से लोड होंगे
+            - 📦 **बेहतर APK अपडेट संगतता**: Android `versionCode` (60200) व v1/v2/v3 साइनिंग सुधार
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

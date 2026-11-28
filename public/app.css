@@ -158,8 +158,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Keep reset scoped so Tailwind v4 @layer utilities inside React Cloud Studio (#mt-cloud-root) are never wiped out */
-*:not(#mt-cloud-root):not(#mt-cloud-root *) {
+/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React Cloud Studio (#mt-cloud-root) are never wiped out */
+:where(*:not(#mt-cloud-root):not(#mt-cloud-root *)) {
   margin: 0;
   padding: 0;
 }
@@ -230,14 +230,21 @@ body {
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 100;
-  background: var(--glass-bg);
-  border-bottom: 1px solid var(--glass-border);
+  z-index: 1005;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--glass-border-subtle);
   box-shadow: var(--glass-shadow-sm);
   padding: 12px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+[data-theme="dark"] .app-header {
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
 .brand-wrapper {
@@ -3139,7 +3146,7 @@ body {
   display: none;
   position: -webkit-sticky !important;
   position: sticky !important;
-  top: calc(var(--app-header-height, 64px) + 6px) !important;
+  top: calc(var(--app-header-height, 68px) + 4px) !important;
   z-index: 999 !important;
   background: var(--glass-card-solid, rgba(255, 255, 255, 0.96)) !important;
   backdrop-filter: blur(20px) !important;
