@@ -300,7 +300,7 @@ public class NativeFirebaseBridge {
             final long accuracy = attempted > 0
                 ? clampLong(Math.round((correct * 100.0) / (double) attempted), 0L, 100L)
                 : 0L;
-            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.4");
+            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.5");
 
             final DocumentReference userRef = mDb.collection("users").document(uid);
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);

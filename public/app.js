@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.4';
-  const APP_BUILD_CODE = 60400;
+  const APP_VERSION = '6.0.5';
+  const APP_BUILD_CODE = 60500;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -367,6 +367,18 @@
     return AppState.practiceAnswers;
   }
 
+  function getSafeCorrectIndex(q) {
+    if (!q || !Array.isArray(q.options) || q.options.length === 0) return -1;
+    const raw = (q.correct_index !== undefined && q.correct_index !== null)
+      ? q.correct_index
+      : q.correctIndex;
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < q.options.length) {
+      return parsed;
+    }
+    return 0;
+  }
+
   function updateTestStripScore() {
     if (!AppState.activeContext || !AppState.activeContext.questions) return;
     const questions = AppState.activeContext.questions;
@@ -378,9 +390,9 @@
 
     questions.forEach(q => {
       const ans = answersMap[q.id];
-      if (ans !== undefined) {
+      if (ans !== undefined && ans !== null) {
         attempted++;
-        if (ans === q.correct_index) {
+        if (Number(ans) === getSafeCorrectIndex(q)) {
           correct++;
         } else {
           wrong++;
@@ -853,9 +865,21 @@ function init() {
             delete AppState.db[cat].dates['totalDates'];
 
             const initDates = window.INITIAL_DATA[cat].dates;
+            const needsV605Upgrade = !AppState.db.config || !AppState.db.config.ca_curated_v605;
             for (let d in initDates) {
-              if (!AppState.db[cat].dates[d] || !AppState.db[cat].dates[d].questions || AppState.db[cat].dates[d].questions.length === 0 || !AppState.db.config || !AppState.db.config.ca_curated_v601) {
+              if (!AppState.db[cat].dates[d] || !AppState.db[cat].dates[d].questions || AppState.db[cat].dates[d].questions.length === 0 || needsV605Upgrade) {
                 AppState.db[cat].dates[d] = JSON.parse(JSON.stringify(initDates[d]));
+              }
+            }
+            // Repair & homogenize any extra synced dates already cached in localStorage (e.g. newly added dates)
+            if (needsV605Upgrade && window.TaiyariParser && typeof window.TaiyariParser.homogenizeQuestionOptions === 'function') {
+              const isRajCat = (cat === 'rajasthan_ca');
+              for (let d in AppState.db[cat].dates) {
+                if (initDates[d]) continue;
+                const dayObj = AppState.db[cat].dates[d];
+                if (dayObj && Array.isArray(dayObj.questions)) {
+                  dayObj.questions = dayObj.questions.map(q => window.TaiyariParser.homogenizeQuestionOptions(q, isRajCat));
+                }
               }
             }
             if (window.INITIAL_DATA[cat].doc_url && !AppState.db[cat].doc_url) {
@@ -867,6 +891,7 @@ function init() {
         if (!AppState.db.config) AppState.db.config = {};
         AppState.db.config.ca_curated_v5550 = true;
         AppState.db.config.ca_curated_v601 = true;
+        AppState.db.config.ca_curated_v605 = true;
         AppState.db.config.version = APP_VERSION;
         AppState.db.config.build_number = APP_BUILD_CODE;
         saveDatabase();
@@ -1329,13 +1354,35 @@ function init() {
                   catNewCount++;
                   mergedAny = true;
                 } else {
-                  // Ensure existing question options and notes are refreshed if updated in doc
+                  // Never silently mutate rendered options/correct_index in memory without re-rendering!
                   const exIdx = curQuestions.findIndex(q => (q.question || '').trim() === nqText);
                   if (exIdx !== -1 && nq.options && nq.options.length >= 4) {
-                    curQuestions[exIdx].options = nq.options;
-                    curQuestions[exIdx].correct_index = nq.correct_index;
-                    curQuestions[exIdx].correctIndex = nq.correct_index;
-                    if (nq.note) curQuestions[exIdx].note = nq.note;
+                    const existingQ = curQuestions[exIdx];
+                    const exCorrectIdx = getSafeCorrectIndex(existingQ);
+                    const nqCorrectIdx = getSafeCorrectIndex(nq);
+                    const exAnsNorm = String((existingQ.options && existingQ.options[exCorrectIdx]) || '').replace(/[\s।\.\,;:()]+/g, '').toLowerCase();
+                    const nqAnsNorm = String((nq.options && nq.options[nqCorrectIdx]) || '').replace(/[\s।\.\,;:()]+/g, '').toLowerCase();
+
+                    // Refresh options/correct_index if existing options were broken, imbalanced/mismatched, or the actual answer text changed in the doc
+                    const hasImbalancedOpts = (window.TaiyariParser && typeof window.TaiyariParser.needsOptionHomogenization === 'function')
+                      ? window.TaiyariParser.needsOptionHomogenization(existingQ, catKey === 'rajasthan_ca')
+                      : false;
+                    const needsOptionsRepair = !Array.isArray(existingQ.options) || existingQ.options.length < 4 || hasImbalancedOpts || (exAnsNorm && nqAnsNorm && exAnsNorm !== nqAnsNorm);
+                    if (needsOptionsRepair) {
+                      existingQ.options = nq.options;
+                      existingQ.correct_index = nqCorrectIdx;
+                      existingQ.correctIndex = nqCorrectIdx;
+                      mergedAny = true;
+                    }
+                    // Safely upgrade note/extra_info when synced doc has richer notes
+                    if (nq.note && nq.note.length > String(existingQ.note || '').length) {
+                      existingQ.note = nq.note;
+                      existingQ.explanation = nq.explanation || nq.note;
+                      if (Array.isArray(nq.extra_info) && nq.extra_info.length > 0) {
+                        existingQ.extra_info = nq.extra_info;
+                      }
+                      mergedAny = true;
+                    }
                   }
                 }
               });
@@ -3662,6 +3709,7 @@ async function downloadAllSelectedBundles() {
       cIdx = 0;
     }
 
+    const targetCorrectText = String(opts[cIdx] || '').replace(/[\s।\.\,;:–\-_\|\!\?]+$/, '').trim();
     const uniqueOpts = [];
     opts.forEach(o => {
       const co = String(o || '').replace(/[\s।\.\,;:–\-_\|\!\?]+$/, '').trim();
@@ -3672,7 +3720,12 @@ async function downloadAllSelectedBundles() {
       if (uniqueOpts.length >= 4) break;
       if (!uniqueOpts.includes(g)) uniqueOpts.push(g);
     }
-    if (cIdx >= uniqueOpts.length) cIdx = 0;
+    const reIdx = uniqueOpts.indexOf(targetCorrectText);
+    if (reIdx !== -1) {
+      cIdx = reIdx;
+    } else if (cIdx < 0 || cIdx >= uniqueOpts.length) {
+      cIdx = 0;
+    }
 
     return {
       ...q,
@@ -5288,13 +5341,15 @@ async function downloadAllSelectedBundles() {
       q.options.forEach((opt, optIdx) => {
         let optClass = 'option-item';
 
+        const safeCorrectIdx = getSafeCorrectIndex(q);
+        const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
         if (isPractice && hasAnswered) {
-          if (optIdx === q.correct_index) {
+          if (optIdx === safeCorrectIdx) {
             optClass += ' correct';
-          } else if (optIdx === selectedIdx) {
+          } else if (optIdx === safeSelectedIdx) {
             optClass += ' incorrect';
           }
-        } else if (!isPractice && selectedIdx === optIdx) {
+        } else if (!isPractice && safeSelectedIdx === optIdx) {
           optClass += ' selected-exam';
         }
 
@@ -5371,18 +5426,23 @@ async function downloadAllSelectedBundles() {
   }
 
   function updateCardUI(q, qId, optIdx, isPractice) {
+    const safeCorrectIdx = getSafeCorrectIndex(q);
+    const safeSelectedIdx = Number(optIdx);
     const cards = document.querySelectorAll(`[id="card-${qId}"]`);
     cards.forEach(card => {
       const optionEls = card.querySelectorAll('.option-item');
       optionEls.forEach((optEl, idx) => {
+        const attrIdx = optEl.getAttribute('data-opt-idx');
+        const elIdx = (attrIdx !== null && attrIdx !== '') ? Number(attrIdx) : idx;
+        optEl.classList.remove('correct', 'incorrect', 'selected-exam');
         if (isPractice) {
-          if (idx === q.correct_index) {
+          if (elIdx === safeCorrectIdx) {
             optEl.classList.add('correct');
-          } else if (idx === optIdx) {
+          } else if (elIdx === safeSelectedIdx) {
             optEl.classList.add('incorrect');
           }
         } else {
-          optEl.classList.toggle('selected-exam', idx === optIdx);
+          optEl.classList.toggle('selected-exam', elIdx === safeSelectedIdx);
         }
       });
 
@@ -5412,7 +5472,11 @@ async function downloadAllSelectedBundles() {
         q = dayData.questions.find(item => item.id === qId);
       }
     }
-    if (!q) return;
+    if (!q || !Array.isArray(q.options) || q.options.length === 0) return;
+
+    const selectedIdx = Number(optIdx);
+    if (!Number.isInteger(selectedIdx) || selectedIdx < 0 || selectedIdx >= q.options.length) return;
+    const correctIdx = getSafeCorrectIndex(q);
 
     markStreakActivity();
 
@@ -5422,14 +5486,14 @@ async function downloadAllSelectedBundles() {
 
       // In practice mode, lock after first answer
       if (answersMap[qId] !== undefined) return;
-      answersMap[qId] = optIdx;
+      answersMap[qId] = selectedIdx;
 
       // Only persist to long-term storage if it is regular chapter/CA practice
       if (!isSession) {
         savePracticeAnswers();
       }
 
-      const isCorrect = (optIdx === q.correct_index);
+      const isCorrect = (selectedIdx === correctIdx);
 
       // Wrong Vault logic: ONLY save to Wrong Questions Vault if wrong
       if (!isCorrect) {
@@ -6471,13 +6535,15 @@ async function downloadAllSelectedBundles() {
 
         q.options.forEach((opt, optIdx) => {
           let optClass = 'option-item';
+          const safeCorrectIdx = getSafeCorrectIndex(q);
+          const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
           if (isPractice && hasAnswered) {
-            if (optIdx === q.correct_index) {
+            if (optIdx === safeCorrectIdx) {
               optClass += ' correct';
-            } else if (optIdx === selectedIdx) {
+            } else if (optIdx === safeSelectedIdx) {
               optClass += ' incorrect';
             }
-          } else if (!isPractice && selectedIdx === optIdx) {
+          } else if (!isPractice && safeSelectedIdx === optIdx) {
             optClass += ' selected-exam';
           }
 
@@ -7401,7 +7467,7 @@ async function downloadAllSelectedBundles() {
     }
   }
 
-    // ================= STRICT 6 QUESTIONS PER PAGE CLEAN A4 PDF GENERATOR =================
+  // ================= 2-COLUMN AUTO-FLOW CLEAN A4 PDF GENERATOR =================
   function escapeHtml(str) {
     if (!str) return '';
     return String(str)
@@ -7416,466 +7482,273 @@ async function downloadAllSelectedBundles() {
     return String(str).replace(/^नोट\s*[:：]\s*/i, '').replace(/^Note\s*[:：]\s*/i, '').trim();
   }
 
-  function formatPdfNoteHtml(q) {
+  // Extract ONLY additional context/details for the PDF blue note box — NEVER repeat the correct answer
+  function extractPdfExtraNoteHtml(q) {
     const fullNote = (typeof getQuestionFullNote === 'function')
       ? getQuestionFullNote(q)
       : cleanNoteForPdf(q.note || q.explanation || '');
     if (!fullNote) return '';
 
+    const correctIdx = getSafeCorrectIndex(q);
+    const correctAnsText = (Array.isArray(q.options) && q.options[correctIdx] !== undefined)
+      ? String(q.options[correctIdx] || '').trim()
+      : '';
+
+    const normText = (s) => String(s || '')
+      .toLowerCase()
+      .replace(/[\s\.\,\(\)\'\"‘’“”।:\-–—•*]+/g, '')
+      .trim();
+
+    const ansNorm = normText(correctAnsText);
     const rawLines = fullNote
       .replace(/\r\n/g, '\n')
       .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
       .split('\n')
-      .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+      .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').replace(/^नोट\s*[:：]\s*/i, '').trim())
       .filter(Boolean);
 
     if (rawLines.length === 0) return '';
 
-    const mainLine = rawLines[0];
-    const extraLines = rawLines.slice(1);
-    let html = `<div class="pdf-note-main"><strong>नोट:</strong> ${escapeHtml(mainLine)}</div>`;
+    const keptLines = [];
+    rawLines.forEach((line, idx) => {
+      let cleanLine = line;
+      // Strip leading redundant "उत्तर:" / "सही उत्तर:" if present
+      cleanLine = cleanLine.replace(/^(?:सही\s*)?उत्तर\s*[:：]\s*/i, '').trim();
+      const lineNorm = normText(cleanLine);
+      if (!lineNorm) return;
 
-    if (extraLines.length > 0) {
-      html += `<div class="pdf-note-extras">`;
-      extraLines.forEach(line => {
-        const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
-        if (labelMatch) {
-          html += `<div class="pdf-note-extra-row"><span class="pdf-note-extra-lbl">${escapeHtml(labelMatch[1].trim())}:</span> ${escapeHtml(labelMatch[2].trim())}</div>`;
-        } else {
-          html += `<div class="pdf-note-extra-row">• ${escapeHtml(line)}</div>`;
-        }
-      });
-      html += `</div>`;
-    }
-    return html;
-  }
+      // On the first line (or any line), check if it merely repeats the correct answer
+      if (ansNorm && ansNorm.length >= 2) {
+        if (lineNorm === ansNorm) return;
 
-  const PDF_CARD_SHARED_CSS = `
-  .pdf-q-card {
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 4px 6px;
-    background: #ffffff;
-    page-break-inside: avoid;
-    break-inside: avoid;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    width: 100%;
-  }
-  .pdf-q-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 5px;
-    margin-bottom: 3.5px;
-  }
-  .pdf-q-num {
-    background: #1e293b;
-    color: #ffffff;
-    font-size: 8.8px;
-    font-weight: 800;
-    padding: 1px 4.5px;
-    border-radius: 3px;
-    flex-shrink: 0;
-    margin-top: 1px;
-    line-height: 1.25;
-  }
-  .pdf-q-text {
-    font-size: 9.8px;
-    font-weight: 700;
-    color: #0f172a;
-    line-height: 1.32;
-    word-break: break-word;
-  }
-  .pdf-options-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 1px;
-    margin-bottom: 3px;
-  }
-  .pdf-option-row {
-    display: flex;
-    align-items: center;
-    border: 1px solid #e2e8f0;
-    border-radius: 3.5px;
-    padding: 1.8px 5px;
-    font-size: 8.9px;
-    background: #ffffff;
-    color: #334155;
-    line-height: 1.24;
-  }
-  .pdf-opt-label {
-    font-weight: 700;
-    margin-right: 4.5px;
-    color: #475569;
-    flex-shrink: 0;
-  }
-  .pdf-opt-text {
-    flex: 1;
-    word-break: break-word;
-  }
-  .pdf-option-row.is-correct {
-    background: #f0fdf4 !important;
-    border: 1.3px solid #16a34a !important;
-    color: #14532d !important;
-    font-weight: 700 !important;
-  }
-  .pdf-option-row.is-correct .pdf-opt-label {
-    color: #15803d !important;
-    font-weight: 800 !important;
-  }
-  .pdf-correct-tag {
-    background: #16a34a;
-    color: #ffffff;
-    font-size: 7.8px;
-    font-weight: 800;
-    padding: 0.5px 4px;
-    border-radius: 2.5px;
-    margin-left: 4px;
-    white-space: nowrap;
-    letter-spacing: 0.15px;
-  }
-  .pdf-q-note {
-    font-size: 8.5px;
-    color: #334155;
-    background: #f8fafc;
-    border-top: 1px dashed #cbd5e1;
-    border-radius: 0 0 3.5px 3.5px;
-    padding: 3px 5px 2.5px 5px;
-    margin-top: 1.5px;
-    line-height: 1.28;
-    word-break: break-word;
-  }
-  .pdf-q-note strong {
-    color: #1e3a8a;
-  }
-  .pdf-note-extras {
-    margin-top: 2px;
-    padding-top: 2px;
-    border-top: 1px dotted #cbd5e1;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5px;
-  }
-  .pdf-note-extra-row {
-    font-size: 8.2px;
-    line-height: 1.27;
-    color: #1e293b;
-  }
-  .pdf-note-extra-lbl {
-    font-weight: 800;
-    color: #1d4ed8;
-  }
-`;
-
-  function estimatePdfCardHeightMm(q) {
-    // Fallback estimator calibrated to compact 98mm half-width A4 column
-    const charsPerLineQ = 47;
-    const charsPerLineOpt = 50;
-    const charsPerLineNote = 58;
-
-    const qLines = Math.max(1, Math.ceil(String(q.question || '').length / charsPerLineQ));
-    let optLinesTotal = 0;
-    const opts = Array.isArray(q.options) ? q.options : [];
-    opts.forEach(opt => {
-      optLinesTotal += Math.max(1, Math.ceil((String(opt || '').length + 8) / charsPerLineOpt));
-    });
-
-    const fullNote = (typeof getQuestionFullNote === 'function')
-      ? getQuestionFullNote(q)
-      : cleanNoteForPdf(q.note || q.explanation || '');
-    let noteLines = 0;
-    if (fullNote) {
-      const splitLines = fullNote
-        .replace(/\r\n/g, '\n')
-        .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean);
-      splitLines.forEach(line => {
-        noteLines += Math.max(1, Math.ceil((line.length + 5) / charsPerLineNote));
-      });
-    }
-
-    const qHeight = qLines * 3.35;
-    const optsHeight = optLinesTotal * 2.85 + opts.length * 1.75;
-    const noteHeight = noteLines > 0 ? (noteLines * 2.85 + 2.2) : 0;
-    return Math.ceil(4.6 + qHeight + optsHeight + noteHeight);
-  }
-
-  function measurePdfCardsExactHeightMm(renderedCardsHtml, questions) {
-    // Measure exact rendered card heights in an offscreen 98mm column matching A4 print CSS
-    try {
-      if (typeof document !== 'undefined' && document.body) {
-        const host = document.createElement('div');
-        host.id = 'pdf-height-measurer';
-        host.style.cssText = 'position:fixed;left:-99999px;top:0;width:98mm;visibility:hidden;pointer-events:none;z-index:-1;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari","Helvetica Neue",sans-serif;font-size:9.8px;line-height:1.32;box-sizing:border-box;';
-        host.innerHTML = `<style>#pdf-height-measurer *{box-sizing:border-box;margin:0;padding:0;}${PDF_CARD_SHARED_CSS}</style>${renderedCardsHtml.join('')}`;
-        document.body.appendChild(host);
-
-        const cardNodes = host.querySelectorAll('.pdf-q-card');
-        const heights = [];
-        const PX_PER_MM = 96 / 25.4;
-        for (let i = 0; i < renderedCardsHtml.length; i++) {
-          const node = cardNodes[i];
-          const pxH = node ? node.getBoundingClientRect().height : 0;
-          if (pxH > 20) {
-            heights.push((pxH / PX_PER_MM) + 0.6);
+        // Check if line is just "<correctAns> (short translation/state)" or "<correctAns>।"
+        const lineWithoutParen = normText(cleanLine.replace(/\([^)]*\)/g, ''));
+        if (idx === 0 && lineWithoutParen && (lineWithoutParen === ansNorm || ansNorm.includes(lineWithoutParen))) {
+          // If there are additional lines after this, drop this repeated header line completely!
+          if (rawLines.length > 1) return;
+          // If this was the ONLY line, check if the parenthetical has substantial extra context (>18 chars and not just English translation)
+          const parenMatch = cleanLine.match(/\(([^)]+)\)/);
+          if (parenMatch) {
+            const pText = parenMatch[1].trim();
+            const isJustEnglishTrans = /^[A-Za-z0-9\s\-\.\,\'\&\:]+$/.test(pText);
+            if (!isJustEnglishTrans && pText.length >= 18) {
+              cleanLine = pText;
+            } else {
+              return;
+            }
           } else {
-            heights.push(estimatePdfCardHeightMm(questions[i]));
+            return;
+          }
+        } else if (idx === 0 && correctAnsText.length >= 3) {
+          // If first line starts with the exact correct answer followed by dash/colon/sentence, strip the repeated answer prefix
+          const escapedAns = correctAnsText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const prefixRe = new RegExp(`^['"‘“]?${escapedAns}['"’”]?\\s*(?:\\([^)]{1,45}\\)\\s*)?(?:[-–—:।\\.]\\s*)`, 'i');
+          if (prefixRe.test(cleanLine)) {
+            const remainder = cleanLine.replace(prefixRe, '').trim();
+            if (remainder.length >= 10) {
+              cleanLine = remainder;
+            } else {
+              return;
+            }
           }
         }
-        host.remove();
-        return heights;
       }
-    } catch (e) {
-      // Fallback to calibrated mathematical estimation
-    }
-    return questions.map(q => estimatePdfCardHeightMm(q));
+
+      if (cleanLine && normText(cleanLine) !== ansNorm) {
+        keptLines.push(cleanLine);
+      }
+    });
+
+    if (keptLines.length === 0) return '';
+
+    const formattedParts = keptLines.map((line, i) => {
+      const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
+      if (labelMatch) {
+        const lbl = labelMatch[1].trim();
+        const val = labelMatch[2].trim();
+        // Avoid redundant "नोट: विवरण:" on the very first item if label is just "विवरण" or "व्याख्या"
+        if (i === 0 && /^(?:विवरण|व्याख्या|नोट)$/i.test(lbl)) {
+          return escapeHtml(val);
+        }
+        return `<strong>${escapeHtml(lbl)}:</strong> ${escapeHtml(val)}`;
+      }
+      return escapeHtml(line);
+    });
+
+    return formattedParts.join('<br>');
   }
 
   function buildCleanA4PdfDocument(quizTitle, questions) {
     const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
     const totalQuestions = questions.length;
     const now = new Date();
-    const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const safeDocTitle = String(quizTitle || 'MCQ अभ्यास').trim();
 
-    const renderCard = (q, globalNum) => {
-      const correctIdx = (q.correct_index !== undefined) ? q.correct_index : 0;
-      const noteHtml = formatPdfNoteHtml(q);
+    let cardsHtml = '';
+    questions.forEach((q, idx) => {
+      const qNum = String(idx + 1).padStart(2, '0');
+      const correctIdx = getSafeCorrectIndex(q);
+      const extraNoteHtml = extractPdfExtraNoteHtml(q);
 
       let optionsHtml = '';
       (q.options || []).forEach((opt, oi) => {
         const isCorrect = (oi === correctIdx);
-        const optLabel = optionLabels[oi] || '';
-        optionsHtml += `
-          <div class="pdf-option-row ${isCorrect ? 'is-correct' : ''}">
-            <span class="pdf-opt-label">${isCorrect ? '✔ ' + optLabel : optLabel}</span>
-            <span class="pdf-opt-text">${escapeHtml(opt)}</span>
-            ${isCorrect ? '<span class="pdf-correct-tag">✓ उत्तर</span>' : ''}
-          </div>
-        `;
+        const optLabel = optionLabels[oi] || `(${oi + 1})`;
+        optionsHtml += `        <div class="option-line${isCorrect ? ' correct' : ''}">${optLabel} ${escapeHtml(opt)}</div>\n`;
       });
 
-      return `
-        <div class="pdf-q-card">
-          <div class="pdf-q-header">
-            <span class="pdf-q-num">Q${globalNum}</span>
-            <div class="pdf-q-text">${escapeHtml(q.question)}</div>
-          </div>
-          <div class="pdf-options-list">
-            ${optionsHtml}
-          </div>
-          ${noteHtml ? `<div class="pdf-q-note">${noteHtml}</div>` : ''}
-        </div>
-      `;
-    };
+      const noteBlockHtml = extraNoteHtml
+        ? `      <div class="note-box"><span class="note-label">नोट:</span> ${extraNoteHtml}</div>\n`
+        : '';
 
-    // Pre-render every card once and measure its exact rendered height (in mm)
-    const renderedCards = questions.map((q, idx) => renderCard(q, idx + 1));
-    const measuredHeights = measurePdfCardsExactHeightMm(renderedCards, questions);
-
-    // Pack cards tightly into 2 full-height A4 columns (297mm - 10mm @page margins - 16mm header/footer = 271mm usable)
-    const MAX_COL_HEIGHT_MM = 264;
-    const CARD_GAP_MM = 1.3;
-    const pages = [];
-    let currentPage = { left: [], right: [], leftH: 0, rightH: 0 };
-
-    questions.forEach((q, idx) => {
-      const cardH = measuredHeights[idx];
-      const item = { html: renderedCards[idx], cardH };
-
-      // Fill left column all the way down, then right column all the way down, before opening a new page
-      if (currentPage.right.length === 0 && (currentPage.left.length === 0 || currentPage.leftH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM)) {
-        currentPage.left.push(item);
-        currentPage.leftH += (currentPage.left.length > 1 ? CARD_GAP_MM : 0) + cardH;
-      } else if (currentPage.right.length === 0 || currentPage.rightH + CARD_GAP_MM + cardH <= MAX_COL_HEIGHT_MM) {
-        currentPage.right.push(item);
-        currentPage.rightH += (currentPage.right.length > 1 ? CARD_GAP_MM : 0) + cardH;
-      } else {
-        pages.push(currentPage);
-        currentPage = { left: [item], right: [], leftH: cardH, rightH: 0 };
-      }
-    });
-
-    if (currentPage.left.length > 0 || currentPage.right.length > 0) {
-      pages.push(currentPage);
-    }
-
-    // Balance columns on the last page (or single-page PDF) so left and right heights match neatly
-    const lastPage = pages[pages.length - 1];
-    if (lastPage) {
-      const allItems = [...lastPage.left, ...lastPage.right];
-      if (allItems.length >= 2 && Math.abs(lastPage.leftH - lastPage.rightH) > 25) {
-        let bestSplit = lastPage.left.length;
-        let bestDiff = Math.abs(lastPage.leftH - lastPage.rightH);
-        const calcH = (arr) => arr.reduce((sum, it, i) => sum + it.cardH + (i > 0 ? CARD_GAP_MM : 0), 0);
-        for (let split = 1; split < allItems.length; split++) {
-          const lH = calcH(allItems.slice(0, split));
-          const rH = calcH(allItems.slice(split));
-          if (lH <= MAX_COL_HEIGHT_MM && rH <= MAX_COL_HEIGHT_MM) {
-            const diff = Math.abs(lH - rH);
-            if (diff < bestDiff) {
-              bestDiff = diff;
-              bestSplit = split;
-            }
-          }
-        }
-        lastPage.left = allItems.slice(0, bestSplit);
-        lastPage.right = allItems.slice(bestSplit);
-        lastPage.leftH = calcH(lastPage.left);
-        lastPage.rightH = calcH(lastPage.right);
-      }
-    }
-
-    const totalPages = Math.max(1, pages.length);
-
-    let pagesHtml = '';
-    pages.forEach((pg, pageIndex) => {
-      const leftColHtml = pg.left.map(it => it.html).join('');
-      const rightColHtml = pg.right.map(it => it.html).join('');
-
-      pagesHtml += `
-        <div class="pdf-page">
-          <div class="pdf-header">
-            <div class="pdf-brand-box">
-              <div class="pdf-brand">मेरी तैयारी • MCQ PREP</div>
-              <div class="pdf-doc-title">${escapeHtml(quizTitle)}</div>
-            </div>
-            <div class="pdf-header-meta">
-              <span class="pdf-badge">RPSC / RSSB स्तर</span>
-              <div class="pdf-page-num">पृष्ठ ${pageIndex + 1} / ${totalPages}</div>
-            </div>
-          </div>
-
-          <div class="pdf-columns-container">
-            <div class="pdf-column">
-              ${leftColHtml}
-            </div>
-            <div class="pdf-column">
-              ${rightColHtml}
-            </div>
-          </div>
-
-          <div class="pdf-footer">
-            <span>📚 मेरी तैयारी: प्रमाणित परीक्षा-स्तरीय नोट्स एवं अभ्यास प्रश्न</span>
-            <span>कुल प्रश्न: ${totalQuestions} • दिनांक: ${dateStr} • पृष्ठ ${pageIndex + 1} / ${totalPages}</span>
-          </div>
-        </div>
-      `;
+      cardsHtml += `    <div class="question-card">
+      <div class="q-text">${qNum}. ${escapeHtml(q.question)}</div>
+      <div class="options-list">
+${optionsHtml}      </div>
+${noteBlockHtml}    </div>\n`;
     });
 
     return `<!DOCTYPE html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${escapeHtml(quizTitle)}</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${escapeHtml(safeDocTitle)}</title>
 <style>
   @page {
     size: A4 portrait;
-    margin: 5mm 6mm 5mm 6mm;
+    margin: 12mm;
+    @bottom-left {
+      content: "मेरी तैयारी • MCQ अभ्यास (कुल प्रश्न: ${totalQuestions})";
+      font-family: "Noto Sans Devanagari", "Hind", system-ui, sans-serif;
+      font-size: 8.5px;
+      color: #64748B;
+    }
+    @bottom-right {
+      content: "पृष्ठ " counter(page) "/" counter(pages);
+      font-family: "Noto Sans Devanagari", "Hind", system-ui, sans-serif;
+      font-size: 8.5px;
+      font-weight: 600;
+      color: #475569;
+    }
   }
+
   * {
     box-sizing: border-box;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  body {
     margin: 0;
     padding: 0;
+    font-family: "Noto Sans Devanagari", "Hind", system-ui, -apple-system, sans-serif;
+    background: #FFFFFF;
+    color: #0F172A;
+    line-height: 1.5;
   }
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", sans-serif;
-    font-size: 9.8px;
-    line-height: 1.32;
-  }
-  .pdf-page {
-    width: 100%;
-    min-height: 280mm;
-    page-break-after: always;
-    break-after: page;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-  }
-  .pdf-page:last-child {
-    page-break-after: avoid;
-    break-after: avoid;
-  }
-  .pdf-header {
+
+  .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1.8px solid #1e3a8a;
-    padding-bottom: 3px;
-    margin-bottom: 5px;
-    flex-shrink: 0;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid #CBD5E1;
   }
-  .pdf-brand {
-    font-size: 12px;
-    font-weight: 900;
-    color: #1e3a8a;
-    letter-spacing: 0.35px;
+
+  .header-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.35;
   }
-  .pdf-doc-title {
-    font-size: 10.2px;
-    font-weight: 700;
-    color: #1e293b;
-    margin-top: 1px;
-  }
-  .pdf-header-meta {
-    text-align: right;
-  }
-  .pdf-badge {
-    display: inline-block;
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
-    font-size: 8.5px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 3.5px;
-  }
-  .pdf-page-num {
-    font-size: 8.8px;
-    color: #64748b;
+
+  .header-meta {
+    font-size: 11px;
+    color: #475569;
     font-weight: 600;
-    margin-top: 1.5px;
+    white-space: nowrap;
   }
-  .pdf-columns-container {
-    display: flex;
-    flex: 1;
-    align-items: flex-start;
-    gap: 2mm;
-    width: 100%;
+
+  /* दो कॉलम ऑटो-फ्लो: बाएं में जगह कम होने पर पूरा प्रश्न अगले कॉलम या अगले पृष्ठ में जाएगा */
+  .questions-flow {
+    column-count: 2;
+    column-gap: 20px;
+    column-rule: 1px solid #E2E8F0;
+    column-fill: auto;
   }
-  .pdf-column {
-    flex: 1;
-    width: calc(50% - 1mm);
+
+  .question-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #E2E8F0;
+  }
+
+  .q-text {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 0 0 6px 0;
+    color: #0F172A;
+    word-break: break-word;
+  }
+
+  /* ऑप्शंस एक के नीचे एक (लाइन-वाइज़) */
+  .options-list {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 5px;
+    gap: 3px;
+    margin-bottom: 6px;
   }
-${PDF_CARD_SHARED_CSS}
-  .pdf-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px solid #e2e8f0;
-    padding-top: 3px;
-    margin-top: auto;
-    font-size: 8.5px;
-    color: #64748b;
-    font-weight: 600;
-    flex-shrink: 0;
+
+  .option-line {
+    font-size: 10px;
+    line-height: 1.48;
+    padding: 2px 4px;
+    color: #1E293B;
+    word-break: break-word;
+  }
+
+  /* बिना किसी सर्कल या पिल के केवल हरे रंग में सही उत्तर */
+  .option-line.correct {
+    color: #15803D;
+    font-weight: 700;
+  }
+
+  /* अतिरिक्त जानकारी के लिए पूरे नीले रंग का नोट बॉक्स */
+  .note-box {
+    background-color: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-left: 3.5px solid #2563EB;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-top: 6px;
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: #1E3A8A;
+    word-break: break-word;
+  }
+
+  .note-label {
+    font-weight: 700;
+    margin-right: 4px;
   }
 </style>
 </head>
 <body>
-${pagesHtml}
+  <div class="header">
+    <div class="header-title">मेरी तैयारी — ${escapeHtml(safeDocTitle)}</div>
+    <div class="header-meta">${escapeHtml(dateStr)} • ${totalQuestions} प्रश्न</div>
+  </div>
+
+  <div class="questions-flow">
+${cardsHtml}  </div>
 </body>
 </html>`;
   }

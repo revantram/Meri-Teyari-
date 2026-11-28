@@ -1010,6 +1010,16 @@ body {
   color: #fff;
 }
 
+[data-theme="dark"] .option-item.correct {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: #34d399 !important;
+}
+
+[data-theme="dark"] .option-item.incorrect {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border-color: #f87171 !important;
+}
+
 /* Exam Mode Selected Option State */
 .option-item.selected-exam {
   background: var(--primary-light);
