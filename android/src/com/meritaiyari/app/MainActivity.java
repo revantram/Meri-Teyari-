@@ -27,6 +27,8 @@ import android.webkit.CookieManager;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -36,7 +38,25 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private WebView mWebView;
+    private NativeFirebaseBridge mFirebaseBridge;
     private long mLastBackPress = 0;
+
+    private String jsQuote(String value) {
+        return JSONObject.quote(value != null ? value : "")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029");
+    }
+
+    private void evalJsOnUi(final String script) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (mWebView != null) {
+                    mWebView.evaluateJavascript(script, null);
+                }
+            }
+        });
+    }
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -612,6 +632,81 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean isNativeFirebaseReady() {
+            return mFirebaseBridge != null && mFirebaseBridge.isFirebaseReady();
+        }
+
+        @JavascriptInterface
+        public String getNativeFirebaseUser() {
+            if (mFirebaseBridge == null) return "";
+            return mFirebaseBridge.getCurrentUserJson();
+        }
+
+        @JavascriptInterface
+        public void signInWithGoogleNative() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (mFirebaseBridge != null && mFirebaseBridge.isFirebaseReady()) {
+                        boolean launched = mFirebaseBridge.startGoogleSignIn(MainActivity.this, REQ_GOOGLE_SIGN_IN);
+                        if (launched) return;
+                    }
+                    // Safe fallback when google-services.json is not bundled yet
+                    chooseGoogleAccount();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void signOutFirebaseNative() {
+            if (mFirebaseBridge != null) {
+                mFirebaseBridge.signOut();
+            }
+        }
+
+        @JavascriptInterface
+        public void saveProgressNative(final String payloadJson) {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeCloudSaveResult && window.onNativeCloudSaveResult(false, " + jsQuote("Firebase not configured") + ")");
+                return;
+            }
+            mFirebaseBridge.saveProgress(payloadJson, new NativeFirebaseBridge.SyncCallback() {
+                @Override
+                public void onComplete(boolean success, String message) {
+                    evalJsOnUi("window.onNativeCloudSaveResult && window.onNativeCloudSaveResult(" + (success ? "true" : "false") + ", " + jsQuote(message) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void restoreProgressNative() {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeCloudRestored && window.onNativeCloudRestored('')");
+                return;
+            }
+            mFirebaseBridge.restoreProgress(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    evalJsOnUi("window.onNativeCloudRestored && window.onNativeCloudRestored(" + jsQuote(jsonData) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void loadLeaderboardNative() {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeLeaderboardLoaded && window.onNativeLeaderboardLoaded('[]')");
+                return;
+            }
+            mFirebaseBridge.loadLeaderboard(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    evalJsOnUi("window.onNativeLeaderboardLoaded && window.onNativeLeaderboardLoaded(" + jsQuote(jsonData) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void chooseGoogleAccount() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -624,7 +719,7 @@ public class MainActivity extends Activity {
                     } catch (final Exception e) {
                         e.printStackTrace();
                         if (mWebView != null) {
-                            mWebView.evaluateJavascript("window.onGoogleAccountPickerFailed && window.onGoogleAccountPickerFailed('" + e.getMessage().replace("'", "\\'") + "')", null);
+                            mWebView.evaluateJavascript("window.onGoogleAccountPickerFailed && window.onGoogleAccountPickerFailed(" + jsQuote(e.getMessage()) + ")", null);
                         }
                     }
                 }
@@ -633,34 +728,56 @@ public class MainActivity extends Activity {
     }
 
     private static final int REQ_CHOOSE_ACCOUNT = 1002;
+    private static final int REQ_GOOGLE_SIGN_IN = 1003;
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_GOOGLE_SIGN_IN) {
+            if (mFirebaseBridge == null) {
+                evalJsOnUi("window.onGoogleAccountPickerCancelled && window.onGoogleAccountPickerCancelled()");
+                return;
+            }
+            mFirebaseBridge.handleGoogleSignInResult(data, new NativeFirebaseBridge.AuthCallback() {
+                @Override
+                public void onSuccess(String userJson) {
+                    evalJsOnUi("window.onNativeFirebaseAuthSuccess && window.onNativeFirebaseAuthSuccess(" + jsQuote(userJson) + ")");
+                }
+
+                @Override
+                public void onCancelled() {
+                    evalJsOnUi("window.onNativeFirebaseAuthCancelled && window.onNativeFirebaseAuthCancelled()");
+                }
+
+                @Override
+                public void onFallbackNeeded(final String reason) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                Intent fallbackIntent = AccountManager.newChooseAccountIntent(
+                                    null, null, new String[]{"com.google"}, null, null, null, null
+                                );
+                                startActivityForResult(fallbackIntent, REQ_CHOOSE_ACCOUNT);
+                            } catch (Exception e) {
+                                evalJsOnUi("window.onGoogleAccountPickerFailed && window.onGoogleAccountPickerFailed(" + jsQuote(reason) + ")");
+                            }
+                        }
+                    });
+                }
+            });
+            return;
+        }
         if (requestCode == REQ_CHOOSE_ACCOUNT) {
             if (resultCode == RESULT_OK && data != null) {
                 String accountName = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
                 if (accountName != null && !accountName.trim().isEmpty()) {
-                    final String safeEmail = accountName.trim().replace("'", "\\'");
-                    if (mWebView != null) {
-                        mWebView.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                mWebView.evaluateJavascript("window.onGoogleAccountSelected && window.onGoogleAccountSelected('" + safeEmail + "')", null);
-                            }
-                        });
-                    }
+                    final String safeEmail = accountName.trim();
+                    evalJsOnUi("window.onGoogleAccountSelected && window.onGoogleAccountSelected(" + jsQuote(safeEmail) + ")");
                     return;
                 }
             }
-            if (mWebView != null) {
-                mWebView.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        mWebView.evaluateJavascript("window.onGoogleAccountPickerCancelled && window.onGoogleAccountPickerCancelled()", null);
-                    }
-                });
-            }
+            evalJsOnUi("window.onGoogleAccountPickerCancelled && window.onGoogleAccountPickerCancelled()");
         }
     }
 
@@ -668,6 +785,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         createNotificationChannel();
+        mFirebaseBridge = new NativeFirebaseBridge(this);
 
         mWebView = new WebView(this);
         mWebView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);

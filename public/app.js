@@ -47,11 +47,30 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.2';
-  const APP_BUILD_CODE = 60200;
+  const APP_VERSION = '6.0.4';
+  const APP_BUILD_CODE = 60400;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
+
+  function getNativeAndroidBridge() {
+    if (window.AndroidNative) return window.AndroidNative;
+    if (window.AndroidInterface) return window.AndroidInterface;
+    return null;
+  }
+
+  function getNativeFirebaseUserObj() {
+    try {
+      const bridge = getNativeAndroidBridge();
+      if (!bridge || typeof bridge.getNativeFirebaseUser !== 'function') return null;
+      const raw = bridge.getNativeFirebaseUser();
+      if (!raw || typeof raw !== 'string' || !raw.trim().startsWith('{')) return null;
+      const parsed = JSON.parse(raw);
+      return (parsed && parsed.uid && parsed.email) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
 
   // State
   const AppState = {
@@ -571,7 +590,43 @@ function init() {
 
     let restoredProfile = await MT_SessionStore.load();
 
-    // Wait for Firebase Auth persistence hydration (onAuthStateChanged / authStateReady)
+    // 1. Check Native Android Firebase Auth session first (inside Gradle APK)
+    const nativeFbUser = getNativeFirebaseUserObj();
+    if (nativeFbUser && nativeFbUser.email) {
+      currentFirebaseUser = nativeFbUser;
+      const cleanEmail = String(nativeFbUser.email || '').trim().toLowerCase();
+      const sameSaved = restoredProfile && String(restoredProfile.email || '').toLowerCase() === cleanEmail;
+      const cleanPhone = String((sameSaved && restoredProfile.phone) || '').replace(/\D/g, '').trim();
+      const cleanName = resolveGoogleDisplayName(
+        nativeFbUser.displayName || (sameSaved && restoredProfile.displayName) || '',
+        cleanEmail
+      );
+      const photoURL = String(nativeFbUser.photoURL || (sameSaved && restoredProfile.photoURL) || '').trim();
+
+      const mergedNativeProfile = {
+        uid: nativeFbUser.uid,
+        displayName: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        photoURL: photoURL,
+        googleAuth: true,
+        googleAuthVerified: true,
+        authProvider: 'native_firebase_google',
+        role: (cleanEmail === ADMIN_VERIFIED_EMAIL && cleanPhone === ADMIN_VERIFIED_PHONE) ? 'admin' : 'student',
+        loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
+      };
+      await MT_SessionStore.save(mergedNativeProfile);
+      hideAuthLoadingOverlay();
+      hideAuthGate();
+      updateAuthProfileUI(mergedNativeProfile);
+      navigateToMainHomeDashboard();
+      setTimeout(() => restoreUserDataFromFirestore(), 500);
+      setTimeout(() => saveAllUserDataToFirestore(), 2500);
+      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 800);
+      return;
+    }
+
+    // 2. Wait for Web Firebase Auth persistence hydration (onAuthStateChanged / authStateReady)
     let fbUser = null;
     if (window.MTCloud && typeof window.MTCloud.waitForAuthReady === 'function') {
       try {
@@ -2669,7 +2724,72 @@ async function downloadAllSelectedBundles() {
     await completeVerifiedUserLogin(cleanEmail, resolvedName, preservedPhone, uid, provider, photoURL);
   }
 
-  // Native Android Google Account Picker callbacks (invoked by MainActivity.java)
+  // Native Android Firebase Google Sign-In callbacks (invoked by MainActivity.java)
+  let _nativeRestoreResolver = null;
+  let _nativeLeaderboardResolver = null;
+
+  window.onNativeFirebaseAuthSuccess = function(userJsonStr) {
+    try {
+      const user = (typeof userJsonStr === 'string') ? JSON.parse(userJsonStr) : userJsonStr;
+      if (!user || !user.email || !String(user.email).includes('@')) {
+        setGateAuthError('⚠️ मान्य Google खाता प्राप्त नहीं हुआ। कृपया पुनः प्रयास करें।');
+        return;
+      }
+      currentFirebaseUser = user;
+      onVerifiedGoogleIdentityReceived({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName || '',
+        photoURL: user.photoURL || '',
+        provider: 'native_firebase_google'
+      });
+    } catch (e) {
+      setGateAuthError('⚠️ Google साइन-इन डेटा पढ़ने में त्रुटि। कृपया पुनः प्रयास करें।');
+    }
+  };
+
+  window.onNativeFirebaseAuthCancelled = function() {
+    setGateAuthError('Google साइन-इन रद्द किया गया। ऐप उपयोग करने के लिए अपने Gmail खाते से लॉगिन करना अनिवार्य है।');
+    showToast('Google साइन-इन रद्द किया गया। जारी रखने हेतु Google से लॉगिन करें।');
+  };
+
+  window.onNativeCloudSaveResult = function(success, msg) {
+    if (!success && msg) {
+      console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
+    }
+  };
+
+  window.onNativeCloudRestored = function(jsonStr) {
+    let parsed = null;
+    try {
+      if (jsonStr && typeof jsonStr === 'string' && jsonStr.trim().startsWith('{')) {
+        parsed = JSON.parse(jsonStr);
+      }
+    } catch (e) {}
+    if (_nativeRestoreResolver) {
+      const fn = _nativeRestoreResolver;
+      _nativeRestoreResolver = null;
+      fn(parsed);
+    } else if (parsed) {
+      applyCloudRecordToLocalState(parsed);
+    }
+  };
+
+  window.onNativeLeaderboardLoaded = function(jsonStr) {
+    let rows = [];
+    try {
+      if (jsonStr && typeof jsonStr === 'string' && jsonStr.trim().startsWith('[')) {
+        rows = JSON.parse(jsonStr);
+      }
+    } catch (e) {}
+    if (_nativeLeaderboardResolver) {
+      const fn = _nativeLeaderboardResolver;
+      _nativeLeaderboardResolver = null;
+      fn(Array.isArray(rows) ? rows : []);
+    }
+  };
+
+  // Native Android Google Account Picker callbacks (safe fallback invoked by MainActivity.java)
   window.onGoogleAccountSelected = function(selectedEmail, selectedName) {
     const email = String(selectedEmail || '').trim().toLowerCase();
     if (!email || !email.includes('@')) {
@@ -2697,12 +2817,21 @@ async function downloadAllSelectedBundles() {
 
   async function loginWithGoogle() {
     setGateAuthError('');
-    const nativeBridge =
-      (window.AndroidNative && typeof window.AndroidNative.chooseGoogleAccount === 'function' ? window.AndroidNative : null) ||
-      (window.AndroidInterface && typeof window.AndroidInterface.chooseGoogleAccount === 'function' ? window.AndroidInterface : null);
+    const nativeBridge = getNativeAndroidBridge();
 
-    // 1. Inside Android APK WebView: ALWAYS use native Android Google Account Picker (NEVER Firebase web popup on file://)
-    if (nativeBridge) {
+    // 1. Inside Android APK WebView: prefer Native Firebase Google Sign-In (auto-falls back to Account Picker if google-services.json isn't bundled)
+    if (nativeBridge && typeof nativeBridge.signInWithGoogleNative === 'function') {
+      try {
+        showToast('🔐 Google खाते से साइन इन हो रहा है...');
+        nativeBridge.signInWithGoogleNative();
+      } catch (e) {
+        setGateAuthError('⚠️ Google साइन-इन प्रारंभ नहीं हो सका। कृपया पुनः प्रयास करें।');
+        showToast('⚠️ Google साइन-इन प्रारंभ नहीं हो सका। कृपया पुनः प्रयास करें।');
+      }
+      return;
+    }
+
+    if (nativeBridge && typeof nativeBridge.chooseGoogleAccount === 'function') {
       try {
         showToast('🔐 अपना Google Gmail खाता चुनें...');
         nativeBridge.chooseGoogleAccount();
@@ -2814,9 +2943,16 @@ async function downloadAllSelectedBundles() {
   }
 
   async function logoutGoogle() {
+    try {
+      const nativeBridge = getNativeAndroidBridge();
+      if (nativeBridge && typeof nativeBridge.signOutFirebaseNative === 'function') {
+        nativeBridge.signOutFirebaseNative();
+      }
+    } catch (e) {}
     if (window.MTCloud && typeof window.MTCloud.logout === 'function') {
       try { await window.MTCloud.logout(); } catch(e) {}
     }
+    currentFirebaseUser = null;
     pendingVerifiedGoogleAuth = null;
     await MT_SessionStore.clear();
     AppState.isAdminMode = false;
@@ -2862,45 +2998,85 @@ async function downloadAllSelectedBundles() {
     }, delayMs);
   }
 
+  function buildCloudSyncPayload() {
+    const prof = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
+    })();
+    const subjectPerf = (typeof getActualSubjectPerformance === 'function')
+      ? getActualSubjectPerformance()
+      : { active: [] };
+    const streakObj = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}'); } catch(e) { return {}; }
+    })();
+    return {
+      displayName: prof.displayName || 'विद्यार्थी',
+      phone: prof.phone || '',
+      stats: AppState.userStats || { attempted: 0, correct: 0, wrong: 0 },
+      subjectBreakdown: (subjectPerf.active || []).slice(0, 20).map(s => ({
+        key: s.key,
+        name: s.name,
+        icon: s.icon,
+        attempted: s.attempted,
+        correct: s.correct,
+        accuracy: s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0
+      })),
+      practiceAnswers: AppState.practiceAnswers || {},
+      masteryStats: AppState.masteryStats || {},
+      rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
+      wrongVault: AppState.wrongVault || {},
+      bookmarks: AppState.bookmarks || {},
+      streak: Number(streakObj.count || 0),
+      theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'light',
+      isPublicLeaderboard: true
+    };
+  }
+
   async function saveAllUserDataToFirestore() {
-    if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
     try {
-      const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
-      const subjectPerf = (typeof getActualSubjectPerformance === 'function')
-        ? getActualSubjectPerformance()
-        : { active: [] };
-      const streakObj = (() => {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}'); } catch(e) { return {}; }
-      })();
-      await window.MTCloud.saveProgress({
-        displayName: prof.displayName || 'विद्यार्थी',
-        phone: prof.phone || '',
-        stats: AppState.userStats || { attempted: 0, correct: 0, wrong: 0 },
-        subjectBreakdown: (subjectPerf.active || []).slice(0, 20).map(s => ({
-          key: s.key,
-          name: s.name,
-          icon: s.icon,
-          attempted: s.attempted,
-          correct: s.correct,
-          accuracy: s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0
-        })),
-        practiceAnswers: AppState.practiceAnswers || {},
-        masteryStats: AppState.masteryStats || {},
-        rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
-        wrongVault: AppState.wrongVault || {},
-        bookmarks: AppState.bookmarks || {},
-        streak: Number(streakObj.count || 0),
-        theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'light',
-        isPublicLeaderboard: true
-      });
+      // 1. Native Android Firebase Firestore SDK (inside Gradle APK)
+      const nativeBridge = getNativeAndroidBridge();
+      const nativeUser = getNativeFirebaseUserObj();
+      if (nativeBridge && typeof nativeBridge.saveProgressNative === 'function' && nativeUser) {
+        const payload = buildCloudSyncPayload();
+        nativeBridge.saveProgressNative(JSON.stringify(payload));
+        return;
+      }
+
+      // 2. Web Firebase Firestore SDK (browser / PWA)
+      if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
+      const payload = buildCloudSyncPayload();
+      await window.MTCloud.saveProgress(payload);
     } catch (e) {
       console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
     }
   }
 
   async function restoreUserDataFromFirestore() {
-    if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
     try {
+      // 1. Native Android Firebase Firestore SDK (inside Gradle APK)
+      const nativeBridge = getNativeAndroidBridge();
+      const nativeUser = getNativeFirebaseUserObj();
+      if (nativeBridge && typeof nativeBridge.restoreProgressNative === 'function' && nativeUser) {
+        const data = await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            _nativeRestoreResolver = null;
+            resolve(null);
+          }, 8000);
+          _nativeRestoreResolver = (res) => {
+            clearTimeout(timer);
+            resolve(res);
+          };
+          nativeBridge.restoreProgressNative();
+        });
+        if (data) {
+          applyCloudRecordToLocalState(data);
+          showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
+        }
+        return;
+      }
+
+      // 2. Web Firebase Firestore SDK (browser / PWA)
+      if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
       const data = await window.MTCloud.restoreProgress();
       if (data) {
         applyCloudRecordToLocalState(data);
@@ -3956,8 +4132,40 @@ async function downloadAllSelectedBundles() {
     const curCorrect = curStats.correct || 0;
     const curAccuracy = curAttempted > 0 ? Math.round((curCorrect / curAttempted) * 100) : 0;
 
-    // 1. Fetch real members from PII-isolated Firestore public leaderboard
-    if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function') {
+    // 1. Fetch real members from PII-isolated Firestore public leaderboard (Native APK or Web SDK)
+    const nativeBridge = getNativeAndroidBridge();
+    const nativeUser = getNativeFirebaseUserObj();
+    if (nativeBridge && typeof nativeBridge.loadLeaderboardNative === 'function' && nativeUser) {
+      try {
+        const curUid = nativeUser.uid || '';
+        const rows = await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            _nativeLeaderboardResolver = null;
+            resolve([]);
+          }, 7000);
+          _nativeLeaderboardResolver = (res) => {
+            clearTimeout(timer);
+            resolve(res);
+          };
+          nativeBridge.loadLeaderboardNative();
+        });
+        rows.forEach(d => {
+          if (curUid && d.uid === curUid) return;
+          if (d.attempted > 0 && d.displayName) {
+            members.push({
+              name: d.displayName,
+              email: '',
+              attempted: d.attempted,
+              correct: d.correct,
+              accuracy: d.accuracy,
+              isCurrentUser: false
+            });
+          }
+        });
+      } catch(e) {
+        console.warn("[Native Firestore] Leaderboard load notice:", e);
+      }
+    } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function') {
       try {
         const fbUser = window.MTCloud.getCurrentUser();
         const curUid = fbUser ? fbUser.uid : '';
@@ -5636,22 +5844,6 @@ async function downloadAllSelectedBundles() {
       }
       case 'close-modal-storage': {
         closeModal('modal-storage-backup');
-        break;
-      }
-      case 'open-cloud-studio': {
-        if (window.MTCloud && typeof window.MTCloud.openWorkspaceStudio === 'function') {
-          window.MTCloud.openWorkspaceStudio('drive');
-        }
-        break;
-      }
-      case 'open-modal-gemini': {
-        if (window.MTCloud && typeof window.MTCloud.openWorkspaceStudio === 'function') {
-          window.MTCloud.openWorkspaceStudio('gemini');
-        }
-        break;
-      }
-      case 'close-modal-gemini': {
-        closeModal('modal-gemini-key');
         break;
       }
       case 'close-modal-update': {

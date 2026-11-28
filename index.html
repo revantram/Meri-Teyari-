@@ -153,7 +153,7 @@
     <div class="update-banner-content">
       <span class="update-banner-icon">🚀</span>
       <div class="update-banner-text">
-        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v6.0.2</span>)</strong>
+        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v6.0.4</span>)</strong>
         <span>नवीनतम सामग्री व सुधार तुरंत प्राप्त करें</span>
       </div>
     </div>
@@ -424,7 +424,7 @@
             <div class="dev-icon-badge" style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 16px; box-shadow: 0 3px 8px rgba(37,99,235,0.3);">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 16.5px; font-weight: 800; color: #1e3a8a;">डेवलपर ऑप्शन एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="background: rgba(37, 99, 235, 0.08); border: 1.5px solid #2563eb; color: #2563eb; font-weight: 800; font-size: 12.5px; padding: 3px 12px; border-radius: 20px;">APK v6.0.2</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="background: rgba(37, 99, 235, 0.08); border: 1.5px solid #2563eb; color: #2563eb; font-weight: 800; font-size: 12.5px; padding: 3px 12px; border-radius: 20px;">APK v6.0.4</span>
         </div>
 
         <!-- Info Table matching User Image 2 -->
@@ -453,7 +453,7 @@
 
           <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
             <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">एपीके संस्करण (APK Version):</span>
-            <span class="dev-badge-ver" id="dev-apk-version-full" style="background: #1e3a8a; color: #ffffff; padding: 4px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.2px;">v6.0.2 (बिल्ड कोड: 60200)</span>
+            <span class="dev-badge-ver" id="dev-apk-version-full" style="background: #1e3a8a; color: #ffffff; padding: 4px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.2px;">v6.0.4 (बिल्ड कोड: 60400)</span>
           </div>
         </div>
 
@@ -547,17 +547,6 @@
       <!-- General User Settings (Always visible to all users) -->
       <div class="settings-menu-group">
 
-        <!-- Item 0: Firebase क्लाउड, Google Docs एवं Gemini AI स्टूडियो -->
-        <div class="settings-menu-item" data-action="open-cloud-studio">
-          <div class="settings-item-left">
-            <div class="settings-item-icon" style="background: rgba(37, 99, 235, 0.14); color: #2563eb;">☁️</div>
-            <div>
-              <div class="settings-item-title">Firebase क्लाउड, Google Docs व Gemini AI</div>
-              <div class="settings-item-sub">Drive से Doc इम्पोर्ट, Vault एक्सपोर्ट व स्मार्ट AI MCQ जनरेटर</div>
-            </div>
-          </div>
-          <div class="settings-item-arrow">→</div>
-        </div>
         <!-- Item 1: थीम एवं डिस्प्ले -->
         <div class="settings-menu-item" data-action="open-modal-theme">
           <div class="settings-item-left">
@@ -610,18 +599,6 @@
               <div>
                 <div class="settings-item-title">डॉक्यूमेंट ऐड, एडिट एवं मैनेज करें</div>
                 <div class="settings-item-sub">गूगल डॉक्स URL लिंक, नोट्स जोड़ें, डिलीट व सिंक</div>
-              </div>
-            </div>
-            <div class="settings-item-arrow">→</div>
-          </div>
-
-          <!-- Admin Item 2: Google Gemini AI Key -->
-          <div class="settings-menu-item" data-action="open-modal-gemini">
-            <div class="settings-item-left">
-              <div class="settings-item-icon" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">🤖</div>
-              <div>
-                <div class="settings-item-title">✨ Google Gemini AI MCQ स्टूडियो</div>
-                <div class="settings-item-sub">नोट्स व Google Docs से उच्च-स्तरीय MCQ तैयार करें</div>
               </div>
             </div>
             <div class="settings-item-arrow">→</div>
@@ -1085,10 +1062,7 @@
       </div>
 
       <div class="form-group">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label class="form-label" style="margin-bottom:0;">गूगल डॉक्स URL:</label>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="open-cloud-studio" style="font-size:11.5px; padding:4px 10px;">📂 Google Drive से चुनें</button>
-        </div>
+        <label class="form-label">गूगल डॉक्स URL:</label>
         <input type="url" class="form-input" id="doc-url-input" placeholder="https://docs.google.com/document/d/.../edit">
       </div>
 
@@ -1226,11 +1200,11 @@
       <div id="update-prompt-view">
         <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px;">
           <span class="badge" style="background: rgba(0,0,0,0.06); color: var(--text-muted); font-size: 12px; padding: 4px 10px; border-radius: 8px;">
-            वर्तमान: <strong id="update-current-ver">v6.0.2</strong>
+            वर्तमान: <strong id="update-current-ver">v6.0.4</strong>
           </span>
           <span style="font-weight: 800; color: var(--primary);">➔</span>
           <span class="badge" style="background: rgba(16,185,129,0.15); color: #059669; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 8px;">
-            नवीनतम: <strong id="update-new-ver">v6.0.2</strong>
+            नवीनतम: <strong id="update-new-ver">v6.0.4</strong>
           </span>
         </div>
 

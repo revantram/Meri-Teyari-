@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.0.2)
+name: Build & Release Android APK (v6.0.4)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.0.2)'
+        description: 'Release tag name (e.g., v6.0.4)'
         required: false
-        default: 'v6.0.2'
+        default: 'v6.0.4'
 
 permissions:
   contents: write
@@ -36,6 +36,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Install dependencies & build web bundle for Android WebView
         env:
           VITE_GITHUB_REPO: ${{ github.repository }}
@@ -49,7 +54,45 @@ jobs:
           sed -i 's|src="/parser.js"|src="./parser.js"|g' dist/index.html
           sed -i 's|src="/app.js"|src="./app.js"|g' dist/index.html
 
-      - name: Compile, package, and sign Android APK
+      - name: Prepare Firebase google-services.json (if provided)
+        env:
+          GS_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+          GS_JSON_RAW: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -e
+          GS_TARGET="android/app/google-services.json"
+          if [ -f "${GS_TARGET}" ]; then
+            echo "✅ Using committed ${GS_TARGET} for Native Firebase Auth & Firestore."
+          elif [ -n "${GS_JSON_BASE64}" ]; then
+            echo "🔐 Decoding ${GS_TARGET} from ANDROID_GOOGLE_SERVICES_JSON_BASE64 secret..."
+            printf '%s' "${GS_JSON_BASE64}" | tr -d '\r\n ' | base64 -d > "${GS_TARGET}"
+          elif [ -n "${GS_JSON_RAW}" ]; then
+            echo "🔐 Writing ${GS_TARGET} from ANDROID_GOOGLE_SERVICES_JSON secret..."
+            printf '%s' "${GS_JSON_RAW}" > "${GS_TARGET}"
+          else
+            echo "::warning::google-services.json is NOT configured yet! Add android/app/google-services.json (or GitHub Secret ANDROID_GOOGLE_SERVICES_JSON / ANDROID_GOOGLE_SERVICES_JSON_BASE64) to activate Native Firebase Auth & Cloud Firestore auto-sync inside the APK."
+          fi
+
+          if [ -f "${GS_TARGET}" ]; then
+            node -e "
+              const fs = require('fs');
+              const j = JSON.parse(fs.readFileSync('${GS_TARGET}', 'utf8'));
+              const clients = Array.isArray(j.client) ? j.client : [];
+              const matched = clients.find(c => c && c.client_info && c.client_info.android_client_info && c.client_info.android_client_info.package_name === 'com.meritaiyari.app');
+              if (!matched) {
+                const found = clients.map(c => c && c.client_info && c.client_info.android_client_info && c.client_info.android_client_info.package_name).filter(Boolean).join(', ');
+                console.error('::error::google-services.json package_name mismatch! Expected com.meritaiyari.app, found: ' + (found || 'none'));
+                process.exit(1);
+              }
+              const hasSha1Client = Array.isArray(matched.oauth_client) && matched.oauth_client.some(o => o && o.client_type === 1);
+              if (!hasSha1Client) {
+                console.log('::warning::google-services.json for com.meritaiyari.app does NOT have an Android SHA-1 OAuth client (client_type: 1). Add your release keystore SHA-1 in Firebase Console and re-download google-services.json for Native Google Sign-In!');
+              }
+              console.log('✅ Verified google-services.json for com.meritaiyari.app (project:', j.project_info && j.project_info.project_id, ', SHA-1 OAuth client:', hasSha1Client ? 'YES' : 'MISSING', ')');
+            "
+          fi
+
+      - name: Build & sign Android APK with Gradle + Native Firebase SDK
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
@@ -59,40 +102,10 @@ jobs:
           set -e
           ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS_DIR="$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -n 1)"
-          PLATFORM_JAR="$(ls ${ANDROID_HOME}/platforms/android-*/android.jar | sort -V | tail -n 1)"
 
-          echo "Using build-tools: ${BUILD_TOOLS_DIR}"
-          echo "Using android.jar: ${PLATFORM_JAR}"
-
-          BUILD_DIR="${RUNNER_TEMP}/meri_taiyari_build"
-          rm -rf "${BUILD_DIR}"
-          mkdir -p "${BUILD_DIR}/gen" "${BUILD_DIR}/classes"
-
-          # 1. Compile Android resources with aapt2
-          "${BUILD_TOOLS_DIR}/aapt2" compile --dir android/res -o "${BUILD_DIR}/res.zip"
-          "${BUILD_TOOLS_DIR}/aapt2" link \
-            -I "${PLATFORM_JAR}" \
-            --manifest android/AndroidManifest.xml \
-            -o "${BUILD_DIR}/base.apk" \
-            -A dist \
-            --java "${BUILD_DIR}/gen" \
-            "${BUILD_DIR}/res.zip"
-
-          # 2. Compile Java sources
-          find android/src -name "*.java" > "${BUILD_DIR}/sources.txt"
-          echo "${BUILD_DIR}/gen/com/meritaiyari/app/R.java" >> "${BUILD_DIR}/sources.txt"
-          javac --release 8 -cp "${PLATFORM_JAR}:${BUILD_DIR}/gen" -d "${BUILD_DIR}/classes" @"${BUILD_DIR}/sources.txt"
-
-          # 3. Convert bytecode to DEX using d8
-          find "${BUILD_DIR}/classes" -name "*.class" > "${BUILD_DIR}/classes.txt"
-          "${BUILD_TOOLS_DIR}/d8" --lib "${PLATFORM_JAR}" --output "${BUILD_DIR}/classes" @"${BUILD_DIR}/classes.txt"
-
-          # 4. Package classes.dex and align APK
-          (cd "${BUILD_DIR}/classes" && zip -u "${BUILD_DIR}/base.apk" classes.dex)
-          "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${BUILD_DIR}/base.apk" "${BUILD_DIR}/aligned.apk"
-
-          # 5. Prepare release signing keystore (uses GitHub Secret if set, else generates a fresh keystore)
-          KS_PATH="${BUILD_DIR}/release.keystore"
+          KS_DIR="${RUNNER_TEMP}/meri_taiyari_keystore"
+          mkdir -p "${KS_DIR}"
+          KS_PATH="${KS_DIR}/release.keystore"
           KS_PASS="${KEYSTORE_PASS:-meritaiyari_ci_pass}"
           KS_ALIAS="${KEY_ALIAS:-meritaiyari}"
           KS_KEY_PASS="${KEY_PASS:-$KS_PASS}"
@@ -100,9 +113,8 @@ jobs:
           if [ -n "${KEYSTORE_BASE64}" ]; then
             echo "🔐 Decoding persistent release keystore from GitHub Secret (ANDROID_KEYSTORE_BASE64)..."
             printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KS_PATH}"
-            keytool -list -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" >/dev/null
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set! Generating an ephemeral keystore — APKs signed with ephemeral keys CANNOT update previously installed APKs in-place. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS in GitHub Repository Secrets."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is NOT set! Generating an ephemeral keystore — APKs signed with ephemeral keys CANNOT update previously installed APKs in-place or match your Firebase SHA-1. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS in GitHub Repository Secrets."
             keytool -genkeypair -v \
               -keystore "${KS_PATH}" \
               -storepass "${KS_PASS}" \
@@ -112,18 +124,24 @@ jobs:
               -dname "CN=Meri Taiyari, OU=MCQ Prep, O=Meri Taiyari, L=Jaipur, S=Rajasthan, C=IN"
           fi
 
-          # 6. Sign & verify APK (v1 + v2 + v3 schemes for full Android 7–15 compatibility)
-          "${BUILD_TOOLS_DIR}/apksigner" sign \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --ks "${KS_PATH}" \
-            --ks-pass "pass:${KS_PASS}" \
-            --ks-key-alias "${KS_ALIAS}" \
-            --key-pass "pass:${KS_KEY_PASS}" \
-            --out MeriTaiyari_MCQ_Prep.apk \
-            "${BUILD_DIR}/aligned.apk"
+          echo "📋 Signing Key Fingerprints (Add this SHA-1 to Firebase Console -> Android App com.meritaiyari.app):"
+          keytool -list -v -keystore "${KS_PATH}" -storepass "${KS_PASS}" -alias "${KS_ALIAS}" | grep -E "Alias name:|SHA1:|SHA256:" || true
 
+          export ANDROID_KEYSTORE_PATH="${KS_PATH}"
+          export ANDROID_KEYSTORE_PASS="${KS_PASS}"
+          export ANDROID_KEY_ALIAS="${KS_ALIAS}"
+          export ANDROID_KEY_PASS="${KS_KEY_PASS}"
+
+          gradle -p android assembleRelease --no-daemon --stacktrace
+
+          RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "${RELEASE_APK}" ]; then
+            echo "❌ Expected signed release APK not found at ${RELEASE_APK}"
+            ls -la android/app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+
+          cp "${RELEASE_APK}" MeriTaiyari_MCQ_Prep.apk
           "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs MeriTaiyari_MCQ_Prep.apk
           ls -lh MeriTaiyari_MCQ_Prep.apk
 
@@ -136,13 +154,13 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.2' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.2' }})"
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.4' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.4' }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.0.2)
-            - 🎨 **संपूर्ण UI व लेआउट सुधार**: सभी कार्ड, विकल्प, सेटिंग्स, लॉगिन स्क्रीन व हेडर की स्पेसिंग और पठनीयता पूरी तरह दुरुस्त
-            - 📚 **GK टैब फिक्स**: राजस्थान भूगोल, कला-संस्कृति, इतिहास, पॉलिटी व कंप्यूटर के सभी 5 विषय व प्रश्न सही रूप से लोड होंगे
-            - 📦 **बेहतर APK अपडेट संगतता**: Android `versionCode` (60200) व v1/v2/v3 साइनिंग सुधार
+            ### ✨ इस रिलीज़ में नया क्या है (v6.0.4)
+            - 🔥 **Gradle + Native Firebase Android SDK एकीकरण**: ऑफलाइन APK के अंदर ही वास्तविक Native Google Sign-In (`play-services-auth`) + Firebase Auth + Cloud Firestore ऑटोमैटिक क्लाउड सिंक जोड़ा गया है
+            - ☁️ **ऑटो-सेव व क्लाउड रिस्टोर**: हल किए गए सभी प्रश्न, स्कोर, गलत सवाल तिजोरी (Wrong Vault), बुकमार्क, टेस्ट इतिहास और लीडरबोर्ड स्वतः क्लाउड पर सेव व सिंक होंगे
+            - 📦 **नवीनतम बिल्ड (`versionCode: 60400`)**
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

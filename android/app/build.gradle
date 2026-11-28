@@ -1,0 +1,99 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.meritaiyari.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.meritaiyari.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 60400
+        versionName "6.0.4"
+
+        buildConfigField "String", "FIRESTORE_DATABASE_ID", "\"ai-studio-meritaiyari-6f732dbf-4a5e-46fa-9bd7-338343edfd8d\""
+        buildConfigField "String", "FALLBACK_WEB_CLIENT_ID", "\"54425302172-qbh6i8di4dhsrtq4ncggth62id61u3o8.apps.googleusercontent.com\""
+        buildConfigField "String", "APP_VERSION_NAME", "\"6.0.4\""
+        buildConfigField "String", "BOOTSTRAP_ADMIN_EMAIL", "\"revantrambhati@gmail.com\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile '../AndroidManifest.xml'
+            java.srcDirs = ['../src']
+            res.srcDirs = ['../res']
+            assets.srcDirs = ['../../dist']
+        }
+    }
+
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASS") ?: "meritaiyari_ci_pass"
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "meritaiyari"
+                keyPassword System.getenv("ANDROID_KEY_PASS") ?: (System.getenv("ANDROID_KEYSTORE_PASS") ?: "meritaiyari_ci_pass")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE',
+                'META-INF/LICENSE.txt',
+                'META-INF/NOTICE',
+                'META-INF/NOTICE.txt'
+            ]
+        }
+    }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+}
+
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn('⚠️ android/app/google-services.json not found! APK will build with safe fallback auth until google-services.json is added.')
+}
