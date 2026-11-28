@@ -611,9 +611,59 @@ function CloudWorkspaceHub() {
 
       if (enhanceWithGemini && driveCategory !== 'national_ca' && driveCategory !== 'rajasthan_ca') {
         setStatusMsg({
-            const isSubscribed = hasActiveSubscription(userSubscription);
+          type: 'info',
+          text: `✨ Gemini AI द्वारा "${docItem.name}" से परीक्षा-स्तरीय MCQ बनाए जा रहे हैं...`,
+        });
+        aiQuestions = await callGeminiGenerate(fetched.text, docItem.name, 12);
+      }
 
-    if (authReady && user && user.emailVerified && !isSubscribed) {
+      if (typeof window.onMTCloudImportMCQs === 'function') {
+        window.onMTCloudImportMCQs({
+          category: driveCategory,
+          title: docItem.name,
+          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${docItem.id}/edit`,
+          rawText: fetched.text,
+          questions: aiQuestions,
+        });
+      }
+
+      if (auth.currentUser) {
+        const googleDocId = extractGoogleDocId(docItem.id) || docItem.id;
+        await saveSharedDocToCloud(auth.currentUser, {
+          title: docItem.name,
+          category: driveCategory,
+          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${googleDocId}/edit`,
+          googleDocId,
+          questionCount: aiQuestions?.length || Math.max(1, Math.floor(fetched.text.length / 250)),
+        });
+      }
+
+      setStatusMsg({
+        type: 'success',
+        text: aiQuestions
+          ? `✅ "${docItem.name}" से Gemini AI द्वारा ${aiQuestions.length} MCQ इम्पोर्ट और Firebase में सिंक किए गए!`
+          : `✅ "${docItem.name}" सफलतापूर्वक इम्पोर्ट और Firebase में सिंक किया गया!`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'WORKSPACE_AUTH_REQUIRED') {
+        setHasToken(false);
+        setStatusMsg({ type: 'info', text: 'कृपया Google Docs पढ़ने के लिए पुनः Google से साइन इन करें।' });
+      } else {
+        setStatusMsg({ type: 'error', text: msg });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+
+      <div className="text-center text-[11px] text-zinc-600 pt-5">
+        Meri Teyari • Subscription Gate
+      </div>
+    </div>
+  );
+}
     return (
       <div className="fixed inset-0 z-[9800] bg-black text-white overflow-y-auto p-5 flex flex-col justify-between">
         <div className="max-w-md w-full mx-auto space-y-5 pt-3">
