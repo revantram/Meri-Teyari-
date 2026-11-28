@@ -7838,7 +7838,8 @@ async function downloadAllSelectedBundles() {
     return String(str).replace(/^नोट\s*[:：]\s*/i, '').replace(/^Note\s*[:：]\s*/i, '').trim();
   }
 
-  // Extract ONLY additional context/details for the PDF blue note box — NEVER repeat the correct answer
+  // Extract ONLY additional context/details for the PDF blue note box — NEVER repeat the bare correct answer,
+  // while ALWAYS preserving every extra detail (theme, country, state, year, description, bullet points)
   function extractPdfExtraNoteHtml(q) {
     const fullNote = (typeof getQuestionFullNote === 'function')
       ? getQuestionFullNote(q)
@@ -7873,38 +7874,59 @@ async function downloadAllSelectedBundles() {
       const lineNorm = normText(cleanLine);
       if (!lineNorm) return;
 
-      // On the first line (or any line), check if it merely repeats the correct answer
+      // On the first line (or any line), check if it merely repeats the bare correct answer
       if (ansNorm && ansNorm.length >= 2) {
         if (lineNorm === ansNorm) return;
 
-        // Check if line is just "<correctAns> (short translation/state)" or "<correctAns>।"
+        // Check if line is "<correctAns> (extra context...)"
         const lineWithoutParen = normText(cleanLine.replace(/\([^)]*\)/g, ''));
         if (idx === 0 && lineWithoutParen && (lineWithoutParen === ansNorm || ansNorm.includes(lineWithoutParen))) {
-          // If there are additional lines after this, drop this repeated header line completely!
-          if (rawLines.length > 1) return;
-          // If this was the ONLY line, check if the parenthetical has substantial extra context (>18 chars and not just English translation)
-          const parenMatch = cleanLine.match(/\(([^)]+)\)/);
-          if (parenMatch) {
-            const pText = parenMatch[1].trim();
-            const isJustEnglishTrans = /^[A-Za-z0-9\s\-\.\,\'\&\:]+$/.test(pText);
-            if (!isJustEnglishTrans && pText.length >= 18) {
-              cleanLine = pText;
-            } else {
-              return;
+          // Extract ALL parenthetical details that are NOT already inside the correct option text
+          const parenParts = [];
+          const parenRe = /\(([^)]+)\)/g;
+          let m;
+          while ((m = parenRe.exec(cleanLine)) !== null) {
+            const pText = m[1].trim();
+            const pNorm = normText(pText);
+            if (!pNorm || ansNorm.includes(pNorm)) continue;
+            // Drop ONLY pure short English transliteration/acronym if it has no Hindi/digits/colon context
+            const isShortPureEnglish = /^[A-Za-z\s\.\-\']+$/.test(pText) && pText.length <= 28 && !pText.includes(':');
+            if (!isShortPureEnglish) {
+              parenParts.push(pText);
             }
+          }
+          if (parenParts.length > 0) {
+            cleanLine = parenParts.join(' • ');
           } else {
             return;
           }
         } else if (idx === 0 && correctAnsText.length >= 3) {
-          // If first line starts with the exact correct answer followed by dash/colon/sentence, strip the repeated answer prefix
+          // If first line starts with the exact correct answer followed by separator (dash/colon/danda) or parenthetical+separator,
+          // strip ONLY the repeated answer text while preserving any meaningful parenthetical (e.g., country/theme) + remainder!
           const escapedAns = correctAnsText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const prefixRe = new RegExp(`^['"‘“]?${escapedAns}['"’”]?\\s*(?:\\([^)]{1,45}\\)\\s*)?(?:[-–—:।\\.]\\s*)`, 'i');
-          if (prefixRe.test(cleanLine)) {
-            const remainder = cleanLine.replace(prefixRe, '').trim();
-            if (remainder.length >= 10) {
+          const prefixWithParenRe = new RegExp(`^['"‘“]?${escapedAns}['"’”]?\\s*(?:\\(([^)]+)\\)\\s*)?(?:[-–—:।\\.,]\\s*)(.+)$`, 'i');
+          const matchPrefix = cleanLine.match(prefixWithParenRe);
+          if (matchPrefix) {
+            const extraParen = (matchPrefix[1] || '').trim();
+            const remainder = (matchPrefix[2] || '').trim();
+            const parenNorm = normText(extraParen);
+            const keepParen = extraParen && parenNorm && !ansNorm.includes(parenNorm) &&
+              !(/^[A-Za-z\s\.\-\']+$/.test(extraParen) && extraParen.length <= 28 && !extraParen.includes(':'));
+            if (keepParen && remainder) {
+              cleanLine = `(${extraParen}) ${remainder}`;
+            } else if (remainder.length >= 4) {
               cleanLine = remainder;
+            } else if (keepParen) {
+              cleanLine = extraParen;
             } else {
               return;
+            }
+          } else {
+            // Also check if line is "<correctAns> <extra text>" without punctuation separator
+            const barePrefixRe = new RegExp(`^['"‘“]?${escapedAns}['"’”]?\\s+(.+)$`, 'i');
+            const bareMatch = cleanLine.match(barePrefixRe);
+            if (bareMatch && bareMatch[1] && bareMatch[1].trim().length >= 4) {
+              cleanLine = bareMatch[1].trim();
             }
           }
         }
@@ -7939,7 +7961,7 @@ async function downloadAllSelectedBundles() {
     const totalQuestions = questions.length;
     const now = new Date();
     const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-    const safeDocTitle = String(quizTitle || 'MCQ अभ्यास').trim();
+    const safeDocTitle = String(quizTitle || 'MCQ अभ्यास').replace(/📅\s*/g, '').trim();
 
     let cardsHtml = '';
     questions.forEach((q, idx) => {
