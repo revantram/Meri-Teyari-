@@ -554,6 +554,21 @@
           <div class="settings-item-arrow">→</div>
         </div>
 
+        <!-- Item 1.5: क्विज़ साउंड (Quiz Sound Toggle) -->
+        <div class="settings-menu-item settings-sound-row" id="settings-sound-row" data-action="toggle-quiz-sound">
+          <div class="settings-item-left">
+            <div class="settings-item-icon" id="quiz-sound-icon">🔊</div>
+            <div>
+              <div class="settings-item-title">क्विज़ साउंड (Quiz Sound)</div>
+              <div class="settings-item-sub" id="quiz-sound-sub">सही उत्तर पर हल्का साउंड इफ़ेक्ट चालू है</div>
+            </div>
+          </div>
+          <label class="ios-switch settings-sound-switch" aria-label="Quiz Sound Toggle">
+            <input type="checkbox" id="toggle-quiz-sound" checked>
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
         <!-- Item 2: ऑफलाइन स्टोरेज एवं बैकअप -->
         <div class="settings-menu-item" data-action="open-modal-storage">
           <div class="settings-item-left">
@@ -609,14 +624,6 @@
       
       <!-- Top Navigation & Title Bar -->
       <div class="glass-card">
-        <div class="glass-card-header" style="justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <button class="btn btn-secondary btn-sm" data-action="reset-chapter-answers" id="btn-reset-chapter" title="इस अध्याय के उत्तर री-सेट करके पुनः अभ्यास करें">
-            🔄 पुनः हल करें
-          </button>
-          <button class="btn btn-secondary btn-sm" data-action="download-pdf-direct" id="btn-export-pdf" title="सीधे PDF डाउनलोड / प्रिंट करें">
-            📄 PDF
-          </button>
-        </div>
         <h2 id="workspace-title" style="font-size: 16px; font-weight: 800; line-height: 1.3;">-</h2>
         <p id="workspace-subtitle" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">-</p>
       </div>

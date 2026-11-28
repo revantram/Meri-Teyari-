@@ -3729,6 +3729,25 @@ body {
   transform: translateX(20px);
 }
 
+.settings-sound-switch .ios-slider {
+  background-color: rgba(148, 163, 184, 0.36);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+[data-theme="dark"] .settings-sound-switch .ios-slider {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+#mt-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 99999;
+}
+
 /* Student Dashboard Modal Styles */
 .modal-fullscreen-sheet {
   height: 88vh;

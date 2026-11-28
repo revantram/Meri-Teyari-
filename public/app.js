@@ -19,7 +19,8 @@
     RAPID_FIRE_SUBJECTS: 'mt_rapid_fire_subjects',
     RAPID_FIRE_HISTORY: 'mt_rapid_fire_history',
     USER_STATS: 'mt_user_stats',
-    USER_PROFILE: 'mt_user_profile'
+    USER_PROFILE: 'mt_user_profile',
+    QUIZ_SOUND: 'mt_quiz_sound'
   };
 
   const DEFAULT_RAPID_FIRE_SUBJECTS = {
@@ -75,6 +76,7 @@
   // State
   const AppState = {
     theme: 'light',
+    quizSoundEnabled: true,
     currentTab: 'tab-ca',
     streakDays: 6,
     lastPracticeDate: null,
@@ -546,6 +548,7 @@ function init() {
     cacheDomElements();
     loadPersistedData();
     applyTheme(AppState.theme);
+    syncQuizSoundUI();
     bindEvents();
     checkNetworkStatus();
     updateStreakDisplay();
@@ -732,6 +735,14 @@ function init() {
     // Theme
     AppState.theme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
 
+    // Quiz Sound Effects (default ON)
+    try {
+      const savedSound = localStorage.getItem(STORAGE_KEYS.QUIZ_SOUND);
+      AppState.quizSoundEnabled = (savedSound === null) ? true : (savedSound === 'true');
+    } catch (e) {
+      AppState.quizSoundEnabled = true;
+    }
+
     // Streak
     try {
       const streakData = JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}');
@@ -898,6 +909,237 @@ function init() {
     } catch (e) {
       console.warn("Storage quota exceeded or error saving practice answers:", e);
     }
+  }
+
+  // ================= TELEGRAM-STYLE CONFETTI & QUIZ SOUND EFFECTS =================
+  let quizAudioCtx = null;
+  let confettiCanvasEl = null;
+  let confettiParticles = [];
+  let confettiRafId = null;
+  let confettiLastFrameTs = 0;
+  const celebratedCorrectKeys = new Set();
+
+  function syncQuizSoundUI() {
+    const enabled = AppState.quizSoundEnabled !== false;
+    const toggleEl = document.getElementById('toggle-quiz-sound');
+    const subEl = document.getElementById('quiz-sound-sub');
+    const iconEl = document.getElementById('quiz-sound-icon');
+    if (toggleEl) toggleEl.checked = enabled;
+    if (subEl) {
+      subEl.textContent = enabled
+        ? 'सही उत्तर पर हल्का साउंड इफ़ेक्ट चालू है'
+        : 'क्विज़ साउंड इफ़ेक्ट बंद है';
+    }
+    if (iconEl) iconEl.textContent = enabled ? '🔊' : '🔇';
+  }
+
+  function setQuizSoundEnabled(enabled, playPreview = false) {
+    AppState.quizSoundEnabled = !!enabled;
+    try {
+      localStorage.setItem(STORAGE_KEYS.QUIZ_SOUND, AppState.quizSoundEnabled ? 'true' : 'false');
+    } catch (e) {}
+    syncQuizSoundUI();
+    if (AppState.quizSoundEnabled && playPreview) {
+      playCorrectAnswerSound();
+    }
+  }
+
+  function playCorrectAnswerSound() {
+    if (!AppState.quizSoundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!quizAudioCtx) {
+        quizAudioCtx = new AudioCtx();
+      }
+      if (quizAudioCtx.state === 'suspended' && typeof quizAudioCtx.resume === 'function') {
+        quizAudioCtx.resume().catch(() => {});
+      }
+
+      const now = quizAudioCtx.currentTime;
+
+      // Soft warm two-note success chime (D5 -> A5)
+      const masterGain = quizAudioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.14, now);
+      masterGain.connect(quizAudioCtx.destination);
+
+      const osc1 = quizAudioCtx.createOscillator();
+      const gain1 = quizAudioCtx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(587.33, now);
+      osc1.frequency.exponentialRampToValueAtTime(659.25, now + 0.065);
+      gain1.gain.setValueAtTime(0.001, now);
+      gain1.gain.linearRampToValueAtTime(0.85, now + 0.012);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.start(now);
+      osc1.stop(now + 0.12);
+
+      const osc2 = quizAudioCtx.createOscillator();
+      const gain2 = quizAudioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(880.0, now + 0.055);
+      gain2.gain.setValueAtTime(0.001, now + 0.055);
+      gain2.gain.linearRampToValueAtTime(0.9, now + 0.072);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.start(now + 0.055);
+      osc2.stop(now + 0.27);
+    } catch (e) {
+      // Safely ignore audio playback errors on restricted devices
+    }
+  }
+
+  function ensureConfettiCanvas() {
+    if (confettiCanvasEl && document.body.contains(confettiCanvasEl)) {
+      return confettiCanvasEl;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.id = 'mt-confetti-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    confettiCanvasEl = canvas;
+    return canvas;
+  }
+
+  function triggerCorrectAnswerConfetti() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      const canvas = ensureConfettiCanvas();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+
+      if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) {
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+      }
+
+      const palette = [
+        '#ff3b30', '#ff9500', '#ffcc00', '#34c759',
+        '#00c7be', '#007aff', '#af52de', '#ff2d55', '#ffd60a'
+      ];
+
+      // Telegram Quiz style upward burst from bottom-center (x: 0.5, y: 0.88)
+      const originX = vw * 0.5;
+      const originY = vh * 0.88;
+      const heightScale = Math.max(0.85, Math.min(1.3, vh / 780));
+      const count = 64;
+
+      for (let i = 0; i < count; i++) {
+        // Fan spread upward (-90 deg +/- 38 deg)
+        const angleDeg = -90 + (Math.random() - 0.5) * 76;
+        const angleRad = (angleDeg * Math.PI) / 180;
+        // High initial upward burst velocity (45-52 range)
+        const startVelocity = (45 + Math.random() * 7) * 0.42 * heightScale;
+        const shape = Math.random() < 0.78 ? 'rect' : 'circle';
+
+        confettiParticles.push({
+          x: originX + (Math.random() - 0.5) * 28,
+          y: originY + (Math.random() - 0.5) * 10,
+          vx: Math.cos(angleRad) * startVelocity * (0.72 + Math.random() * 0.48),
+          vy: Math.sin(angleRad) * startVelocity * (0.85 + Math.random() * 0.3),
+          size: 5.5 + Math.random() * 4.5,
+          aspect: 0.48 + Math.random() * 0.38,
+          color: palette[i % palette.length],
+          shape,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.24,
+          tilt: Math.random() * Math.PI * 2,
+          tiltSpeed: 0.1 + Math.random() * 0.14,
+          wobble: Math.random() * Math.PI * 2,
+          wobbleSpeed: 0.07 + Math.random() * 0.06,
+          decay: 0.925 + Math.random() * 0.025,
+          gravity: 0.42 + Math.random() * 0.16,
+          age: 0,
+          maxAge: 95 + Math.random() * 35
+        });
+      }
+
+      if (!confettiRafId) {
+        confettiLastFrameTs = performance.now();
+        const step = (nowTs) => {
+          const rawDt = (nowTs - confettiLastFrameTs) / 16.667;
+          const dt = Math.max(0.4, Math.min(rawDt, 2.2));
+          confettiLastFrameTs = nowTs;
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            confettiParticles = [];
+            confettiRafId = null;
+            return;
+          }
+
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, vw, vh);
+
+          const nextAlive = [];
+          for (let i = 0; i < confettiParticles.length; i++) {
+            const p = confettiParticles[i];
+            p.age += dt;
+            if (p.age >= p.maxAge || p.y > vh + 40) continue;
+
+            const drag = Math.pow(p.decay, dt);
+            p.vx *= drag;
+            p.vy = p.vy * drag + p.gravity * dt;
+            p.wobble += p.wobbleSpeed * dt;
+            p.x += (p.vx + Math.sin(p.wobble) * 0.75) * dt;
+            p.y += p.vy * dt;
+            p.rotation += p.rotSpeed * dt;
+            p.tilt += p.tiltSpeed * dt;
+
+            const lifeRatio = p.age / p.maxAge;
+            const alpha = lifeRatio > 0.72 ? Math.max(0, 1 - (lifeRatio - 0.72) / 0.28) : 1;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+
+            if (p.shape === 'rect') {
+              const flipScale = Math.cos(p.tilt);
+              ctx.scale(1, Math.abs(flipScale) < 0.18 ? 0.18 : flipScale);
+              ctx.fillRect(-p.size * 0.5, -p.size * p.aspect * 0.5, p.size, p.size * p.aspect);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+            nextAlive.push(p);
+          }
+          ctx.restore();
+
+          confettiParticles = nextAlive;
+          if (confettiParticles.length > 0) {
+            confettiRafId = requestAnimationFrame(step);
+          } else {
+            confettiRafId = null;
+            if (confettiCanvasEl && confettiCanvasEl.parentNode) {
+              confettiCanvasEl.remove();
+              confettiCanvasEl = null;
+            }
+          }
+        };
+        confettiRafId = requestAnimationFrame(step);
+      }
+    } catch (e) {
+      // Never block quiz interaction if canvas fails
+    }
+  }
+
+  function celebrateCorrectAnswer(qId) {
+    const scopeKey = `${AppState.activeContext?.type || 'ca'}:${AppState.activeContext?.chapterId || AppState.activeContext?.dateKey || AppState.activeCaDateKey || 'session'}:${qId}`;
+    if (celebratedCorrectKeys.has(scopeKey)) return;
+    celebratedCorrectKeys.add(scopeKey);
+    triggerCorrectAnswerConfetti();
+    playCorrectAnswerSound();
   }
 
   function applyTheme(theme) {
@@ -1423,6 +1665,14 @@ async function downloadAllSelectedBundles() {
 
 
   function bindEvents() {
+    // Quiz Sound Toggle (Settings)
+    const soundToggleEl = document.getElementById('toggle-quiz-sound');
+    if (soundToggleEl) {
+      soundToggleEl.addEventListener('change', function () {
+        setQuizSoundEnabled(!!this.checked, true);
+      });
+    }
+
     // Navigation Tabs (direct click handler)
     DOM.navTabs.forEach(tab => {
       tab.addEventListener('click', function (e) {
@@ -4720,6 +4970,7 @@ async function downloadAllSelectedBundles() {
   function openQuizWorkspace(context, pushHistory = true) {
     AppState.activeContext = context;
     AppState.examAnswers = {};
+    celebratedCorrectKeys.clear();
     if (isSessionWorkspace()) {
       AppState.sessionAnswers = {};
     }
@@ -5225,6 +5476,11 @@ async function downloadAllSelectedBundles() {
       updateWorkspaceHeaderInfo();
       updateTestStripScore();
 
+      // Telegram-style confetti + gentle sound chime ONLY on first-time correct answer
+      if (isCorrect) {
+        celebrateCorrectAnswer(qId);
+      }
+
       // In Rapid Fire Mix or Custom Test, check if all questions are completed
       if (AppState.activeContext?.type === 'rapid_fire' || AppState.activeContext?.type === 'custom_test') {
         const total = AppState.activeContext.questions.length;
@@ -5382,6 +5638,13 @@ async function downloadAllSelectedBundles() {
       case 'submit-gate-login':
       case 'submit-quick-login': {
         handleGateLoginSubmit();
+        break;
+      }
+      case 'toggle-quiz-sound': {
+        if (e && e.target && e.target.closest('.ios-switch')) {
+          break;
+        }
+        setQuizSoundEnabled(!AppState.quizSoundEnabled, true);
         break;
       }
       case 'google-logout': {
@@ -5841,9 +6104,10 @@ async function downloadAllSelectedBundles() {
           : 'अध्याय अभ्यास';
 
         const doReset = () => {
-          // 1. Clear session answers and exam answers
+          // 1. Clear session answers, exam answers, and confetti celebration lock
           AppState.sessionAnswers = {};
           AppState.examAnswers = {};
+          celebratedCorrectKeys.clear();
 
           // 2. If chapter practice, clear persistent practice answers for this context
           if (!isSession) {
@@ -5914,6 +6178,7 @@ async function downloadAllSelectedBundles() {
           dayData.questions.forEach(q => {
             delete AppState.practiceAnswers[q.id];
           });
+          celebratedCorrectKeys.clear();
           savePracticeAnswers();
           handleCalendarDateTap(dateKey);
         }
@@ -6139,16 +6404,9 @@ async function downloadAllSelectedBundles() {
             </button>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 6px;">
-            ${attemptedCount > 0 ? `
-              <button class="btn btn-secondary btn-sm" data-action="reset-date-answers" data-date="${dayData.date}" title="दोबारा हल करने के लिए री-सेट करें">
-                🔄 पुनः हल करें
-              </button>
-            ` : ''}
-            <button class="segment-btn active" data-action="switch-date-mode" data-mode="practice">
-              ⚡ प्रैक्टिस मोड
-            </button>
-          </div>
+          <button class="segment-btn active" data-action="switch-date-mode" data-mode="practice">
+            ⚡ प्रैक्टिस मोड
+          </button>
         </div>
     `;
 
