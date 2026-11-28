@@ -54,7 +54,7 @@ import {
   trashGoogleDriveFile,
   type DriveDocSummary,
 } from './workspaceDocs';
-
+import { hasActiveSubscription } from './services/subscriptionService';
 interface GeneratedMCQ {
   question: string;
   options: string[];
