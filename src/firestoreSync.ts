@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   limit,
   onSnapshot,
@@ -71,6 +72,8 @@ export interface UserStudyPayload {
   rapidFireHistory?: Array<Record<string, unknown>>;
   wrongVault?: Record<string, unknown>;
   bookmarks?: Record<string, unknown>;
+  removedVaultIds?: string[];
+  removedBookmarkIds?: string[];
   streak?: number;
   theme?: string;
   isPublicLeaderboard?: boolean;
@@ -275,40 +278,129 @@ export async function saveAllUserDataToCloud(
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 
+  const existingData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : null;
+
   const isAdmin = isUserBootstrapAdmin(user);
   const displayName = sanitizeString(
-    input.displayName || user.displayName || user.email.split('@')[0],
+    input.displayName || (existingData?.displayName as string) || user.displayName || user.email.split('@')[0],
     BLUEPRINT_LIMITS.DISPLAY_NAME_MAX,
     'विद्यार्थी'
   );
   const email = sanitizeString(user.email, BLUEPRINT_LIMITS.EMAIL_MAX);
-  const phone = sanitizePhone(input.phone);
-  const stats = sanitizeStats(input.stats);
+  const phone = sanitizePhone(input.phone || (existingData?.phone as string) || '');
+
+  // NON-DESTRUCTIVE UNION MERGE with existing cloud data so a fresh install/reinstall NEVER wipes cloud history
+  const existingPractice = sanitizePracticeAnswersMap(
+    existingData?.practiceAnswers,
+    BLUEPRINT_LIMITS.PRACTICE_ANSWERS_MAX
+  );
+  const incomingPractice = sanitizePracticeAnswersMap(
+    input.practiceAnswers,
+    BLUEPRINT_LIMITS.PRACTICE_ANSWERS_MAX
+  );
+  const practiceAnswers = sanitizePracticeAnswersMap(
+    { ...existingPractice, ...incomingPractice },
+    BLUEPRINT_LIMITS.PRACTICE_ANSWERS_MAX
+  );
+
+  const existingMastery = truncateMap(
+    existingData?.masteryStats,
+    BLUEPRINT_LIMITS.MASTERY_STATS_MAX
+  );
+  const incomingMastery = truncateMap(
+    input.masteryStats,
+    BLUEPRINT_LIMITS.MASTERY_STATS_MAX
+  );
+  const mergedMasteryRaw: Record<string, unknown> = { ...existingMastery };
+  for (const [k, v] of Object.entries(incomingMastery)) {
+    const prev = mergedMasteryRaw[k] as Record<string, unknown> | undefined;
+    const cur = v as Record<string, unknown> | undefined;
+    if (prev && cur && typeof prev === 'object' && typeof cur === 'object') {
+      const prevTotal = Number(prev.totalAttempted ?? prev.total ?? 0);
+      const curTotal = Number(cur.totalAttempted ?? cur.total ?? 0);
+      const bestTotal = Math.max(prevTotal, curTotal);
+      const bestCorrect = Math.min(bestTotal, Math.max(Number(prev.correct ?? 0), Number(cur.correct ?? 0)));
+      mergedMasteryRaw[k] = { total: bestTotal, totalAttempted: bestTotal, correct: bestCorrect };
+    } else {
+      mergedMasteryRaw[k] = v;
+    }
+  }
+  const masteryStats = truncateMap(mergedMasteryRaw, BLUEPRINT_LIMITS.MASTERY_STATS_MAX);
+
+  const removedVaultSet = new Set(Array.isArray(input.removedVaultIds) ? input.removedVaultIds : []);
+  const removedBookmarkSet = new Set(Array.isArray(input.removedBookmarkIds) ? input.removedBookmarkIds : []);
+
+  const existingWrongVault = truncateMap(existingData?.wrongVault, BLUEPRINT_LIMITS.VAULT_MAX);
+  const incomingWrongVault = truncateMap(input.wrongVault, BLUEPRINT_LIMITS.VAULT_MAX);
+  const mergedWrongVaultRaw: Record<string, unknown> = { ...existingWrongVault, ...incomingWrongVault };
+  for (const rid of removedVaultSet) {
+    delete mergedWrongVaultRaw[rid];
+  }
+  let wrongVault = truncateMap(mergedWrongVaultRaw, BLUEPRINT_LIMITS.VAULT_MAX);
+
+  const existingBookmarks = truncateMap(existingData?.bookmarks, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
+  const incomingBookmarks = truncateMap(input.bookmarks, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
+  const mergedBookmarksRaw: Record<string, unknown> = { ...existingBookmarks, ...incomingBookmarks };
+  for (const rid of removedBookmarkSet) {
+    delete mergedBookmarksRaw[rid];
+  }
+  let bookmarks = truncateMap(mergedBookmarksRaw, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
+
+  const existingStats = sanitizeStats(existingData?.stats as Partial<StudyStats> | undefined);
+  const incomingStats = sanitizeStats(input.stats);
+  const mergedAttempted = clampInt(
+    Math.max(existingStats.attempted, incomingStats.attempted, Object.keys(practiceAnswers).length),
+    0,
+    1000000
+  );
+  const mergedCorrect = clampInt(
+    Math.max(existingStats.correct, incomingStats.correct),
+    0,
+    mergedAttempted
+  );
+  const mergedWrong = clampInt(
+    Math.max(existingStats.wrong, incomingStats.wrong),
+    0,
+    mergedAttempted
+  );
+  const stats: StudyStats = {
+    attempted: mergedAttempted,
+    correct: mergedCorrect,
+    wrong: mergedWrong,
+  };
   const accuracy =
     stats.attempted > 0
       ? clampInt(Math.round((stats.correct / stats.attempted) * 100), 0, 100)
       : 0;
-  const streak = clampInt(input.streak, 0, 10000);
-  const theme = sanitizeString(input.theme || 'light', BLUEPRINT_LIMITS.THEME_MAX, 'light');
+  const streak = clampInt(
+    Math.max(Number(existingData?.streak || 0), Number(input.streak || 0)),
+    0,
+    10000
+  );
+  const theme = sanitizeString(input.theme || (existingData?.theme as string) || 'light', BLUEPRINT_LIMITS.THEME_MAX, 'light');
 
-  const practiceAnswers = sanitizePracticeAnswersMap(
-    input.practiceAnswers,
-    BLUEPRINT_LIMITS.PRACTICE_ANSWERS_MAX
+  const existingBreakdown = sanitizeArrayOfMaps(
+    existingData?.subjectBreakdown,
+    BLUEPRINT_LIMITS.SUBJECT_BREAKDOWN_MAX
   );
-  const masteryStats = truncateMap(
-    input.masteryStats,
-    BLUEPRINT_LIMITS.MASTERY_STATS_MAX
-  );
-  let wrongVault = truncateMap(input.wrongVault, BLUEPRINT_LIMITS.VAULT_MAX);
-  let bookmarks = truncateMap(input.bookmarks, BLUEPRINT_LIMITS.BOOKMARKS_MAX);
-  const subjectBreakdown = sanitizeArrayOfMaps(
+  const incomingBreakdown = sanitizeArrayOfMaps(
     input.subjectBreakdown,
     BLUEPRINT_LIMITS.SUBJECT_BREAKDOWN_MAX
   );
-  let rapidFireHistory = sanitizeArrayOfMaps(
-    input.rapidFireHistory,
-    BLUEPRINT_LIMITS.RAPID_FIRE_MAX
-  );
+  const subjectBreakdown = incomingBreakdown.length >= existingBreakdown.length ? incomingBreakdown : existingBreakdown;
+
+  const existingRf = sanitizeArrayOfMaps(existingData?.rapidFireHistory, BLUEPRINT_LIMITS.RAPID_FIRE_MAX);
+  const incomingRf = sanitizeArrayOfMaps(input.rapidFireHistory, BLUEPRINT_LIMITS.RAPID_FIRE_MAX);
+  const rfSeen = new Set<string>();
+  const mergedRf: Array<Record<string, unknown>> = [];
+  for (const item of [...incomingRf, ...existingRf]) {
+    if (mergedRf.length >= BLUEPRINT_LIMITS.RAPID_FIRE_MAX) break;
+    const key = String(item.id || `${item.date || ''}_${item.time || ''}_${item.score || ''}`);
+    if (rfSeen.has(key)) continue;
+    rfSeen.add(key);
+    mergedRf.push(item);
+  }
+  let rapidFireHistory = mergedRf;
 
   // Enforce Firestore 1 MiB single-document safety ceiling while always prioritizing practiceAnswers
   const approxPayloadBytes = () =>
@@ -414,7 +506,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.0.8', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('6.0.9', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
@@ -451,7 +543,13 @@ export async function restoreUserDataFromCloud(
 ): Promise<CloudUserRecord | null> {
   const userPath = `users/${user.uid}`;
   try {
-    const snap = await getDoc(doc(db, 'users', user.uid));
+    const ref = doc(db, 'users', user.uid);
+    let snap;
+    try {
+      snap = await getDocFromServer(ref);
+    } catch {
+      snap = await getDoc(ref);
+    }
     if (!snap.exists()) return null;
     const data = snap.data();
     return {

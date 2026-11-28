@@ -3,7 +3,11 @@ package com.meritaiyari.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
@@ -30,20 +34,25 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.PersistentCacheSettings;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.WriteBatch;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Native Android bridge for Firebase Authentication (Google Sign-In) and
@@ -144,6 +153,45 @@ public class NativeFirebaseBridge {
 
     public boolean isFirebaseReady() {
         return mFirebaseReady && mAuth != null && mDb != null && mGoogleSignInClient != null;
+    }
+
+    /**
+     * Returns this APK's signing certificate SHA-1 formatted as AA:BB:CC:...
+     * Used to diagnose SHA-1 mismatches against google-services.json.
+     */
+    @SuppressWarnings("deprecation")
+    public String getSigningSha1() {
+        try {
+            PackageManager pm = mContext.getPackageManager();
+            String pkg = mContext.getPackageName();
+            Signature[] signatures = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+                if (pi != null && pi.signingInfo != null) {
+                    signatures = pi.signingInfo.hasMultipleSigners()
+                        ? pi.signingInfo.getApkContentsSigners()
+                        : pi.signingInfo.getSigningCertificateHistory();
+                }
+            } else {
+                PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES);
+                if (pi != null) {
+                    signatures = pi.signatures;
+                }
+            }
+            if (signatures == null || signatures.length == 0 || signatures[0] == null) {
+                return "";
+            }
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
+            byte[] digest = md.digest(signatures[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < digest.length; i++) {
+                if (i > 0) sb.append(':');
+                sb.append(String.format(Locale.US, "%02X", digest[i] & 0xFF));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     public String getCurrentUserJson() {
@@ -272,35 +320,29 @@ public class NativeFirebaseBridge {
                 : (authEmail.contains("@") ? authEmail.substring(0, authEmail.indexOf('@')) : "विद्यार्थी");
 
             final String displayName = sanitizeString(payload.optString("displayName", defaultName), 100, defaultName);
-            final String phone = sanitizePhone(payload.optString("phone", ""));
+            final String incomingPhone = sanitizePhone(payload.optString("phone", ""));
             final String role = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(authEmail) ? "admin" : "student";
 
             JSONObject statsObj = payload.optJSONObject("stats");
-            final long attempted = clampLong(statsObj != null ? statsObj.optLong("attempted", 0L) : 0L, 0L, 1000000L);
-            final long correct = clampLong(statsObj != null ? statsObj.optLong("correct", 0L) : 0L, 0L, attempted);
-            final long wrong = clampLong(statsObj != null ? statsObj.optLong("wrong", 0L) : 0L, 0L, attempted);
+            final long incomingAttempted = clampLong(statsObj != null ? statsObj.optLong("attempted", 0L) : 0L, 0L, 1000000L);
+            final long incomingCorrect = clampLong(statsObj != null ? statsObj.optLong("correct", 0L) : 0L, 0L, incomingAttempted);
+            final long incomingWrong = clampLong(statsObj != null ? statsObj.optLong("wrong", 0L) : 0L, 0L, incomingAttempted);
 
-            final Map<String, Object> statsMap = new HashMap<>();
-            statsMap.put("attempted", attempted);
-            statsMap.put("correct", correct);
-            statsMap.put("wrong", wrong);
+            final List<Map<String, Object>> incomingSubjectBreakdown = sanitizeSubjectBreakdown(payload.optJSONArray("subjectBreakdown"));
+            final Map<String, Object> incomingPracticeAnswers = sanitizeBoundedIntMap(payload.optJSONObject("practiceAnswers"), 5000);
+            final Map<String, Object> incomingMasteryStats = sanitizeMasteryMap(payload.optJSONObject("masteryStats"), 500);
+            final List<Map<String, Object>> incomingRapidFireHistory = sanitizeBoundedListOfMaps(payload.optJSONArray("rapidFireHistory"), 30);
+            final Map<String, Object> incomingWrongVault = sanitizeBoundedObjectMap(payload.optJSONObject("wrongVault"), 2000);
+            final Map<String, Object> incomingBookmarks = sanitizeBoundedObjectMap(payload.optJSONObject("bookmarks"), 2000);
 
-            final List<Map<String, Object>> subjectBreakdown = sanitizeSubjectBreakdown(payload.optJSONArray("subjectBreakdown"));
-            final Map<String, Object> practiceAnswers = sanitizeBoundedIntMap(payload.optJSONObject("practiceAnswers"), 5000);
-            final Map<String, Object> masteryStats = sanitizeMasteryMap(payload.optJSONObject("masteryStats"), 500);
-            final List<Map<String, Object>> rapidFireHistory = sanitizeBoundedListOfMaps(payload.optJSONArray("rapidFireHistory"), 30);
-            final Map<String, Object> wrongVault = sanitizeBoundedObjectMap(payload.optJSONObject("wrongVault"), 2000);
-            final Map<String, Object> bookmarks = sanitizeBoundedObjectMap(payload.optJSONObject("bookmarks"), 2000);
+            // Client-side explicit deletion hints (NOT written to Firestore so firestore.rules hasOnly() stays satisfied)
+            final Set<String> removedVaultIds = parseStringSet(payload.optJSONArray("removedVaultIds"));
+            final Set<String> removedBookmarkIds = parseStringSet(payload.optJSONArray("removedBookmarkIds"));
 
-            final long wrongVaultCount = Math.min(2000L, (long) wrongVault.size());
-            final long bookmarksCount = Math.min(2000L, (long) bookmarks.size());
-            final long streak = clampLong(payload.optLong("streak", 0L), 0L, 10000L);
+            final long incomingStreak = clampLong(payload.optLong("streak", 0L), 0L, 10000L);
             final String theme = sanitizeString(payload.optString("theme", "light"), 32, "light");
             final boolean isPublic = payload.optBoolean("isPublicLeaderboard", true);
-            final long accuracy = attempted > 0
-                ? clampLong(Math.round((correct * 100.0) / (double) attempted), 0L, 100L)
-                : 0L;
-            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.8");
+            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.9");
 
             final DocumentReference userRef = mDb.collection("users").document(uid);
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);
@@ -330,23 +372,121 @@ public class NativeFirebaseBridge {
                         boolean userExists = userTask.getResult() != null && userTask.getResult().exists();
                         boolean lbExists = lbTask.getResult() != null && lbTask.getResult().exists();
                         boolean regExists = regTask.getResult() != null && regTask.getResult().exists();
+                        Map<String, Object> existingData = userExists ? userTask.getResult().getData() : null;
+
+                        // ===============================================================
+                        // NON-DESTRUCTIVE UNION MERGE WITH EXISTING CLOUD RECORD
+                        // Ensures a fresh install/reinstall NEVER wipes existing progress!
+                        // ===============================================================
+                        String mergedPhone = !incomingPhone.isEmpty()
+                            ? incomingPhone
+                            : sanitizePhone(existingData != null && existingData.get("phone") != null ? String.valueOf(existingData.get("phone")) : "");
+
+                        // 1. Merge practiceAnswers (existing cloud + incoming local, capped at 5000)
+                        Map<String, Object> mergedPracticeAnswers = mergeBoundedIntMaps(
+                            existingData != null ? existingData.get("practiceAnswers") : null,
+                            incomingPracticeAnswers,
+                            5000
+                        );
+
+                        // 2. Merge masteryStats (keep max per chapter/date, capped at 500)
+                        Map<String, Object> mergedMasteryStats = mergeMasteryMaps(
+                            existingData != null ? existingData.get("masteryStats") : null,
+                            incomingMasteryStats,
+                            500
+                        );
+
+                        // 3. Merge wrongVault (existing - removedVaultIds + incoming, capped at 2000)
+                        Map<String, Object> mergedWrongVault = mergeBoundedObjectMaps(
+                            existingData != null ? existingData.get("wrongVault") : null,
+                            incomingWrongVault,
+                            removedVaultIds,
+                            2000
+                        );
+
+                        // 4. Merge bookmarks (existing - removedBookmarkIds + incoming, capped at 2000)
+                        Map<String, Object> mergedBookmarks = mergeBoundedObjectMaps(
+                            existingData != null ? existingData.get("bookmarks") : null,
+                            incomingBookmarks,
+                            removedBookmarkIds,
+                            2000
+                        );
+
+                        // 5. Merge rapidFireHistory (deduped up to 30)
+                        List<Map<String, Object>> mergedRapidFireHistory = mergeRapidFireLists(
+                            existingData != null ? existingData.get("rapidFireHistory") : null,
+                            incomingRapidFireHistory,
+                            30
+                        );
+
+                        // 6. Merge stats (Math.max so fresh install never zeroes out history)
+                        long prevAttempted = 0L;
+                        long prevCorrect = 0L;
+                        long prevWrong = 0L;
+                        if (existingData != null && existingData.get("stats") instanceof Map) {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> exStats = (Map<String, Object>) existingData.get("stats");
+                            prevAttempted = clampLong(toLong(exStats.get("attempted")), 0L, 1000000L);
+                            prevCorrect = clampLong(toLong(exStats.get("correct")), 0L, prevAttempted);
+                            prevWrong = clampLong(toLong(exStats.get("wrong")), 0L, prevAttempted);
+                        }
+                        long mergedAttempted = clampLong(
+                            Math.max(Math.max(incomingAttempted, prevAttempted), (long) mergedPracticeAnswers.size()),
+                            0L, 1000000L
+                        );
+                        long mergedCorrect = clampLong(Math.max(incomingCorrect, prevCorrect), 0L, mergedAttempted);
+                        long mergedWrong = clampLong(Math.max(incomingWrong, prevWrong), 0L, mergedAttempted);
+
+                        Map<String, Object> mergedStatsMap = new HashMap<>();
+                        mergedStatsMap.put("attempted", mergedAttempted);
+                        mergedStatsMap.put("correct", mergedCorrect);
+                        mergedStatsMap.put("wrong", mergedWrong);
+
+                        // 7. Preserve existing subjectBreakdown if incoming is empty
+                        List<Map<String, Object>> mergedSubjectBreakdown = incomingSubjectBreakdown;
+                        if (mergedSubjectBreakdown.isEmpty() && existingData != null && existingData.get("subjectBreakdown") instanceof List) {
+                            mergedSubjectBreakdown = sanitizeExistingSubjectBreakdown(existingData.get("subjectBreakdown"));
+                        }
+
+                        long prevStreak = existingData != null ? clampLong(toLong(existingData.get("streak")), 0L, 10000L) : 0L;
+                        long mergedStreak = clampLong(Math.max(incomingStreak, prevStreak), 0L, 10000L);
+                        long mergedAccuracy = mergedAttempted > 0
+                            ? clampLong(Math.round((mergedCorrect * 100.0) / (double) mergedAttempted), 0L, 100L)
+                            : 0L;
+
+                        // ===============================================================
+                        // 750 KB DOCUMENT SIZE GUARD (Firestore hard limit is 1 MiB)
+                        // Always preserves practiceAnswers; compacts history/vault if needed
+                        // ===============================================================
+                        long approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
+                        if (approxBytes > 750000L) {
+                            mergedRapidFireHistory = stripRapidFireDetails(mergedRapidFireHistory);
+                            approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
+                        }
+                        if (approxBytes > 750000L) {
+                            mergedWrongVault = trimObjectMap(mergedWrongVault, 250);
+                            mergedBookmarks = trimObjectMap(mergedBookmarks, 250);
+                        }
+
+                        long mergedWrongVaultCount = Math.min(2000L, (long) mergedWrongVault.size());
+                        long mergedBookmarksCount = Math.min(2000L, (long) mergedBookmarks.size());
 
                         WriteBatch batch = mDb.batch();
 
                         // 1. /users/{uid}
                         Map<String, Object> userData = new HashMap<>();
                         userData.put("displayName", displayName);
-                        userData.put("phone", phone);
-                        userData.put("stats", statsMap);
-                        userData.put("subjectBreakdown", subjectBreakdown);
-                        userData.put("practiceAnswers", practiceAnswers);
-                        userData.put("masteryStats", masteryStats);
-                        userData.put("rapidFireHistory", rapidFireHistory);
-                        userData.put("wrongVault", wrongVault);
-                        userData.put("bookmarks", bookmarks);
-                        userData.put("wrongVaultCount", wrongVaultCount);
-                        userData.put("bookmarksCount", bookmarksCount);
-                        userData.put("streak", streak);
+                        userData.put("phone", mergedPhone);
+                        userData.put("stats", mergedStatsMap);
+                        userData.put("subjectBreakdown", mergedSubjectBreakdown);
+                        userData.put("practiceAnswers", mergedPracticeAnswers);
+                        userData.put("masteryStats", mergedMasteryStats);
+                        userData.put("rapidFireHistory", mergedRapidFireHistory);
+                        userData.put("wrongVault", mergedWrongVault);
+                        userData.put("bookmarks", mergedBookmarks);
+                        userData.put("wrongVaultCount", mergedWrongVaultCount);
+                        userData.put("bookmarksCount", mergedBookmarksCount);
+                        userData.put("streak", mergedStreak);
                         userData.put("theme", theme);
                         userData.put("updatedAt", FieldValue.serverTimestamp());
 
@@ -363,10 +503,10 @@ public class NativeFirebaseBridge {
                         // 2. /leaderboard/{uid}
                         Map<String, Object> lbData = new HashMap<>();
                         lbData.put("displayName", displayName);
-                        lbData.put("attempted", attempted);
-                        lbData.put("correct", correct);
-                        lbData.put("accuracy", accuracy);
-                        lbData.put("streak", streak);
+                        lbData.put("attempted", mergedAttempted);
+                        lbData.put("correct", mergedCorrect);
+                        lbData.put("accuracy", mergedAccuracy);
+                        lbData.put("streak", mergedStreak);
                         lbData.put("isPublic", isPublic);
                         lbData.put("updatedAt", FieldValue.serverTimestamp());
 
@@ -381,9 +521,9 @@ public class NativeFirebaseBridge {
                         // 3. /registered_students/{uid}
                         Map<String, Object> regData = new HashMap<>();
                         regData.put("displayName", displayName);
-                        regData.put("phone", phone);
-                        regData.put("attempted", attempted);
-                        regData.put("correct", correct);
+                        regData.put("phone", mergedPhone);
+                        regData.put("attempted", mergedAttempted);
+                        regData.put("correct", mergedCorrect);
                         regData.put("appVersion", appVersion);
                         regData.put("lastActive", FieldValue.serverTimestamp());
 
@@ -429,28 +569,49 @@ public class NativeFirebaseBridge {
             callback.onResult("");
             return;
         }
-        String uid = mAuth.getCurrentUser().getUid();
-        mDb.collection("users").document(uid).get().addOnCompleteListener(new OnCompleteListener<DocumentSnapshot>() {
+        final String uid = mAuth.getCurrentUser().getUid();
+        final DocumentReference userRef = mDb.collection("users").document(uid);
+
+        // Fetch directly from SERVER first so a fresh install/reinstall always gets latest cloud history!
+        userRef.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<DocumentSnapshot>() {
             @Override
-            public void onComplete(Task<DocumentSnapshot> task) {
-                if (!task.isSuccessful() || task.getResult() == null || !task.getResult().exists()) {
-                    callback.onResult("");
+            public void onComplete(Task<DocumentSnapshot> serverTask) {
+                if (serverTask.isSuccessful()) {
+                    emitDocumentSnapshot(serverTask.getResult(), callback);
                     return;
                 }
-                try {
-                    Map<String, Object> data = task.getResult().getData();
-                    if (data == null) {
-                        callback.onResult("");
-                        return;
+                // Offline or transient network error: fall back to default (cache-aware) get()
+                userRef.get().addOnCompleteListener(new OnCompleteListener<DocumentSnapshot>() {
+                    @Override
+                    public void onComplete(Task<DocumentSnapshot> cacheTask) {
+                        if (cacheTask.isSuccessful()) {
+                            emitDocumentSnapshot(cacheTask.getResult(), callback);
+                        } else {
+                            callback.onResult("");
+                        }
                     }
-                    Object json = toJsonValue(data);
-                    callback.onResult(json instanceof JSONObject ? json.toString() : "");
-                } catch (Exception e) {
-                    Log.w(TAG, "restoreProgress serialization error: " + e.getMessage());
-                    callback.onResult("");
-                }
+                });
             }
         });
+    }
+
+    private void emitDocumentSnapshot(DocumentSnapshot snap, DataCallback callback) {
+        if (snap == null || !snap.exists()) {
+            callback.onResult("");
+            return;
+        }
+        try {
+            Map<String, Object> data = snap.getData();
+            if (data == null) {
+                callback.onResult("");
+                return;
+            }
+            Object json = toJsonValue(data);
+            callback.onResult(json instanceof JSONObject ? json.toString() : "");
+        } catch (Exception e) {
+            Log.w(TAG, "restoreProgress serialization error: " + e.getMessage());
+            callback.onResult("");
+        }
     }
 
     public void loadLeaderboard(final DataCallback callback) {
@@ -715,5 +876,247 @@ public class NativeFirebaseBridge {
             return value;
         }
         return String.valueOf(value);
+    }
+
+    // =========================================================================
+    // NON-DESTRUCTIVE UNION MERGE & SIZE GUARD HELPERS
+    // =========================================================================
+
+    private static Set<String> parseStringSet(JSONArray arr) {
+        Set<String> set = new HashSet<>();
+        if (arr == null) return set;
+        for (int i = 0; i < arr.length(); i++) {
+            String s = arr.optString(i, "");
+            if (s != null && !s.trim().isEmpty()) {
+                set.add(s.trim());
+            }
+        }
+        return set;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mergeBoundedIntMaps(Object existingObj, Map<String, Object> incoming, int maxEntries) {
+        Map<String, Object> merged = new HashMap<>();
+        if (existingObj instanceof Map) {
+            Map<String, Object> ex = (Map<String, Object>) existingObj;
+            for (Map.Entry<String, Object> entry : ex.entrySet()) {
+                if (merged.size() >= maxEntries) break;
+                String k = entry.getKey();
+                if (k == null || k.isEmpty() || k.length() > 128) continue;
+                long v = toLong(entry.getValue());
+                if (v >= 0L && v <= 20L) {
+                    merged.put(k, v);
+                }
+            }
+        }
+        if (incoming != null) {
+            for (Map.Entry<String, Object> entry : incoming.entrySet()) {
+                if (!merged.containsKey(entry.getKey()) && merged.size() >= maxEntries) break;
+                merged.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return merged;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mergeMasteryMaps(Object existingObj, Map<String, Object> incoming, int maxEntries) {
+        Map<String, Object> merged = new HashMap<>();
+        if (existingObj instanceof Map) {
+            Map<String, Object> ex = (Map<String, Object>) existingObj;
+            for (Map.Entry<String, Object> entry : ex.entrySet()) {
+                if (merged.size() >= maxEntries) break;
+                String k = entry.getKey();
+                if (k == null || k.isEmpty() || k.length() > 128) continue;
+                if (!(entry.getValue() instanceof Map)) continue;
+                Map<String, Object> m = (Map<String, Object>) entry.getValue();
+                long totalVal = clampLong(Math.max(toLong(m.get("totalAttempted")), toLong(m.get("total"))), 0L, 1000000L);
+                long corVal = clampLong(toLong(m.get("correct")), 0L, 1000000L);
+                Map<String, Object> copy = new HashMap<>();
+                copy.put("total", totalVal);
+                copy.put("totalAttempted", totalVal);
+                copy.put("correct", corVal);
+                merged.put(k, copy);
+            }
+        }
+        if (incoming != null) {
+            for (Map.Entry<String, Object> entry : incoming.entrySet()) {
+                String k = entry.getKey();
+                if (!merged.containsKey(k) && merged.size() >= maxEntries) break;
+                if (!(entry.getValue() instanceof Map)) continue;
+                Map<String, Object> inc = (Map<String, Object>) entry.getValue();
+                long incTotal = clampLong(Math.max(toLong(inc.get("totalAttempted")), toLong(inc.get("total"))), 0L, 1000000L);
+                long incCor = clampLong(toLong(inc.get("correct")), 0L, 1000000L);
+                if (merged.containsKey(k) && merged.get(k) instanceof Map) {
+                    Map<String, Object> prev = (Map<String, Object>) merged.get(k);
+                    incTotal = Math.max(incTotal, toLong(prev.get("totalAttempted")));
+                    incCor = Math.max(incCor, toLong(prev.get("correct")));
+                }
+                Map<String, Object> out = new HashMap<>();
+                out.put("total", incTotal);
+                out.put("totalAttempted", incTotal);
+                out.put("correct", incCor);
+                merged.put(k, out);
+            }
+        }
+        return merged;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mergeBoundedObjectMaps(
+        Object existingObj,
+        Map<String, Object> incoming,
+        Set<String> removedIds,
+        int maxEntries
+    ) {
+        Map<String, Object> merged = new HashMap<>();
+        if (existingObj instanceof Map) {
+            Map<String, Object> ex = (Map<String, Object>) existingObj;
+            for (Map.Entry<String, Object> entry : ex.entrySet()) {
+                if (merged.size() >= maxEntries) break;
+                String k = entry.getKey();
+                if (k == null || k.isEmpty()) continue;
+                if (removedIds != null && removedIds.contains(k)) continue;
+                if (entry.getValue() != null) {
+                    merged.put(k, entry.getValue());
+                }
+            }
+        }
+        if (incoming != null) {
+            for (Map.Entry<String, Object> entry : incoming.entrySet()) {
+                String k = entry.getKey();
+                if (k == null || k.isEmpty()) continue;
+                if (!merged.containsKey(k) && merged.size() >= maxEntries) break;
+                if (entry.getValue() != null) {
+                    merged.put(k, entry.getValue());
+                }
+            }
+        }
+        return merged;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> mergeRapidFireLists(
+        Object existingObj,
+        List<Map<String, Object>> incoming,
+        int maxItems
+    ) {
+        List<Map<String, Object>> merged = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (incoming != null) {
+            for (Map<String, Object> item : incoming) {
+                if (merged.size() >= maxItems) break;
+                String id = rapidFireItemKey(item);
+                if (!seen.contains(id)) {
+                    seen.add(id);
+                    merged.add(item);
+                }
+            }
+        }
+        if (existingObj instanceof List) {
+            List<Object> exList = (List<Object>) existingObj;
+            for (Object o : exList) {
+                if (merged.size() >= maxItems) break;
+                if (!(o instanceof Map)) continue;
+                Map<String, Object> item = (Map<String, Object>) o;
+                String id = rapidFireItemKey(item);
+                if (!seen.contains(id)) {
+                    seen.add(id);
+                    merged.add(item);
+                }
+            }
+        }
+        return merged;
+    }
+
+    private static String rapidFireItemKey(Map<String, Object> item) {
+        if (item == null) return "";
+        Object id = item.get("id");
+        if (id != null && !String.valueOf(id).isEmpty()) return String.valueOf(id);
+        return String.valueOf(item.get("date")) + "_" + String.valueOf(item.get("time")) + "_" + String.valueOf(item.get("score"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> sanitizeExistingSubjectBreakdown(Object existingObj) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (!(existingObj instanceof List)) return out;
+        List<Object> list = (List<Object>) existingObj;
+        int limit = Math.min(list.size(), 20);
+        for (int i = 0; i < limit; i++) {
+            Object o = list.get(i);
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> item = (Map<String, Object>) o;
+            long att = clampLong(toLong(item.get("attempted")), 0L, 1000000L);
+            long cor = clampLong(toLong(item.get("correct")), 0L, att);
+            long acc = att > 0 ? clampLong(Math.round((cor * 100.0) / (double) att), 0L, 100L) : 0L;
+            Map<String, Object> m = new HashMap<>();
+            m.put("key", sanitizeString(item.get("key") != null ? String.valueOf(item.get("key")) : "", 64, "subject_" + i));
+            m.put("name", sanitizeString(item.get("name") != null ? String.valueOf(item.get("name")) : "", 80, "विषय"));
+            m.put("icon", sanitizeString(item.get("icon") != null ? String.valueOf(item.get("icon")) : "", 16, "📘"));
+            m.put("attempted", att);
+            m.put("correct", cor);
+            m.put("accuracy", acc);
+            out.add(m);
+        }
+        return out;
+    }
+
+    private static long estimatePayloadBytes(
+        Map<String, Object> practiceAnswers,
+        Map<String, Object> masteryStats,
+        List<Map<String, Object>> rapidFireHistory,
+        Map<String, Object> wrongVault,
+        Map<String, Object> bookmarks
+    ) {
+        try {
+            JSONObject probe = new JSONObject();
+            probe.put("p", toJsonValue(practiceAnswers));
+            probe.put("m", toJsonValue(masteryStats));
+            probe.put("r", toJsonValue(rapidFireHistory));
+            probe.put("w", toJsonValue(wrongVault));
+            probe.put("b", toJsonValue(bookmarks));
+            return probe.toString().getBytes(StandardCharsets.UTF_8).length;
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    private static List<Map<String, Object>> stripRapidFireDetails(List<Map<String, Object>> list) {
+        List<Map<String, Object>> compact = new ArrayList<>();
+        if (list == null) return compact;
+        for (Map<String, Object> item : list) {
+            if (item == null) continue;
+            Map<String, Object> copy = new HashMap<>(item);
+            copy.remove("questionDetails");
+            compact.add(copy);
+        }
+        return compact;
+    }
+
+    private static Map<String, Object> trimObjectMap(Map<String, Object> source, int maxEntries) {
+        if (source == null || source.size() <= maxEntries) return source;
+        List<Map.Entry<String, Object>> entries = new ArrayList<>(source.entrySet());
+        Collections.sort(entries, new Comparator<Map.Entry<String, Object>>() {
+            @Override
+            public int compare(Map.Entry<String, Object> a, Map.Entry<String, Object> b) {
+                long ta = extractTimestamp(a.getValue());
+                long tb = extractTimestamp(b.getValue());
+                return Long.compare(tb, ta);
+            }
+        });
+        Map<String, Object> trimmed = new HashMap<>();
+        int limit = Math.min(entries.size(), maxEntries);
+        for (int i = 0; i < limit; i++) {
+            trimmed.put(entries.get(i).getKey(), entries.get(i).getValue());
+        }
+        return trimmed;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static long extractTimestamp(Object val) {
+        if (val instanceof Map) {
+            Map<String, Object> m = (Map<String, Object>) val;
+            return toLong(m.get("timestamp"));
+        }
+        return 0L;
     }
 }

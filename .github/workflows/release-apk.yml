@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.0.8)
+name: Build & Release Android APK (v6.0.9)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.0.8)'
+        description: 'Release tag name (e.g., v6.0.9)'
         required: false
-        default: 'v6.0.8'
+        default: 'v6.0.9'
 
 permissions:
   contents: write
@@ -153,13 +153,38 @@ jobs:
           echo "   SHA-256          : ${SHA256_FP}"
           echo "================================================================================"
 
+          SHA1_CLEAN="$(printf '%s' "${SHA1_FP}" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          GS_SHA1_MATCH="UNKNOWN"
+          if [ -f "android/app/google-services.json" ]; then
+            GS_SHA1_MATCH="$(node -e "
+              const fs = require('fs');
+              const j = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
+              const matched = (j.client || []).find(c => c?.client_info?.android_client_info?.package_name === 'com.meritaiyari.app');
+              const hashes = (matched?.oauth_client || [])
+                .filter(o => o && o.client_type === 1 && o.android_info && o.android_info.certificate_hash)
+                .map(o => String(o.android_info.certificate_hash).toLowerCase());
+              if (hashes.includes('${SHA1_CLEAN}')) {
+                console.log('MATCH');
+              } else {
+                console.log('MISMATCH:' + (hashes.join(',') || 'none'));
+              }
+            ")"
+          fi
+
+          if [ "${GS_SHA1_MATCH}" != "MATCH" ]; then
+            echo "::warning::CRITICAL SHA-1 MISMATCH! APK signing SHA-1 (${SHA1_FP}) does NOT match android/app/google-services.json (${GS_SHA1_MATCH}). Native Firebase Google Sign-In & Firestore cloud sync will fall back to local-only mode until ANDROID_KEYSTORE_BASE64 matches the SHA-1 registered in Firebase Console!"
+          else
+            echo "✅ APK signing SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync will be 100% active."
+          fi
+
           {
             echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
             echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
-            echo "- **Version**: \`v6.0.8\` (\`versionCode: 60800\`)"
+            echo "- **Version**: \`v6.0.9\` (\`versionCode: 60900\`)"
             echo "- **Keystore Mode**: ${KS_MODE_SUMMARY}"
             echo "- **SHA-1 Fingerprint** (Add to Firebase Console → Project Settings → \`com.meritaiyari.app\`): \`${SHA1_FP}\`"
             echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
+            echo "- **google-services.json SHA-1 Match**: \`${GS_SHA1_MATCH}\`"
           } >> "${GITHUB_STEP_SUMMARY}"
 
           export ANDROID_KEYSTORE_PATH="release-keystore.jks"
@@ -198,14 +223,14 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.8' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.8' }})"
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.9' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.9' }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.0.8)
-            - ✅ **संपूर्ण MCQ प्रश्न बैंक ऑडिट व सुधार (22,300+ प्रश्न)**: सभी विषयों, अध्यायों, करंट अफेयर्स और बंडलों से अधूरे विकल्प ('विकल्प A/B/C'), डुप्लीकेट/ओवरलैपिंग विकल्प, प्रश्न में उत्तर लीक, और गलत विकल्पों के हिंट पूरी तरह हटा दिए गए हैं
-            - 🎵 **राजस्थान के वाद्य यंत्र अध्याय का पूर्ण पुनर्निर्माण**: सभी वाद्य यंत्रों की सही श्रेणी (तत्, सुषिर, अवनद्ध, घन) व प्रसिद्ध कलाकारों के सटीक परीक्षा-स्तरीय प्रश्न जोड़े गए हैं
-            - 🛡️ **स्थायी ऑटो-वैलिडेटर**: भविष्य में सिंक या नए जुड़ने वाले सभी प्रश्नों के चारों विकल्प स्वतः संतुलित, सटीक और त्रुटि-रहित रहेंगे
-            - 📦 **नवीनतम बिल्ड (`versionCode: 60800`)**
+            ### ✨ इस रिलीज़ में नया क्या है (v6.0.9)
+            - ☁️ **Firebase क्लाउड सिंक व डेटा रीस्टोर स्थायी सुधार**: हल किए गए सभी प्रश्न, गलत सवाल तिजोरी (Wrong Vault) और बुकमार्क अब नॉन-डिस्ट्रक्टिव यूनियन मर्ज (Non-Destructive Merge) के साथ सहेजे जाते हैं — नया अपडेट या री-इंस्टॉल कभी भी पुराना क्लाउड डेटा ओवरराइट नहीं करेगा
+            - 🔄 **सर्वर-फर्स्ट रीस्टोर व रेस-कंडीशन फिक्स**: लॉगिन करते ही पहले क्लाउड सर्वर से पूरा इतिहास लोड होता है, उसके बाद ही सिंक चलता है, तथा गलत सवाल व बुकमार्क बैज तुरंत अपडेट होते हैं
+            - 🛡️ **Android Firebase Auth स्थिति व SHA-1 जांच**: लोकल मोड बनाम सक्रिय Firebase क्लाउड सिंक की स्पष्ट स्थिति प्रोफ़ाइल कार्ड में दिखाई देती है
+            - 📦 **नवीनतम बिल्ड (`versionCode: 60900`)**
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

@@ -368,14 +368,20 @@ function CloudWorkspaceHub() {
 
   const handleGoogleSignIn = useCallback(async () => {
     const nativeBridge = (window as unknown as {
-      AndroidNative?: { chooseGoogleAccount?: () => void };
-      AndroidInterface?: { chooseGoogleAccount?: () => void };
+      AndroidNative?: { signInWithGoogleNative?: () => void; chooseGoogleAccount?: () => void };
+      AndroidInterface?: { signInWithGoogleNative?: () => void; chooseGoogleAccount?: () => void };
     }).AndroidNative || (window as unknown as {
-      AndroidInterface?: { chooseGoogleAccount?: () => void };
+      AndroidInterface?: { signInWithGoogleNative?: () => void; chooseGoogleAccount?: () => void };
     }).AndroidInterface;
 
     if (isAndroidFileWebView()) {
-      if (nativeBridge && typeof nativeBridge.chooseGoogleAccount === 'function') {
+      if (nativeBridge && typeof nativeBridge.signInWithGoogleNative === 'function') {
+        setStatusMsg({
+          type: 'info',
+          text: '🔐 Native Firebase Google Sign-In शुरू किया जा रहा है...',
+        });
+        nativeBridge.signInWithGoogleNative();
+      } else if (nativeBridge && typeof nativeBridge.chooseGoogleAccount === 'function') {
         setStatusMsg({
           type: 'info',
           text: '🔐 Android Google खाता चयनकर्ता खोला जा रहा है... Google Drive/Docs OAuth के लिए ऐप को Chrome ब्राउज़र में खोलें।',

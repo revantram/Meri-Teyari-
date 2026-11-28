@@ -711,6 +711,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getAppSigningSha1() {
+            if (mFirebaseBridge == null) return "";
+            return mFirebaseBridge.getSigningSha1();
+        }
+
+        @JavascriptInterface
         public void signInWithGoogleNative() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -819,6 +825,8 @@ public class MainActivity extends Activity {
 
                 @Override
                 public void onFallbackNeeded(final String reason) {
+                    final String sha1 = (mFirebaseBridge != null) ? mFirebaseBridge.getSigningSha1() : "";
+                    evalJsOnUi("window.onNativeFirebaseAuthFallback && window.onNativeFirebaseAuthFallback(" + jsQuote(reason) + ", " + jsQuote(sha1) + ")");
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {

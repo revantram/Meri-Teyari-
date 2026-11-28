@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.8';
-  const APP_BUILD_CODE = 60800;
+  const APP_VERSION = '6.0.9';
+  const APP_BUILD_CODE = 60900;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -968,8 +968,7 @@ function init() {
       hideAuthGate();
       updateAuthProfileUI(mergedNativeProfile);
       navigateToMainHomeDashboard();
-      setTimeout(() => restoreUserDataFromFirestore(), 500);
-      setTimeout(() => saveAllUserDataToFirestore(), 2500);
+      setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
       setTimeout(() => autoSyncCurrentAffairsInBackground(true), 800);
       return;
     }
@@ -1015,7 +1014,12 @@ function init() {
       hideAuthGate();
       updateAuthProfileUI(mergedProfile);
       navigateToMainHomeDashboard();
-      if (cloudData) applyCloudRecordToLocalState(cloudData);
+      _cloudRestoreCompleted = true;
+      if (cloudData) {
+        applyCloudRecordToLocalState(cloudData);
+      } else if (hasAnyLocalStudyProgress()) {
+        setTimeout(() => saveAllUserDataToFirestore(), 800);
+      }
       setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
       return;
     }
@@ -1263,6 +1267,7 @@ function init() {
     }
     MT_ProgressStore.saveSnapshot();
     updateVaultBadge();
+    scheduleCloudSync(800);
   }
 
   function saveBookmarks() {
@@ -2952,13 +2957,30 @@ async function downloadAllSelectedBundles() {
   // =========================================================================
   let currentFirebaseUser = null;
   let firestoreSyncTimeout = null;
+  let _cloudRestoreCompleted = false;
+  let _cloudRestorePromise = null;
+  const _sessionRemovedVaultIds = new Set();
+  const _sessionRemovedBookmarkIds = new Set();
+  let _nativeAuthFallbackReason = '';
+
+  function hasAnyLocalStudyProgress() {
+    const stats = AppState.userStats || {};
+    return (
+      Number(stats.attempted || 0) > 0 ||
+      Object.keys(AppState.practiceAnswers || {}).length > 0 ||
+      Object.keys(AppState.wrongVault || {}).length > 0 ||
+      Object.keys(AppState.bookmarks || {}).length > 0 ||
+      Object.keys(AppState.masteryStats || {}).length > 0 ||
+      (Array.isArray(AppState.rapidFireHistory) && AppState.rapidFireHistory.length > 0)
+    );
+  }
 
   function applyCloudRecordToLocalState(data) {
     if (!data) return;
     let hasNewData = false;
 
     if (data.practiceAnswers && typeof data.practiceAnswers === 'object' && Object.keys(data.practiceAnswers).length > 0) {
-      AppState.practiceAnswers = { ...AppState.practiceAnswers, ...data.practiceAnswers };
+      AppState.practiceAnswers = { ...data.practiceAnswers, ...AppState.practiceAnswers };
       localStorage.setItem(STORAGE_KEYS.PRACTICE_ANSWERS, JSON.stringify(AppState.practiceAnswers));
       hasNewData = true;
     }
@@ -2972,19 +2994,38 @@ async function downloadAllSelectedBundles() {
     }
 
     if (data.masteryStats && typeof data.masteryStats === 'object') {
-      AppState.masteryStats = { ...AppState.masteryStats, ...data.masteryStats };
+      const mergedMastery = { ...AppState.masteryStats };
+      Object.keys(data.masteryStats).forEach((k) => {
+        const remote = data.masteryStats[k];
+        if (!remote || typeof remote !== 'object') return;
+        const local = mergedMastery[k];
+        if (!local || typeof local !== 'object') {
+          mergedMastery[k] = remote;
+        } else {
+          const rTotal = Number(remote.totalAttempted ?? remote.total ?? 0);
+          const lTotal = Number(local.totalAttempted ?? local.total ?? 0);
+          const bestTotal = Math.max(rTotal, lTotal);
+          const bestCorrect = Math.max(Number(remote.correct || 0), Number(local.correct || 0));
+          mergedMastery[k] = { total: bestTotal, totalAttempted: bestTotal, correct: bestCorrect };
+        }
+      });
+      AppState.masteryStats = mergedMastery;
       localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(AppState.masteryStats));
       hasNewData = true;
     }
 
     if (data.wrongVault && typeof data.wrongVault === 'object' && Object.keys(data.wrongVault).length > 0) {
-      AppState.wrongVault = { ...AppState.wrongVault, ...data.wrongVault };
+      const mergedVault = { ...data.wrongVault, ...AppState.wrongVault };
+      _sessionRemovedVaultIds.forEach((id) => { delete mergedVault[id]; });
+      AppState.wrongVault = mergedVault;
       localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(AppState.wrongVault));
       hasNewData = true;
     }
 
     if (data.bookmarks && typeof data.bookmarks === 'object' && Object.keys(data.bookmarks).length > 0) {
-      AppState.bookmarks = { ...AppState.bookmarks, ...data.bookmarks };
+      const mergedBm = { ...data.bookmarks, ...AppState.bookmarks };
+      _sessionRemovedBookmarkIds.forEach((id) => { delete mergedBm[id]; });
+      AppState.bookmarks = mergedBm;
       localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks));
       hasNewData = true;
     }
@@ -3016,6 +3057,10 @@ async function downloadAllSelectedBundles() {
 
     if (hasNewData) {
       MT_ProgressStore.saveSnapshot();
+      if (typeof updateVaultBadge === 'function') updateVaultBadge();
+      if (typeof updateBookmarksBadge === 'function') updateBookmarksBadge();
+      if (typeof updateTestStripScore === 'function') updateTestStripScore();
+      if (typeof updateDashboardStats === 'function') updateDashboardStats();
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       renderCurrentTab();
     }
@@ -3056,7 +3101,7 @@ async function downloadAllSelectedBundles() {
         hideAuthLoadingOverlay();
         hideAuthGate();
         updateAuthProfileUI(userObj);
-        setTimeout(() => { saveAllUserDataToFirestore(); }, 1200);
+        setTimeout(() => { restoreThenSyncCloudData(true); }, 400);
       } else {
         let savedProf = null;
         try { savedProf = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
@@ -3292,10 +3337,28 @@ async function downloadAllSelectedBundles() {
       renderAvatarContent(avatarEl);
 
       if (phoneEl) {
-        if (dPhone) {
+        const hasCloudAuth = !!(
+          getNativeFirebaseUserObj() ||
+          (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function' && window.MTCloud.getCurrentUser())
+        );
+        if (hasCloudAuth) {
+          phoneEl.style.color = '#16a34a';
+          phoneEl.textContent = dPhone
+            ? ('📞 +91 ' + dPhone + ' • ☁️ क्लाउड सिंक सक्रिय')
+            : '☁️ Firebase क्लाउड सिंक सक्रिय';
+          phoneEl.style.display = 'block';
+        } else if (user.authProvider === 'android_google_picker' || getNativeAndroidBridge()) {
+          phoneEl.style.color = '#d97706';
+          phoneEl.textContent = dPhone
+            ? ('📞 +91 ' + dPhone + ' • ⚠️ लोकल मोड (क्लाउड सिंक बंद)')
+            : '⚠️ लोकल मोड — क्लाउड सिंक बंद (Firebase साइन-इन आवश्यक)';
+          phoneEl.style.display = 'block';
+        } else if (dPhone) {
+          phoneEl.style.color = '#16a34a';
           phoneEl.textContent = '📞 +91 ' + dPhone;
           phoneEl.style.display = 'block';
         } else {
+          phoneEl.style.color = '#16a34a';
           phoneEl.textContent = '✓ Google खाता सत्यापित';
           phoneEl.style.display = 'block';
         }
@@ -3456,6 +3519,8 @@ async function downloadAllSelectedBundles() {
         setGateAuthError('⚠️ मान्य Google खाता प्राप्त नहीं हुआ। कृपया पुनः प्रयास करें।');
         return;
       }
+      _nativeAuthFallbackReason = '';
+      _cloudRestoreCompleted = false;
       currentFirebaseUser = user;
       onVerifiedGoogleIdentityReceived({
         uid: user.uid,
@@ -3469,13 +3534,28 @@ async function downloadAllSelectedBundles() {
     }
   };
 
+  window.onNativeFirebaseAuthFallback = function(reason, sha1) {
+    _nativeAuthFallbackReason = String(reason || 'Firebase Google Sign-In fallback');
+    try {
+      sessionStorage.setItem('mt_native_fb_fallback_reason', _nativeAuthFallbackReason);
+      if (sha1) sessionStorage.setItem('mt_native_apk_sha1', String(sha1));
+    } catch (_) {}
+    console.warn('⚠️ [Native Firebase Auth Fallback]', _nativeAuthFallbackReason, sha1 ? ('APK SHA-1: ' + sha1) : '');
+    if (_nativeAuthFallbackReason.includes('status=10')) {
+      showToast('⚠️ Firebase SHA-1 मिसमैच के कारण लोकल लॉगिन मोड खुला (क्लाउड सिंक बंद रहेगा)।');
+    }
+  };
+
   window.onNativeFirebaseAuthCancelled = function() {
     setGateAuthError('Google साइन-इन रद्द किया गया। ऐप उपयोग करने के लिए अपने Gmail खाते से लॉगिन करना अनिवार्य है।');
     showToast('Google साइन-इन रद्द किया गया। जारी रखने हेतु Google से लॉगिन करें।');
   };
 
   window.onNativeCloudSaveResult = function(success, msg) {
-    if (!success && msg) {
+    if (success) {
+      _sessionRemovedVaultIds.clear();
+      _sessionRemovedBookmarkIds.clear();
+    } else if (msg) {
       console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
     }
   };
@@ -3652,8 +3732,8 @@ async function downloadAllSelectedBundles() {
     updateAuthProfileUI(userObj);
     navigateToMainHomeDashboard();
 
-    setTimeout(() => { restoreUserDataFromFirestore(); }, 700);
-    setTimeout(() => { saveAllUserDataToFirestore(); }, 1400);
+    _cloudRestoreCompleted = false;
+    setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
     setTimeout(() => { autoSyncCurrentAffairsInBackground(true); }, 1200);
 
     if (isAdmin) {
@@ -3719,6 +3799,50 @@ async function downloadAllSelectedBundles() {
     }, delayMs);
   }
 
+  function compactQuestionForCloud(q) {
+    if (!q || typeof q !== 'object') return null;
+    const noteText = (typeof getQuestionFullNote === 'function')
+      ? getQuestionFullNote(q)
+      : String(q.note || q.explanation || q.one_liner || q.extra_info || '').trim();
+    const out = {
+      id: String(q.id || ''),
+      question: String(q.question || '').slice(0, 600),
+      options: Array.isArray(q.options) ? q.options.slice(0, 4).map(o => String(o || '').slice(0, 260)) : [],
+      correct_index: typeof q.correct_index === 'number' ? q.correct_index : Number(q.correctIndex || 0)
+    };
+    if (noteText) out.note = noteText.slice(0, 500);
+    if (q.topic) out.topic = String(q.topic).slice(0, 120);
+    if (q.bookmarkTag) out.bookmarkTag = String(q.bookmarkTag).slice(0, 32);
+    return out;
+  }
+
+  function compactWrongVaultForCloud(vaultMap) {
+    const out = {};
+    if (!vaultMap || typeof vaultMap !== 'object') return out;
+    Object.keys(vaultMap).forEach((k) => {
+      const entry = vaultMap[k];
+      if (!entry || typeof entry !== 'object') return;
+      const qObj = entry.questionObj ? compactQuestionForCloud(entry.questionObj) : compactQuestionForCloud(entry);
+      if (!qObj) return;
+      out[k] = {
+        questionObj: qObj,
+        userWrongIdx: typeof entry.userWrongIdx === 'number' ? entry.userWrongIdx : 0,
+        timestamp: Number(entry.timestamp || Date.now())
+      };
+    });
+    return out;
+  }
+
+  function compactBookmarksForCloud(bmMap) {
+    const out = {};
+    if (!bmMap || typeof bmMap !== 'object') return out;
+    Object.keys(bmMap).forEach((k) => {
+      const qObj = compactQuestionForCloud(bmMap[k]);
+      if (qObj) out[k] = qObj;
+    });
+    return out;
+  }
+
   function buildCloudSyncPayload() {
     const prof = (() => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
@@ -3744,8 +3868,10 @@ async function downloadAllSelectedBundles() {
       practiceAnswers: AppState.practiceAnswers || {},
       masteryStats: AppState.masteryStats || {},
       rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
-      wrongVault: AppState.wrongVault || {},
-      bookmarks: AppState.bookmarks || {},
+      wrongVault: compactWrongVaultForCloud(AppState.wrongVault || {}),
+      bookmarks: compactBookmarksForCloud(AppState.bookmarks || {}),
+      removedVaultIds: Array.from(_sessionRemovedVaultIds),
+      removedBookmarkIds: Array.from(_sessionRemovedBookmarkIds),
       streak: Number(streakObj.count || 0),
       theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'light',
       isPublicLeaderboard: true
@@ -3754,6 +3880,15 @@ async function downloadAllSelectedBundles() {
 
   async function saveAllUserDataToFirestore() {
     try {
+      // Wait for any in-flight cloud restore before saving so fresh installs never race against restore
+      if (_cloudRestorePromise) {
+        try { await _cloudRestorePromise; } catch (_) {}
+      }
+      // Never push an empty fresh-install payload before initial cloud restore completes
+      if (!_cloudRestoreCompleted && !hasAnyLocalStudyProgress()) {
+        return;
+      }
+
       // 1. Native Android Firebase Firestore SDK (inside Gradle APK)
       const nativeBridge = getNativeAndroidBridge();
       const nativeUser = getNativeFirebaseUserObj();
@@ -3767,44 +3902,67 @@ async function downloadAllSelectedBundles() {
       if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
       const payload = buildCloudSyncPayload();
       await window.MTCloud.saveProgress(payload);
+      _sessionRemovedVaultIds.clear();
+      _sessionRemovedBookmarkIds.clear();
     } catch (e) {
       console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
     }
   }
 
   async function restoreUserDataFromFirestore() {
-    try {
-      // 1. Native Android Firebase Firestore SDK (inside Gradle APK)
-      const nativeBridge = getNativeAndroidBridge();
-      const nativeUser = getNativeFirebaseUserObj();
-      if (nativeBridge && typeof nativeBridge.restoreProgressNative === 'function' && nativeUser) {
-        const data = await new Promise((resolve) => {
-          const timer = setTimeout(() => {
-            _nativeRestoreResolver = null;
-            resolve(null);
-          }, 8000);
-          _nativeRestoreResolver = (res) => {
-            clearTimeout(timer);
-            resolve(res);
-          };
-          nativeBridge.restoreProgressNative();
-        });
+    if (_cloudRestorePromise) {
+      return _cloudRestorePromise;
+    }
+    _cloudRestorePromise = (async () => {
+      try {
+        // 1. Native Android Firebase Firestore SDK (inside Gradle APK)
+        const nativeBridge = getNativeAndroidBridge();
+        const nativeUser = getNativeFirebaseUserObj();
+        if (nativeBridge && typeof nativeBridge.restoreProgressNative === 'function' && nativeUser) {
+          const data = await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              _nativeRestoreResolver = null;
+              resolve(null);
+            }, 10000);
+            _nativeRestoreResolver = (res) => {
+              clearTimeout(timer);
+              resolve(res);
+            };
+            nativeBridge.restoreProgressNative();
+          });
+          if (data) {
+            applyCloudRecordToLocalState(data);
+            showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
+            return true;
+          }
+          return false;
+        }
+
+        // 2. Web Firebase Firestore SDK (browser / PWA)
+        if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return false;
+        const data = await window.MTCloud.restoreProgress();
         if (data) {
           applyCloudRecordToLocalState(data);
           showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
+          return true;
         }
-        return;
+        return false;
+      } catch (e) {
+        console.warn('⚠️ [Cloud Restore] Notice:', e);
+        return false;
+      } finally {
+        _cloudRestoreCompleted = true;
+        _cloudRestorePromise = null;
       }
+    })();
+    return _cloudRestorePromise;
+  }
 
-      // 2. Web Firebase Firestore SDK (browser / PWA)
-      if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
-      const data = await window.MTCloud.restoreProgress();
-      if (data) {
-        applyCloudRecordToLocalState(data);
-        showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
-      }
-    } catch (e) {
-      console.warn('⚠️ [Cloud Restore] Notice:', e);
+  async function restoreThenSyncCloudData(createIfMissing = false) {
+    const restored = await restoreUserDataFromFirestore();
+    // Only write back after restore finishes, and only if local has data or first-time cloud doc needs creation
+    if (hasAnyLocalStudyProgress() || (!restored && createIfMissing)) {
+      await saveAllUserDataToFirestore();
     }
   }
 
@@ -5892,6 +6050,7 @@ async function downloadAllSelectedBundles() {
 
       // Wrong Vault logic: ONLY save to Wrong Questions Vault if wrong
       if (!isCorrect) {
+        _sessionRemovedVaultIds.delete(q.id);
         AppState.wrongVault[q.id] = {
           questionObj: q,
           userWrongIdx: optIdx,
@@ -5902,6 +6061,7 @@ async function downloadAllSelectedBundles() {
         // If answered correctly and was in wrong vault (retest in vault or regular practice), remove it!
         if (AppState.wrongVault[q.id]) {
           delete AppState.wrongVault[q.id];
+          _sessionRemovedVaultIds.add(q.id);
           saveVault();
           if (AppState.activeContext?.type === 'vault') {
             showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
@@ -5996,9 +6156,11 @@ async function downloadAllSelectedBundles() {
         correctCount++;
         if (AppState.wrongVault[q.id]) {
           delete AppState.wrongVault[q.id];
+          _sessionRemovedVaultIds.add(q.id);
         }
       } else {
         incorrectCount++;
+        _sessionRemovedVaultIds.delete(q.id);
         AppState.wrongVault[q.id] = {
           questionObj: q,
           userWrongIdx: ans,
@@ -7315,6 +7477,7 @@ async function downloadAllSelectedBundles() {
 
     if (AppState.bookmarks[qId]) {
       delete AppState.bookmarks[qId];
+      _sessionRemovedBookmarkIds.add(qId);
     } else {
       // Auto tag based on context
       let tag = 'gk';
@@ -7325,6 +7488,7 @@ async function downloadAllSelectedBundles() {
       } else if (q.id && q.id.startsWith('LSA_')) {
         tag = 'lsa';
       }
+      _sessionRemovedBookmarkIds.delete(qId);
       AppState.bookmarks[qId] = Object.assign({}, q, { bookmarkTag: tag });
     }
     saveBookmarks();
