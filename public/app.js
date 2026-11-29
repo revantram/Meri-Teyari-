@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.0.9';
-  const APP_BUILD_CODE = 60900;
+  const APP_VERSION = '6.1.0';
+  const APP_BUILD_CODE = 61000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -390,7 +390,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.0.8',
+        schemaVersion: '6.1.0',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -859,12 +859,12 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.0.8');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.1.0');
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
           if (!ov || !AppState.db[cat]) return;
           if (ov.doc_url) AppState.db[cat].doc_url = ov.doc_url;
-          if (!isCurrentOverlay) return; // Never let stale pre-6.0.8 cached CA dates overwrite audited question bank
+          if (!isCurrentOverlay) return; // Never let stale pre-6.1.0 cached CA dates overwrite audited question bank
           if (ov.last_synced) AppState.db[cat].last_synced = ov.last_synced;
           if (Array.isArray(ov.removedDates) && AppState.db[cat].dates) {
             ov.removedDates.forEach(d => {
@@ -888,19 +888,25 @@ function init() {
             }
           }
         });
-        // Only apply cached GK/LSA bundles from v6.0.8+ so older un-audited bundles never overwrite clean 6.0.8 banks
+        // Only apply cached GK/LSA bundles from v6.1.0+ so older un-audited bundles never overwrite clean 6.1.0 banks
         if (isCurrentOverlay && idbOverlay.installedGk && typeof idbOverlay.installedGk === 'object') {
           for (const k in idbOverlay.installedGk) {
             if (idbOverlay.installedGk[k] && idbOverlay.installedGk[k].chapters) {
+              sanitizeBundleChapters(idbOverlay.installedGk[k].chapters, true);
               AppState.db.rajasthan_gk[k] = idbOverlay.installedGk[k];
               changed = true;
             }
           }
         }
         if (isCurrentOverlay && idbOverlay.installedLsa) {
+          sanitizeLsaSubjectsObj(idbOverlay.installedLsa);
           AppState.db.lsa_subjects = idbOverlay.installedLsa;
           changed = true;
         }
+      }
+
+      if (refreshCachedSavedQuestionsFromDb()) {
+        changed = true;
       }
 
       if (changed) {
@@ -1204,20 +1210,10 @@ function init() {
         fresh.config.ca_curated_v5550 = true;
         fresh.config.ca_curated_v601 = true;
         fresh.config.ca_curated_v605 = true;
+        fresh.config.options_audited_v610 = true;
 
-        // Migrate any installed GK/LSA bundles or extra synced dates from legacy localStorage DB into IndexedDB
+        // Preserve custom user doc_url links from legacy localStorage while NEVER overwriting clean v6.1.0 GK/LSA/CA banks
         if (legacyParsed && typeof legacyParsed === 'object') {
-          if (legacyParsed.rajasthan_gk) {
-            for (let k in legacyParsed.rajasthan_gk) {
-              if (currentInstalled[k] && !legacyParsed.rajasthan_gk[k].is_starter && legacyParsed.rajasthan_gk[k].chapters) {
-                fresh.rajasthan_gk[k] = legacyParsed.rajasthan_gk[k];
-              }
-            }
-          }
-          if (currentInstalled['lsa_subjects'] && legacyParsed.lsa_subjects) {
-            fresh.lsa_subjects = legacyParsed.lsa_subjects;
-          }
-          // Preserve custom user doc_url links if any, while keeping verified INITIAL_DATA dates cleanly intact
           ['national_ca', 'rajasthan_ca'].forEach(cat => {
             if (legacyParsed[cat] && legacyParsed[cat].doc_url && fresh[cat]) {
               fresh[cat].doc_url = legacyParsed[cat].doc_url;
@@ -1239,12 +1235,167 @@ function init() {
         delete AppState.db.lsa_subjects.computer;
       }
 
+      // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
+      refreshCachedSavedQuestionsFromDb();
+
       saveDatabase();
       // Re-save progress now that localStorage quota is completely free
       MT_ProgressStore.saveSnapshot();
     } catch (e) {
       console.warn("Error loading stored DB, falling back to INITIAL_DATA:", e);
       AppState.db = window.INITIAL_DATA ? JSON.parse(JSON.stringify(window.INITIAL_DATA)) : {};
+      refreshCachedSavedQuestionsFromDb();
+    }
+  }
+
+  // Runtime MCQ Sanitization & Saved-Question Healing Helpers (v6.1.0+)
+  function sanitizeSingleQuestionRuntime(q, isRaj) {
+    if (!q || typeof q !== 'object' || !Array.isArray(q.options)) return q;
+    const parser = window.TaiyariParser;
+    if (!parser) return q;
+    let out = q;
+    try {
+      if (typeof parser.validateAndSanitizeMCQ === 'function') {
+        out = parser.validateAndSanitizeMCQ(out) || out;
+      }
+      if (typeof parser.needsOptionHomogenization === 'function' && typeof parser.homogenizeQuestionOptions === 'function') {
+        if (parser.needsOptionHomogenization(out, !!isRaj)) {
+          out = parser.homogenizeQuestionOptions(out, !!isRaj) || out;
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function sanitizeBundleChapters(chapters, isRaj) {
+    if (!Array.isArray(chapters)) return;
+    chapters.forEach((ch) => {
+      if (ch && Array.isArray(ch.questions)) {
+        ch.questions = ch.questions.map((q) => sanitizeSingleQuestionRuntime(q, isRaj));
+      }
+    });
+  }
+
+  function sanitizeLsaSubjectsObj(lsaObj) {
+    if (!lsaObj || typeof lsaObj !== 'object') return;
+    Object.values(lsaObj).forEach((subj) => {
+      if (subj && Array.isArray(subj.chapters)) {
+        sanitizeBundleChapters(subj.chapters, false);
+      }
+    });
+  }
+
+  function buildLiveCleanQuestionIndex() {
+    const byId = new Map();
+    const byQText = new Map();
+    const normQ = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const addQ = (q) => {
+      if (!q || typeof q !== 'object' || !Array.isArray(q.options) || q.options.length !== 4) return;
+      if (q.id && !byId.has(q.id)) byId.set(q.id, q);
+      const nq = normQ(q.question);
+      if (nq.length >= 12 && !byQText.has(nq)) byQText.set(nq, q);
+    };
+    const db = AppState.db;
+    if (!db) return { byId, byQText };
+    ['national_ca', 'rajasthan_ca'].forEach((cat) => {
+      const dates = db[cat] && db[cat].dates;
+      if (dates && typeof dates === 'object') {
+        Object.values(dates).forEach((entry) => {
+          const qs = Array.isArray(entry) ? entry : (entry && entry.questions);
+          if (Array.isArray(qs)) qs.forEach(addQ);
+        });
+      }
+    });
+    if (db.rajasthan_gk && typeof db.rajasthan_gk === 'object') {
+      Object.values(db.rajasthan_gk).forEach((subj) => {
+        if (subj && Array.isArray(subj.chapters)) subj.chapters.forEach((ch) => (ch.questions || []).forEach(addQ));
+      });
+    }
+    if (db.lsa_subjects && typeof db.lsa_subjects === 'object') {
+      Object.values(db.lsa_subjects).forEach((subj) => {
+        if (subj && Array.isArray(subj.chapters)) subj.chapters.forEach((ch) => (ch.questions || []).forEach(addQ));
+      });
+    }
+    if (db.science && Array.isArray(db.science.chapters)) {
+      db.science.chapters.forEach((ch) => (ch.questions || []).forEach(addQ));
+    }
+    return { byId, byQText };
+  }
+
+  function refreshCachedSavedQuestionsFromDb() {
+    try {
+      const vaultKeys = Object.keys(AppState.wrongVault || {});
+      const bmKeys = Object.keys(AppState.bookmarks || {});
+      if (vaultKeys.length === 0 && bmKeys.length === 0) return false;
+      const { byId, byQText } = buildLiveCleanQuestionIndex();
+      const normQ = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      let mutatedVault = false;
+      let mutatedBm = false;
+
+      const healQuestionObj = (qObj, fallbackId) => {
+        if (!qObj || typeof qObj !== 'object') return { q: qObj, changed: false };
+        const qId = qObj.id || fallbackId;
+        const live = (qId && byId.get(qId)) || byQText.get(normQ(qObj.question));
+        if (live) {
+          const sameOpts = JSON.stringify(qObj.options) === JSON.stringify(live.options);
+          const sameIdx = qObj.correct_index === live.correct_index;
+          const sameNote = (qObj.note || '') === (live.note || '');
+          if (!sameOpts || !sameIdx || !sameNote) {
+            return {
+              q: {
+                ...qObj,
+                question: live.question || qObj.question,
+                options: [...live.options],
+                correct_index: live.correct_index,
+                note: live.note !== undefined ? live.note : qObj.note
+              },
+              changed: true
+            };
+          }
+          return { q: qObj, changed: false };
+        }
+        const isRaj = /^RCA_|^GEO_|^HIST_|^AC_|^POL/.test(String(qId || ''));
+        const sanitized = sanitizeSingleQuestionRuntime(JSON.parse(JSON.stringify(qObj)), isRaj);
+        if (sanitized && JSON.stringify(sanitized.options) !== JSON.stringify(qObj.options)) {
+          return { q: sanitized, changed: true };
+        }
+        return { q: qObj, changed: false };
+      };
+
+      vaultKeys.forEach((k) => {
+        const entry = AppState.wrongVault[k];
+        if (!entry || typeof entry !== 'object') return;
+        const targetQ = entry.questionObj || entry;
+        const res = healQuestionObj(targetQ, k);
+        if (res.changed) {
+          if (entry.questionObj) entry.questionObj = res.q;
+          else AppState.wrongVault[k] = res.q;
+          mutatedVault = true;
+        }
+      });
+
+      bmKeys.forEach((k) => {
+        const entry = AppState.bookmarks[k];
+        if (!entry || typeof entry !== 'object') return;
+        const targetQ = entry.questionObj || entry;
+        const res = healQuestionObj(targetQ, k);
+        if (res.changed) {
+          if (entry.questionObj) entry.questionObj = res.q;
+          else AppState.bookmarks[k] = res.q;
+          mutatedBm = true;
+        }
+      });
+
+      if (mutatedVault) {
+        try { localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(AppState.wrongVault)); } catch (_) {}
+      }
+      if (mutatedBm) {
+        try { localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks)); } catch (_) {}
+      }
+      return mutatedVault || mutatedBm;
+    } catch (e) {
+      console.warn('[Saved Question Heal] Notice:', e);
+      return false;
     }
   }
 
@@ -1990,16 +2141,20 @@ function init() {
     return new Promise((resolve) => {
       setTimeout(() => {
         if (bundleId === 'lsa_subjects') {
+          if (bundleData.subjects) sanitizeLsaSubjectsObj(bundleData.subjects);
           AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
         } else {
           if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
           if (!AppState.db.rajasthan_gk[bundleId]) {
             AppState.db.rajasthan_gk[bundleId] = { id: bundleId, linked: true, chapters: [] };
           }
+          const incomingChapters = JSON.parse(JSON.stringify(bundleData.chapters || []));
+          sanitizeBundleChapters(incomingChapters, true);
           AppState.db.rajasthan_gk[bundleId].linked = true;
           AppState.db.rajasthan_gk[bundleId].is_starter = false;
-          AppState.db.rajasthan_gk[bundleId].chapters = bundleData.chapters || [];
+          AppState.db.rajasthan_gk[bundleId].chapters = incomingChapters;
         }
+        refreshCachedSavedQuestionsFromDb();
         saveDatabase();
         resolve();
       }, 50);
@@ -2025,6 +2180,7 @@ function init() {
 
       let addedCount = 0;
       if (bundleId === 'lsa_subjects') {
+        if (bundleData.subjects) sanitizeLsaSubjectsObj(bundleData.subjects);
         AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
         saveDatabase();
       } else {
@@ -2039,14 +2195,16 @@ function init() {
         });
 
         (bundleData.chapters || []).forEach(newCh => {
-          let matchCh = existingChapters.find(c => c.id === newCh.id);
+          const cleanCh = JSON.parse(JSON.stringify(newCh));
+          sanitizeBundleChapters([cleanCh], true);
+          let matchCh = existingChapters.find(c => c.id === cleanCh.id);
           if (!matchCh) {
-            existingChapters.push(JSON.parse(JSON.stringify(newCh)));
-            addedCount += (newCh.questions || []).length;
+            existingChapters.push(cleanCh);
+            addedCount += (cleanCh.questions || []).length;
           } else {
-            (newCh.questions || []).forEach(newQ => {
+            (cleanCh.questions || []).forEach(newQ => {
               if (!existingQMap.has(newQ.id)) {
-                matchCh.questions.push(JSON.parse(JSON.stringify(newQ)));
+                matchCh.questions.push(newQ);
                 existingQMap.add(newQ.id);
                 addedCount++;
               }
@@ -2055,10 +2213,11 @@ function init() {
         });
         AppState.db.rajasthan_gk[bundleId].chapters = existingChapters;
         AppState.db.rajasthan_gk[bundleId].is_starter = false;
+        refreshCachedSavedQuestionsFromDb();
         saveDatabase();
       }
 
-      setBundleInstalled(bundleId, bundleData.version || '5.1.0', bundleData.questionCount || 0);
+      setBundleInstalled(bundleId, bundleData.version || APP_VERSION, bundleData.questionCount || 0);
 
       if (addedCount > 0) {
         showToast(`✨ ${addedCount} नए प्रश्न सफलतापूर्वक अपडेट हो गए!`);
@@ -3028,6 +3187,10 @@ async function downloadAllSelectedBundles() {
       AppState.bookmarks = mergedBm;
       localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks));
       hasNewData = true;
+    }
+
+    if (hasNewData) {
+      refreshCachedSavedQuestionsFromDb();
     }
 
     if (Array.isArray(data.rapidFireHistory) && data.rapidFireHistory.length > 0) {

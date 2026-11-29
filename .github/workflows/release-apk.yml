@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.0.9)
+name: Build & Release Android APK (v6.1.0)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.0.9)'
+        description: 'Release tag name (e.g., v6.1.0)'
         required: false
-        default: 'v6.0.9'
+        default: 'v6.1.0'
 
 permissions:
   contents: write
@@ -162,7 +162,7 @@ jobs:
             echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
             echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
             echo "- **Mobile SDK App ID**: \`1:54425302172:android:b89fffca1543cbfa0aa959\`"
-            echo "- **Version**: \`v6.0.9\` (\`versionCode: 60900\`)"
+            echo "- **Version**: \`v6.1.0\` (\`versionCode: 61000\`)"
             echo "- **Keystore**: ✅ Persistent \`${KS_FILE}\` (GitHub Secrets)"
             echo "- **SHA-1 Fingerprint**: \`${SHA1_FP}\`"
             echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
@@ -205,14 +205,14 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.9' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.0.9' }})"
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.1.0' }}
+          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.1.0' }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.0.9)
-            - ☁️ **Firebase क्लाउड सिंक व डेटा रीस्टोर स्थायी सुधार**: हल किए गए सभी प्रश्न, गलत सवाल तिजोरी (Wrong Vault) और बुकमार्क अब नॉन-डिस्ट्रक्टिव यूनियन मर्ज (Non-Destructive Merge) के साथ सहेजे जाते हैं — नया अपडेट या री-इंस्टॉल कभी भी पुराना क्लाउड डेटा ओवरराइट नहीं करेगा
-            - 🔄 **सर्वर-फर्स्ट रीस्टोर व रेस-कंडीशन फिक्स**: लॉगिन करते ही पहले क्लाउड सर्वर से पूरा इतिहास लोड होता है, उसके बाद ही सिंक चलता है, तथा गलत सवाल व बुकमार्क बैज तुरंत अपडेट होते हैं
-            - 🛡️ **Android Firebase Auth स्थिति व SHA-1 जांच**: लोकल मोड बनाम सक्रिय Firebase क्लाउड सिंक की स्पष्ट स्थिति प्रोफ़ाइल कार्ड में दिखाई देती है
-            - 📦 **नवीनतम बिल्ड (`versionCode: 60900`)**
+            ### ✨ इस रिलीज़ में नया क्या है (v6.1.0)
+            - 🎯 **संपूर्ण 12,554 MCQ विकल्प ऑडिट व स्थायी सुधार**: सभी करंट अफेयर्स, राजस्थान जीके, विज्ञान और LSA प्रश्नों के असंगत, डुप्लिकेट, अधूरे और लंबे वाक्य-युक्त विकल्पों को परीक्षक-स्तरीय (Examiner-Level) सटीक विकल्पों में बदला गया (पूरा विवरण नोट में सुरक्षित)
+            - 🛡️ **स्थायी पार्सर व रनटाइम सुरक्षा गार्ड (`parser.js` + `app.js`)**: अब भविष्य में सिंक होने वाले गूगल डॉक्स, बंडल अपडेट और सहेजे गए बुकमार्क/गलत सवाल भी ऑटोमैटिक सैनिटाइज़ व अपडेट रहेंगे
+            - 🔄 **बंडल सिंक व स्कीमा रिफ्रेश (`v6.1.0`)**: सभी ऑफ़लाइन बंडल (`geography`, `history`, `art_culture`, `polity`, `lsa_subjects`) 100% अपडेटेड प्रश्न बैंक के साथ सिंक किए गए
+            - 📦 **नवीनतम बिल्ड (`versionCode: 61000`)**
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

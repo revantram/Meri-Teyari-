@@ -342,7 +342,7 @@ public class NativeFirebaseBridge {
             final long incomingStreak = clampLong(payload.optLong("streak", 0L), 0L, 10000L);
             final String theme = sanitizeString(payload.optString("theme", "light"), 32, "light");
             final boolean isPublic = payload.optBoolean("isPublicLeaderboard", true);
-            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.0.9");
+            final String appVersion = sanitizeString(BuildConfig.APP_VERSION_NAME, 32, "6.1.0");
 
             final DocumentReference userRef = mDb.collection("users").document(uid);
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);
