@@ -352,7 +352,9 @@ function CloudWorkspaceHub() {
         unsubUserDoc = subscribeToUserCloudData(
           fbUser,
           (record) => {
-                          const recAny = record as CloudUserRecord & {
+            if (record) {
+              setLastSyncedTime(new Date().toLocaleTimeString('hi-IN'));
+              const recAny = record as CloudUserRecord & {
                 subscriptionActive?: boolean;
                 subscriptionExpiry?: string | null;
                 planId?: string | null;
@@ -362,16 +364,23 @@ function CloudWorkspaceHub() {
                 subscriptionExpiry: recAny.subscriptionExpiry ?? null,
                 planId: recAny.planId ?? null,
               });
-                            if (typeof window.onMTCloudUserDataSynced === 'function') {
+              if (typeof window.onMTCloudUserDataSynced === 'function') {
                 window.onMTCloudUserDataSynced(record);
               }
-              }
+            } else {
+              setUserSubscription({
+                subscriptionActive: false,
+                subscriptionExpiry: null,
+                planId: null,
+              });
             }
           },
           (err) => {
             console.warn('[Firestore onSnapshot notice]:', err.message);
           }
         );
+      } else {
+        setUserSubscription(null);
       }
     });
 
@@ -657,137 +666,6 @@ function CloudWorkspaceHub() {
     }
   };
 
-
-      <div className="text-center text-[11px] text-zinc-600 pt-5">
-        Meri Teyari • Subscription Gate
-      </div>
-    </div>
-  );
-}
-    return (
-      <div className="fixed inset-0 z-[9800] bg-black text-white overflow-y-auto p-5 flex flex-col justify-between">
-        <div className="max-w-md w-full mx-auto space-y-5 pt-3">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-            <span className="text-sm font-extrabold text-amber-400">
-              Meri Teyari • Subscription Required
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-1.5">
-            <h2 className="text-lg font-extrabold">
-              {userSubscription?.subscriptionExpiry
-                ? 'Aapka subscription samapt ho gaya hai'
-                : 'App ka upyog karne ke liye plan active karein'}
-            </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Account: {user.email}
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {[
-              { title: 'Monthly Plan (30 Days)', sub: 'Masik subscription' },
-              { title: 'Quarterly Plan (90 Days)', sub: 'Traimasik subscription' },
-              { title: 'Yearly Plan (365 Days)', sub: 'Varshik subscription' },
-            ].map((p) => (
-              <div
-                key={p.title}
-                className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex items-center justify-between"
-              >
-                <div>
-                  <div className="text-sm font-bold">{p.title}</div>
-                  <div className="text-xs text-zinc-400">{p.sub}</div>
-                </div>
-                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-              </div>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={async () => {
-              const restored = await restoreUserDataFromCloud(user);
-              if (restored) {
-                const rAny = restored as CloudUserRecord & {
-                  subscriptionActive?: boolean;
-                  subscriptionExpiry?: string | null;
-                  planId?: string | null;
-                };
-                setUserSubscription({
-                  subscriptionActive: Boolean(rAny.subscriptionActive),
-                  subscriptionExpiry: rAny.subscriptionExpiry ?? null,
-                  planId: rAny.planId ?? null,
-                });
-              }
-            }}
-            className="w-full rounded-xl bg-white text-black py-3 text-xs font-extrabold flex items-center justify-center gap-2"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Subscription status refresh karein
-          </button>
-        </div>
-
-        <div className="text-center text-[11px] text-zinc-600 pt-5">
-          Meri Teyari • Subscription Gate
-        </div>
-      </div>
-    );
-  }
-
-          type: 'info',
-          text: `✨ Gemini AI द्वारा "${docItem.name}" से परीक्षा-स्तरीय MCQ बनाए जा रहे हैं...`,
-        });
-        aiQuestions = await callGeminiGenerate(fetched.text, docItem.name, 12);
-      }
-
-      if (typeof window.onMTCloudImportMCQs === 'function') {
-        window.onMTCloudImportMCQs({
-          category: driveCategory,
-          title: docItem.name,
-          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${docItem.id}/edit`,
-          rawText: fetched.text,
-          questions: aiQuestions,
-        });
-      }
-
-      if (auth.currentUser) {
-        const googleDocId = extractGoogleDocId(docItem.id) || docItem.id;
-        await saveSharedDocToCloud(auth.currentUser, {
-          title: docItem.name,
-          category: driveCategory,
-          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${googleDocId}/edit`,
-          googleDocId,
-          questionCount: aiQuestions?.length || Math.max(1, Math.floor(fetched.text.length / 250)),
-        });
-      }
-
-      setStatusMsg({
-        type: 'success',
-        text: aiQuestions
-          ? `✅ "${docItem.name}" से Gemini AI द्वारा ${aiQuestions.length} MCQ इम्पोर्ट और Firebase में सिंक किए गए!`
-          : `✅ "${docItem.name}" सफलतापूर्वक इम्पोर्ट और Firebase में सिंक किया गया!`,
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg === 'WORKSPACE_AUTH_REQUIRED') {
-        setHasToken(false);
-        setStatusMsg({ type: 'info', text: 'कृपया Google Docs पढ़ने के लिए पुनः Google से साइन इन करें।' });
-      } else {
-        setStatusMsg({ type: 'error', text: msg });
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
   // Trash Drive file with MANDATORY explicit confirmation dialog
   const requestTrashDriveDoc = (docItem: DriveDocSummary) => {
     setConfirmDialog({
@@ -936,6 +814,92 @@ function CloudWorkspaceHub() {
       },
     });
   };
+
+  if (
+    authReady &&
+    user &&
+    user.emailVerified &&
+    !isUserBootstrapAdmin(user) &&
+    userSubscription !== null &&
+    !hasActiveSubscription(userSubscription)
+  ) {
+    return (
+      <div className="fixed inset-0 z-[9800] bg-black text-white overflow-y-auto p-5 flex flex-col justify-between">
+        <div className="max-w-md w-full mx-auto space-y-5 pt-3">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <span className="text-sm font-extrabold text-amber-400">
+              Meri Teyari • Subscription Required
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Logout
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-1.5">
+            <h2 className="text-lg font-extrabold">
+              {userSubscription.subscriptionExpiry
+                ? 'Aapka subscription samapt ho gaya hai'
+                : 'App ka upyog karne ke liye plan active karein'}
+            </h2>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Account: {user.email}
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {[
+              { title: 'Monthly Plan (30 Days)', sub: 'Masik subscription' },
+              { title: 'Quarterly Plan (90 Days)', sub: 'Traimasik subscription' },
+              { title: 'Yearly Plan (365 Days)', sub: 'Varshik subscription' },
+            ].map((p) => (
+              <div
+                key={p.title}
+                className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-sm font-bold">{p.title}</div>
+                  <div className="text-xs text-zinc-400">{p.sub}</div>
+                </div>
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const restored = await restoreUserDataFromCloud(user);
+              if (restored) {
+                const rAny = restored as CloudUserRecord & {
+                  subscriptionActive?: boolean;
+                  subscriptionExpiry?: string | null;
+                  planId?: string | null;
+                };
+                setUserSubscription({
+                  subscriptionActive: Boolean(rAny.subscriptionActive),
+                  subscriptionExpiry: rAny.subscriptionExpiry ?? null,
+                  planId: rAny.planId ?? null,
+                });
+              }
+            }}
+            className="w-full rounded-xl bg-white text-black py-3 text-xs font-extrabold flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Subscription status refresh karein
+          </button>
+        </div>
+
+        <div className="text-center text-[11px] text-zinc-600 pt-5">
+          Meri Teyari • Subscription Gate
+        </div>
+      </div>
+    );
+  }
 
   if (!studioOpen) {
     return null;
