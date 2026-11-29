@@ -61,6 +61,7 @@ jobs:
         run: |
           set -e
           GS_TARGET="android/app/google-services.json"
+          mkdir -p android/app
           if [ -f "${GS_TARGET}" ]; then
             echo "✅ Using committed ${GS_TARGET} for Native Firebase Auth & Firestore."
           elif [ -n "${GS_JSON_BASE64}" ]; then
@@ -70,8 +71,20 @@ jobs:
             echo "🔐 Writing ${GS_TARGET} from ANDROID_GOOGLE_SERVICES_JSON secret..."
             printf '%s' "${GS_JSON_RAW}" > "${GS_TARGET}"
           else
-            echo "::error::android/app/google-services.json is missing! Commit android/app/google-services.json to the repository."
-            exit 1
+            FOUND_GS=""
+            for cand in android/google-services.json google-services.json public/assets/aistudio/google-services*.json; do
+              if [ -f "${cand}" ]; then
+                FOUND_GS="${cand}"
+                break
+              fi
+            done
+            if [ -n "${FOUND_GS}" ]; then
+              echo "✅ Copying ${FOUND_GS} -> ${GS_TARGET} for Native Firebase Auth & Firestore."
+              cp "${FOUND_GS}" "${GS_TARGET}"
+            else
+              echo "::error::android/app/google-services.json is missing! Push android/app/google-services.json to GitHub (or set secret ANDROID_GOOGLE_SERVICES_JSON_BASE64)."
+              exit 1
+            fi
           fi
 
           node -e "

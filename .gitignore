@@ -14,4 +14,4 @@ android/app/release-keystore.jks
 android/app/meri-taiyari-release.jks
 *.keystore
 *.jks
-
+!android/app/google-services.json
