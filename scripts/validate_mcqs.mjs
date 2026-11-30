@@ -114,10 +114,20 @@ function validateQuestion(q, parser) {
 
     const maxD = Math.max(...dists.map((d) => d.length), 1);
     if (ans.length > maxD * 1.6 && ans.length - maxD >= 14) {
-      warnings.push('length_bias');
+      hardErrors.push('length_bias');
     }
-    if (/\([^)]{3,}\)/.test(ans) && !dists.some((d) => /\([^)]{3,}\)/.test(d))) {
-      warnings.push('lone_bracket_hint');
+    if (opts.some((o) => {
+      const rm = o.match(/(?<!\d)(\d{1,4})\s+से\s+(\d{1,4})(?!\d)/);
+      return rm && parseInt(rm[1], 10) >= parseInt(rm[2], 10);
+    })) {
+      hardErrors.push('invalid_numeric_range');
+    }
+    if (/^[\u0900-\u097F\s\-\.]{2,35}\s*\([\u0900-\u097F\s\-]{2,25}\)(?:\s*में)?$/.test(ans) && dists.every((d) => !/\([^)]+\)/.test(d))) {
+      hardErrors.push('place_district_pattern_mismatch');
+    }
+    const postRe = /\s+(में|को|के साथ|के द्वारा|से)$/;
+    if (postRe.test(ans) && dists.every((d) => !postRe.test(d)) && ans.length < 45) {
+      hardErrors.push('trailing_postposition_mismatch');
     }
   }
 
@@ -126,9 +136,7 @@ function validateQuestion(q, parser) {
     const res = parser.validateMCQStrict(q);
     if (!res.valid) {
       for (const r of res.reasons) {
-        if (r === 'length_bias') {
-          if (!warnings.includes(r)) warnings.push(r);
-        } else if (!hardErrors.includes(r)) {
+        if (!hardErrors.includes(r)) {
           hardErrors.push(r);
         }
       }
