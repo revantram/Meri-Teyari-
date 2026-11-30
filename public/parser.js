@@ -4742,18 +4742,11 @@
   }
 
   async function fetchGoogleDocText(url) {
-    if (typeof window !== 'undefined' && window.MTCloud && typeof window.MTCloud.fetchGoogleDocText === 'function') {
-      try {
-        const cloudText = await window.MTCloud.fetchGoogleDocText(url);
-        if (cloudText && cloudText.trim().length > 20) return cloudText;
-      } catch (cloudErr) {
-        console.warn('[Parser] MTCloud Docs API fallback:', cloudErr && cloudErr.message);
-      }
-    }
     const docId = extractDocId(url);
     if (!docId) throw new Error("अमान्य गूगल डॉक्स लिंक। कृपया पूरा URL दर्ज करें।");
     const exportUrl = getExportUrl(docId);
 
+    // 1. Inside Android APK: ALWAYS prefer native HttpURLConnection first (zero CORS issues, instant, no-cache)
     if (typeof window !== 'undefined' && window.AndroidInterface && typeof window.AndroidInterface.fetchGoogleDocNative === 'function') {
       try {
         const text = await new Promise((resolve, reject) => {
@@ -4795,13 +4788,29 @@
 
           window.AndroidInterface.fetchGoogleDocNative(exportUrl, callbackId);
         });
-        if (text && text.length > 50) return text;
+        if (text && text.trim().length > 50) return text;
       } catch (nativeErr) {
-        console.warn("AndroidInterface fetch failed, trying standard fetch:", nativeErr);
+        console.warn("AndroidInterface fetch failed, trying fallbacks:", nativeErr);
       }
     }
 
-    // Fast same-origin server proxy (bypasses browser CORS cleanly with zero caching)
+    // 2. If signed in with Google Workspace OAuth token, use official Google Docs API v1
+    if (
+      typeof window !== 'undefined' &&
+      window.MTCloud &&
+      typeof window.MTCloud.fetchGoogleDocText === 'function' &&
+      typeof window.MTCloud.hasWorkspaceToken === 'function' &&
+      window.MTCloud.hasWorkspaceToken()
+    ) {
+      try {
+        const cloudText = await window.MTCloud.fetchGoogleDocText(url);
+        if (cloudText && cloudText.trim().length > 20) return cloudText;
+      } catch (cloudErr) {
+        console.warn('[Parser] MTCloud Docs API fallback:', cloudErr && cloudErr.message);
+      }
+    }
+
+    // 3. Fast same-origin server proxy on Web (bypasses browser CORS cleanly with zero caching)
     if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
       try {
         const proxyRes = await fetch(`/api/fetch-google-doc?docId=${encodeURIComponent(docId)}&_t=${Date.now()}`, {
@@ -4817,13 +4826,18 @@
       }
     }
 
+    // 4. Direct fetch fallback
     try {
       const response = await fetch(exportUrl, { method: 'GET', mode: 'cors', cache: 'no-store' });
-      if (response.ok) return await response.text();
+      if (response.ok) {
+        const directText = await response.text();
+        if (directText && directText.trim().length > 50) return directText;
+      }
     } catch (e) {
       console.warn("Direct fetch failed, falling back to proxies...", e);
     }
 
+    // 5. Public CORS proxy fallbacks
     const proxies = [
       `https://api.allorigins.win/raw?url=${encodeURIComponent(exportUrl)}`,
       `https://corsproxy.io/?${encodeURIComponent(exportUrl)}`
@@ -4834,7 +4848,7 @@
         const res = await fetch(proxy, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.text();
-          if (data && data.length > 50) return data;
+          if (data && data.trim().length > 50) return data;
         }
       } catch (err) {
         console.warn(`Proxy ${proxy} failed:`, err);

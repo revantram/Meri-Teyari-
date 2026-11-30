@@ -930,6 +930,11 @@ public class MainActivity extends Activity {
                 }
                 return false;
             }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(true)");
+            }
         });
         mWebView.addJavascriptInterface(new WebAppInterface(this), "AndroidNative");
         mWebView.addJavascriptInterface(new WebAppInterface(this), "AndroidInterface");

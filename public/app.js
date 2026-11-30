@@ -799,10 +799,10 @@ function init() {
     hydrateSessionOnStartup();
 
     // Immediately kick off non-blocking Current Affairs auto-sync on app launch so all dates
-    // from linked Google Docs are automatically populated without needing manual sync
+    // from linked Google Docs load in background automatically without needing manual scan/sync
     setTimeout(() => {
       autoSyncCurrentAffairsInBackground(true);
-    }, 100);
+    }, 50);
 
     // Single unified automatic in-app update check on launch (top banner only if newer than v6.0.1)
     setTimeout(() => {
@@ -878,7 +878,7 @@ function init() {
           const ov = idbOverlay[cat];
           if (!ov || !AppState.db[cat]) return;
           if (ov.doc_url) AppState.db[cat].doc_url = ov.doc_url;
-          if (!isCurrentOverlay) return; // Never let stale pre-6.1.1 cached CA dates overwrite audited question bank
+          if (!isCurrentOverlay || hasCompletedLiveCaSync) return; // Never overwrite fresh live-synced CA dates with cached IDB overlay
           if (ov.last_synced) AppState.db[cat].last_synced = ov.last_synced;
           if (Array.isArray(ov.removedDates) && AppState.db[cat].dates) {
             ov.removedDates.forEach(d => {
@@ -1825,6 +1825,9 @@ function init() {
   // =========================================================================
   let isAutoSyncing = false;
   let lastAutoSyncTimestamp = 0;
+  let hasCompletedLiveCaSync = false;
+  let autoSyncRetryCount = 0;
+  let autoSyncRetryTimer = null;
 
   function reconcileCategoryDatesFromDoc(catKey, dateMap) {
     if (!AppState.db[catKey]) {
@@ -1922,11 +1925,13 @@ function init() {
   async function autoSyncCurrentAffairsInBackground(force = false) {
     const now = Date.now();
     if (isAutoSyncing) return;
-    if (!force && (now - lastAutoSyncTimestamp < 30000)) return;
+    // Only throttle if a previous sync actually succeeded recently; failed attempts may retry immediately
+    if (!force && hasCompletedLiveCaSync && (now - lastAutoSyncTimestamp < 30000)) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     isAutoSyncing = true;
-    lastAutoSyncTimestamp = now;
+    const syncBtn = document.querySelector('[data-action="sync-current-affairs"]');
+    if (syncBtn) syncBtn.innerHTML = '🔄 ऑटो-लोड हो रहा है...';
 
     try {
       console.log('[CA Sync] Initiating automatic silent sync for Current Affairs...');
@@ -1940,6 +1945,7 @@ function init() {
       const categories = ['national_ca', 'rajasthan_ca'];
       let totalNewQuestions = 0;
       let dbUpdated = false;
+      let anySucceeded = false;
 
       // Fetch both National & Rajasthan Current Affairs Google Docs in parallel for fast startup sync
       const syncResults = await Promise.allSettled(categories.map(async (catKey) => {
@@ -1969,6 +1975,7 @@ function init() {
 
       for (const res of syncResults) {
         if (res.status === 'fulfilled' && res.value && res.value.syncReport) {
+          anySucceeded = true;
           const { syncReport } = res.value;
           if (syncReport.changed) {
             dbUpdated = true;
@@ -1979,32 +1986,51 @@ function init() {
         }
       }
 
-      if (dbUpdated) {
-        saveDatabase();
+      if (anySucceeded) {
+        hasCompletedLiveCaSync = true;
+        lastAutoSyncTimestamp = Date.now();
+        autoSyncRetryCount = 0;
+        if (autoSyncRetryTimer) {
+          clearTimeout(autoSyncRetryTimer);
+          autoSyncRetryTimer = null;
+        }
+        if (dbUpdated) {
+          saveDatabase();
+        }
         if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+        if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
         renderCaSubjectCards();
         if (AppState.currentTab === 'tab-ca') {
           renderInteractiveCalendar();
           if (AppState.isInsideCaDetail) {
-            const activeCat = AppState.currentCaCategory || 'national_ca';
-            const catDates = (AppState.db[activeCat] && AppState.db[activeCat].dates) || {};
-            if (AppState.activeCaDateKey && catDates[AppState.activeCaDateKey] && AppState.activeCaDateKey.startsWith(selectedCaMonth + '-')) {
-              handleCalendarDateTap(AppState.activeCaDateKey);
-            } else {
-              selectDateForActiveCalendarMonth(selectedCaMonth);
-            }
+            const targetDateKey = AppState.activeCaDateKey || getTodayDateKey();
+            handleCalendarDateTap(targetDateKey);
           }
-        } else if (typeof renderCurrentTab === 'function' && !AppState.examActive) {
+        } else if (dbUpdated && typeof renderCurrentTab === 'function' && !AppState.examActive) {
           renderCurrentTab();
         }
         if (totalNewQuestions > 0) {
-          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न तारीख़ अनुसार स्वतः अपडेट हो गए!`);
+          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न तारीख़ अनुसार स्वतः लोड हो गए!`);
         }
+      } else if (autoSyncRetryCount < 3) {
+        // Silent retry if cold network / WebView wasn't ready yet on launch
+        autoSyncRetryCount++;
+        if (autoSyncRetryTimer) clearTimeout(autoSyncRetryTimer);
+        autoSyncRetryTimer = setTimeout(() => {
+          autoSyncCurrentAffairsInBackground(true);
+        }, 3500);
       }
     } catch (err) {
       console.log('[CA Sync] Background sync skipped (offline or private doc):', err.message);
     } finally {
       isAutoSyncing = false;
+      const doneBtn = document.querySelector('[data-action="sync-current-affairs"]');
+      if (doneBtn) doneBtn.innerHTML = '🔄 सिंक करें';
+      // If user is currently viewing an empty loading state for today's date, refresh it cleanly
+      if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail && AppState.activeCaDateKey) {
+        const waitBox = document.getElementById('ca-auto-loading-notice');
+        if (waitBox) handleCalendarDateTap(AppState.activeCaDateKey);
+      }
     }
   }
   if (typeof window !== 'undefined') {
@@ -2600,21 +2626,11 @@ async function downloadAllSelectedBundles() {
       if (detailEl) detailEl.style.display = 'block';
       renderInteractiveCalendar();
 
-      // Automatically determine and load latest date with questions on launch
+      // Always default to today's actual calendar date (never jump away to older dates)
       if (!AppState.activeCaDateKey) {
-        const catKey = AppState.currentCaCategory || 'national_ca';
-        const targetObj = (AppState.db && AppState.db[catKey]) || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]) || {};
-        const datesMap = targetObj.dates || {};
-        const sortedDates = Object.keys(datesMap).sort();
         const todayDateKey = getTodayDateKey();
-        
-        let defaultDate = todayDateKey;
-        if (datesMap[todayDateKey] && datesMap[todayDateKey].questions && datesMap[todayDateKey].questions.length > 0) {
-          defaultDate = todayDateKey;
-        } else if (sortedDates.length > 0) {
-          defaultDate = sortedDates[sortedDates.length - 1]; // latest available date with content
-        }
-        AppState.activeCaDateKey = defaultDate;
+        selectedCaMonth = todayDateKey.slice(0, 7);
+        AppState.activeCaDateKey = todayDateKey;
       }
 
       if (AppState.activeCaDateKey) {
@@ -2681,26 +2697,16 @@ async function downloadAllSelectedBundles() {
       if (subTitleEl) subTitleEl.textContent = 'राजस्थान राज्य विशेष दैनिक समसामयिकी कैलेंडर';
     }
 
-    // Determine default date to open and synchronize selected calendar month
-    const targetObj = AppState.db[categoryKey] || {};
-    const datesMap = targetObj.dates || {};
-    const sortedDates = getUploadedDateKeysForCategory(categoryKey);
+    // Always auto-select today's actual calendar date (show today's questions if present, else clean empty state)
     const todayDateKey = getTodayDateKey();
-    
-    let defaultDate = todayDateKey;
-    if (datesMap[todayDateKey] && datesMap[todayDateKey].questions && datesMap[todayDateKey].questions.length > 0) {
-      defaultDate = todayDateKey;
-    } else if (sortedDates.length > 0) {
-      defaultDate = sortedDates[sortedDates.length - 1]; // latest date with content
-    }
-
+    const defaultDate = todayDateKey;
     if (/^\d{4}-\d{2}-\d{2}$/.test(defaultDate)) {
       selectedCaMonth = defaultDate.slice(0, 7);
     }
 
     handleCalendarDateTap(defaultDate);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => autoSyncCurrentAffairsInBackground(), 400);
+    autoSyncCurrentAffairsInBackground(!hasCompletedLiveCaSync);
   }
 
   function backToCaHub() {
@@ -7154,17 +7160,29 @@ async function downloadAllSelectedBundles() {
     const isLinked = targetObj.linked;
 
     if (!dayData || !dayData.questions || dayData.questions.length === 0) {
+      if (isAutoSyncing) {
+        container.innerHTML = `
+          <div id="ca-auto-loading-notice" class="glass-card empty-state-box" style="margin-top: 14px; animation: fadeInView 0.25s ease-out;">
+            <span class="empty-icon">🔄</span>
+            <h4>तारीख ${dateKey} के प्रश्न ऑटो-लोड हो रहे हैं...</h4>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">
+              डॉक्यूमेंट से ताज़ा डेटा बैकग्राउंड में स्कैन हो रहा है, कृपया 1–2 सेकंड प्रतीक्षा करें।
+            </p>
+          </div>
+        `;
+        return;
+      }
       container.innerHTML = `
         <div class="glass-card empty-state-box" style="margin-top: 14px; animation: fadeInView 0.25s ease-out;">
           <span class="empty-icon">📅</span>
-          <h4>तारीख ${dateKey} के लिए अभी कोई प्रश्न नहीं मिला</h4>
+          <h4>तारीख ${dateKey} के लिए अभी कोई प्रश्न नहीं है</h4>
           <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
             ${isLinked 
-              ? 'इस तारीख के नोट्स गूगल डॉक्स में जोड़े जाने पर "🔄 सिंक करें" बटन से तुरंत आ जाएंगे।' 
+              ? 'डॉक्यूमेंट में इस तारीख के प्रश्न जुड़ते ही ऐप ओपन होने पर स्वतः लोड हो जाएंगे।' 
               : 'इस विषय के लिए अभी गूगल डॉक लिंक नहीं है। सेटिंग्स में जाकर लिंक जोड़ें।'}
           </p>
           ${isLinked 
-            ? `<button class="btn btn-secondary" data-action="sync-current-affairs">🔄 सिंक करें</button>` 
+            ? `<button class="btn btn-secondary" data-action="sync-current-affairs">🔄 अभी रिफ्रेश करें</button>` 
             : `<button class="btn btn-primary" data-action="prompt-add-doc" data-target="${catKey}">सेटिंग्स में डॉक्यूमेंट जोड़ें →</button>`}
         </div>
       `;
@@ -7359,14 +7377,9 @@ async function downloadAllSelectedBundles() {
   function handleOpenTodayClass() {
     openCaCategory('national_ca');
     const todayDateKey = getTodayDateKey();
-    const natDates = (AppState.db.national_ca && AppState.db.national_ca.dates) || {};
-    
-    if (natDates[todayDateKey] && natDates[todayDateKey].questions && natDates[todayDateKey].questions.length > 0) {
-      handleCalendarDateTap(todayDateKey);
-    } else {
-      const sortedKeys = Object.keys(natDates).sort();
-      const latestKey = sortedKeys.length > 0 ? sortedKeys[sortedKeys.length - 1] : todayDateKey;
-      handleCalendarDateTap(latestKey);
+    handleCalendarDateTap(todayDateKey);
+    if (!hasCompletedLiveCaSync) {
+      autoSyncCurrentAffairsInBackground(true);
     }
   }
 
