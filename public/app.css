@@ -1467,7 +1467,7 @@ body.modal-open .workspace-container {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 8px 10px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
   max-width: 720px;
   margin: 0 auto;
 }
@@ -1482,10 +1482,12 @@ body.modal-open .workspace-container {
   gap: 3px;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 4px 10px;
+  padding: 4px 4px;
+  min-height: 46px;
   border-radius: var(--radius-md);
   transition: all 0.15s ease;
   flex: 1;
+  min-width: 0;
   user-select: none;
 }
 
@@ -1494,18 +1496,20 @@ body.modal-open .workspace-container {
 }
 
 .nav-tab-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
+  flex-shrink: 0;
   transition: stroke 0.15s ease;
 }
 
 .nav-tab-btn span {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .nav-tab-btn.active {
@@ -4282,3 +4286,52 @@ body.auth-gate-active {
   color: var(--text-muted);
   line-height: 1.45;
 }
+
+/* =========================================================================
+   TRUE OLED BLACK (#000000) + iOS LIQUID GLASS FOR "ऑडियो" TAB & MINI PLAYER
+   ========================================================================= */
+body.audio-tab-active {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+body.audio-tab-active .app-header {
+  background: rgba(0, 0, 0, 0.78) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+body.audio-tab-active .app-header .brand-text h1 {
+  color: #ffffff !important;
+}
+
+body.audio-tab-active .app-header .brand-text p {
+  color: #a1a1aa !important;
+}
+
+body.audio-tab-active .bottom-nav-bar {
+  background: rgba(10, 10, 14, 0.78) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+body.audio-tab-active .bottom-nav-bar .nav-tab-btn {
+  color: #a1a1aa;
+}
+
+body.audio-tab-active .bottom-nav-bar .nav-tab-btn.active {
+  color: #60a5fa;
+}
+
+body.audio-tab-active .bottom-nav-bar .nav-tab-btn.active svg {
+  stroke: #60a5fa;
+  filter: drop-shadow(0 2px 8px rgba(96, 165, 250, 0.55));
+}
+
+body.audio-mini-player-active .main-container {
+  padding-bottom: 176px !important;
+}
+

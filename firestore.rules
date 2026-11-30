@@ -173,6 +173,21 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAudioSeriesShape(data, seriesId) {
+      return data.keys().hasAll(['id', 'name', 'chapters', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'chapters', 'isPublic', 'sortOrder', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == seriesId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.chapters is list
+        && data.chapters.size() <= 100
+        && (data.chapters.size() == 0 || data.chapters[0] is map)
+        && data.isPublic is bool
+        && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // COLLECTION 1: /users/{userId} (PII Isolated — Owner & Admin Only)
     // =========================================================================
@@ -378,6 +393,32 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
 
       allow delete: if isBootstrapAdmin() && isValidId(adminId);
+    }
+
+    // =========================================================================
+    // COLLECTION 6: /audio_series/{seriesId} (Live-Synced Audio Study Series)
+    // =========================================================================
+    match /audio_series/{seriesId} {
+      allow get: if isSignedIn() && isValidId(seriesId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if isSignedIn() && (existing().isPublic == true || isBootstrapAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(seriesId)
+        && isValidAudioSeriesShape(incoming(), seriesId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(seriesId)
+        && isValidAudioSeriesShape(incoming(), seriesId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'chapters', 'isPublic', 'sortOrder', 'updatedAt'])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(seriesId) && isAdmin();
     }
   }
 }

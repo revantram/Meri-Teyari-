@@ -1,5 +1,7 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { type User } from 'firebase/auth';
+import { AudioPlayerProvider, AudioTabScreen } from './components/AudioPlayerModule';
 import {
   Cloud,
   CloudUpload,
@@ -1642,10 +1644,28 @@ function CloudWorkspaceHub() {
   );
 }
 
+function AudioTabPortal() {
+  const [target, setTarget] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('mt-audio-tab-root') : null
+  );
+
+  useEffect(() => {
+    if (!target) {
+      setTarget(document.getElementById('mt-audio-tab-root'));
+    }
+  }, [target]);
+
+  if (!target) return null;
+  return createPortal(<AudioTabScreen />, target);
+}
+
 export default function App() {
   return (
     <CloudErrorBoundary>
-      <CloudWorkspaceHub />
+      <AudioPlayerProvider>
+        <CloudWorkspaceHub />
+        <AudioTabPortal />
+      </AudioPlayerProvider>
     </CloudErrorBoundary>
   );
 }

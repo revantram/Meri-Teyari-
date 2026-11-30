@@ -415,6 +415,67 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
+  // SSRF-safe Google Drive Audio Stream Proxy (fallback with HTTP Range support for seeking)
+  app.get('/api/audio-proxy', async (req: Request, res: Response) => {
+    try {
+      const rawId = String(req.query.id ?? '').trim();
+      if (!/^[a-zA-Z0-9_-]{15,120}$/.test(rawId)) {
+        res.status(400).json({ error: 'Invalid Google Drive file ID.' });
+        return;
+      }
+      const targetUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(rawId)}&export=download&confirm=t`;
+      const forwardHeaders: Record<string, string> = {
+        'User-Agent': 'MeriTaiyari-Audio/6.2',
+      };
+      if (typeof req.headers.range === 'string' && /^bytes=\d*-\d*$/.test(req.headers.range.trim())) {
+        forwardHeaders.Range = req.headers.range.trim();
+      }
+      const upstream = await fetch(targetUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: forwardHeaders,
+      });
+      if (!upstream.ok && upstream.status !== 206) {
+        res.status(upstream.status).json({ error: `Audio fetch failed (${upstream.status}).` });
+        return;
+      }
+      const contentType = upstream.headers.get('content-type') || 'audio/mpeg';
+      res.status(upstream.status);
+      res.setHeader('Content-Type', contentType.startsWith('audio/') ? contentType : 'audio/mpeg');
+      res.setHeader('Accept-Ranges', 'bytes');
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      const reader = upstream.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!res.writableEnded) {
+            res.write(Buffer.from(value));
+          }
+        }
+      } finally {
+        reader.releaseLock();
+        if (!res.writableEnded) res.end();
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Audio stream proxy error';
+      if (!res.headersSent) {
+        res.status(502).json({ error: message });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {

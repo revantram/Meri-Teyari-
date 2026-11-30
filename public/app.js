@@ -1109,6 +1109,7 @@ function init() {
     DOM.viewCa = document.getElementById('tab-ca');
     DOM.viewGk = document.getElementById('tab-gk');
     DOM.viewLsa = document.getElementById('tab-lsa');
+    DOM.viewAudio = document.getElementById('tab-audio');
     DOM.viewSettings = document.getElementById('tab-settings');
     DOM.viewWorkspace = document.getElementById('view-workspace');
     DOM.viewCustomTest = document.getElementById('view-custom-test');
@@ -2470,6 +2471,7 @@ async function downloadAllSelectedBundles() {
     'tab-ca': false,
     'tab-gk': false,
     'tab-lsa': false,
+    'tab-audio': false,
     'tab-settings': false
   };
 
@@ -2477,6 +2479,7 @@ async function downloadAllSelectedBundles() {
     renderedTabsCache['tab-ca'] = false;
     renderedTabsCache['tab-gk'] = false;
     renderedTabsCache['tab-lsa'] = false;
+    renderedTabsCache['tab-audio'] = false;
     renderedTabsCache['tab-settings'] = false;
   }
 
@@ -2492,6 +2495,7 @@ async function downloadAllSelectedBundles() {
       return;
     }
     AppState.currentTab = tabId;
+    document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
     if (pushHistory && tabId !== 'tab-ca') {
       try { history.pushState({ screen: 'tab', tabId }, ''); } catch(e) {}
     }
@@ -2556,6 +2560,9 @@ async function downloadAllSelectedBundles() {
         break;
       case 'tab-lsa':
         renderLsaTab();
+        break;
+      case 'tab-audio':
+        // Rendered live by React AudioTabScreen portal
         break;
       case 'tab-settings':
         renderSettingsTab();
@@ -8680,6 +8687,11 @@ ${cardsHtml}  </div>
         return true;
       }
       return false;
+    }
+
+    // 0.5. If Full Audio Player or Audio Admin Modal or Audio Hierarchy Detail is open -> minimize/step back without stopping audio!
+    if (typeof window.handleAudioBackPressed === 'function' && window.handleAudioBackPressed()) {
+      return true;
     }
 
     // 1. If ANY modal/popup is open, close ONLY that top modal

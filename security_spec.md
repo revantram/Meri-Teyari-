@@ -112,3 +112,26 @@
       "updatedAt": "SERVER_TIMESTAMP"
     }
     ```
+13. **P13 — Non-Admin Tampering with Audio Series (`/audio_series/rajasthan-bhogol`)**
+    ```json
+    {
+      "id": "rajasthan-bhogol",
+      "name": "Hijacked Subject",
+      "chapters": [],
+      "isPublic": true,
+      "createdAt": "SERVER_TIMESTAMP",
+      "updatedAt": "SERVER_TIMESTAMP"
+    }
+    ```
+14. **P14 — Oversized Chapters Array Overflow on Audio Series (`/audio_series/rajasthan-bhogol`, > 100 chapters)**
+    ```json
+    {
+      "id": "rajasthan-bhogol",
+      "name": "राजस्थान भूगोल",
+      "chapters": ["...101 chapters..."],
+      "isPublic": true,
+      "createdAt": "SERVER_TIMESTAMP",
+      "updatedAt": "SERVER_TIMESTAMP"
+    }
+    ```
+

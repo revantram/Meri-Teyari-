@@ -788,6 +788,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void notifyAudioPlaybackState(final boolean playing, final String title, final String subtitle) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        if (playing) {
+                            svcIntent.setAction(AudioPlaybackService.ACTION_START_OR_UPDATE);
+                            svcIntent.putExtra(AudioPlaybackService.EXTRA_TITLE, title != null ? title : "");
+                            svcIntent.putExtra(AudioPlaybackService.EXTRA_SUBTITLE, subtitle != null ? subtitle : "");
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(svcIntent);
+                            } else {
+                                startService(svcIntent);
+                            }
+                        } else {
+                            svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
+                            startService(svcIntent);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void chooseGoogleAccount() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -889,6 +914,9 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setRenderPriority(WebSettings.RenderPriority.HIGH);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            settings.setMediaPlaybackRequiresUserGesture(false);
+        }
         try {
             CookieManager cm = CookieManager.getInstance();
             cm.setAcceptCookie(true);

@@ -319,6 +319,49 @@
         }
       },
       "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "AudioSeries": {
+      "title": "AudioSeries",
+      "description": "Public subject-level audio study series containing chapters and episodes with Google Drive audio URLs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Subject identifier matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Subject display title in Hindi/English (e.g., राजस्थान भूगोल)."
+        },
+        "chapters": {
+          "type": "array",
+          "description": "Bounded list of up to 100 chapters, each containing ordered audio episodes."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this audio series is visible to signed-in students."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Optional integer display order for subjects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["id", "name", "chapters", "isPublic", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -341,6 +384,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Trusted admin role lookup records."
+    },
+    "/audio_series/{seriesId}": {
+      "schema": { "$ref": "#/entities/AudioSeries" },
+      "description": "Live-synced study audio subjects, chapters, and episodes."
     }
   }
 }
