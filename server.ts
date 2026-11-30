@@ -7,7 +7,29 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+function resolveServerBind(): { port: number; host: string } {
+  const args = process.argv.slice(2);
+  let port = Number(process.env.PORT) || 3000;
+  let host = process.env.HOST || '0.0.0.0';
+  for (let i = 0; i < args.length; i++) {
+    if ((args[i] === '--port' || args[i] === '-p') && args[i + 1]) {
+      const parsed = Number(args[i + 1]);
+      if (Number.isInteger(parsed) && parsed > 0) port = parsed;
+      i++;
+    } else if (args[i].startsWith('--port=')) {
+      const parsed = Number(args[i].slice('--port='.length));
+      if (Number.isInteger(parsed) && parsed > 0) port = parsed;
+    } else if (args[i] === '--host' && args[i + 1]) {
+      host = args[i + 1];
+      i++;
+    } else if (args[i].startsWith('--host=')) {
+      host = args[i].slice('--host='.length);
+    }
+  }
+  return { port, host };
+}
+
+const { port: PORT, host: HOST } = resolveServerBind();
 const MODEL_NAME = 'gemini-4-hydrogen';
 
 function createGeminiClient(): GoogleGenAI {
@@ -398,7 +420,10 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -410,8 +435,8 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Meri Taiyari server running on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Meri Taiyari server running on http://${HOST}:${PORT}`);
   });
 }
 
