@@ -1258,10 +1258,19 @@ function init() {
       if (typeof parser.validateAndSanitizeMCQ === 'function') {
         out = parser.validateAndSanitizeMCQ(out) || out;
       }
-      if (typeof parser.needsOptionHomogenization === 'function' && typeof parser.homogenizeQuestionOptions === 'function') {
-        if (parser.needsOptionHomogenization(out, !!isRaj)) {
-          out = parser.homogenizeQuestionOptions(out, !!isRaj) || out;
-        }
+      const needsHomog =
+        typeof parser.needsOptionHomogenization === 'function' &&
+        parser.needsOptionHomogenization(out, !!isRaj);
+      const strictRes =
+        typeof parser.validateMCQStrict === 'function'
+          ? parser.validateMCQStrict(out)
+          : { valid: true, reasons: [] };
+      if ((needsHomog || !strictRes.valid) && typeof parser.homogenizeQuestionOptions === 'function') {
+        out = parser.homogenizeQuestionOptions(out, !!isRaj) || out;
+      }
+      if (Number.isInteger(Number(out.correct_index))) {
+        out.correct_index = Number(out.correct_index);
+        out.correctIndex = out.correct_index;
       }
     } catch (_) {}
     return out;

@@ -1377,8 +1377,78 @@
     "लेफ्टिनेंट जनरल राजीव घई",
     "एयर मार्शल नर्मदेश्वर तिवारी",
     "वाइस एडमिरल संजय जसजीत सिंह"
+  ],
+  "sports_names": [
+    "हॉकी",
+    "फुटबॉल",
+    "बैडमिंटन",
+    "लॉन टेनिस",
+    "कबड्डी",
+    "निशानेबाजी",
+    "क्रिकेट",
+    "कुश्ती",
+    "मुक्केबाजी",
+    "तीरंदाजी",
+    "शतरंज",
+    "एथलेटिक्स",
+    "पोलो"
+  ],
+  "sports_teams": [
+    "मुंबई पोलो टीम",
+    "दिल्ली कैवलरी टीम",
+    "जोधपुर पोलो टीम",
+    "जयपुर पोलो टीम",
+    "बेंगलुरु चैलेंजर्स",
+    "कोलकाता राइडर्स",
+    "आर्मी पोलो टीम"
+  ],
+  "countries": [
+    "संयुक्त राज्य अमेरिका (USA)",
+    "ब्राजील",
+    "कनाडा",
+    "रूस",
+    "जापान",
+    "जर्मनी",
+    "फ्रांस",
+    "ऑस्ट्रेलिया",
+    "यूनाइटेड किंगडम (UK)"
+  ],
+  "army_commands": [
+    "उत्तरी कमान (उधमपुर)",
+    "पूर्वी कमान (कोलकाता)",
+    "पश्चिमी कमान (चंडीमंदिर)",
+    "मध्य कमान (लखनऊ)",
+    "दक्षिणी-पश्चिमी कमान (जयपुर)",
+    "दक्षिणी कमान (पुणे)"
+  ],
+  "army_generals": [
+    "लेफ्टिनेंट जनरल उपेंद्र द्विवेदी",
+    "लेफ्टिनेंट जनरल एन.एस. राजा सुब्रमणि",
+    "लेफ्टिनेंट जनरल धीरज सेठ",
+    "लेफ्टिनेंट जनरल मनोज कुमार कटियार",
+    "लेफ्टिनेंट जनरल एम.वी. सुचिंद्र कुमार",
+    "लेफ्टिनेंट जनरल राजीव घई"
+  ],
+  "weather_events": [
+    "अल नीनो (El Niño)",
+    "ला नीना (La Niña)",
+    "हीट डोम (Heat Dome)",
+    "पोलर वोर्टेक्स (Polar Vortex)",
+    "जेट स्ट्रीम (Jet Stream)",
+    "इंडियन ओशन डाइपोल (IOD)"
+  ],
+  "campaign_titles": [
+    "उजाला स्वास्थ्य दूत",
+    "सशक्त बालिका ब्रांड एंबेसडर",
+    "तेजस्विनी स्वास्थ्य मित्र",
+    "किरण पोषण दूत",
+    "स्वस्थ बेटी प्रहरी",
+    "सशक्त नारी दूत"
   ]
 };
+
+  const _NAMED_ENTITY_Q_RE = /(?:किस\s*देश|कौन[- ]?सा\s*देश|किस\s*राज्य|कौन[- ]?सा\s*राज्य|किस\s*खेल|किसे\s*नियुक्त|किसे\s*बनाया|किसके\s*द्वारा|क्या\s*नाम\s*है|किस\s*फिल्म|किस\s*विमान|किस\s*मिसाइल|किस\s*कमान|किस\s*टीम|किस\s*अधिनियम|किस\s*ब्रांड)/i;
+  const _ENTITY_NUMERIC_CODE_RE = /(?:आर्टिकल\s*\d+|अनुच्छेद\s*\d+|एमके[-\s]*\d+|mk[-\s]*\d+|bs[-\s]*\d+|सी[-\s]*\d+|c[-\s]*\d+|सुखोई[-\s]*\d+|मिग[-\s]*\d+|अग्नि[-\s]*\d+|पृथ्वी[-\s]*\d+|जी[- ]?20|g[- ]?20|cop[-\s]*\d+)/i;
 
   function cleanBase(s) {
     if (!s) return "";
@@ -1388,26 +1458,40 @@
     return base.replace(/[\s\.\-\:\,\'\"•*]+/g, "").trim().toLowerCase();
   }
 
-  function generatePolicyNumericDistractors(ansText) {
-    const nums = ansText.match(/\b\d+\b/g);
+  function generatePolicyNumericDistractors(ansText, qText = "") {
+    const qLow = String(qText || "").toLowerCase();
+    const aStr = String(ansText || "").trim();
+    // NEVER mutate numbers when asking for a named entity (country/state/person/sport/film/code)
+    if (_NAMED_ENTITY_Q_RE.test(qLow) || _ENTITY_NUMERIC_CODE_RE.test(aStr)) return [];
+    // NEVER mutate only %/number when answer starts with a Country/State/Org name (e.g., "चीन (China) - 48%")
+    if (/^[^\d]{3,35}\s*[-–:]\s*\d+(?:\.\d+)?\s*%?/.test(aStr)) return [];
+    const nums = aStr.match(/\b\d+\b/g);
     if (!nums || nums.length === 0) return [];
     const dists = [];
     if (nums.length >= 2) {
       const n1 = parseInt(nums[0], 10);
       const n2 = parseInt(nums[1], 10);
-      const d1 = ansText.replace(new RegExp('\\b' + n1 + '\\b'), Math.max(1, n1 - (n1 > 10 ? 5 : 2)))
-                        .replace(new RegExp('\\b' + n2 + '\\b'), Math.max(1, n2 - (n2 > 10 ? 5 : 1)));
-      const d2 = ansText.replace(new RegExp('\\b' + n1 + '\\b'), n1 + (n1 > 10 ? 10 : 3))
-                        .replace(new RegExp('\\b' + n2 + '\\b'), n2 + (n2 > 10 ? 10 : 2));
-      const d3 = ansText.replace(new RegExp('\\b' + n1 + '\\b'), Math.max(1, Math.round(n1 * 1.5)))
-                        .replace(new RegExp('\\b' + n2 + '\\b'), Math.max(1, n2 * 2));
-      [d1, d2, d3].forEach(d => { if (d !== ansText && !dists.includes(d)) dists.push(d); });
+      // Preserve ordering (min < max) when shifting numeric ranges
+      const shift1 = n1 > 10 ? 4 : 2;
+      const shift2 = n2 > 10 ? 4 : 2;
+      const pairs = [
+        [Math.max(1, n1 - shift1), Math.max(2, n2 - shift2)],
+        [n1 + shift1, n2 + shift2],
+        [Math.max(1, n1 - Math.max(1, Math.floor(shift1 / 2))), n2 + shift2 + 2]
+      ];
+      for (const [a1, a2] of pairs) {
+        if (n1 < n2 && a1 >= a2) continue;
+        const d = aStr
+          .replace(new RegExp('\\b' + n1 + '\\b'), String(a1))
+          .replace(new RegExp('\\b' + n2 + '\\b'), String(a2));
+        if (d !== aStr && !dists.includes(d)) dists.push(d);
+      }
     } else if (nums.length === 1) {
       const n = parseInt(nums[0], 10);
-      const d1 = ansText.replace(new RegExp('\\b' + n + '\\b'), Math.max(1, n <= 10 ? n - 2 : n - 10));
-      const d2 = ansText.replace(new RegExp('\\b' + n + '\\b'), n <= 10 ? n + 2 : n + 10);
-      const d3 = ansText.replace(new RegExp('\\b' + n + '\\b'), n <= 10 ? n + 5 : n + 25);
-      [d1, d2, d3].forEach(d => { if (d !== ansText && !dists.includes(d)) dists.push(d); });
+      const d1 = aStr.replace(new RegExp('\\b' + n + '\\b'), Math.max(1, n <= 10 ? n - 2 : n - 10));
+      const d2 = aStr.replace(new RegExp('\\b' + n + '\\b'), n <= 10 ? n + 2 : n + 10);
+      const d3 = aStr.replace(new RegExp('\\b' + n + '\\b'), n <= 10 ? n + 5 : n + 25);
+      [d1, d2, d3].forEach(d => { if (d !== aStr && !dists.includes(d)) dists.push(d); });
     }
     return dists;
   }
@@ -2238,7 +2322,13 @@
       return "country";
     }
 
-    // Specific domain checks to prevent city fallback on specialized CA entities
+    // Specific domain checks to prevent city/politician fallback on specialized CA entities
+    if (/(?:किस\s*खेल\s*से\s*संबंधित|किस\s*खेल\s*के\s*खिलाड़ी|कौन[- ]?सा\s*खेल|खेल\s*से\s*जुड़े|खेल\s*से\s*संबंध)/.test(qLow)) return "sports_names";
+    if (/(?:पोलो\s*टीम|किस\s*टीम\s*ने|कौन[- ]?सी\s*टीम\s*विजेता|टीम\s*ने\s*जीता)/.test(qLow) || /टीम$/.test(aCore)) return "sports_teams";
+    if (/(?:किस\s*कमान|सैन्य\s*कमान|आर्मी\s*कमांड|दक्षिणी[- ]?पश्चिमी\s*कमान|उत्तरी\s*कमान|पूर्वी\s*कमान|पश्चिमी\s*कमान|मध्य\s*कमान)/.test(qLow + ' ' + aCore) && !/(?:कमांडर|जनरल|किसे\s*नियुक्त|कौन\s*बने)/.test(qLow)) return "army_commands";
+    if (/(?:लेफ्टिनेंट\s*जनरल|सैन्य\s*कमांडर|आर्मी\s*कमांडर|थलसेना|सप्त\s*शक्ति\s*कमान.*प्रमुख|goc-in-c)/i.test(qLow + ' ' + aCore)) return "army_generals";
+    if (/(?:अल\s*नीनो|ला\s*नीना|हीट\s*डोम|पोलर\s*वोर्टेक्स|जेट\s*स्ट्रीम|मौसम\s*परिघटना|जलवायु\s*परिघटना|el\s*niño|la\s*niña)/i.test(qLow + ' ' + aCore)) return "weather_events";
+    if (/(?:ब्रांड\s*एंबेसडर.*नाम|किस\s*नाम\s*से\s*ब्रांड|स्वास्थ्य\s*दूत|पोषण\s*दूत|बेटी\s*प्रहरी)/.test(qLow + ' ' + aCore)) return "campaign_titles";
     if (/(?:वाद्य\s*यंत्र|मृदंग|तबला|सितार|सारंगी|संतूर|शहनाई|बाँसुरी|सरोद|पखावज)/.test(qLow + ' ' + aCore)) return "musical_instruments";
     if (/(?:वायुसेना\s*प्रमुख|थलसेना\s*प्रमुख|नौसेना\s*प्रमुख|एयर\s*मार्शल|चीफ\s*ऑफ\s*एयर|चीफ\s*ऑफ\s*आर्मी|चीफ\s*ऑफ\s*नेवल)/.test(qLow + ' ' + aCore)) return "military_commanders";
     if (/(?:ग्लाइड\s*बम|एंटी-सबमरीन|वॉरफेयर|स्वदेशी\s*युद्धपोत|\bins\s+)/i.test(qLow + ' ' + aCore)) return "defense_engines_vessels";
@@ -2250,7 +2340,7 @@
     if (/(?:अंतरिक्ष\s*स्टार्टअप|स्काईरूट\s*एयरोस्पेस.*किस|ऑर्बिटल\s*कंपनी)/.test(qLow + ' ' + aCore)) return "space_org";
     if (/(?:एक्सोप्लैनेट|बाह्य\s*ग्रह|\bgj\s*\d+)/i.test(qLow + ' ' + aCore)) return "astronomy";
     if (/(?:कैंसर\s*के\s*उपचार.*अणु|दवा\s*अणु|रासायनिक\s*अणु|\brk\d+\b)/i.test(qLow + ' ' + aCore)) return "chemicals_compounds";
-    if (/(?:सुरक्षा\s*परिषद.*मिशन|शांति\s*मिशन|मिनुरसो)/.test(qLow + ' ' + aCore)) return "intl_orgs";
+    if (/(?:सुरक्षा\s*परिषद.*मिशन|शांति\s*मिशन|मिनुरसो|अंतरराष्ट्रीय\s*ऊर्जा\s*एजेंसी|irena|unep|wmo)/i.test(qLow + ' ' + aCore)) return "intl_orgs";
     if (/(?:प्रसव\s*सखी|अक्षय\s*फंड|नई\s*व्यवस्था|कल्याण\s*फंड)/.test(qLow + ' ' + aCore)) return "schemes";
 
     // 1. HIGH-PRIORITY INTERROGATIVE TARGET DETECTION (What is the question asking for?)
@@ -2356,10 +2446,13 @@
       return "bridges_expressways";
     }
 
-    // O. Target Indian Leader / Official / Winner (ONLY when asking who/appointed/inaugurated)
+    // O. Target Indian Leader / Official / Winner (NEVER use politicians for non-political/army/sports questions!)
+    const isPoliticalQ = /(?:मुख्यमंत्री|उपमुख्यमंत्री|मंत्री|मंत्रिमंडल|कैबिनेट|विधायक|विधानसभा|सांसद|लोकसभा|राज्यसभा|राज्यपाल|चुनाव|राजनीतिक|सदन|उद्घाटन\s*किसने|शिलान्यास\s*किसने|अध्यक्षता\s*किसने)/.test(qLow);
     if (["किसे नियुक्त", "कौन बने", "किसे चुना", "अध्यक्ष कौन", "महानिदेशक कौन", "राज्यपाल कौन", "मुख्यमंत्री कौन", "मुख्य न्यायाधीश कौन", "विजेता कौन", "प्रथम स्थान किसने", "नृत्यांगना कौन", "उद्योगपति कौन", "किसे प्रदान", "किन्हें प्रदान", "किसे सम्मानित", "सरपंच कौन", "ब्रांड एंबेसडर कौन", "उद्घाटन किसने", "शुभारंभ किसने", "अनावरण किसने", "उद्घाटन किसके द्वारा", "संबोधन किसने", "कुल गुरु", "कलिंग रत्न"].some(lq => qLow.includes(lq))) {
       if (isSportsQ) return isRajasthan ? "raj_athletes" : "athletes";
-      return isRajasthan ? "raj_leaders" : "leaders";
+      if (/(?:सेना|आर्मी|कमान|लेफ्टिनेंट|जनरल|कमांडर)/.test(qLow + ' ' + aCore)) return "army_generals";
+      if (isRajasthan) return isPoliticalQ ? "raj_leaders" : "raj_youth_achievers";
+      return isPoliticalQ ? "leaders" : "personalities";
     }
 
     // P. Other topics
@@ -2398,7 +2491,9 @@
     if (qLow.includes("केंद्र शासित प्रदेश") || qLow.includes(" ut ")) return "uts";
     if (["किसने", "किसके द्वारा", "किसे", "कौन बने", "कौन हैं", "अध्यक्ष", "विजेता", "खिलाड़ी", "छात्रा", "शिल्पकार", "प्रतिमा", "सम्मानित", "राज्यपाल", "न्यायाधीश", "योगाचार्य", "अनावरण", "प्रतिनिधित्व", "महानिदेशक"].some(p => qLow.includes(p)) || ["शर्मा", "सिंह", "कुमार", "वर्मा", "चौधरी", "यादव", "गुप्ता", "पटेल", "खान", "पुरोहित", "लालवानी", "भानु", "डागा", "डॉ.", "श्री "].some(s => aCore.includes(s))) {
       if (isSportsQ) return isRajasthan ? "raj_athletes" : "athletes";
-      return isRajasthan ? "raj_leaders" : "leaders";
+      if (/(?:सेना|आर्मी|कमान|लेफ्टिनेंट|जनरल|कमांडर)/.test(qLow + ' ' + aCore)) return "army_generals";
+      if (isRajasthan) return isPoliticalQ ? "raj_leaders" : "raj_youth_achievers";
+      return isPoliticalQ ? "leaders" : "personalities";
     }
 
     // ONLY classify as campaign/scheme if the question is actually asking for a campaign/scheme NAME!
@@ -2564,11 +2659,17 @@
       if (dists.length >= 3) return dists.slice(0, 3);
     }
 
+    const qLowerPick = String(qText || '').toLowerCase();
     const numMatch = numTemplateBase.match(/\b(\d+(?:\.\d+)?)\b/);
     const isPureNum = /^\d+(?:\.\d+)?\s*(?:%|प्रतिशत)?$/.test(numTemplateBase);
     const hasQtyUnit = /(?:वर्षगांठ|जयंती|स्थान|रैंक|पदक|करोड़|लाख|अरब|मिलियन|बिलियन|डॉलर|रुपये|₹|सीटें|सेवाएं|पौधे|गीगावाट|मेगावाट|शिक्षकों|पुलिसकर्मियों|खिलाड़ी|तीरंदाज|प्रतिशत|%|गेंद|रन|भाषा|परियोजना|इकाइयां|संस्करण|दिवस|दिन|माह|वर्ष|किलोमीटर|किमी|मीटर|एकड़|हेक्टेयर|टन|शहर|सदस्य|टापू|केंद्र|गांव|जिले|वन\s*मित्र|अक्टूबर|नवंबर|दिसंबर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|वाँ|वां|वीं|वें)/.test(numTemplateBase);
-    const asksQty = /(?:कितने|कितनी|कितना|लिंगानुपात|भंडार|सीमा|लागत|बजट|राशि|संख्या|प्रतिशत|रैंक|पायदान|कौन[- ]?सा\s*सदस्य)/.test(String(qText || '').toLowerCase());
-    if (numMatch && (isPureNum || hasQtyUnit || asksQty)) {
+    const asksQty = /(?:कितने|कितनी|कितना|लिंगानुपात|भंडार|सीमा|लागत|बजट|राशि|संख्या|प्रतिशत|रैंक|पायदान|कौन[- ]?सा\s*सदस्य)/.test(qLowerPick);
+    const blockNumMutation =
+      _NAMED_ENTITY_Q_RE.test(qLowerPick) ||
+      _ENTITY_NUMERIC_CODE_RE.test(numTemplateBase) ||
+      /^[^\d]{3,35}\s*[-–:]\s*\d+(?:\.\d+)?\s*%?/.test(numTemplateBase) ||
+      /(?:न्यूनतम|अधिकतम).*(?:न्यूनतम|अधिकतम)/.test(numTemplateBase);
+    if (!blockNumMutation && numMatch && (isPureNum || hasQtyUnit || asksQty)) {
       const rawNumStr = numMatch[1];
       const isDecimal = rawNumStr.includes('.');
       const n = parseFloat(rawNumStr);
@@ -2601,7 +2702,7 @@
       pool = DISTRACTORS.indian_cities_plain;
     }
     if (!pool || pool.length === 0) {
-      if (cat === 'country') pool = DISTRACTORS.country;
+      if (cat === 'country') pool = [...(DISTRACTORS.countries || []), ...(DISTRACTORS.country || [])];
       else if (cat === 'states') pool = DISTRACTORS.states;
       else if (cat === 'medals') pool = DISTRACTORS.medals;
       else if (cat === 'raj_leaders') pool = DISTRACTORS.raj_leaders;
@@ -4263,6 +4364,48 @@
     throw new Error("गूगल डॉक्स सामग्री लोड करने में असमर्थ। कृपया इंटरनेट कनेक्शन या लिंक की अनुमति जांचें।");
   }
 
+  // PART C: Permanent Strict MCQ Quality Validator (called before saving/importing any MCQ)
+  const _FOREIGN_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u0400-\u04FF\u0500-\u052F\u0590-\u05FF\u4E00-\u9FFF]/;
+
+  function validateMCQStrict(q) {
+    const reasons = [];
+    if (!q || typeof q !== 'object') return { valid: false, reasons: ['invalid_object'] };
+    const opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()) : [];
+    const ci = Number(q.correct_index);
+    if (opts.length !== 4 || opts.some(o => !o)) reasons.push('options_must_be_4_non_empty');
+    const normUnique = new Set(opts.map(o => o.toLowerCase().replace(/\s+/g, '')));
+    if (normUnique.size < 4) reasons.push('duplicate_options');
+    if (!Number.isInteger(ci) || ci < 0 || ci > 3) reasons.push('invalid_correct_index');
+    if (q.correctIndex !== undefined && Number(q.correctIndex) !== ci) reasons.push('correct_index_mismatch');
+
+    const fullBlob = [q.question, ...opts, q.note, q.explanation, q.one_liner].filter(Boolean).join(' ');
+    if (_FOREIGN_SCRIPT_RE.test(fullBlob)) reasons.push('foreign_corrupted_script');
+    if (/कौन\s*थे\s*\/\s*थी/.test(String(q.question || ''))) reasons.push('gender_template_leak');
+
+    if (opts.length === 4 && ci >= 0 && ci <= 3) {
+      const ans = opts[ci];
+      const dists = opts.filter((_, i) => i !== ci);
+      const maxD = Math.max(...dists.map(d => d.length), 1);
+      if (ans.length > maxD * 1.6 && ans.length - maxD >= 14) reasons.push('length_bias');
+      const allHaveDigits = opts.every(o => /\d/.test(o));
+      const prefixes = opts.map(o => o.split(/[-–:(\d%]/)[0].trim().toLowerCase()).filter(Boolean);
+      if (allHaveDigits && _NAMED_ENTITY_Q_RE.test(String(q.question || '')) && prefixes.length === 4 && new Set(prefixes).size === 1 && prefixes[0].length >= 2) {
+        reasons.push('same_entity_numeric_mutation');
+      }
+      const ol = String(q.one_liner || '');
+      const m = ol.match(/➔\s*\*\*([^*]+)\*\*/);
+      if (m) {
+        const n = s => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/[\s\.\,\(\)\'\"‘’“”।:\-–—]+/g, '');
+        const olN = n(m[1]);
+        const ansN = n(ans);
+        if (olN && ansN && !ansN.includes(olN.slice(0, Math.min(8, olN.length))) && !olN.includes(ansN.slice(0, Math.min(8, ansN.length)))) {
+          reasons.push('one_liner_contradiction');
+        }
+      }
+    }
+    return { valid: reasons.length === 0, reasons };
+  }
+
   const api = {
     fetchGoogleDocText,
     fetchFromGoogleDocs: fetchGoogleDocText,
@@ -4272,6 +4415,7 @@
     parseCrispExaminerQuestions,
     validateAndRepairQuestion,
     validateAndSanitizeMCQ,
+    validateMCQStrict,
     auditMCQQuality,
     homogenizeQuestionOptions,
     needsOptionHomogenization,

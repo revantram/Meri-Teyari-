@@ -51,8 +51,13 @@ interface GeneratedMCQ {
   question: string;
   options: string[];
   correct_index: number;
+  correctIndex?: number;
   note: string;
 }
+
+const FOREIGN_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u0400-\u04FF\u0500-\u052F\u0590-\u05FF\u4E00-\u9FFF]/;
+const KAUN_THE_THI_RE = /कौन\s*थे\s*\/\s*थी/;
+const NAMED_ENTITY_Q_RE = /(?:किस\s*देश|कौन[- ]?सा\s*देश|किस\s*राज्य|कौन[- ]?सा\s*राज्य|किस\s*खेल|किसे\s*नियुक्त|किसे\s*बनाया|किसके\s*द्वारा|क्या\s*नाम\s*है|किस\s*फिल्म|किस\s*विमान|किस\s*मिसाइल|किस\s*कमान|किस\s*टीम|किस\s*अधिनियम|किस\s*ब्रांड)/i;
 
 function sanitizeGeneratedMCQs(raw: unknown): GeneratedMCQ[] {
   if (!Array.isArray(raw)) return [];
@@ -69,24 +74,73 @@ function sanitizeGeneratedMCQs(raw: unknown): GeneratedMCQ[] {
       .filter(Boolean);
     const uniqueOpts = Array.from(new Set(options));
     const correctIndex = Number(obj.correct_index);
-    const note = String(obj.note ?? '').trim();
+    let note = String(obj.note ?? '').trim();
 
     if (
-      question.length >= 8 &&
-      uniqueOpts.length === 4 &&
-      Number.isInteger(correctIndex) &&
-      correctIndex >= 0 &&
-      correctIndex <= 3 &&
-      !seenQuestions.has(question)
+      question.length < 8 ||
+      uniqueOpts.length !== 4 ||
+      !Number.isInteger(correctIndex) ||
+      correctIndex < 0 ||
+      correctIndex > 3 ||
+      seenQuestions.has(question)
     ) {
-      seenQuestions.add(question);
-      results.push({
-        question,
-        options: uniqueOpts,
-        correct_index: correctIndex,
-        note: note || `सही उत्तर: ${uniqueOpts[correctIndex]}`,
-      });
+      continue;
     }
+
+    // Part C Guardrail: Reject corrupted foreign scripts & broken gender templates
+    const blob = [question, ...uniqueOpts, note].join(' ');
+    if (FOREIGN_SCRIPT_RE.test(blob) || KAUN_THE_THI_RE.test(question)) {
+      continue;
+    }
+
+    // Part C Guardrail: Reject same-entity numeric/% mutation on named-entity questions
+    const allHaveDigits = uniqueOpts.every((o) => /\d/.test(o));
+    const prefixes = uniqueOpts.map((o) => o.split(/[-–:(\d%]/)[0].trim().toLowerCase()).filter(Boolean);
+    if (
+      allHaveDigits &&
+      NAMED_ENTITY_Q_RE.test(question) &&
+      prefixes.length === 4 &&
+      new Set(prefixes).size === 1 &&
+      prefixes[0].length >= 2
+    ) {
+      continue;
+    }
+
+    // Part C Guardrail: Strip lone explanatory (details) hint on correct option into note
+    const finalOpts = [...uniqueOpts];
+    const ans = finalOpts[correctIndex];
+    const dists = finalOpts.filter((_, i) => i !== correctIndex);
+    if (/\([^)]{3,}\)/.test(ans) && !dists.some((d) => /\([^)]{3,}\)/.test(d))) {
+      const stripped = ans.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      const distNorms = new Set(dists.map((d) => d.toLowerCase().replace(/\s+/g, '')));
+      if (stripped.length >= 3 && !distNorms.has(stripped.toLowerCase().replace(/\s+/g, ''))) {
+        if (!note.includes(ans)) note = note ? `${note} (${ans})` : `सही उत्तर: ${ans}`;
+        finalOpts[correctIndex] = stripped;
+      }
+    }
+
+    // Balance option positions evenly across A/B/C/D unless relative-position phrasing is present
+    let balancedOpts = finalOpts;
+    let balancedIdx = correctIndex;
+    const hasPosRef = finalOpts.some((o) => /(उपरोक्त सभी|इनमें से कोई नहीं|दोनों|A और B|1 और 2)/i.test(o));
+    if (!hasPosRef) {
+      const targetIdx = results.length % 4;
+      if (targetIdx !== correctIndex) {
+        const tmp = balancedOpts[targetIdx];
+        balancedOpts[targetIdx] = balancedOpts[correctIndex];
+        balancedOpts[correctIndex] = tmp;
+        balancedIdx = targetIdx;
+      }
+    }
+
+    seenQuestions.add(question);
+    results.push({
+      question,
+      options: balancedOpts,
+      correct_index: balancedIdx,
+      correctIndex: balancedIdx,
+      note: note || `सही उत्तर: ${balancedOpts[balancedIdx]}`,
+    });
   }
   return results;
 }
@@ -133,7 +187,7 @@ async function startServer() {
 ${clippedText}`,
           config: {
             systemInstruction:
-              'आप राजस्थान लोक सेवा आयोग (RPSC), राजस्थान कर्मचारी चयन बोर्ड (RSSB) तथा पशुधन सहायक (LSA) परीक्षा के वरिष्ठ पेपर सेटर हैं। दी गई हिंदी/अंग्रेजी अध्ययन सामग्री से शुद्ध हिंदी (देवनागरी) में उच्च-स्तरीय, एग्जामिनर-ग्रेड MCQ प्रश्न तैयार करें। नियम: (1) प्रत्येक प्रश्न 1-2 पंक्ति का स्पष्ट, प्रत्यक्ष और तथ्यात्मक हो। (2) प्रत्येक प्रश्न के ठीक 4 सजातीय (Homogeneous), सटीक व भ्रमित करने वाले विकल्प हों—कोई दोहराव या "उपरोक्त सभी" जैसे कमजोर विकल्प न हों। (3) सही विकल्प का 0-आधारित इंडेक्स (0 से 3) सटीक दें। (4) प्रत्येक प्रश्न के लिए 1-2 पंक्ति की सटीक परीक्षा-उपयोगी व्याख्या (note) लिखें। केवल दिए गए JSON स्कीमा के अनुसार उत्तर दें।',
+              'आप राजस्थान लोक सेवा आयोग (RPSC), राजस्थान कर्मचारी चयन बोर्ड (RSSB) तथा पशुधन सहायक (LSA) परीक्षा के वरिष्ठ पेपर सेटर हैं। दी गई अध्ययन सामग्री से शुद्ध हिंदी (देवनागरी) में उच्च-स्तरीय, एग्जामिनर-ग्रेड MCQ प्रश्न तैयार करें। अनिवार्य गुणवत्ता नियम: (1) प्रत्येक प्रश्न 1-2 पंक्ति का स्पष्ट, प्रत्यक्ष और तथ्यात्मक हो—कभी "कौन थे / थी?" न लिखें और कोई अरबी/उर्दू/सिरिलिक अक्षर न हो। (2) ठीक 4 सजातीय (Homogeneous), समान लंबाई के विकल्प दें—सही उत्तर को अन्य विकल्पों से अत्यधिक लंबा न बनाएं और अकेले सही उत्तर में कोष्ठक "(...)" की अतिरिक्त व्याख्या न जोड़ें (उसे note में लिखें)। (3) "किस देश/राज्य/खेल/व्यक्ति" प्रश्नों में कभी एक ही नाम के साथ केवल % या संख्या बदलकर 4 विकल्प न बनाएं; हमेशा 4 अलग वास्तविक विकल्प दें। (4) गलत विकल्पों में "केवल/सिर्फ/मात्र" जैसे स्पष्ट संकेत या "उपरोक्त सभी" न दें। (5) सही उत्तर का 0-आधारित इंडेक्स (0 से 3) सभी प्रश्नों में संतुलित (~25% प्रत्येक) रखें। (6) प्रत्येक प्रश्न के लिए 1-2 पंक्ति का तथ्यात्मक note लिखें। केवल JSON स्कीमा के अनुसार उत्तर दें।',
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.ARRAY,

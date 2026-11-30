@@ -467,7 +467,29 @@ function CloudWorkspaceHub() {
       if (!res.ok) {
         throw new Error(data.error || `Gemini API त्रुटि (${res.status})`);
       }
-      return data.questions || [];
+      const rawQuestions = data.questions || [];
+      const parser = (window as unknown as {
+        TaiyariParser?: {
+          validateMCQStrict?: (q: unknown) => { valid: boolean; reasons: string[] };
+          homogenizeQuestionOptions?: (q: GeneratedMCQ, isRaj?: boolean) => GeneratedMCQ;
+        };
+      }).TaiyariParser;
+      const isRajTopic = /राजस्थान|rajasthan/i.test(topicTitle);
+      return rawQuestions
+        .map((q) => {
+          let out: GeneratedMCQ = { ...q, correct_index: Number(q.correct_index) };
+          if (parser?.validateMCQStrict && !parser.validateMCQStrict(out).valid && parser.homogenizeQuestionOptions) {
+            out = parser.homogenizeQuestionOptions(out, isRajTopic) || out;
+          }
+          return out;
+        })
+        .filter((q) => {
+          if (!parser?.validateMCQStrict) return true;
+          const check = parser.validateMCQStrict(q);
+          return !check.reasons.some((r) =>
+            ['options_must_be_4_non_empty', 'duplicate_options', 'invalid_correct_index', 'foreign_corrupted_script', 'gender_template_leak', 'same_entity_numeric_mutation'].includes(r)
+          );
+        });
     },
     []
   );
