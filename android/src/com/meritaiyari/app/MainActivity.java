@@ -642,12 +642,19 @@ public class MainActivity extends Activity {
                             finalUrl = "https://docs.google.com/document/d/" + docId + "/export?format=txt";
                         }
 
+                        if (!finalUrl.contains("_mt_ts=")) {
+                            finalUrl += (finalUrl.contains("?") ? "&" : "?") + "_mt_ts=" + System.currentTimeMillis();
+                        }
+
                         String currentUrl = finalUrl;
                         HttpURLConnection conn = null;
                         int redirects = 0;
                         while (redirects < 5) {
                             conn = (HttpURLConnection) new URL(currentUrl).openConnection();
                             conn.setInstanceFollowRedirects(true);
+                            conn.setUseCaches(false);
+                            conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+                            conn.setRequestProperty("Pragma", "no-cache");
                             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
                             conn.setConnectTimeout(20000);
                             conn.setReadTimeout(45000);
@@ -954,6 +961,14 @@ public class MainActivity extends Activity {
             if (mWebView != null) {
                 mWebView.evaluateJavascript("window.checkForAppUpdates && window.checkForAppUpdates(true)", null);
             }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mWebView != null) {
+            evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(false)");
         }
     }
 

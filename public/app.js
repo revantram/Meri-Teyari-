@@ -2007,6 +2007,9 @@ function init() {
       isAutoSyncing = false;
     }
   }
+  if (typeof window !== 'undefined') {
+    window.autoSyncCurrentAffairsInBackground = autoSyncCurrentAffairsInBackground;
+  }
 
   // =========================================================================
   // PART 2: SUBJECT-WISE DATA BUNDLE SYSTEM & SMART POPUP

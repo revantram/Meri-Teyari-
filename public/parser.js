@@ -1644,6 +1644,28 @@
     "राजस्थान उच्च न्यायालय (हाई कोर्ट)",
     "राष्ट्रीय हरित अधिकरण (NGT)",
     "राष्ट्रीय मानवाधिकार आयोग (NHRC)"
+  ],
+  "testing_agencies_acronyms": [
+    "RPSC", "RSMSSB", "RSOS", "RBSE", "RIICO", "RTDC", "RSRTC", "RERA", "RVUNL", "REET"
+  ],
+  "govt_systems_tech": [
+    "ITMS योजना", "SCADA प्रणाली", "GIS मैपिंग प्रणाली", "e-Challan प्रणाली",
+    "VTS निगरानी प्रणाली", "ANPR कैमरा प्रणाली", "ICCC स्मार्ट प्रणाली", "FASTag टोल प्रणाली",
+    "डीजी वन पोर्टल", "राजकाज पोर्टल", "जन आधार पोर्टल", "ई-मित्र प्लस प्रणाली"
+  ],
+  "raj_initiatives_marts": [
+    "राज सखी स्टोर", "खिलौना बैंक", "सीमार्ट (C-Mart)", "काऊ सफारी",
+    "मरुधर शिल्प हाट", "राजीविका हाट केंद्र", "ग्रामीण उद्यम मार्ट", "ई-सखी डिजिटल केंद्र",
+    "आंगनबाड़ी पोषण वाटिका", "नंद घर नवाचार केंद्र"
+  ],
+  "botanical_species": [
+    "साल्वाडोरा अलई", "साल्वाडोरा पर्सिका", "प्रोसोपिस सिनेरेरिया", "टेकोमेला अंडुलाटा",
+    "कैलोट्रोपिस प्रोसेरा", "अकेशिया निलोटिका", "कैपारिस डेसिडुआ", "जिजिफस नुम्मुलेरिया"
+  ],
+  "raj_panorama_monuments": [
+    "नागणेची माता पनोरमा", "श्री यादे माता पनोरमा", "पाबूजी महाराज पनोरमा",
+    "लोकदेवता रामदेव पनोरमा", "करणी माता पनोरमा", "राणा सांगा पनोरमा",
+    "पन्नाधाय पनोरमा", "वीर दुर्गादास राठौड़ पनोरमा"
   ]
 };
 
@@ -1652,9 +1674,11 @@
 
   function cleanBase(s) {
     if (!s) return "";
-    // Remove ONLY balanced parenthetical segments, never chop text after '(' (fixes "NIT (X), श्रीनगर")
-    const stripped = String(s).replace(/\s*\([^)]*\)/g, ' ').trim();
-    const base = stripped.length > 3 ? stripped : String(s);
+    const str = String(s);
+    // Keep parentheses when option is a multi-pair mapping like "प्याज (अलवर), आम (बांसवाड़ा), किन्नू (श्रीगंगानगर)"
+    const parenCount = (str.match(/\([^)]*\)/g) || []).length;
+    const stripped = parenCount >= 2 ? str.trim() : str.replace(/\s*\([^)]*\)/g, ' ').trim();
+    const base = stripped.length > 3 ? stripped : str;
     return base.replace(/[\s\.\-\:\,\'\"•*]+/g, "").trim().toLowerCase();
   }
 
@@ -2574,8 +2598,14 @@
       return "footballers";
     }
 
+    // Known World Cities Detection (STRICTLY BEFORE raj_district so "लंदन" NEVER gets Rajasthan districts!)
+    const knownWorldCities = ["लंदन", "पेरिस", "टोक्यो", "न्यूयॉर्क", "दुबई", "जिनेवा", "वॉशिंगटन", "बर्लिन", "रोम", "मैड्रिड", "मास्को", "बीजिंग", "सिडनी", "टोरंटो", "दावोस", "दोहा", "अबू धाबी", "रियाद", "काहिरा", "इस्तांबुल", "बैंकॉक", "सियोल", "वियना", "ज्यूरिख", "ब्रुसेल्स", "शंघाई", "हांगकांग"];
+    if (knownWorldCities.some(wc => aCore === wc || aCore.startsWith(wc + " ") || aCore.startsWith(wc + ","))) {
+      return "world_cities";
+    }
+
     // Known Countries Detection in Answer (NEVER match "भारत डायनामिक्स" via startsWith("भारत ")!)
-    const knownCountries = ["नेपाल", "श्रीलंका", "भूटान", "बांग्लादेश", "म्यांमार", "मालदीव", "चीन", "पाकिस्तान", "अफगानिस्तान", "जापान", "रूस", "अमेरिका", "ब्रिटेन", "इंग्लैंड", "फ्रांस", "जर्मनी", "इटली", "ब्राजील", "ऑस्ट्रेलिया", "कनाडा", "दक्षिण अफ्रीका", "सऊदी अरब", "यूएई", "संयुक्त अरब अमीरात", "ईरान", "इजराइल", "मलेशिया", "इंडोनेशिया", "सिंगापुर", "थाईलैंड", "स्पेन", "मोरक्को", "वियतनाम", "फिलीपींस", "कतर", "मिस्र", "मेक्सिको", "बुल्गारिया", "ताजिकिस्तान", "कजाकिस्तान", "उज्बेकिस्तान", "किर्गिस्तान", "यूक्रेन", "दक्षिण कोरिया", "तुर्किए", "तुर्किये", "तुर्की", "लाइबेरिया", "घाना", "केन्या", "नाइजीरिया", "अर्जेंटीना", "नॉर्वे", "स्वीडन", "स्विट्जरलैंड", "आयरलैंड", "बेल्जियम", "नीदरलैंड", "ऑस्ट्रिया", "पोलैंड", "पुर्तगाल", "ग्रीस", "भारत"];
+    const knownCountries = ["नेपाल", "श्रीलंका", "भूटान", "बांग्लादेश", "म्यांमार", "मालदीव", "चीन", "पाकिस्तान", "अफगानिस्तान", "जापान", "रूस", "अमेरिका", "ब्रिटेन", "इंग्लैंड", "फ्रांस", "जर्मनी", "इटली", "ब्राजील", "ऑस्ट्रेलिया", "कनाडा", "दक्षिण अफ्रीका", "सऊदी अरब", "यूएई", "संयुक्त अरब अमीरात", "ईरान", "इराक", "इजराइल", "यमन", "सीरिया", "ओमान", "कुवैत", "बहरीन", "जॉर्डन", "लेबनान", "मलेशिया", "इंडोनेशिया", "सिंगापुर", "थाईलैंड", "स्पेन", "मोरक्को", "वियतनाम", "फिलीपींस", "कतर", "मिस्र", "मेक्सिको", "बुल्गारिया", "ताजिकिस्तान", "कजाकिस्तान", "उज्बेकिस्तान", "किर्गिस्तान", "यूक्रेन", "दक्षिण कोरिया", "तुर्किए", "तुर्किये", "तुर्की", "लाइबेरिया", "घाना", "केन्या", "नाइजीरिया", "अर्जेंटीना", "नॉर्वे", "स्वीडन", "स्विट्जरलैंड", "आयरलैंड", "बेल्जियम", "नीदरलैंड", "ऑस्ट्रिया", "पोलैंड", "पुर्तगाल", "ग्रीस", "डेनमार्क", "फिनलैंड", "न्यूजीलैंड", "चिली", "पेरू", "कोलंबिया", "ताइवान", "कंबोडिया", "इथियोपिया", "तंजानिया", "भारत"];
     if (knownCountries.some(c => {
       if (c === "भारत") return aCore === "भारत" || aCore.startsWith("भारत,") || aCore.startsWith("भारत और ") || aCore.endsWith(" और भारत");
       return aCore === c || aCore.startsWith(c + ",") || aCore.includes(c + " और ") || aCore.includes(" और " + c);
@@ -2633,8 +2663,8 @@
       return "states";
     }
 
-    // E. Target Country (WHOLE WORD ONLY! Never match "प्रदेश में" / "उद्देश्य" / "आदेश"!)
-    if (/(?<![\u0900-\u097F])(?:किस\s*देश|किस\s*पड़ोसी\s*देश|पड़ोसी\s*देश|कौन[- ]?सा\s*देश|कौन\s*से\s*देश|किस\s*राष्ट्र|देश\s*के\s*साथ|खाड़ी\s*देश|कंट्री\s*ऑफ\s*ऑनर)(?![\u0900-\u097F])/.test(qLow)) {
+    // E. Target Country (WHOLE WORD ONLY! Supports adjectives like "किस पश्चिमी एशियाई देश"!)
+    if (/(?<![\u0900-\u097F])(?:किस\s+(?:[\u0900-\u097F\-]+\s+){0,2}देश|कौन[- ]?सा\s+(?:[\u0900-\u097F\-]+\s+){0,2}देश|कौन\s*से\s*देश|पड़ोसी\s*देश|किस\s*राष्ट्र|देश\s*के\s*साथ|खाड़ी\s*देश|कंट्री\s*ऑफ\s*ऑनर)(?![\u0900-\u097F])/.test(qLow)) {
       return "country";
     }
 
@@ -2664,8 +2694,8 @@
       return isRajasthan ? "raj_athletes" : "athletes";
     }
 
-    // H2. Target Youth / Researcher / Achiever / Astronaut Person (BEFORE cities!)
-    if (/(?:किस\s*शोधार्थी|किस\s*बालिका|किस\s*छात्रा|किस\s*युवा|किस\s*अंतरिक्ष\s*यात्री|अंतरिक्ष\s*यात्री|किस\s*पारंपरिक\s*आदिवासी\s*कृषक)/.test(qLow) && !/(?:कहाँ|किस\s*देश|किस\s*राज्य|किस\s*शहर)/.test(qLow)) {
+    // H2. Target Youth / Researcher / Achiever / Artist / Astronaut Person (BEFORE cities!)
+    if (/(?:किस\s*शोधार्थी|किस\s*बालिका|किस\s*छात्रा|किस\s*युवा|किस\s*वरिष्ठ\s*रंगकर्मी|रंगकर्मी\/कलाकार|प्रतिनिधित्व\s*करने|माय\s*भारत.*चयन|किस\s*अंतरिक्ष\s*यात्री|अंतरिक्ष\s*यात्री|किस\s*पारंपरिक\s*आदिवासी\s*कृषक)/.test(qLow) && !/(?:कहाँ|किस\s*देश|किस\s*राज्य|किस\s*शहर)/.test(qLow)) {
       if (qLow.includes("अंतरिक्ष यात्री") || qLow.includes("स्पेस स्टेशन")) return "astronauts";
       return isRajasthan ? "raj_youth_achievers" : "personalities";
     }
@@ -2681,7 +2711,7 @@
       if (qLow.includes("गांव") || qLow.includes("गाँव") || aCore.includes("गांव") || aCore.includes("गाँव")) return "raj_villages";
       if (qLow.includes("पारंपरिक कला") || (qLow.includes("कला") && (qLow.includes("प्रसिद्ध") || qLow.includes("शिल्प")))) return "crafts_locations";
       if (qLow.includes("परीक्षण") && (qLow.includes("मिसाइल") || qLow.includes("रेंज") || aCore.includes("रेंज"))) return "testing_range";
-      if (/(?:यूनिवर्सिटी|विश्वविद्यालय|संग्रहालय|संस्थान|अनुसंधान\s*केंद्र)/.test(aCore)) return "universities_institutes";
+      if (/(?:यूनिवर्सिटी|विश्वविद्यालय|विद्यापीठ|बिट्स\s*पिलानी|संग्रहालय|संस्थान|अनुसंधान\s*केंद्र)/.test(aCore)) return "universities_institutes";
       if (/(?:स्टेडियम|मंडपम|सभागार|कन्वेंशन|इंटरनेशनल\s*सेंटर)/.test(aCore)) return "stadiums_venues";
       if (/(?:मिजोरम|मणिपुर|नागालैंड|मेघालय|त्रिपुरा|अरुणाचल)/.test(qLow) && /(?:जिला|ज़िला)/.test(qLow)) return "indian_districts_other";
       return isRajasthan ? "raj_district" : "indian_city";
@@ -2758,11 +2788,34 @@
       return isPoliticalQ ? "leaders" : "personalities";
     }
 
-    // ONLY classify as campaign/scheme if the question is actually asking for a campaign/scheme NAME!
-    if ((aCore.includes("अभियान") || /(?:किस\s*अभियान|कौन[- ]?सा\s*अभियान|अभियान\s*का\s*नाम)/.test(qLow)) && !/(?:कितने|कितनी|क्या\s*उद्देश्य|क्या\s*संशोधन|किस\s*कक्षा|किस\s*ऐप)/.test(qLow)) {
+    // Targeted specialized categories BEFORE generic schemes/fallback (prevents district/city leaks!)
+    if (/(?:किस\s*एजेंसी|एजेंसी\s*का\s*गठन|टेस्टिंग\s*एजेंसी)/.test(qLow) || /^[A-Z]{2,8}$/.test(String(coreAns || '').trim())) {
+      return "testing_agencies_acronyms";
+    }
+    if (/(?:किस\s*प्रणाली|प्रणाली\s*की\s*शुरुआत|ट्रैफिक\s*मैनेजमेंट|डीजी\s*वन|एकीकृत\s*प्लेटफार्म|डिजिटल\s*प्रबंधन)/.test(qLow + ' ' + aCore) || /^(?:itms|scada|gis|anpr|vts)\b/i.test(aCore)) {
+      return "govt_systems_tech";
+    }
+    if (/(?:काऊ\s*सफारी|खिलौना\s*बैंक|सीमार्ट|c-mart|राज\s*सखी\s*स्टोर|शिल्प\s*हाट|ग्रामीण\s*महिलाओं\s*के\s*हुनर)/.test(qLow + ' ' + aCore)) {
+      return "raj_initiatives_marts";
+    }
+    if (/(?:साल्वाडोरा|जाल\s*\(पीलू\)|पीलू.*प्रजाति|दुर्लभ\s*प्रजाति)/.test(qLow + ' ' + aCore)) {
+      return "botanical_species";
+    }
+    if (/पनोरमा/.test(aCore)) {
+      return "raj_panorama_monuments";
+    }
+    if (/(?:बिट्स\s*पिलानी|वनस्थली\s*विद्यापीठ|विश्वविद्यालय|उच्च\s*शिक्षण\s*संस्थान|क्यूएस\s*वर्ल्ड\s*यूनिवर्सिटी)/.test(qLow + ' ' + aCore)) {
+      return "universities_institutes";
+    }
+    if (/(?:मुख्य\s*अतिथि\s*कौन|हरिभाऊ\s*बागड़े|ओम\s*बिरला|भजनलाल\s*शर्मा|कलराज\s*मिश्र)/.test(qLow + ' ' + aCore)) {
+      return isRajasthan ? "raj_leaders" : "leaders";
+    }
+
+    // ONLY classify as campaign/scheme if the question/answer is a campaign/scheme NAME!
+    if ((aCore.includes("अभियान") || aCore.includes("मेक इन इंडिया") || /(?:किस\s*अभियान|कौन[- ]?सा\s*अभियान|अभियान\s*का\s*नाम|किस\s*वैश्विक\s*अभियान)/.test(qLow)) && !/(?:क्या\s*उद्देश्य|क्या\s*संशोधन|किस\s*कक्षा|किस\s*ऐप)/.test(qLow)) {
       return "campaigns_policies";
     }
-    if ((/(?:योजना|मिशन|प्रोजेक्ट|पहल|कार्यक्रम)$/.test(aCore) || /(?:किस\s*योजना|कौन[- ]?सी\s*योजना|योजना\s*का\s*नाम|किस\s*मिशन|किस\s*पहल)/.test(qLow)) && !/(?:कितने|कितनी|क्या\s*उद्देश्य|क्या\s*संशोधन|कौन[- ]?कौन\s*से\s*खेल|किस\s*संस्थान|किस\s*एयरलाइन|किस\s*शहर)/.test(qLow)) {
+    if ((/(?:योजना|मिशन|प्रोजेक्ट|पहल|कार्यक्रम|प्रणाली)$/.test(aCore) || /^मिशन\s+/.test(aCore) || /(?:किस\s*योजना|कौन[- ]?सी\s*योजना|योजना\s*का\s*नाम|किस\s*मिशन|कौन[- ]?सी\s*पहल|किस\s*पहल)/.test(qLow)) && !/(?:क्या\s*उद्देश्य|क्या\s*संशोधन|कौन[- ]?कौन\s*से\s*खेल|किस\s*संस्थान|किस\s*एयरलाइन|किस\s*शहर)/.test(qLow)) {
       return "schemes";
     }
     if (qLow.includes("पुरस्कार") || qLow.includes("सम्मान")) return "awards";
@@ -2779,9 +2832,20 @@
     }
 
     // NEVER fall back to city/district for long multi-item or descriptive non-location answers!
-    if (aCore.length > 26 && !/(?:कहाँ|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|किस\s*स्थान)/.test(qLow)) {
+    const isGenuineLocationQ = /(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|किस\s*स्थान|किस\s*गांव|किस\s*गाँव|किस\s*क्षेत्र)/.test(qLow);
+    if (aCore.length > 26 && !isGenuineLocationQ) {
       if ((aCore.match(/,/g) || []).length >= 2) return "tech_domain_lists";
       return "policy_objectives_general";
+    }
+
+    // IRONCLAD ANTI-DISTRICT-LEAK GUARD: NEVER fall back to raj_district / indian_city on non-location questions!
+    if (!isGenuineLocationQ) {
+      const knownPlaces = new Set([...(DISTRACTORS.raj_district || []), ...(DISTRACTORS.indian_cities_plain || [])].map(p => p.toLowerCase()));
+      if (!knownPlaces.has(aCore)) {
+        if (/(?:योजना|बजट|अभियान|पहल|कार्यक्रम|मिशन|स्टोर|केंद्र|नीति|पॉलिसी)/.test(qLow)) return "schemes";
+        if (/(?:सिस्टम|प्रणाली|तकनीक|पोर्टल|डिजिटल|ऐप|प्लेटफॉर्म|सॉफ्टवेयर|मॉडल)/.test(qLow)) return "govt_systems_tech";
+        return "organizations";
+      }
     }
 
     return isRajasthan ? "raj_district" : "indian_city";
@@ -2925,9 +2989,30 @@
       }
     }
 
+    // 0A2. Multi-item paired mapping mirror: "प्याज (अलवर), आम (बांसवाड़ा), किन्नू (श्रीगंगानगर)" -> preserve keys, swap places cleanly!
+    const multiPairs = ansClean.split(/\s*,\s*/).map(seg => seg.match(/^([^\(\),]{2,24})\s*\(([^\(\),]{2,24})\)$/)).filter(Boolean);
+    if (multiPairs.length >= 2 && multiPairs.length === ansClean.split(/\s*,\s*/).length) {
+      const keys = multiPairs.map(m => m[1].trim());
+      const ansPlaces = multiPairs.map(m => m[2].trim());
+      const placePool = (isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain)
+        .filter(p => !ansPlaces.some(ap => cleanBase(ap) === cleanBase(p)));
+      if (placePool.length >= keys.length * 3) {
+        const shuffledPlaces = deterministicShuffle(placePool, `mp:${ansClean}:${qText.slice(0, 30)}`);
+        const dists = [];
+        for (let k = 0; k < 3; k++) {
+          const offset = k * keys.length;
+          const combo = keys.map((key, idx) => `${key} (${shuffledPlaces[(offset + idx) % shuffledPlaces.length]})`).join(', ');
+          if (combo !== ansClean && !dists.includes(combo)) dists.push(combo);
+        }
+        if (dists.length >= 3) return dists;
+      }
+    }
+
     // 0B. Village/Town + District/State pattern parity: "हँसियावास (चूरू)" -> ALL 3 distractors MUST be "गाँव/कस्बा (जिला)"!
+    // Strictly ignore ranking/numeric/budget parentheticals like "हनुमानगढ़ (बाड़मेर 41वें स्थान पर)"!
     const placeParenMatch = ansClean.replace(/\s+में$/, '').match(/^([^\(\),]{2,32})\s*\(([^\(\),]{2,25})\)$/);
-    if (placeParenMatch && (cat === 'raj_district' || cat === 'indian_city' || cat === 'raj_villages' || cat === 'gram_panchayats' || /(?:कहाँ|किस\s*स्थान|जलाशय|केंद्र|स्थित|आयोजित|स्थापित)/.test(String(qText || '')))) {
+    const isNonPlaceParen = placeParenMatch && /(?:\d|स्थान|पहले|रैंक|बजट|करोड़|लाख|वर्ष|स्कोर|सदस्य|कैमरे|हजार|प्रतिशत|%)/.test(placeParenMatch[2]);
+    if (placeParenMatch && !isNonPlaceParen && (cat === 'raj_district' || cat === 'indian_city' || cat === 'raj_villages' || cat === 'gram_panchayats' || /(?:कहाँ|किस\s*स्थान|जलाशय|केंद्र|स्थित|आयोजित|स्थापित)/.test(String(qText || '')))) {
       const ansPlace = cleanBase(placeParenMatch[1]);
       const ansParent = cleanBase(placeParenMatch[2]);
       const pairPool = isRajasthan ? DISTRACTORS.raj_village_district_pairs : DISTRACTORS.indian_place_state_pairs;
@@ -3002,17 +3087,18 @@
     const isPureNum = /^\d+(?:\.\d+)?\s*(?:%|प्रतिशत)?$/.test(numTemplateBase);
     const hasQtyUnit = /(?:वर्षगांठ|जयंती|स्थान|रैंक|पदक|करोड़|लाख|अरब|मिलियन|बिलियन|डॉलर|रुपये|₹|सीटें|सेवाएं|पौधे|गीगावाट|मेगावाट|शिक्षकों|पुलिसकर्मियों|खिलाड़ी|तीरंदाज|प्रतिशत|%|गेंद|रन|भाषा|परियोजना|इकाइयां|संस्करण|दिवस|दिन|माह|वर्ष|किलोमीटर|किमी|मीटर|एकड़|हेक्टेयर|टन|शहर|सदस्य|टापू|केंद्र|गांव|जिले|वन\s*मित्र|अक्टूबर|नवंबर|दिसंबर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|वाँ|वां|वीं|वें)/.test(numTemplateBase);
     const asksQty = /(?:कितने|कितनी|कितना|लिंगानुपात|भंडार|सीमा|लागत|बजट|राशि|संख्या|प्रतिशत|रैंक|पायदान|कौन[- ]?सा\s*सदस्य)/.test(qLowerPick);
+    const isPureCurrencyOrQty = /^(?:₹|rs\.?|रुपये)?\s*\d+(?:[.,]\d+)?\s*(?:%|प्रतिशत|लाख|करोड़|हजार|अरब|मिलियन|बिलियन|डॉलर|रुपये|किमी|मीटर|किलोमीटर|वर्ष|दिन|माह|टन|हेक्टेयर|एकड़|गीगावाट|मेगावाट|कैमरे|सीटें|\/दिन)?$/i.test(numTemplateBase);
     const blockNumMutation =
-      _NAMED_ENTITY_Q_RE.test(qLowerPick) ||
+      (!isPureCurrencyOrQty && _NAMED_ENTITY_Q_RE.test(qLowerPick)) ||
       _ENTITY_NUMERIC_CODE_RE.test(numTemplateBase) ||
-      /^[^\d]{3,35}\s*[-–:]\s*\d+(?:\.\d+)?\s*%?/.test(numTemplateBase) ||
+      (!isPureCurrencyOrQty && /^[^\d]{3,35}\s*[-–:]\s*\d+(?:\.\d+)?\s*%?/.test(numTemplateBase)) ||
       /(?:न्यूनतम|अधिकतम).*(?:न्यूनतम|अधिकतम)/.test(numTemplateBase);
-    if (!blockNumMutation && numMatch && (isPureNum || hasQtyUnit || asksQty)) {
+    if (!blockNumMutation && numMatch && (isPureNum || isPureCurrencyOrQty || hasQtyUnit || asksQty)) {
       const rawNumStr = numMatch[1];
       const isDecimal = rawNumStr.includes('.');
       const n = parseFloat(rawNumStr);
       let deltas = [-5, 5, 10];
-      if (isDecimal) deltas = [-12.5, 14.2, -25.4].map(d => n < 50 ? d / 10 : d);
+      if (isDecimal) deltas = n < 10 ? [-0.5, 0.5, 1.0, 1.5] : [-12.5, 14.2, -25.4].map(d => n < 50 ? d / 10 : d);
       else if (n <= 5) deltas = [1, 2, n > 1 ? -1 : 3];
       else if (n <= 15) deltas = [n > 2 ? -2 : 4, 2, 5];
       else if (n <= 50) deltas = [-4, 4, 8];
@@ -3024,7 +3110,7 @@
       const seen = new Set([rawNumStr]);
       deltas.forEach(d => {
         const candVal = isDecimal ? Number((n + d).toFixed(1)) : Math.round(n + d);
-        const candStr = String(candVal);
+        const candStr = isDecimal ? candVal.toFixed(1) : String(candVal);
         if (candVal > 0 && !seen.has(candStr)) {
           seen.add(candStr);
           const escapedNum = rawNumStr.replace(/\./g, '\\.');
@@ -3053,7 +3139,8 @@
       else if (cat === 'universities_institutes') pool = DISTRACTORS.universities_institutes;
       else if (cat === 'leaders' || cat === 'athletes') pool = DISTRACTORS[cat];
       else if (cat === 'apps_portals' || cat === 'schemes') pool = DISTRACTORS[cat];
-      else pool = isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain;
+      else if (cat === 'raj_district' || cat === 'indian_city') pool = isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain;
+      else pool = DISTRACTORS.organizations || DISTRACTORS.schemes;
     }
 
     const ansBase = cleanBase(ansClean);
@@ -3170,7 +3257,7 @@
     /\s*\([^)]*(?:उद्घाटन|आयोजन|समापन|आयोजक|मेजबान|लॉन्चकर्ता)[^)]*\)/gi,
     /\s*\([^)]*(?:संस्थापक|निदेशक|महानिदेशक|अध्यक्ष|सचिव|सीईओ|CEO|आईएएस|IAS)[^)]*\)/gi,
     /\s*\([^)]*(?:सुविधा|संस्करण|श्रेणी|पहल|प्रतियोगिता)[^)]*\)/gi,
-    /\s*\([^)]*(?:यह|इस|जिसका|जिसने|जो|जिसमें|यहाँ|वहाँ)[^)]*\)/gi,
+    /\s*\([^)]*(?<![\u0900-\u097F])(?:यह|इस|जिसका|जिसने|जो|जिसमें|यहाँ|वहाँ)(?![\u0900-\u097F])[^)]*\)/gi,
     /\s*\([^)]*(?:अर्थ|तात्पर्य|मतलब|भाषा)[^)]*\)/gi,
     /\s*\([0-9]{1,2}\s*(?:से|-|–)\s*[0-9]{1,2}\s*(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)[^)]*\)/gi,
     /\s*\([^)]*(?:Capex|United Nations|Mission|Sample Return)[^)]*\)/gi
@@ -3207,6 +3294,20 @@
       }
     }
 
+    // Strip ranking / previous-value / budget comparison parentheticals (e.g. "(बाड़मेर 41वें स्थान पर)", "(पहले ₹1 लाख थी)") into note!
+    const rankMetaParenRe = /\s*\([^)]*(?:\d+\s*(?:वें|वां|वीं|th|st|nd|rd)\s*स्थान|पहले\s*₹?\d|सभी\s*संभाग|राजीविका|बजट\s*:|कुल\s*\d)[^)]*\)/gi;
+    const rankMatches = s.match(rankMetaParenRe);
+    if (rankMatches) {
+      const strippedRank = s.replace(rankMetaParenRe, ' ').trim();
+      if (strippedRank.length >= 2) {
+        rankMatches.forEach(m => {
+          const det = m.replace(/^\s*\(/, '').replace(/\)\s*$/, '').trim();
+          if (det && !extras.includes(det)) extras.push(det);
+        });
+        s = strippedRank;
+      }
+    }
+
     if (s.includes(":") && !s.startsWith("http")) {
       const colonCount = (s.match(/:/g) || []).length;
       const parts = s.split(":");
@@ -3214,7 +3315,7 @@
       const right = parts.slice(1).join(":").trim();
       const qLowClean = String(qText || "").toLowerCase();
       const leftInQuestion = qLowClean && left.length >= 4 && qLowClean.includes(left.toLowerCase());
-      const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि|गोल्डन\s+पिकॉक|गोल्डन\s+पीकॉक|सिल्वर\s+पिकॉक|सिल्वर\s+पीकॉक|कंट्री\s+ऑफ\s+ऑनर|पार्टनर\s+कंट्री|महोत्सव\s+निदेशक|स्पेशल\s+मेंशन|डेब्यू|पुरस्कार|अवार्ड|मेडल)/i.test(left);
+      const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि|गोल्डन\s+पिकॉक|गोल्डन\s+पीकॉक|सिल्वर\s+पिकॉक|सिल्वर\s+पीकॉक|कंट्री\s+ऑफ\s+ऑनर|पार्टनर\s+कंट्री|महोत्सव\s+निदेशक|स्पेशल\s+मेंशन|डेब्यू|पुरस्कार|अवार्ड|मेडल|ऋण\s+सीमा|अधिकतम\s+सीमा|न्यूनतम\s+सीमा|एजेंसी|पहल|कार्यक्रम|स्टोर|प्रणाली|राशि|शहरी\s+योजना|ग्रामीण\s+योजना|प्लेटफॉर्म|प्लेटफार्म|अभियान|प्रजाति)/i.test(left);
       const isAcronymOrPair = colonCount >= 2 || /^[A-Z0-9\.\-\/]{2,10}$/.test(left) || /^(?:लेयर|1st|2nd|3rd|4th|पहले|SC|ST|OBC|NOS|NVRAM|ALU|CPU|RAM|ROM)\b/i.test(left);
       if ((isLabelPrefix || leftInQuestion) && !isAcronymOrPair && right.length >= 2) {
         s = right;
@@ -3222,6 +3323,11 @@
         extras.push(right);
         s = left;
       }
+    }
+
+    // Strip dangling Hindi verb tails on concise location/entity answers (e.g. "बिचून में बनेगा" -> "बिचून")
+    if (s.length <= 35 && /\s+में\s+(?:बनेगा|बनाया\s+गया|स्थापित\s+होगा|स्थित\s+है|खोला\s+जाएगा)$/.test(s)) {
+      s = s.replace(/\s+में\s+(?:बनेगा|बनाया\s+गया|स्थापित\s+होगा|स्थित\s+है|खोला\s+जाएगा)$/, '').trim();
     }
 
     // Fix ANY unclosed parenthesis cleanly (runs AFTER colon split so "14 जुलाई 2023 (लैंडिंग" is also cleaned!)
@@ -3703,7 +3809,8 @@
       opts[ci] = sentFix.shortened;
     }
 
-    // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a parenthetical explanation >= 5 chars)
+    // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a SINGLE explanatory parenthetical >= 5 chars)
+    // NEVER break multi-item paired mappings like "प्याज (अलवर), आम (बांसवाड़ा), किन्नू (श्रीगंगानगर)"!
     const parenIndices = [];
     opts.forEach((o, idx) => {
       if (/\([^)]{5,}\)/.test(o)) parenIndices.push(idx);
@@ -3711,14 +3818,17 @@
     if (parenIndices.length === 1) {
       const pIdx = parenIndices[0];
       const orig = opts[pIdx];
-      const m = orig.match(/\s*\(([^)]{5,})\)/);
-      const stripped = orig.replace(/\s*\([^)]{5,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
-      if (stripped.length >= 2) {
-        const strippedNorm = _stripOptPunct(stripped);
-        const collides = opts.some((other, oi) => oi !== pIdx && _stripOptPunct(other) === strippedNorm);
-        if (!collides) {
-          opts[pIdx] = stripped;
-          if (pIdx === ci && m && m[1]) extractedExtras.push(m[1].trim());
+      const allParenGroups = orig.match(/\([^)]+\)/g) || [];
+      if (allParenGroups.length === 1) {
+        const m = orig.match(/\s*\(([^)]{5,})\)/);
+        const stripped = orig.replace(/\s*\([^)]{5,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
+        if (stripped.length >= 2) {
+          const strippedNorm = _stripOptPunct(stripped);
+          const collides = opts.some((other, oi) => oi !== pIdx && _stripOptPunct(other) === strippedNorm);
+          if (!collides) {
+            opts[pIdx] = stripped;
+            if (pIdx === ci && m && m[1]) extractedExtras.push(m[1].trim());
+          }
         }
       }
     }
@@ -4777,6 +4887,21 @@
       const postRe = /\s+(में|को|के साथ|के द्वारा|से)$/;
       if (postRe.test(ans) && dists.every(d => !postRe.test(d)) && ans.length < 45) {
         reasons.push('trailing_postposition_mismatch');
+      }
+      // Catch Rajasthan district / Indian city fallback leaks on non-location answers (e.g. ITMS योजना / ₹1.5 लाख / RSTA / इराक / साल्वाडोरा अलई)
+      const _rajDistSet = new Set(["जयपुर","जोधपुर","उदयपुर","कोटा","अजमेर","बीकानेर","भरतपुर","अलवर","बाड़मेर","जैसलमेर","जालौर","सिरोही","पाली","नागौर","चूरू","झुंझुनूं","झुंझुनू","सीकर","श्रीगंगानगर","हनुमानगढ़","बांसवाड़ा","डूंगरपुर","चित्तौड़गढ़","भीलवाड़ा","राजसमंद","प्रतापगढ़","झालावाड़","बारां","बूंदी","सवाई माधोपुर","करौली","धौलपुर","दौसा","टोंक","ब्यावर","बालोतरा","डीडवाना","कुचामन","फलौदी","सलूंबर"]);
+      const _indCitySet = new Set(["नई दिल्ली","दिल्ली","मुंबई","बेंगलुरु","हैदराबाद","चेन्नई","कोलकाता","पुणे","अहमदाबाद","भोपाल","इंदौर","लखनऊ","पटना","चंडीगढ़","नागपुर","सूरत","वाराणसी","तिरुवनंतपुरम","गुवाहाटी","भुवनेश्वर","रायपुर","रांची","देहरादून","शिमला","पणजी","गांधीनगर"]);
+      const ansBare = ans.replace(/\s*\([^)]*\)/g, '').trim();
+      const distRajHits = dists.filter(d => _rajDistSet.has(d.replace(/\s*\([^)]*\)/g, '').trim())).length;
+      const distCityHits = dists.filter(d => _indCitySet.has(d.replace(/\s*\([^)]*\)/g, '').trim())).length;
+      const ansIsDistOrCity = _rajDistSet.has(ansBare) || _indCitySet.has(ansBare);
+      const qStr = String(q.question || '');
+      const qIsLoc = /(?:कहाँ|कहां|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|किस\s*शहर|किस\s*स्थान|किस\s*क्षेत्र|किस\s*संभाग|किस\s*रियासत|राजधानी|वेधशाला|उद्गम|केंद्र\s*शासित\s*प्रदेश)/.test(qStr);
+      if ((distRajHits >= 2 || distCityHits >= 2) && !ansIsDistOrCity) {
+        const ansClearlyNonPlace = /(?:\d|₹|%|योजना|प्रणाली|मिशन|एजेंसी|पोर्टल|ऐप|अभियान|पुरस्कार|समिति|आयोग|अधिनियम|संस्थान|बैंक|सफारी|पनोरमा|प्रजाति|विश्वविद्यालय|विद्यापीठ|बिट्स\s*पिलानी|परंपरा|प्रथा|साल्वाडोरा|डीजी\s*वन|सीमार्ट|मेक\s*इन\s*इंडिया)/i.test(ans) || /^[A-Z0-9\-\s]{2,12}$/.test(ans) || (ans.match(/\([^)]+\)/g) || []).length >= 2;
+        if (!qIsLoc || ansClearlyNonPlace) {
+          reasons.push('district_city_domain_leak');
+        }
       }
       const ol = String(q.one_liner || '');
       const m = ol.match(/➔\s*\*\*([^*]+)\*\*/);
