@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.1.0';
-  const APP_BUILD_CODE = 61000;
+  const APP_VERSION = '6.1.1';
+  const APP_BUILD_CODE = 61100;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -390,7 +390,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.1.0',
+        schemaVersion: '6.1.1',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -798,6 +798,12 @@ function init() {
     // before deciding whether to show the Login Gate or land directly on the Main Home Dashboard
     hydrateSessionOnStartup();
 
+    // Immediately kick off non-blocking Current Affairs auto-sync on app launch so all dates
+    // from linked Google Docs are automatically populated without needing manual sync
+    setTimeout(() => {
+      autoSyncCurrentAffairsInBackground(true);
+    }, 100);
+
     // Single unified automatic in-app update check on launch (top banner only if newer than v6.0.1)
     setTimeout(() => {
       checkForAppUpdates(false);
@@ -818,7 +824,15 @@ function init() {
       }
     };
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) flushNow();
+      if (document.hidden) {
+        flushNow();
+      } else {
+        // Auto-refresh Current Affairs in background when returning to the app
+        autoSyncCurrentAffairsInBackground(false);
+      }
+    });
+    window.addEventListener('online', () => {
+      autoSyncCurrentAffairsInBackground(true);
     });
     window.addEventListener('pagehide', flushNow);
   }
@@ -859,12 +873,12 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.1.0');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.1.1');
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
           if (!ov || !AppState.db[cat]) return;
           if (ov.doc_url) AppState.db[cat].doc_url = ov.doc_url;
-          if (!isCurrentOverlay) return; // Never let stale pre-6.1.0 cached CA dates overwrite audited question bank
+          if (!isCurrentOverlay) return; // Never let stale pre-6.1.1 cached CA dates overwrite audited question bank
           if (ov.last_synced) AppState.db[cat].last_synced = ov.last_synced;
           if (Array.isArray(ov.removedDates) && AppState.db[cat].dates) {
             ov.removedDates.forEach(d => {
@@ -1847,18 +1861,26 @@ function init() {
         if (k && !oldByNormText.has(k)) oldByNormText.set(k, oq);
       });
 
+      const isRajCat = (catKey === 'rajasthan_ca');
       const finalQs = incomingQs.map(nq => {
-        const normText = String(nq.question || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const sanitizedIncoming = sanitizeSingleQuestionRuntime(nq, isRajCat) || nq;
+        const normText = String(sanitizedIncoming.question || '').replace(/\s+/g, ' ').trim().toLowerCase();
         const existingQ = oldByNormText.get(normText);
         if (existingQ) {
           // Preserve existing question ID on the same date so user practiceAnswers & bookmarks stay intact
-          const mergedQ = { ...nq, id: existingQ.id || nq.id };
+          const mergedQ = { ...sanitizedIncoming, id: existingQ.id || sanitizedIncoming.id };
           const oldCorrectIdx = getSafeCorrectIndex(existingQ);
           const newCorrectIdx = getSafeCorrectIndex(mergedQ);
+          mergedQ.correct_index = newCorrectIdx;
+          mergedQ.correctIndex = newCorrectIdx;
           const oldAns = String((existingQ.options && existingQ.options[oldCorrectIdx]) || '').trim();
           const newAns = String((mergedQ.options && mergedQ.options[newCorrectIdx]) || '').trim();
+          const oldOptsSig = JSON.stringify(existingQ.options || []);
+          const newOptsSig = JSON.stringify(mergedQ.options || []);
           if (
             oldAns !== newAns ||
+            oldOptsSig !== newOptsSig ||
+            String(existingQ.question || '').trim() !== String(mergedQ.question || '').trim() ||
             String(existingQ.note || '').trim() !== String(mergedQ.note || '').trim() ||
             !Array.isArray(existingQ.options) || existingQ.options.length < 4
           ) {
@@ -1868,7 +1890,7 @@ function init() {
         }
         addedCount++;
         changed = true;
-        return nq;
+        return sanitizedIncoming;
       });
 
       reconciled[dateKey] = {
@@ -1901,6 +1923,7 @@ function init() {
     const now = Date.now();
     if (isAutoSyncing) return;
     if (!force && (now - lastAutoSyncTimestamp < 30000)) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     isAutoSyncing = true;
     lastAutoSyncTimestamp = now;
@@ -1918,55 +1941,64 @@ function init() {
       let totalNewQuestions = 0;
       let dbUpdated = false;
 
-      for (const catKey of categories) {
-        try {
-          const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
-          if (!docUrl) continue;
+      // Fetch both National & Rajasthan Current Affairs Google Docs in parallel for fast startup sync
+      const syncResults = await Promise.allSettled(categories.map(async (catKey) => {
+        const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
+        if (!docUrl) return null;
 
-          const rawText = await fetchFn(docUrl);
-          if (!rawText || rawText.trim().length === 0) continue;
+        const rawText = await fetchFn(docUrl);
+        if (!rawText || rawText.trim().length === 0) return null;
 
-          const existingMap = {};
-          if (AppState.db[catKey] && AppState.db[catKey].dates) {
-            delete AppState.db[catKey].dates['parsedDates'];
-            delete AppState.db[catKey].dates['newlyAddedCount'];
-            delete AppState.db[catKey].dates['totalDates'];
-            Object.values(AppState.db[catKey].dates).forEach(d => {
-              (d.questions || []).forEach(q => { existingMap[q.id] = q; });
-            });
-          } else {
-            AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
-            AppState.db[catKey].dates = AppState.db[catKey].dates || {};
-          }
+        const existingMap = {};
+        if (AppState.db[catKey] && AppState.db[catKey].dates) {
+          delete AppState.db[catKey].dates['parsedDates'];
+          delete AppState.db[catKey].dates['newlyAddedCount'];
+          delete AppState.db[catKey].dates['totalDates'];
+          Object.values(AppState.db[catKey].dates).forEach(d => {
+            (d.questions || []).forEach(q => { existingMap[q.id] = q; });
+          });
+        } else {
+          AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
+          AppState.db[catKey].dates = AppState.db[catKey].dates || {};
+        }
 
-          const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
-          const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
-          const syncReport = reconcileCategoryDatesFromDoc(catKey, dateMap);
+        const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
+        const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
+        return { catKey, syncReport: reconcileCategoryDatesFromDoc(catKey, dateMap) };
+      }));
 
+      for (const res of syncResults) {
+        if (res.status === 'fulfilled' && res.value && res.value.syncReport) {
+          const { syncReport } = res.value;
           if (syncReport.changed) {
             dbUpdated = true;
             totalNewQuestions += syncReport.addedCount;
           }
-        } catch (catErr) {
-          console.log(`[CA Sync] Auto-sync skipped for ${catKey}:`, catErr.message);
+        } else if (res.status === 'rejected') {
+          console.log('[CA Sync] Auto-sync skipped for category:', res.reason && res.reason.message);
         }
       }
 
       if (dbUpdated) {
         saveDatabase();
+        if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
         renderCaSubjectCards();
         if (AppState.currentTab === 'tab-ca') {
           renderInteractiveCalendar();
           if (AppState.isInsideCaDetail) {
-            if (AppState.activeCaDateKey && AppState.activeCaDateKey.startsWith(selectedCaMonth + '-')) {
+            const activeCat = AppState.currentCaCategory || 'national_ca';
+            const catDates = (AppState.db[activeCat] && AppState.db[activeCat].dates) || {};
+            if (AppState.activeCaDateKey && catDates[AppState.activeCaDateKey] && AppState.activeCaDateKey.startsWith(selectedCaMonth + '-')) {
               handleCalendarDateTap(AppState.activeCaDateKey);
             } else {
               selectDateForActiveCalendarMonth(selectedCaMonth);
             }
           }
+        } else if (typeof renderCurrentTab === 'function' && !AppState.examActive) {
+          renderCurrentTab();
         }
         if (totalNewQuestions > 0) {
-          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न स्वतः सिंक हो गए हैं!`);
+          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न तारीख़ अनुसार स्वतः अपडेट हो गए!`);
         }
       }
     } catch (err) {

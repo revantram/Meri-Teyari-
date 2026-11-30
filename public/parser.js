@@ -4628,7 +4628,7 @@
   }
 
   function getExportUrl(docId) {
-    return `https://docs.google.com/document/d/${docId}/export?format=txt`;
+    return `https://docs.google.com/document/d/${docId}/export?format=txt&_mt_ts=${Date.now()}`;
   }
 
   async function fetchGoogleDocText(url) {
@@ -4691,8 +4691,24 @@
       }
     }
 
+    // Fast same-origin server proxy (bypasses browser CORS cleanly with zero caching)
+    if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+      try {
+        const proxyRes = await fetch(`/api/fetch-google-doc?docId=${encodeURIComponent(docId)}&_t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (proxyRes.ok) {
+          const proxyText = await proxyRes.text();
+          if (proxyText && proxyText.trim().length > 50) return proxyText;
+        }
+      } catch (serverProxyErr) {
+        console.warn("Server Google Doc proxy unavailable, trying direct/CORS fallbacks:", serverProxyErr);
+      }
+    }
+
     try {
-      const response = await fetch(exportUrl, { method: 'GET', mode: 'cors' });
+      const response = await fetch(exportUrl, { method: 'GET', mode: 'cors', cache: 'no-store' });
       if (response.ok) return await response.text();
     } catch (e) {
       console.warn("Direct fetch failed, falling back to proxies...", e);
@@ -4705,7 +4721,7 @@
 
     for (let proxy of proxies) {
       try {
-        const res = await fetch(proxy);
+        const res = await fetch(proxy, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.text();
           if (data && data.length > 50) return data;
@@ -4746,10 +4762,10 @@
       if (allHaveDigits && _NAMED_ENTITY_Q_RE.test(String(q.question || '')) && prefixes.length === 4 && new Set(prefixes).size === 1 && prefixes[0].length >= 2) {
         reasons.push('same_entity_numeric_mutation');
       }
-      // Catch impossible numeric ranges like "20 से 17 वर्ष" or "17 से 17 वर्ष"
+      // Catch impossible numeric ranges like "20 से 17 वर्ष" or "17 से 17 वर्ष" (supports decimals like 2.8 से 3.2)
       if (opts.some(o => {
-        const rm = o.match(/(?<!\d)(\d{1,4})\s+से\s+(\d{1,4})(?!\d)/);
-        return rm && parseInt(rm[1], 10) >= parseInt(rm[2], 10);
+        const rm = o.match(/(?<![\d.])(\d{1,4}(?:\.\d+)?)\s+से\s+(\d{1,4}(?:\.\d+)?)(?![\d.])/);
+        return rm && parseFloat(rm[1]) >= parseFloat(rm[2]);
       })) {
         reasons.push('invalid_numeric_range');
       }

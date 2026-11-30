@@ -117,8 +117,8 @@ function validateQuestion(q, parser) {
       hardErrors.push('length_bias');
     }
     if (opts.some((o) => {
-      const rm = o.match(/(?<!\d)(\d{1,4})\s+से\s+(\d{1,4})(?!\d)/);
-      return rm && parseInt(rm[1], 10) >= parseInt(rm[2], 10);
+      const rm = o.match(/(?<![\d.])(\d{1,4}(?:\.\d+)?)\s+से\s+(\d{1,4}(?:\.\d+)?)(?![\d.])/);
+      return rm && parseFloat(rm[1]) >= parseFloat(rm[2]);
     })) {
       hardErrors.push('invalid_numeric_range');
     }

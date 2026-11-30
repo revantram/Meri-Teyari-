@@ -202,8 +202,8 @@ export async function fetchGoogleDocTextWithAuth(
   }
 
   // Fallback for public shared links when not signed in with Drive/Docs token
-  const publicUrl = `https://docs.google.com/document/d/${encodeURIComponent(documentId)}/export?format=txt`;
-  const publicRes = await fetch(publicUrl, { method: 'GET', mode: 'cors' });
+  const publicUrl = `https://docs.google.com/document/d/${encodeURIComponent(documentId)}/export?format=txt&_mt_ts=${Date.now()}`;
+  const publicRes = await fetch(publicUrl, { method: 'GET', mode: 'cors', cache: 'no-store' });
   if (publicRes.ok) {
     const text = await publicRes.text();
     return {

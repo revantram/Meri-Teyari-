@@ -361,6 +361,38 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
+  // Fast, SSRF-safe, zero-cache proxy for public Google Docs plain-text export (used by auto-sync on app open)
+  app.get('/api/fetch-google-doc', async (req: Request, res: Response) => {
+    try {
+      const rawDocId = String(req.query.docId ?? '').trim();
+      if (!/^[a-zA-Z0-9_-]{25,120}$/.test(rawDocId)) {
+        res.status(400).json({ error: 'Invalid Google Doc ID.' });
+        return;
+      }
+      const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(rawDocId)}/export?format=txt&_mt_ts=${Date.now()}`;
+      const upstream = await fetch(exportUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'User-Agent': 'MeriTaiyari-AutoSync/6.1',
+        },
+      });
+      if (!upstream.ok) {
+        res.status(upstream.status).json({ error: `Google Docs fetch failed (${upstream.status}).` });
+        return;
+      }
+      const text = await upstream.text();
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.send(text);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Google Doc proxy error';
+      res.status(502).json({ error: message });
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
