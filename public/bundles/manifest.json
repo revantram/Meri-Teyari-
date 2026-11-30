@@ -1,6 +1,6 @@
 {
   "manifestVersion": "6.1.0",
-  "updatedAt": "2026-11-30T01:30:34.012Z",
+  "updatedAt": "2026-11-30T09:28:19.379Z",
   "subjects": [
     {
       "id": "geography",
@@ -22,7 +22,7 @@
       "version": "6.1.0",
       "chapterCount": 23,
       "questionCount": 3352,
-      "approxSize": "4.0 MB",
+      "approxSize": "4.1 MB",
       "bundleFile": "bundles/history.json",
       "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/history.json",
       "icon": "⚔️",
@@ -48,7 +48,7 @@
       "version": "6.1.0",
       "chapterCount": 17,
       "questionCount": 421,
-      "approxSize": "566 KB",
+      "approxSize": "573 KB",
       "bundleFile": "bundles/polity.json",
       "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/polity.json",
       "icon": "🏛️",
@@ -61,7 +61,7 @@
       "version": "6.1.0",
       "chapterCount": 10,
       "questionCount": 99,
-      "approxSize": "116 KB",
+      "approxSize": "118 KB",
       "bundleFile": "bundles/lsa_subjects.json",
       "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/lsa_subjects.json",
       "icon": "🐾",

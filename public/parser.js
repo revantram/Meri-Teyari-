@@ -1634,6 +1634,16 @@
     "प्राथमिक स्वास्थ्य केंद्रों का आधुनिकीकरण करना और संक्रामक रोगों की रोकथाम करना",
     "जल संरक्षण को बढ़ावा देना और सूखाग्रस्त क्षेत्रों में पेयजल आपूर्ति सुनिश्चित करना",
     "जैव-विविधता का संरक्षण करना और जलवायु अनुकूलन योजनाओं को प्रभावी बनाना"
+  ],
+  "courts_judiciary": [
+    "सर्वोच्च न्यायालय (सुप्रीम कोर्ट)",
+    "मद्रास उच्च न्यायालय (हाई कोर्ट)",
+    "इलाहाबाद उच्च न्यायालय (हाई कोर्ट)",
+    "दिल्ली उच्च न्यायालय (हाई कोर्ट)",
+    "बॉम्बे उच्च न्यायालय (हाई कोर्ट)",
+    "राजस्थान उच्च न्यायालय (हाई कोर्ट)",
+    "राष्ट्रीय हरित अधिकरण (NGT)",
+    "राष्ट्रीय मानवाधिकार आयोग (NHRC)"
   ]
 };
 
@@ -2290,6 +2300,10 @@
     // Space Startups (STRICTLY BEFORE satellites so "एस्ट्रोगेट लैब्स" / "गैलेक्स-आई" / "एस्ट्रोबिस" NEVER get satellite distractors!)
     if (["पिक्ससेल", "pixxel", "अग्निकुल", "agnikul", "स्काईरूट", "skyroot", "सेटलियो", "sateliot", "इसार", "कॉस्मोसर्व", "एस्ट्रोगेट", "गैलेक्स-आई", "गैलेक्स", "व्योमिक", "एस्ट्रोबिस", "ध्रुव स्पेस"].some(s => aCore.includes(s)) || /(?:किस\s*स्टार्टअप|किस\s*स्पेस\s*स्टार्टअप|किस\s*एयरोस्पेस\s*स्टार्टअप)/.test(qLow)) {
       return "aerospace_startup";
+    }
+    // Courts & Judiciary (STRICTLY BEFORE cities/districts so "सर्वोच्च न्यायालय (सुप्रीम कोर्ट)" NEVER gets cities!)
+    if (/(?:सर्वोच्च\s*न्यायालय|सुप्रीम\s*कोर्ट|उच्च\s*न्यायालय|हाई\s*कोर्ट|न्यायालय|अदालत|अधिकरण|ट्रिब्यूनल)/.test(aCore) || /(?:किस\s*न्यायालय|किस\s*कोर्ट|किसके\s*आदेश\s*के\s*बाद)/.test(qLow)) {
+      return "courts_judiciary";
     }
     // Defense PSUs & Aerospace Companies (STRICTLY BEFORE knownCountries so "भारत डायनामिक्स" NEVER matches "भारत"!)
     if (/(?:डायनामिक्स\s*लिमिटेड|एयरोनॉटिक्स\s*लिमिटेड|इलेक्ट्रॉनिक्स\s*लिमिटेड|शिपबिल्डर्स|अर्थ\s*मूवर्स|\bbdl\b|\bhal\b|\bbel\b|\bmdl\b|\bbeml\b|\bgrse\b)/.test(aCore) || /(?:सार्वजनिक\s*रक्षा\s*उपक्रम|किस\s*रक्षा\s*कंपनी)/.test(qLow)) {
@@ -3162,7 +3176,7 @@
     /\s*\([^)]*(?:Capex|United Nations|Mission|Sample Return)[^)]*\)/gi
   ];
 
-  function cleanOptionText(opt) {
+  function cleanOptionText(opt, qText = "") {
     if (!opt) return { cleaned: "", extra: "" };
     let s = String(opt).trim();
     let extras = [];
@@ -3198,11 +3212,13 @@
       const parts = s.split(":");
       const left = parts[0].trim();
       const right = parts.slice(1).join(":").trim();
-      const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि)/i.test(left);
+      const qLowClean = String(qText || "").toLowerCase();
+      const leftInQuestion = qLowClean && left.length >= 4 && qLowClean.includes(left.toLowerCase());
+      const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि|गोल्डन\s+पिकॉक|गोल्डन\s+पीकॉक|सिल्वर\s+पिकॉक|सिल्वर\s+पीकॉक|कंट्री\s+ऑफ\s+ऑनर|पार्टनर\s+कंट्री|महोत्सव\s+निदेशक|स्पेशल\s+मेंशन|डेब्यू|पुरस्कार|अवार्ड|मेडल)/i.test(left);
       const isAcronymOrPair = colonCount >= 2 || /^[A-Z0-9\.\-\/]{2,10}$/.test(left) || /^(?:लेयर|1st|2nd|3rd|4th|पहले|SC|ST|OBC|NOS|NVRAM|ALU|CPU|RAM|ROM)\b/i.test(left);
-      if (isLabelPrefix && !isAcronymOrPair && right.length >= 2) {
+      if ((isLabelPrefix || leftInQuestion) && !isAcronymOrPair && right.length >= 2) {
         s = right;
-      } else if (!isLabelPrefix && !isAcronymOrPair && left.length >= 5 && left.length <= 32 && right.length > 18 && !/पुरुष एकल|महिला एकल/.test(s)) {
+      } else if (!isLabelPrefix && !leftInQuestion && !isAcronymOrPair && left.length >= 5 && left.length <= 32 && right.length > 18 && !/पुरुष एकल|महिला एकल/.test(s)) {
         extras.push(right);
         s = left;
       }
@@ -3890,13 +3906,16 @@
             flushCurrent();
             continue;
           }
-          const inlineContAns = trimmed.match(/^([\s\S]*?)\s+उत्तर\s*[:：]\s*(.*)$/i);
+          const cleanTrimmed = trimmed.replace(/^[ \t]*[\*•▪➤→○◦\-]+[ \t]*/, '').trim();
+          const inlineContAns = cleanTrimmed.match(/^([\s\S]*?)\s+उत्तर\s*[:：]\s*(.*)$/i);
           if (inlineContAns) {
-            current.questionText = `${current.questionText} ${inlineContAns[1].trim()}`.trim();
+            const joinPart = inlineContAns[1].trim();
+            current.questionText = `${current.questionText.replace(/[।]\s*$/, '')} ${joinPart}`.replace(/\s+/g, ' ').trim();
             current.state = 'answer';
             current.rawAnswer = inlineContAns[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
-          } else {
-            current.questionText = `${current.questionText} ${trimmed}`.trim();
+          } else if (cleanTrimmed) {
+            const baseQ = /^(?:और|तथा|एवं)\b/.test(cleanTrimmed) ? current.questionText.replace(/[।]\s*$/, '') : current.questionText;
+            current.questionText = `${baseQ} ${cleanTrimmed}`.replace(/\s+/g, ' ').trim();
           }
           continue;
         }
@@ -3991,7 +4010,7 @@
           if (s.includes(';')) s = s.split(';')[0].trim();
           s = s.replace(/\([0-9]{1,2}\s*से\s*[0-9]{1,2}\s*(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)[^\)]*\)/g, '').trim();
           s = s.replace(/\([^\)]*(?:हराकर|पराजित|विरुद्ध|खिलाफ|पाकिस्तान|फाइनल|स्कोर|सहित)[^\)]*\)/g, '').trim();
-          const cleanAnsStep = cleanOptionText(s);
+          const cleanAnsStep = cleanOptionText(s, qText);
           displayAns = cleanAnsStep.cleaned || s;
 
           const cat = classifySemanticCategory(qText, displayAns, isRajasthan);
@@ -4029,7 +4048,7 @@
         // Apply Option & Note Formatting Rule: concise, clean options; details moved to note
         let ansExtra = '';
         const cleanedOpts = options.map((opt, oIdx) => {
-          const res = cleanOptionText(opt);
+          const res = cleanOptionText(opt, qText);
           if (oIdx === correctIdx && res.extra) ansExtra = res.extra;
           return res.cleaned || opt;
         });
@@ -4249,7 +4268,11 @@
               blockExtras.push(cleanExtra);
             }
           } else if (nextLine.length > 0 && !nextLine.startsWith('---')) {
-            qText += ' ' + nextLine;
+            const cleanCont = nextLine.replace(/^[ \t]*[\*•▪➤→○◦\-]+[ \t]*/, '').trim();
+            if (cleanCont) {
+              const baseQ = /^(?:और|तथा|एवं)\b/.test(cleanCont) ? qText.replace(/[।]\s*$/, '') : qText;
+              qText = `${baseQ} ${cleanCont}`.replace(/\s+/g, ' ').trim();
+            }
           }
           j++;
         }
@@ -4268,7 +4291,7 @@
             }
             coreAns = options[correctIdx] || coreAns;
           } else {
-            const cleanAns = cleanOptionText(coreAns.split('।')[0]).cleaned || coreAns.split('(')[0].split('।')[0].replace(/^['"•*]+|['"•*]+$/g, '').trim();
+            const cleanAns = cleanOptionText(coreAns.split('।')[0], qText).cleaned || coreAns.split('(')[0].split('।')[0].replace(/^['"•*]+|['"•*]+$/g, '').trim();
             const cat = classifySemanticCategory(qText, cleanAns, true);
             const dists = pickDistractors(cleanAns, cat, true, qText);
             options = deterministicShuffle([cleanAns, ...dists].slice(0, 4), qText);
