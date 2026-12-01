@@ -415,58 +415,305 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
-  // SSRF-safe Google Drive Audio Stream Proxy (fallback with HTTP Range support for seeking)
-  app.get('/api/audio-proxy', async (req: Request, res: Response) => {
+  // Helper: Detect accurate audio MIME type from Content-Disposition filename or magic bytes (fixes Google Drive serving .m4a as audio/mpeg)
+  function detectAudioMimeType(
+    upstreamType: string | null,
+    contentDisposition: string | null,
+    firstBytes?: Uint8Array
+  ): string {
+    if (firstBytes && firstBytes.length >= 12) {
+      // ISO BMFF / MP4 / M4A container ('ftyp' at offset 4)
+      if (
+        firstBytes[4] === 0x66 &&
+        firstBytes[5] === 0x74 &&
+        firstBytes[6] === 0x79 &&
+        firstBytes[7] === 0x70
+      ) {
+        return 'audio/mp4';
+      }
+      // OggS
+      if (
+        firstBytes[0] === 0x4f &&
+        firstBytes[1] === 0x67 &&
+        firstBytes[2] === 0x67 &&
+        firstBytes[3] === 0x53
+      ) {
+        return 'audio/ogg';
+      }
+      // RIFF WAVE
+      if (
+        firstBytes[0] === 0x52 &&
+        firstBytes[1] === 0x49 &&
+        firstBytes[2] === 0x46 &&
+        firstBytes[3] === 0x46
+      ) {
+        return 'audio/wav';
+      }
+      // ID3 or MP3 frame sync
+      if (
+        (firstBytes[0] === 0x49 && firstBytes[1] === 0x44 && firstBytes[2] === 0x33) ||
+        (firstBytes[0] === 0xff && (firstBytes[1] & 0xe0) === 0xe0)
+      ) {
+        return 'audio/mpeg';
+      }
+    }
+
+    const disp = (contentDisposition || '').toLowerCase();
+    if (/filename[^;=\n]*=[^;=\n]*\.(m4a|mp4|aac)\b/.test(disp)) return 'audio/mp4';
+    if (/filename[^;=\n]*=[^;=\n]*\.ogg\b/.test(disp)) return 'audio/ogg';
+    if (/filename[^;=\n]*=[^;=\n]*\.wav\b/.test(disp)) return 'audio/wav';
+    if (/filename[^;=\n]*=[^;=\n]*\.webm\b/.test(disp)) return 'audio/webm';
+    if (/filename[^;=\n]*=[^;=\n]*\.mp3\b/.test(disp)) return 'audio/mpeg';
+
+    if (upstreamType && upstreamType.startsWith('audio/')) {
+      return upstreamType.split(';')[0].trim();
+    }
+    return 'audio/mp4';
+  }
+
+  function parseMp4MvhdDuration(buf: Buffer): number | null {
+    const idx = buf.indexOf(Buffer.from('mvhd'));
+    if (idx === -1 || idx + 28 > buf.length) return null;
+    const version = buf[idx + 4];
+    if (version === 0) {
+      const timescale = buf.readUInt32BE(idx + 16);
+      const duration = buf.readUInt32BE(idx + 20);
+      return timescale > 0 ? duration / timescale : null;
+    }
+    if (version === 1 && idx + 40 <= buf.length) {
+      const timescale = buf.readUInt32BE(idx + 24);
+      const durHi = buf.readUInt32BE(idx + 28);
+      const durLo = buf.readUInt32BE(idx + 32);
+      const duration = durHi * 4294967296 + durLo;
+      return timescale > 0 ? duration / timescale : null;
+    }
+    return null;
+  }
+
+  interface CachedAudioMeta {
+    id: string;
+    filename: string;
+    mimeType: string;
+    format: string;
+    sizeBytes: number;
+    sizeLabel: string;
+    durationSec: number | null;
+    cachedAt: number;
+  }
+  const audioMetaCache = new Map<string, CachedAudioMeta>();
+
+  // SSRF-safe Google Drive Audio Metadata endpoint (probes first 64KB for M4A/MP4 duration & size)
+  app.get('/api/audio-meta', async (req: Request, res: Response) => {
     try {
       const rawId = String(req.query.id ?? '').trim();
       if (!/^[a-zA-Z0-9_-]{15,120}$/.test(rawId)) {
         res.status(400).json({ error: 'Invalid Google Drive file ID.' });
         return;
       }
+
+      const cached = audioMetaCache.get(rawId);
+      if (cached && Date.now() - cached.cachedAt < 3600_000) {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.json(cached);
+        return;
+      }
+
+      const targetUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(rawId)}&export=download&confirm=t`;
+      const probeRes = await fetch(targetUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          Range: 'bytes=0-65535',
+          'User-Agent': 'MeriTaiyari-Audio/6.3',
+        },
+      });
+      if (!probeRes.ok && probeRes.status !== 206) {
+        res.status(probeRes.status).json({ error: `Audio probe failed (${probeRes.status}).` });
+        return;
+      }
+
+      const disp = probeRes.headers.get('content-disposition') || '';
+      const contentRange = probeRes.headers.get('content-range') || '';
+      const totalFromRange = contentRange.includes('/')
+        ? Number(contentRange.split('/')[1])
+        : Number(probeRes.headers.get('content-length') || 0);
+      const sizeBytes = Number.isFinite(totalFromRange) && totalFromRange > 0 ? totalFromRange : 0;
+
+      const buf = Buffer.from(await probeRes.arrayBuffer());
+      const mimeType = detectAudioMimeType(probeRes.headers.get('content-type'), disp, buf);
+      let durationSec = mimeType === 'audio/mp4' ? parseMp4MvhdDuration(buf) : null;
+
+      // If MP4 moov atom is placed at the tail of the file, probe last 256KB
+      if (mimeType === 'audio/mp4' && durationSec === null && sizeBytes > 65536) {
+        const tailStart = Math.max(0, sizeBytes - 262144);
+        const tailRes = await fetch(targetUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          headers: {
+            Range: `bytes=${tailStart}-${sizeBytes - 1}`,
+            'User-Agent': 'MeriTaiyari-Audio/6.3',
+          },
+        });
+        if (tailRes.ok || tailRes.status === 206) {
+          const tailBuf = Buffer.from(await tailRes.arrayBuffer());
+          durationSec = parseMp4MvhdDuration(tailBuf);
+        }
+      }
+
+      const fileMatch = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i);
+      const filename = fileMatch?.[1] ? decodeURIComponent(fileMatch[1]) : `${rawId}.m4a`;
+      const extMatch = filename.match(/\.([a-z0-9]+)$/i);
+      const format = extMatch ? extMatch[1].toUpperCase() : mimeType === 'audio/mp4' ? 'M4A' : 'MP3';
+      const sizeLabel =
+        sizeBytes >= 1024 * 1024
+          ? `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+          : sizeBytes >= 1024
+            ? `${Math.round(sizeBytes / 1024)} KB`
+            : '';
+
+      const meta: CachedAudioMeta = {
+        id: rawId,
+        filename,
+        mimeType,
+        format,
+        sizeBytes,
+        sizeLabel,
+        durationSec: durationSec ? Math.round(durationSec) : null,
+        cachedAt: Date.now(),
+      };
+      audioMetaCache.set(rawId, meta);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.json(meta);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Audio metadata probe failed';
+      res.status(502).json({ error: message });
+    }
+  });
+
+  // SSRF-safe Google Drive Audio Stream Proxy (fixes .m4a audio/mp4 MIME type + HTTP Range seeking + inline playback)
+  async function handleAudioProxy(req: Request, res: Response) {
+    const abortController = new AbortController();
+    req.on('close', () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    });
+
+    try {
+      const rawId = String(req.query.id ?? '').trim();
+      if (!/^[a-zA-Z0-9_-]{15,120}$/.test(rawId)) {
+        res.status(400).json({ error: 'Invalid Google Drive file ID.' });
+        return;
+      }
+
+      const isHead = req.method === 'HEAD';
       const targetUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(rawId)}&export=download&confirm=t`;
       const forwardHeaders: Record<string, string> = {
-        'User-Agent': 'MeriTaiyari-Audio/6.2',
+        'User-Agent': 'MeriTaiyari-Audio/6.3',
       };
-      if (typeof req.headers.range === 'string' && /^bytes=\d*-\d*$/.test(req.headers.range.trim())) {
-        forwardHeaders.Range = req.headers.range.trim();
+
+      const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+      if (/^bytes=\d*-\d*$/.test(rawRange)) {
+        forwardHeaders.Range = rawRange;
+      } else if (isHead) {
+        forwardHeaders.Range = 'bytes=0-15';
       }
+
       const upstream = await fetch(targetUrl, {
         method: 'GET',
         redirect: 'follow',
         headers: forwardHeaders,
+        signal: abortController.signal,
       });
+
       if (!upstream.ok && upstream.status !== 206) {
         res.status(upstream.status).json({ error: `Audio fetch failed (${upstream.status}).` });
         return;
       }
-      const contentType = upstream.headers.get('content-type') || 'audio/mpeg';
-      res.status(upstream.status);
-      res.setHeader('Content-Type', contentType.startsWith('audio/') ? contentType : 'audio/mpeg');
-      res.setHeader('Accept-Ranges', 'bytes');
-      const contentLength = upstream.headers.get('content-length');
-      if (contentLength) res.setHeader('Content-Length', contentLength);
-      const contentRange = upstream.headers.get('content-range');
-      if (contentRange) res.setHeader('Content-Range', contentRange);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
 
-      if (!upstream.body) {
+      const upstreamType = upstream.headers.get('content-type');
+      const upstreamDisp = upstream.headers.get('content-disposition');
+      if (upstreamType && upstreamType.toLowerCase().includes('text/html')) {
+        res.status(502).json({
+          error: 'Google Drive returned an HTML page instead of audio. Make sure the file is shared as "Anyone with the link".',
+        });
+        return;
+      }
+
+      const contentLength = upstream.headers.get('content-length');
+      const contentRange = upstream.headers.get('content-range');
+
+      if (isHead) {
+        const probeChunk = Buffer.from(await upstream.arrayBuffer());
+        const mimeType = detectAudioMimeType(upstreamType, upstreamDisp, probeChunk);
+        const totalSize = contentRange?.includes('/')
+          ? contentRange.split('/')[1]
+          : contentLength || '';
+        res.status(200);
+        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Disposition', 'inline');
+        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type');
+        if (totalSize) res.setHeader('Content-Length', totalSize);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
         res.end();
         return;
       }
+
+      if (!upstream.body) {
+        res.status(upstream.status).end();
+        return;
+      }
+
       const reader = upstream.body.getReader();
+      let headersSent = false;
+
+      const writeResponseHeaders = (firstChunk?: Uint8Array) => {
+        if (headersSent) return;
+        headersSent = true;
+        const mimeType = detectAudioMimeType(upstreamType, upstreamDisp, firstChunk);
+        res.status(upstream.status);
+        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Disposition', 'inline');
+        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type');
+        if (contentLength) res.setHeader('Content-Length', contentLength);
+        if (contentRange) res.setHeader('Content-Range', contentRange);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      };
+
       try {
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
-          if (!res.writableEnded) {
-            res.write(Buffer.from(value));
+          if (done) {
+            if (!headersSent) writeResponseHeaders();
+            break;
+          }
+          if (!headersSent) {
+            writeResponseHeaders(value);
+          }
+          if (!res.writableEnded && value) {
+            const ok = res.write(Buffer.from(value));
+            if (!ok) {
+              await new Promise<void>((resolve) => res.once('drain', resolve));
+            }
           }
         }
       } finally {
-        reader.releaseLock();
+        try {
+          reader.releaseLock();
+        } catch {
+          // Ignore lock release errors on abort
+        }
         if (!res.writableEnded) res.end();
       }
     } catch (err) {
+      if (abortController.signal.aborted) {
+        if (!res.writableEnded) res.end();
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Audio stream proxy error';
       if (!res.headersSent) {
         res.status(502).json({ error: message });
@@ -474,7 +721,10 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         res.end();
       }
     }
-  });
+  }
+
+  app.get('/api/audio-proxy', handleAudioProxy);
+  app.head('/api/audio-proxy', handleAudioProxy);
 
   const isProd = process.env.NODE_ENV === 'production';
 

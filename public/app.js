@@ -1710,13 +1710,19 @@ function init() {
 
   function applyTheme(theme) {
     AppState.theme = theme;
+    const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem(STORAGE_KEYS.THEME, theme);
-    
+
+    try {
+      window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme, isDark } }));
+    } catch (_) {}
+
     // Update top header quick toggle button icon
     const headerToggle = document.getElementById('header-theme-toggle');
     if (headerToggle) {
-      headerToggle.textContent = (theme === 'light') ? '☀️' : '🌙';
+      headerToggle.textContent = isDark ? '🌙' : '☀️';
     }
 
     // Update active state in theme picker modal
@@ -7044,7 +7050,7 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'quick-toggle-theme': {
-        const nextTheme = (AppState.theme === 'light') ? 'dark' : 'light';
+        const nextTheme = (AppState.theme === 'dark') ? 'light' : 'dark';
         applyTheme(nextTheme);
         break;
       }

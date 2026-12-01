@@ -24,6 +24,8 @@ import android.webkit.WebView;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
@@ -957,6 +959,74 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) {}
                 }
                 return false;
+            }
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null && request.getUrl() != null) {
+                    String urlStr = request.getUrl().toString();
+                    boolean isDriveAudio =
+                        (urlStr.startsWith("https://drive.usercontent.google.com/download?") && urlStr.contains("id=")) ||
+                        (urlStr.startsWith("https://drive.google.com/uc?") && urlStr.contains("id="));
+                    if (isDriveAudio) {
+                        try {
+                            String current = urlStr;
+                            HttpURLConnection conn = null;
+                            int redirects = 0;
+                            String rangeHeader = request.getRequestHeaders() != null ? request.getRequestHeaders().get("Range") : null;
+                            while (redirects < 5) {
+                                conn = (HttpURLConnection) new URL(current).openConnection();
+                                conn.setInstanceFollowRedirects(false);
+                                conn.setConnectTimeout(15000);
+                                conn.setReadTimeout(30000);
+                                conn.setRequestProperty("User-Agent", "MeriTaiyari-Audio/6.3");
+                                if (rangeHeader != null && !rangeHeader.isEmpty()) {
+                                    conn.setRequestProperty("Range", rangeHeader);
+                                }
+                                int code = conn.getResponseCode();
+                                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                    String loc = conn.getHeaderField("Location");
+                                    conn.disconnect();
+                                    if (loc == null || loc.isEmpty()) break;
+                                    current = loc;
+                                    redirects++;
+                                    continue;
+                                }
+                                break;
+                            }
+                            if (conn != null) {
+                                int status = conn.getResponseCode();
+                                if (status == 200 || status == 206) {
+                                    String rawType = conn.getContentType();
+                                    String disp = conn.getHeaderField("Content-Disposition");
+                                    String mime = "audio/mp4";
+                                    if (disp != null) {
+                                        String lowerDisp = disp.toLowerCase();
+                                        if (lowerDisp.contains(".mp3")) mime = "audio/mpeg";
+                                        else if (lowerDisp.contains(".ogg")) mime = "audio/ogg";
+                                        else if (lowerDisp.contains(".wav")) mime = "audio/wav";
+                                        else if (lowerDisp.contains(".m4a") || lowerDisp.contains(".mp4") || lowerDisp.contains(".aac")) mime = "audio/mp4";
+                                    } else if (rawType != null && rawType.startsWith("audio/")) {
+                                        mime = rawType.split(";")[0].trim();
+                                    }
+                                    java.util.Map<String, String> headers = new java.util.HashMap<String, String>();
+                                    headers.put("Content-Type", mime);
+                                    headers.put("Content-Disposition", "inline");
+                                    headers.put("Accept-Ranges", "bytes");
+                                    headers.put("Access-Control-Allow-Origin", "*");
+                                    String cl = conn.getHeaderField("Content-Length");
+                                    if (cl != null) headers.put("Content-Length", cl);
+                                    String cr = conn.getHeaderField("Content-Range");
+                                    if (cr != null) headers.put("Content-Range", cr);
+                                    String reason = (status == 206) ? "Partial Content" : "OK";
+                                    return new WebResourceResponse(mime, null, status, reason, headers, conn.getInputStream());
+                                }
+                            }
+                        } catch (Exception ignored) {
+                            // Fall back to default WebView loader
+                        }
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
             }
             @Override
             public void onPageFinished(WebView view, String url) {
