@@ -27,10 +27,10 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
+  Gauge,
   Headphones,
   Link2,
   Loader2,
@@ -45,7 +45,6 @@ import {
   SkipBack,
   SkipForward,
   Trash2,
-  Volume2,
   X,
 } from 'lucide-react';
 import { auth, db, handleFirestoreError, isUserBootstrapAdmin, OperationType } from '../firebase';
@@ -909,6 +908,13 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch {
       // Ignore WebView file:// history restrictions
     }
+    const onPopState = () => {
+      setIsExpanded(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
   }, [isExpanded]);
 
   const loadSourceAtIndex = useCallback((audio: HTMLAudioElement, idx: number, resumeSec: number) => {
@@ -1538,50 +1544,26 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
           />
 
           <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col justify-between gap-4 px-5 py-1">
-            {/* Top Action Bar */}
-            <div className="flex items-center justify-between gap-2">
+            {/* Clean Top Bar: Save Button Aligned Right Only */}
+            <div className="flex items-center justify-end">
               <button
                 type="button"
-                onClick={() => setIsExpanded(false)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                onClick={() => toggleBookmark(currentTrack.id)}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition active:scale-95 ${
+                  bookmarkedIds.includes(currentTrack.id)
+                    ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-300'
+                    : 'border-slate-200 bg-white text-slate-700 shadow-xs dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200 dark:shadow-none'
+                }`}
               >
-                <ChevronDown className="h-4 w-4" />
-                <span>Mini Player</span>
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleCompleted(currentTrack.id)}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
-                    completedIds.includes(currentTrack.id)
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
-                      : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200'
-                  }`}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>{completedIds.includes(currentTrack.id) ? 'पूर्ण' : 'पूर्ण करें'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => toggleBookmark(currentTrack.id)}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
+                <Bookmark
+                  className={`h-3.5 w-3.5 ${
                     bookmarkedIds.includes(currentTrack.id)
-                      ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-300'
-                      : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200'
+                      ? 'fill-amber-500 text-amber-500 dark:fill-amber-300 dark:text-amber-300'
+                      : ''
                   }`}
-                >
-                  <Bookmark
-                    className={`h-3.5 w-3.5 ${
-                      bookmarkedIds.includes(currentTrack.id)
-                        ? 'fill-amber-500 text-amber-500 dark:fill-amber-300 dark:text-amber-300'
-                        : ''
-                    }`}
-                  />
-                  <span>{bookmarkedIds.includes(currentTrack.id) ? 'Saved' : 'Save'}</span>
-                </button>
-              </div>
+                />
+                <span>{bookmarkedIds.includes(currentTrack.id) ? 'Saved' : 'Save'}</span>
+              </button>
             </div>
 
             {/* Tightly Grouped Artwork + Series/Chapter + Episode Title + Metadata */}
@@ -1608,18 +1590,6 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{formatTime(effectiveDuration)}</span>
-                    </>
-                  )}
-                  {activeMeta?.sizeLabel && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{activeMeta.sizeLabel}</span>
-                    </>
-                  )}
-                  {activeMeta?.format && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>{activeMeta.format}</span>
                     </>
                   )}
                   {completedIds.includes(currentTrack.id) && (
@@ -1684,41 +1654,34 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 </div>
               </div>
 
-              {/* Balanced Equal-Height Secondary Controls Flanking Prominent Play/Pause */}
-              <div className="flex items-center justify-between gap-1.5">
-                <button
-                  type="button"
-                  onClick={cycleSpeed}
-                  className="flex h-11 min-w-[46px] items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-extrabold tabular-nums text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
-                  aria-label="प्लेबैक स्पीड बदलें"
-                >
-                  {speed}x
-                </button>
+              {/* Strictly Symmetric Transport Row: Dead-Center Play/Pause */}
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+                <div className="flex items-center justify-end gap-3 sm:gap-3.5">
+                  <button
+                    type="button"
+                    onClick={playPreviousTrack}
+                    disabled={!hasPrev && currentTime <= 5}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
+                    aria-label="पिछला एपिसोड"
+                  >
+                    <SkipBack className="h-[18px] w-[18px]" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={playPreviousTrack}
-                  disabled={!hasPrev && currentTime <= 5}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
-                  aria-label="पिछला एपिसोड"
-                >
-                  <SkipBack className="h-[18px] w-[18px]" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => skipBy(-10)}
-                  className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
-                  aria-label="10 सेकंड पीछे"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span className="mt-0.5 text-[9.5px] font-bold leading-none">-10s</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => skipBy(-10)}
+                    className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                    aria-label="10 सेकंड पीछे"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span className="mt-0.5 text-[9.5px] font-bold leading-none">-10s</span>
+                  </button>
+                </div>
 
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_10px_28px_rgba(37,99,235,0.42)] transition-transform active:scale-95 dark:bg-blue-500"
+                  className="mx-3.5 flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_10px_28px_rgba(37,99,235,0.42)] transition-transform active:scale-95 sm:mx-4 dark:bg-blue-500"
                   aria-label={isPlaying ? 'पॉज़ करें' : 'चलाएं'}
                 >
                   {isBuffering ? (
@@ -1730,46 +1693,49 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => skipBy(10)}
-                  className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
-                  aria-label="10 सेकंड आगे"
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  <span className="mt-0.5 text-[9.5px] font-bold leading-none">+10s</span>
-                </button>
+                <div className="flex items-center justify-start gap-3 sm:gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => skipBy(10)}
+                    className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                    aria-label="10 सेकंड आगे"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span className="mt-0.5 text-[9.5px] font-bold leading-none">+10s</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={playNextTrack}
-                  disabled={!hasNext}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
-                  aria-label="अगला एपिसोड"
-                >
-                  <SkipForward className="h-[18px] w-[18px]" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={playNextTrack}
+                    disabled={!hasNext}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
+                    aria-label="अगला एपिसोड"
+                  >
+                    <SkipForward className="h-[18px] w-[18px]" />
+                  </button>
+                </div>
               </div>
 
-              {/* Cohesive Pill Container for Auto-Play & Sleep Timer */}
+              {/* Bottom Pill Container: Playback Speed & Sleep Timer */}
               <div>
                 <div className="flex items-center justify-between gap-1.5 rounded-full border border-slate-200 bg-white p-1.5 shadow-xs dark:border-white/12 dark:bg-white/[0.06] dark:shadow-none">
                   <button
                     type="button"
-                    onClick={() => setAutoPlayNext(!autoPlayNext)}
-                    className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
-                      autoPlayNext
+                    onClick={cycleSpeed}
+                    className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold tabular-nums transition active:scale-95 ${
+                      speed !== 1
                         ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
-                        : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-400 dark:hover:bg-white/[0.05]'
+                        : 'text-slate-700 hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-white/[0.05]'
                     }`}
+                    aria-label="प्लेबैक स्पीड बदलें"
                   >
-                    <Volume2 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="whitespace-nowrap">Auto-Play: {autoPlayNext ? 'ON' : 'OFF'}</span>
+                    <Gauge className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-zinc-400" />
+                    <span className="whitespace-nowrap">स्पीड: {speed}x</span>
                   </button>
 
                   <div className="h-5 w-[1px] shrink-0 bg-slate-200 dark:bg-white/12" aria-hidden="true" />
 
-                  <label className="inline-flex min-h-[38px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-slate-700 dark:text-zinc-200">
+                  <label className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-slate-700 dark:text-zinc-200">
                     <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-zinc-400" />
                     <select
                       value={sleepTimer}
@@ -2416,18 +2382,6 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
               <Clock className="h-3 w-3" />
               <span>{totalSec > 0 ? formatTime(totalSec) : 'लोड हो रहा...'}</span>
             </span>
-            {meta.sizeLabel && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{meta.sizeLabel}</span>
-              </>
-            )}
-            {meta.format && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{meta.format}</span>
-              </>
-            )}
             {!isDone && savedSec > 5 && (
               <>
                 <span aria-hidden="true">·</span>
@@ -2503,7 +2457,6 @@ export const AudioTabScreen: React.FC = () => {
   const {
     subjects,
     completedIds,
-    bookmarkedIds,
     getEpisodeMeta,
     registerTabBackHandler,
   } = useAudioPlayer();
@@ -2511,13 +2464,6 @@ export const AudioTabScreen: React.FC = () => {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showOnlyBookmarks, setShowOnlyBookmarks] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
-
-  const isAdmin = Boolean(
-    isUserBootstrapAdmin(auth.currentUser) ||
-      (typeof window !== 'undefined' && localStorage.getItem('mt_admin_mode') === 'true')
-  );
 
   const selectedSubject = useMemo(
     () => subjects.find((s) => s.id === selectedSubjectId) || null,
@@ -2528,21 +2474,13 @@ export const AudioTabScreen: React.FC = () => {
     [selectedSubject, selectedChapterId]
   );
 
-  // Register hardware Back handler for Audio Tab drill-down & Admin Modal
+  // Register hardware Back handler for Audio Tab drill-down
   useEffect(() => {
     registerTabBackHandler(() => {
-      if (adminOpen) {
-        setAdminOpen(false);
-        return true;
-      }
       const audioSection = document.getElementById('tab-audio');
       const isAudioTabActive = Boolean(audioSection && audioSection.classList.contains('active'));
       if (!isAudioTabActive) return false;
 
-      if (showOnlyBookmarks) {
-        setShowOnlyBookmarks(false);
-        return true;
-      }
       if (searchQuery.trim()) {
         setSearchQuery('');
         return true;
@@ -2559,12 +2497,10 @@ export const AudioTabScreen: React.FC = () => {
     });
     return () => registerTabBackHandler(null);
   }, [
-    adminOpen,
     registerTabBackHandler,
     searchQuery,
     selectedChapterId,
     selectedSubjectId,
-    showOnlyBookmarks,
   ]);
 
   const allTracks: ActiveTrack[] = useMemo(() => {
@@ -2587,24 +2523,17 @@ export const AudioTabScreen: React.FC = () => {
 
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allTracks.filter((item) => {
-      const matchesBookmark = !showOnlyBookmarks || bookmarkedIds.includes(item.id);
-      const matchesQuery =
-        !q ||
+    if (!q) return [];
+    return allTracks.filter(
+      (item) =>
         item.title.toLowerCase().includes(q) ||
         String(item.episodeNumber).includes(q) ||
         item.chapterTitle.toLowerCase().includes(q) ||
-        item.subjectName.toLowerCase().includes(q);
-      return matchesBookmark && matchesQuery;
-    });
-  }, [allTracks, searchQuery, showOnlyBookmarks, bookmarkedIds]);
+        item.subjectName.toLowerCase().includes(q)
+    );
+  }, [allTracks, searchQuery]);
 
-  const handleBack = () => {
-    if (selectedChapterId) setSelectedChapterId(null);
-    else if (selectedSubjectId) setSelectedSubjectId(null);
-  };
-
-  const isFiltering = searchQuery.trim() !== '' || showOnlyBookmarks;
+  const isFiltering = searchQuery.trim() !== '';
 
   const chapterQueue: ActiveTrack[] = useMemo(() => {
     if (!selectedSubject || !selectedChapter) return [];
@@ -2619,110 +2548,41 @@ export const AudioTabScreen: React.FC = () => {
 
   return (
     <div className="min-h-[calc(100vh-120px)] bg-[#F8FAFC] px-1 pt-2 pb-40 text-slate-900 transition-colors dark:bg-black dark:text-white">
-      {/* Top Header Bar */}
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {(selectedSubjectId || selectedChapterId) && !isFiltering && (
+      {/* Instant Search Bar — Only on Level 1 (Subjects screen) */}
+      {!selectedSubject && !selectedChapter && (
+        <div className="mb-4 flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:focus-within:border-blue-400">
+          <Search className="h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-zinc-400" aria-hidden="true" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="एपिसोड नंबर, विषय या अध्याय खोजें..."
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white dark:placeholder-zinc-500"
+          />
+          {searchQuery && (
             <button
               type="button"
-              onClick={handleBack}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
-              aria-label="वापस जाएं"
+              onClick={() => setSearchQuery('')}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-zinc-300"
+              aria-label="खोज साफ़ करें"
             >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-          )}
-          <div className="min-w-0">
-            <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">
-              {selectedChapter && !isFiltering
-                ? `अध्याय ${selectedChapter.chapterNumber}`
-                : selectedSubject && !isFiltering
-                  ? selectedSubject.name
-                  : 'ऑडियो लेक्चर'}
-            </h1>
-            <p className="truncate text-xs font-medium text-slate-500 dark:text-zinc-400">
-              {showOnlyBookmarks
-                ? `सहेजे गए एपिसोड (${bookmarkedIds.length})`
-                : searchQuery.trim()
-                  ? `खोज परिणाम (${filteredTracks.length})`
-                  : !selectedSubject
-                    ? 'पॉडकास्ट शैली में रिवीजन करें · विषय चुनें'
-                    : !selectedChapter
-                      ? `${selectedSubject.chapters.length} अध्याय · अध्याय चुनें`
-                      : `${selectedSubject.name} · ${selectedChapter.title}`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowOnlyBookmarks((v) => !v)}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
-              showOnlyBookmarks
-                ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/45 dark:bg-amber-500/20 dark:text-amber-300'
-                : 'border-slate-200 bg-white text-slate-700 shadow-xs dark:border-white/15 dark:bg-white/[0.07] dark:text-zinc-200 dark:shadow-none'
-            }`}
-          >
-            <Bookmark
-              className={`h-3.5 w-3.5 ${
-                showOnlyBookmarks
-                  ? 'fill-amber-500 text-amber-500 dark:fill-amber-300 dark:text-amber-300'
-                  : ''
-              }`}
-            />
-            <span className="whitespace-nowrap">Saved ({bookmarkedIds.length})</span>
-          </button>
-
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setAdminOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-700 active:scale-95 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-300"
-              title="ऑडियो एडमिन व Drive लिंक कन्वर्टर"
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">एडमिन</span>
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Instant Search Bar (Flex layout guarantees clean icon spacing without overlap) */}
-      <div className="mb-5 flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:focus-within:border-blue-400">
-        <Search className="h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-zinc-400" aria-hidden="true" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="एपिसोड नंबर, विषय या अध्याय खोजें..."
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white dark:placeholder-zinc-500"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-zinc-300"
-            aria-label="खोज साफ़ करें"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-
-      {/* Search / Saved Results View */}
+      {/* Search Results View */}
       {isFiltering && (
         <div className="space-y-3">
           {filteredTracks.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-xs dark:border-white/10 dark:bg-zinc-950/80 dark:shadow-none">
               <Headphones className="mx-auto mb-3 h-9 w-9 text-slate-300 dark:text-zinc-600" />
               <p className="text-sm font-bold text-slate-800 dark:text-zinc-200">
-                {showOnlyBookmarks ? 'अभी कोई एपिसोड Saved नहीं है' : 'कोई एपिसोड नहीं मिला'}
+                कोई एपिसोड नहीं मिला
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-zinc-500">
-                {showOnlyBookmarks
-                  ? 'किसी भी एपिसोड के Save आइकन पर टैप करके यहाँ सहेजें।'
-                  : 'दूसरा कीवर्ड या एपिसोड नंबर आज़माएं।'}
+                दूसरा कीवर्ड या एपिसोड नंबर आज़माएं।
               </p>
             </div>
           ) : (
@@ -2952,8 +2812,133 @@ export const AudioTabScreen: React.FC = () => {
           ))}
         </div>
       )}
+    </div>
+  );
+};
 
-      {/* Admin Modal */}
+// ==========================================
+// 11. SETTINGS TAB PORTAL: SAVED AUDIO EPISODES
+// ==========================================
+export const SettingsSavedAudioSection: React.FC = () => {
+  const { subjects, bookmarkedIds } = useAudioPlayer();
+  const [expanded, setExpanded] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+
+  const isAdmin = Boolean(
+    isUserBootstrapAdmin(auth.currentUser) ||
+      (typeof window !== 'undefined' && localStorage.getItem('mt_admin_mode') === 'true')
+  );
+
+  const savedTracks: ActiveTrack[] = useMemo(() => {
+    const list: ActiveTrack[] = [];
+    subjects.forEach((subj) => {
+      subj.chapters.forEach((chap) => {
+        chap.episodes.forEach((ep) => {
+          if (bookmarkedIds.includes(ep.id)) {
+            list.push({
+              ...ep,
+              subjectId: subj.id,
+              subjectName: subj.name,
+              chapterId: chap.id,
+              chapterTitle: chap.title,
+            });
+          }
+        });
+      });
+    });
+    return list;
+  }, [subjects, bookmarkedIds]);
+
+  return (
+    <div className="mb-3.5 space-y-2.5 text-slate-900 dark:text-white">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_16px_rgba(15,23,42,0.04)] transition-colors dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition active:scale-[0.99]"
+          aria-expanded={expanded}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
+              <Bookmark
+                className={`h-5 w-5 ${savedTracks.length > 0 ? 'fill-amber-500 dark:fill-amber-300' : ''}`}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-extrabold text-slate-900 dark:text-white">
+                सहेजे गए ऑडियो (Saved Audio)
+              </div>
+              <div className="mt-0.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
+                {savedTracks.length > 0
+                  ? `${savedTracks.length} सहेजे गए एपिसोड · टैप करके सुनें`
+                  : 'अभी कोई ऑडियो एपिसोड सहेजा नहीं गया'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold tabular-nums text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+              {savedTracks.length}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-zinc-400 ${
+                expanded ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+        </button>
+
+        {expanded && (
+          <div className="border-t border-slate-100 px-3.5 pt-3 pb-3.5 dark:border-white/10">
+            {savedTracks.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 px-4 py-6 text-center dark:bg-white/[0.04]">
+                <Headphones className="mx-auto mb-2 h-7 w-7 text-slate-300 dark:text-zinc-600" />
+                <p className="text-xs font-bold text-slate-700 dark:text-zinc-200">
+                  अभी कोई एपिसोड Saved नहीं है
+                </p>
+                <p className="mt-1 text-[11.5px] text-slate-500 dark:text-zinc-400">
+                  ऑडियो टैब या प्लेयर में Save आइकन दबाकर यहाँ सहेजें।
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {savedTracks.map((track) => (
+                  <EpisodeRowCard
+                    key={track.id}
+                    track={track}
+                    trackQueue={savedTracks}
+                    showContextLabel
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setAdminOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 text-left transition active:scale-[0.99] dark:border-blue-400/25 dark:bg-blue-500/10"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/12 text-blue-600 dark:bg-blue-400/20 dark:text-blue-300">
+              <Settings2 className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13.5px] font-bold text-blue-800 dark:text-blue-200">
+                ऑडियो लेक्चर एडमिन मैनेजर
+              </div>
+              <div className="text-[11.5px] font-medium text-blue-600/85 dark:text-blue-300/80">
+                नया विषय/अध्याय जोड़ें व Google Drive लिंक कन्वर्ट करें
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-blue-500 dark:text-blue-300" />
+        </button>
+      )}
+
       <AdminAudioManagerModal open={adminOpen} onClose={() => setAdminOpen(false)} />
     </div>
   );

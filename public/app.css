@@ -158,8 +158,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React portals (#mt-cloud-root, #mt-audio-tab-root) are never wiped out */
-:where(*:not(#mt-cloud-root):not(#mt-cloud-root *):not(#mt-audio-tab-root):not(#mt-audio-tab-root *)) {
+/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React portals (#mt-cloud-root, #mt-audio-tab-root, #mt-settings-audio-root) are never wiped out */
+:where(*:not(#mt-cloud-root):not(#mt-cloud-root *):not(#mt-audio-tab-root):not(#mt-audio-tab-root *):not(#mt-settings-audio-root):not(#mt-settings-audio-root *)) {
   margin: 0;
   padding: 0;
 }

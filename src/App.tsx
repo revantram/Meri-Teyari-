@@ -1,7 +1,11 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type User } from 'firebase/auth';
-import { AudioPlayerProvider, AudioTabScreen } from './components/AudioPlayerModule';
+import {
+  AudioPlayerProvider,
+  AudioTabScreen,
+  SettingsSavedAudioSection,
+} from './components/AudioPlayerModule';
 import {
   Cloud,
   CloudUpload,
@@ -1659,12 +1663,28 @@ function AudioTabPortal() {
   return createPortal(<AudioTabScreen />, target);
 }
 
+function SettingsAudioPortal() {
+  const [target, setTarget] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('mt-settings-audio-root') : null
+  );
+
+  useEffect(() => {
+    if (!target) {
+      setTarget(document.getElementById('mt-settings-audio-root'));
+    }
+  }, [target]);
+
+  if (!target) return null;
+  return createPortal(<SettingsSavedAudioSection />, target);
+}
+
 export default function App() {
   return (
     <CloudErrorBoundary>
       <AudioPlayerProvider>
         <CloudWorkspaceHub />
         <AudioTabPortal />
+        <SettingsAudioPortal />
       </AudioPlayerProvider>
     </CloudErrorBoundary>
   );
