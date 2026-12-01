@@ -1,6 +1,27 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+@keyframes mt-eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.mt-eq-bar {
+  transform-origin: bottom;
+  animation: mt-eq-bounce 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-eq-bar {
+    animation: none;
+    transform: scaleY(0.75);
+  }
+}
+
 /* Official Google Sign-In Material Button Styling */
 .gsi-material-button {
   -moz-user-select: none;

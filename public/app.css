@@ -158,8 +158,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React Cloud Studio (#mt-cloud-root) are never wiped out */
-:where(*:not(#mt-cloud-root):not(#mt-cloud-root *)) {
+/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React portals (#mt-cloud-root, #mt-audio-tab-root) are never wiped out */
+:where(*:not(#mt-cloud-root):not(#mt-cloud-root *):not(#mt-audio-tab-root):not(#mt-audio-tab-root *)) {
   margin: 0;
   padding: 0;
 }

@@ -406,7 +406,7 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
   }
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[292px] overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-950 via-amber-800 to-slate-950 shadow-[0_22px_50px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+    <div className="relative mx-auto aspect-square w-full max-w-[316px] overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-amber-800 to-slate-950 shadow-[0_20px_48px_rgba(15,23,42,0.18)] dark:shadow-[0_22px_54px_rgba(0,0,0,0.75)]">
       {!imgFailed ? (
         <img
           src={rajasthanAudioCover}
@@ -414,7 +414,7 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className={`h-full w-full object-cover transition-transform duration-700 ${
-            isPlaying ? 'scale-[1.16]' : 'scale-[1.12]'
+            isPlaying ? 'scale-[1.15]' : 'scale-[1.12]'
           }`}
         />
       ) : (
@@ -423,16 +423,16 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
         </div>
       )}
 
-      {/* Measured legibility scrim for crisp Subject & Chapter typography */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-slate-950/15" />
+      {/* Measured legibility scrim */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-slate-950/15" />
 
-      {/* Top Subtle Series Caption */}
-      <div className="absolute inset-x-4 top-4 flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-white/90 drop-shadow">
+      {/* Top Series Label & Episode Index */}
+      <div className="absolute inset-x-4 top-3.5 flex items-center justify-between">
+        <span className="text-[11px] font-semibold tracking-wide text-white/95 drop-shadow">
           मेरी तैयारी ऑडियो
         </span>
         {episodeNumber !== undefined && (
-          <span className="rounded-lg bg-black/45 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-200 backdrop-blur-md">
+          <span className="rounded-lg bg-black/50 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-200 backdrop-blur-md">
             EP {String(episodeNumber).padStart(2, '0')}
           </span>
         )}
@@ -441,20 +441,20 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
       {/* Center Loading Overlay when buffering */}
       {isBuffering && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 backdrop-blur-[2px]">
-          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/80 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/85 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
             <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
             <span>ऑडियो लोड हो रहा है...</span>
           </div>
         </div>
       )}
 
-      {/* Bottom Subject & Chapter Title Lockup */}
-      <div className="absolute inset-x-4 bottom-4 text-left">
+      {/* Bottom Subject & Chapter Overlay */}
+      <div className="absolute inset-x-4 bottom-3.5 text-left">
         <p className="text-[11px] font-semibold tracking-wide text-amber-300">
           {subjectName}
         </p>
         {chapterTitle && (
-          <p className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug text-white">
+          <p className="mt-0.5 line-clamp-2 text-[14px] font-bold leading-snug text-white">
             {chapterTitle}
           </p>
         )}
@@ -462,6 +462,24 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
     </div>
   );
 };
+
+// Animated 3-bar Equalizer for Active / Now Playing Episode
+const NowPlayingEqualizer: React.FC<{ playing: boolean }> = ({ playing }) => (
+  <span className="inline-flex h-3 items-end gap-[2px]" aria-hidden="true">
+    <span
+      className={`w-[2.5px] rounded-full bg-current ${playing ? 'mt-eq-bar h-full' : 'h-1.5'}`}
+      style={playing ? { animationDelay: '0ms' } : undefined}
+    />
+    <span
+      className={`w-[2.5px] rounded-full bg-current ${playing ? 'mt-eq-bar h-full' : 'h-2.5'}`}
+      style={playing ? { animationDelay: '180ms' } : undefined}
+    />
+    <span
+      className={`w-[2.5px] rounded-full bg-current ${playing ? 'mt-eq-bar h-full' : 'h-1'}`}
+      style={playing ? { animationDelay: '340ms' } : undefined}
+    />
+  </span>
+);
 
 // ==========================================
 // 7. GLOBAL AUDIO CONTEXT
@@ -1395,22 +1413,32 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       <audio ref={audioRef} preload="metadata" playsInline />
 
       {/* =================================================================
-          STICKY BOTTOM MINI PLAYER (Light & Dark Frosted Glass)
+          DECLUTTERED STICKY BOTTOM MINI PLAYER (Essential Controls Only)
          ================================================================= */}
       {currentTrack && !isExpanded && (
         <div
-          className="fixed left-2 right-2 z-[950] mx-auto max-w-[704px] rounded-[22px] border border-slate-200/90 bg-white/95 px-3 py-2.5 text-slate-900 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl transition-colors dark:border-white/15 dark:bg-zinc-950/92 dark:text-white dark:shadow-[0_14px_42px_rgba(0,0,0,0.82)]"
+          className="fixed left-2.5 right-2.5 z-[950] mx-auto max-w-[704px] overflow-hidden rounded-2xl border border-slate-200/95 bg-white/95 text-slate-900 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl transition-colors dark:border-white/15 dark:bg-zinc-950/95 dark:text-white dark:shadow-[0_14px_42px_rgba(0,0,0,0.82)]"
           style={{ bottom: 'calc(66px + env(safe-area-inset-bottom, 0px))' }}
           role="region"
           aria-label="ऑडियो मिनी प्लेयर"
         >
-          <div className="flex items-center justify-between gap-2">
+          {/* Slim Top Edge Progress Track */}
+          <div className="h-[3px] w-full bg-slate-200/80 dark:bg-white/10">
+            <div
+              className={`h-full transition-all duration-200 ${
+                isBuffering ? 'animate-pulse bg-blue-400' : 'bg-blue-600 dark:bg-blue-500'
+              }`}
+              style={{ width: `${seekPercent}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
             <button
               type="button"
               onClick={() => setIsExpanded(true)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-indigo-950 shadow-sm">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-indigo-950 shadow-xs">
                 <img
                   src={rajasthanAudioCover}
                   alt={currentTrack.subjectName}
@@ -1424,37 +1452,21 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                <p className="truncate text-[11px] font-medium text-blue-600 dark:text-blue-400">
                   {currentTrack.subjectName} · {currentTrack.chapterTitle}
                 </p>
-                <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
-                  Ep {currentTrack.episodeNumber}: {currentTrack.title}
+                <p className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
+                  Ep {String(currentTrack.episodeNumber).padStart(2, '0')}: {currentTrack.title}
                 </p>
               </div>
             </button>
 
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={cycleSpeed}
-                className="flex h-9 min-w-[36px] items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-1.5 text-[11px] font-bold tabular-nums text-slate-800 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
-                title="Playback Speed"
-              >
-                {speed}x
-              </button>
-              <button
-                type="button"
-                onClick={() => skipBy(-10)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
-                aria-label="10 सेकंड पीछे"
-                title="-10s"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
+            {/* Clean Essential Controls: Play/Pause, Next (or +10s), Close */}
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={togglePlayPause}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white shadow-md shadow-blue-600/30 active:scale-95 dark:bg-blue-500"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm shadow-blue-600/30 active:scale-95 dark:bg-blue-500"
                 aria-label={isPlaying ? 'पॉज़ करें' : 'चलाएं'}
               >
                 {isBuffering ? (
@@ -1465,52 +1477,51 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   <Play className="h-4 w-4 translate-x-[1px]" />
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => skipBy(10)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
-                aria-label="10 सेकंड आगे"
-                title="+10s"
-              >
-                <RotateCw className="h-3.5 w-3.5" />
-              </button>
+
+              {hasNext ? (
+                <button
+                  type="button"
+                  onClick={playNextTrack}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
+                  aria-label="अगला एपिसोड"
+                  title="अगला एपिसोड"
+                >
+                  <SkipForward className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => skipBy(10)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
+                  aria-label="10 सेकंड आगे"
+                  title="+10s"
+                >
+                  <RotateCw className="h-4 w-4" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={closePlayer}
-                className="flex h-9 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
                 aria-label="प्लेयर बंद करें"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
-
-          <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold tabular-nums text-slate-500 dark:text-zinc-400">
-            <span className="w-9 text-right">{formatTime(currentTime)}</span>
-            <input
-              type="range"
-              min={0}
-              max={effectiveDuration || 100}
-              step={1}
-              value={Math.min(currentTime, effectiveDuration || 100)}
-              onChange={(e) => seekTo(Number(e.target.value))}
-              aria-label="ऑडियो प्रगति"
-              className="h-1.5 flex-1 cursor-pointer accent-blue-600 dark:accent-blue-500"
-            />
-            <span className="w-9">{formatTime(effectiveDuration)}</span>
-          </div>
         </div>
       )}
 
       {/* =================================================================
-          FULL-SCREEN AUDIO PLAYER (Spotify / Pocket FM Style · Dual Theme)
+          FULL-SCREEN AUDIO PLAYER (Balanced Proportions · Dual Theme)
          ================================================================= */}
       {currentTrack && isExpanded && (
         <div
-          className="fixed inset-0 z-[1300] flex flex-col justify-between overflow-y-auto bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-black dark:text-white"
+          className="fixed inset-0 z-[1300] flex flex-col overflow-y-auto bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-black dark:text-white"
           style={{
             paddingTop: 'max(14px, env(safe-area-inset-top, 14px))',
-            paddingBottom: 'max(18px, env(safe-area-inset-bottom, 18px))',
+            paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))',
           }}
           role="dialog"
           aria-modal="true"
@@ -1518,21 +1529,21 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         >
           {/* Subtle Ambient Radial Glow */}
           <div
-            className="pointer-events-none fixed inset-x-0 top-0 h-72 opacity-60 dark:opacity-40"
+            className="pointer-events-none fixed inset-x-0 top-0 h-64 opacity-55 dark:opacity-35"
             style={{
               background: isDarkTheme
                 ? 'radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.28) 0%, rgba(0,0,0,0) 70%)'
-                : 'radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.14) 0%, rgba(248,250,252,0) 72%)',
+                : 'radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.12) 0%, rgba(248,250,252,0) 72%)',
             }}
           />
 
-          <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col justify-between gap-5 px-5 py-1">
+          <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col justify-between gap-4 px-5 py-1">
             {/* Top Action Bar */}
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
               >
                 <ChevronDown className="h-4 w-4" />
                 <span>Mini Player</span>
@@ -1542,7 +1553,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 <button
                   type="button"
                   onClick={() => toggleCompleted(currentTrack.id)}
-                  className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
                     completedIds.includes(currentTrack.id)
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-300'
                       : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200'
@@ -1555,7 +1566,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 <button
                   type="button"
                   onClick={() => toggleBookmark(currentTrack.id)}
-                  className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
                     bookmarkedIds.includes(currentTrack.id)
                       ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-300'
                       : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200'
@@ -1573,8 +1584,8 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
               </div>
             </div>
 
-            {/* Centerpiece Illustrated Artwork Card & Track Info */}
-            <div className="my-auto flex flex-col items-center text-center">
+            {/* Tightly Grouped Artwork + Series/Chapter + Episode Title + Metadata */}
+            <div className="flex flex-col items-center text-center">
               <PodcastCoverArtwork
                 subjectName={currentTrack.subjectName}
                 chapterTitle={currentTrack.chapterTitle}
@@ -1584,12 +1595,15 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 isBuffering={isBuffering}
               />
 
-              <div className="mt-5 w-full max-w-md px-1">
-                <h2 className="text-balance text-[21px] font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white">
+              <div className="mt-4 w-full px-1">
+                <p className="truncate text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  {currentTrack.subjectName} · {currentTrack.chapterTitle}
+                </p>
+                <h2 className="mt-1.5 line-clamp-2 text-balance text-[20px] font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white">
                   {currentTrack.title}
                 </h2>
                 <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  <span>Episode {currentTrack.episodeNumber}</span>
+                  <span className="tabular-nums">Episode {currentTrack.episodeNumber}</span>
                   {effectiveDuration > 0 && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -1619,7 +1633,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 </div>
 
                 {audioError && (
-                  <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span className="flex-1 text-left">{audioError}</span>
                     <button
@@ -1635,8 +1649,8 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
               </div>
             </div>
 
-            {/* Bottom Controls Dock */}
-            <div className="space-y-5">
+            {/* Bottom Controls Group */}
+            <div className="space-y-4">
               {/* Seek Slider + Timestamps */}
               <div>
                 <div className="relative flex items-center">
@@ -1670,12 +1684,12 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 </div>
               </div>
 
-              {/* Primary Circular / Pill Transport Controls */}
-              <div className="flex items-center justify-between gap-2">
+              {/* Balanced Equal-Height Secondary Controls Flanking Prominent Play/Pause */}
+              <div className="flex items-center justify-between gap-1.5">
                 <button
                   type="button"
                   onClick={cycleSpeed}
-                  className="flex h-11 min-w-[50px] items-center justify-center rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold tabular-nums text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                  className="flex h-11 min-w-[46px] items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-extrabold tabular-nums text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
                   aria-label="प्लेबैक स्पीड बदलें"
                 >
                   {speed}x
@@ -1688,23 +1702,23 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
                   aria-label="पिछला एपिसोड"
                 >
-                  <SkipBack className="h-5 w-5" />
+                  <SkipBack className="h-[18px] w-[18px]" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => skipBy(-10)}
-                  className="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                  className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
                   aria-label="10 सेकंड पीछे"
                 >
-                  <RotateCcw className="h-4 w-4" />
-                  <span className="mt-0.5 text-[10px] font-bold leading-none">-10s</span>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span className="mt-0.5 text-[9.5px] font-bold leading-none">-10s</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_10px_28px_rgba(37,99,235,0.42)] transition-transform active:scale-95 dark:bg-blue-500"
+                  className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_10px_28px_rgba(37,99,235,0.42)] transition-transform active:scale-95 dark:bg-blue-500"
                   aria-label={isPlaying ? 'पॉज़ करें' : 'चलाएं'}
                 >
                   {isBuffering ? (
@@ -1719,11 +1733,11 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 <button
                   type="button"
                   onClick={() => skipBy(10)}
-                  className="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                  className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
                   aria-label="10 सेकंड आगे"
                 >
-                  <RotateCw className="h-4 w-4" />
-                  <span className="mt-0.5 text-[10px] font-bold leading-none">+10s</span>
+                  <RotateCw className="h-3.5 w-3.5" />
+                  <span className="mt-0.5 text-[9.5px] font-bold leading-none">+10s</span>
                 </button>
 
                 <button
@@ -1733,28 +1747,30 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
                   aria-label="अगला एपिसोड"
                 >
-                  <SkipForward className="h-5 w-5" />
+                  <SkipForward className="h-[18px] w-[18px]" />
                 </button>
               </div>
 
-              {/* Auto-Play Next & Sleep Timer Dock */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-white/12 dark:bg-white/[0.06] dark:shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Cohesive Pill Container for Auto-Play & Sleep Timer */}
+              <div>
+                <div className="flex items-center justify-between gap-1.5 rounded-full border border-slate-200 bg-white p-1.5 shadow-xs dark:border-white/12 dark:bg-white/[0.06] dark:shadow-none">
                   <button
                     type="button"
                     onClick={() => setAutoPlayNext(!autoPlayNext)}
-                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
+                    className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
                       autoPlayNext
-                        ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-400/45 dark:bg-blue-500/20 dark:text-blue-300'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-400'
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                        : 'text-slate-600 hover:bg-slate-50 dark:text-zinc-400 dark:hover:bg-white/[0.05]'
                     }`}
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    <span>Auto-Play: {autoPlayNext ? 'ON' : 'OFF'}</span>
+                    <Volume2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">Auto-Play: {autoPlayNext ? 'ON' : 'OFF'}</span>
                   </button>
 
-                  <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs text-slate-700 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-200">
-                    <Clock className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
+                  <div className="h-5 w-[1px] shrink-0 bg-slate-200 dark:bg-white/12" aria-hidden="true" />
+
+                  <label className="inline-flex min-h-[38px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-slate-700 dark:text-zinc-200">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-zinc-400" />
                     <select
                       value={sleepTimer}
                       onChange={(e) => setSleepTimer(e.target.value as SleepTimerMode)}
@@ -1762,7 +1778,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                       className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none dark:text-zinc-100"
                     >
                       <option value="off" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        Sleep Timer: Off
+                        Sleep: Off
                       </option>
                       <option value="15" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
                         15 min
@@ -1774,7 +1790,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                         45 min
                       </option>
                       <option value="end_of_episode" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        End of Episode
+                        End of Ep
                       </option>
                     </select>
                   </label>
@@ -2320,10 +2336,10 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
         playEpisode(track, trackQueue);
         openFullPlayer();
       }}
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl border p-4 transition-all duration-150 active:scale-[0.99] ${
+      className={`group relative cursor-pointer overflow-hidden rounded-2xl p-4 transition-all duration-150 active:scale-[0.99] ${
         active
-          ? 'border-blue-500/60 bg-blue-50/70 shadow-[0_6px_22px_rgba(37,99,235,0.1)] dark:border-blue-400/50 dark:bg-blue-500/12 dark:shadow-none'
-          : 'border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:border-slate-300 dark:border-white/10 dark:bg-zinc-950/90 dark:shadow-none dark:hover:border-white/20'
+          ? 'border-2 border-blue-500 bg-blue-50/90 shadow-[0_8px_24px_rgba(37,99,235,0.14)] dark:border-blue-400 dark:bg-blue-500/16 dark:shadow-none'
+          : 'border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:border-slate-300 dark:border-white/10 dark:bg-zinc-950/90 dark:shadow-none dark:hover:border-white/20'
       }`}
     >
       <div className="flex items-center gap-3.5">
@@ -2351,12 +2367,22 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
           )}
         </button>
 
-        {/* Episode Title & Clean Unboxed Metadata */}
+        {/* Episode Title & Clean Visual Hierarchy */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-bold tabular-nums text-blue-600 dark:text-blue-400">
               Ep {String(track.episodeNumber).padStart(2, '0')}
             </span>
+
+            {active && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/12 px-2 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-400/20 dark:text-blue-300">
+                <NowPlayingEqualizer playing={isPlaying && !isBuffering} />
+                <span>
+                  {isBuffering ? 'लोड हो रहा...' : isPlaying ? 'चल रहा है' : 'पॉज़'}
+                </span>
+              </span>
+            )}
+
             {showContextLabel && (
               <>
                 <span aria-hidden="true" className="text-slate-300 dark:text-zinc-600">
@@ -2367,6 +2393,7 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
                 </span>
               </>
             )}
+
             {isDone && (
               <>
                 <span aria-hidden="true" className="text-slate-300 dark:text-zinc-600">
@@ -2378,29 +2405,13 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
                 </span>
               </>
             )}
-            {active && isBuffering && (
-              <>
-                <span aria-hidden="true" className="text-slate-300 dark:text-zinc-600">
-                  ·
-                </span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">लोड हो रहा है...</span>
-              </>
-            )}
-            {active && isPlaying && !isBuffering && (
-              <>
-                <span aria-hidden="true" className="text-slate-300 dark:text-zinc-600">
-                  ·
-                </span>
-                <span className="font-semibold text-blue-600 dark:text-blue-400">चल रहा है</span>
-              </>
-            )}
           </div>
 
-          <h3 className="mt-0.5 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
+          <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-[1.4] text-slate-900 dark:text-slate-50">
             {track.title}
           </h3>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-slate-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Clock className="h-3 w-3" />
               <span>{totalSec > 0 ? formatTime(totalSec) : 'लोड हो रहा...'}</span>
@@ -2472,7 +2483,7 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
 
       {/* Inline Resume / Completion Progress Line */}
       {listenPct > 0 && (
-        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/12">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               isDone ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'
@@ -2677,21 +2688,21 @@ export const AudioTabScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Instant Search Bar */}
-      <div className="relative mb-5">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-400" />
+      {/* Instant Search Bar (Flex layout guarantees clean icon spacing without overlap) */}
+      <div className="mb-5 flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:focus-within:border-blue-400">
+        <Search className="h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-zinc-400" aria-hidden="true" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="एपिसोड नंबर, विषय या अध्याय खोजें..."
-          className="min-h-[46px] w-full rounded-2xl border border-slate-200 bg-white py-2.5 pr-10 pl-11 text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:border-blue-500 focus:outline-none dark:border-white/12 dark:bg-zinc-950/90 dark:text-white dark:placeholder-zinc-500 dark:shadow-none"
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white dark:placeholder-zinc-500"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-zinc-300"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-zinc-300"
             aria-label="खोज साफ़ करें"
           >
             <X className="h-3.5 w-3.5" />
@@ -2727,7 +2738,7 @@ export const AudioTabScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Level 1: Subjects Grid/List */}
+      {/* Level 1: Subjects List */}
       {!isFiltering && !selectedSubject && (
         <div className="space-y-3.5">
           {subjects.map((subj) => {
@@ -2754,10 +2765,10 @@ export const AudioTabScreen: React.FC = () => {
                   <PodcastCoverArtwork subjectName={subj.name} variant="thumb" />
 
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-[17px] font-extrabold leading-snug text-slate-900 dark:text-white">
+                    <h2 className="line-clamp-2 text-[17px] font-extrabold leading-snug text-slate-900 dark:text-white">
                       {subj.name}
                     </h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium tabular-nums text-slate-500 dark:text-zinc-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-medium tabular-nums text-slate-500 dark:text-zinc-400">
                       <span>{subj.chapters.length} अध्याय</span>
                       <span aria-hidden="true">·</span>
                       <span>{totalEps} एपिसोड</span>
@@ -2771,13 +2782,13 @@ export const AudioTabScreen: React.FC = () => {
 
                     {totalEps > 0 && (
                       <div className="mt-2.5">
-                        <div className="mb-1 flex items-center justify-between text-[11px] font-semibold tabular-nums">
+                        <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-semibold tabular-nums">
                           <span className="text-slate-600 dark:text-zinc-300">
                             {doneEps} / {totalEps} एपिसोड पूर्ण
                           </span>
                           <span className="text-blue-600 dark:text-blue-400">{pct}%</span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/85 dark:bg-white/12">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               pct === 100 ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'
@@ -2839,11 +2850,11 @@ export const AudioTabScreen: React.FC = () => {
                       )}
                     </div>
 
-                    <h2 className="mt-0.5 text-[16px] font-extrabold leading-snug text-slate-900 dark:text-white">
+                    <h2 className="mt-1 line-clamp-2 text-[16px] font-extrabold leading-snug text-slate-900 dark:text-white">
                       {chap.title}
                     </h2>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium tabular-nums text-slate-500 dark:text-zinc-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-medium tabular-nums text-slate-500 dark:text-zinc-400">
                       <span>{totalEps} एपिसोड</span>
                       {totalSec > 0 && (
                         <>
@@ -2854,14 +2865,14 @@ export const AudioTabScreen: React.FC = () => {
                     </div>
 
                     {totalEps > 0 && (
-                      <div className="mt-2.5">
-                        <div className="mb-1 flex items-center justify-between text-[11px] font-semibold tabular-nums">
+                      <div className="mt-3">
+                        <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-semibold tabular-nums">
                           <span className="text-slate-600 dark:text-zinc-300">
                             {doneCount} / {totalEps} सुने गए
                           </span>
                           <span className="text-blue-600 dark:text-blue-400">{pct}%</span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/85 dark:bg-white/12">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               pct === 100 ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'
@@ -2884,7 +2895,7 @@ export const AudioTabScreen: React.FC = () => {
       {/* Level 3: Episodes */}
       {!isFiltering && selectedSubject && selectedChapter && (
         <div className="space-y-3">
-          {/* Chapter Summary Header Banner */}
+          {/* Chapter Summary Header Banner with Visible Progress Bar */}
           {(() => {
             const totalEps = selectedChapter.episodes.length;
             const doneCount = selectedChapter.episodes.filter((ep) =>
@@ -2903,10 +2914,10 @@ export const AudioTabScreen: React.FC = () => {
                   <p className="text-xs font-bold text-blue-600 dark:text-blue-400">
                     {selectedSubject.name} · अध्याय {selectedChapter.chapterNumber}
                   </p>
-                  <h2 className="mt-0.5 text-[16px] font-extrabold leading-snug text-slate-900 dark:text-white">
+                  <h2 className="mt-0.5 line-clamp-2 text-[17px] font-extrabold leading-snug text-slate-900 dark:text-white">
                     {selectedChapter.title}
                   </h2>
-                  <div className="mt-1 flex items-center gap-1.5 text-xs font-medium tabular-nums text-slate-500 dark:text-zinc-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-medium tabular-nums text-slate-500 dark:text-zinc-400">
                     <span>{totalEps} एपिसोड</span>
                     {totalSec > 0 && (
                       <>
@@ -2914,18 +2925,22 @@ export const AudioTabScreen: React.FC = () => {
                         <span>{formatHumanDuration(totalSec)}</span>
                       </>
                     )}
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-blue-600 dark:text-blue-400">
-                      {doneCount}/{totalEps} पूर्ण
-                    </span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        pct === 100 ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
+                  <div className="mt-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-semibold tabular-nums">
+                      <span className="text-slate-600 dark:text-zinc-300">
+                        {doneCount}/{totalEps} पूर्ण
+                      </span>
+                      <span className="text-blue-600 dark:text-blue-400">{pct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/85 dark:bg-white/12">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          pct === 100 ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
