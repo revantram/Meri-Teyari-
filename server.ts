@@ -726,6 +726,312 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
   app.get('/api/audio-proxy', handleAudioProxy);
   app.head('/api/audio-proxy', handleAudioProxy);
 
+  // SSRF-safe Automatic Google Drive Audio Folder Sync (crawls Subject -> Chapter -> Episode hierarchy)
+  const DEFAULT_AUDIO_DRIVE_ROOT_ID = '1vPvHbwwbPgroEpYYQLuwyVAor8aCW_jb';
+  const DRIVE_ID_RE = /^[a-zA-Z0-9_-]{15,120}$/;
+
+  const KNOWN_SUBJECT_DISPLAY_NAMES: Record<string, string> = {
+    'rajasthan bhogol': 'राजस्थान भूगोल',
+    'rajasthan bhugol': 'राजस्थान भूगोल',
+    'rajasthan geography': 'राजस्थान भूगोल',
+  };
+
+  const KNOWN_EPISODE_TITLES: Record<string, string> = {
+    '1CAIiq8aBznRHl-YKTn0NlrL3Ut29uBrw': 'धौलपुर से जैसलमेर 36 मिनट का अंतर',
+    '1L68mWs9q5b0aYFq2cuadIr8zjsueS80U': 'जर्मनी जितना बड़ा पतंगाकार राजस्थान',
+    '1NrZp6yJ6dhz9DBUXR83kbLL2bqQLwhtA': 'राजस्थान के नक्शे की अनोखी पहेलियां',
+  };
+
+  const KNOWN_EPISODE_IDS: Record<string, string> = {
+    '1CAIiq8aBznRHl-YKTn0NlrL3Ut29uBrw': 'raj-geo-ch1-ep1',
+    '1L68mWs9q5b0aYFq2cuadIr8zjsueS80U': 'raj-geo-ch1-ep2',
+    '1NrZp6yJ6dhz9DBUXR83kbLL2bqQLwhtA': 'raj-geo-ch1-ep3',
+  };
+
+  interface DriveParsedEntry {
+    id: string;
+    name: string;
+    isFolder: boolean;
+    isAudio: boolean;
+  }
+
+  interface SyncedAudioEpisode {
+    id: string;
+    episodeNumber: number;
+    title: string;
+    audioUrl: string;
+  }
+
+  interface SyncedAudioChapter {
+    id: string;
+    chapterNumber: number;
+    title: string;
+    episodes: SyncedAudioEpisode[];
+  }
+
+  interface SyncedAudioSubject {
+    id: string;
+    name: string;
+    sortOrder: number;
+    isPublic: boolean;
+    chapters: SyncedAudioChapter[];
+  }
+
+  function decodeBasicHtmlEntities(input: string): string {
+    return input
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)))
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+  }
+
+  function parseLeadingOrderAndCleanName(rawName: string): {
+    explicitOrder: number | null;
+    cleanName: string;
+  } {
+    const trimmed = rawName.trim().replace(/\.(m4a|mp3|mp4|aac|wav|ogg|webm|opus)$/i, '').trim();
+    const match = trimmed.match(/^(?:ep(?:isode)?\s*|अध्याय\s*|भाग\s*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i);
+    if (match) {
+      const orderNum = parseInt(match[1], 10);
+      const remainder = (match[2] || '').trim();
+      return {
+        explicitOrder: Number.isFinite(orderNum) ? orderNum : null,
+        cleanName: remainder || trimmed,
+      };
+    }
+    return { explicitOrder: null, cleanName: trimmed };
+  }
+
+  const naturalHindiCollator = new Intl.Collator(['hi', 'en'], {
+    numeric: true,
+    sensitivity: 'base',
+  });
+
+  function sortDriveEntries(entries: DriveParsedEntry[]): DriveParsedEntry[] {
+    return [...entries].sort((a, b) => {
+      const pa = parseLeadingOrderAndCleanName(a.name);
+      const pb = parseLeadingOrderAndCleanName(b.name);
+      if (pa.explicitOrder !== null && pb.explicitOrder !== null && pa.explicitOrder !== pb.explicitOrder) {
+        return pa.explicitOrder - pb.explicitOrder;
+      }
+      if (pa.explicitOrder !== null && pb.explicitOrder === null) return -1;
+      if (pa.explicitOrder === null && pb.explicitOrder !== null) return 1;
+      return naturalHindiCollator.compare(a.name, b.name);
+    });
+  }
+
+  function parseEmbeddedDriveFolderHtml(html: string): DriveParsedEntry[] {
+    const entries: DriveParsedEntry[] = [];
+    const seen = new Set<string>();
+    const entryChunks = html.split('<div class="flip-entry"');
+
+    for (let i = 1; i < entryChunks.length; i++) {
+      const chunk = entryChunks[i];
+      const idMatch = chunk.match(/id="entry-([a-zA-Z0-9_-]{15,120})"/);
+      const titleMatch = chunk.match(/<div class="flip-entry-title">([\s\S]*?)<\/div>/);
+      if (!idMatch?.[1] || !titleMatch?.[1]) continue;
+
+      const id = idMatch[1];
+      if (seen.has(id)) continue;
+      seen.add(id);
+
+      const rawName = decodeBasicHtmlEntities(titleMatch[1].replace(/<[^>]+>/g, ''));
+      if (!rawName) continue;
+
+      const isFolder =
+        chunk.includes(`/drive/folders/${id}`) ||
+        chunk.includes('aria-label="Folder"') ||
+        chunk.includes('drive-sprite-folder');
+
+      const hasAudioIcon =
+        /\/type\/audio\//i.test(chunk) ||
+        /alt="Audio"/i.test(chunk) ||
+        /\.(m4a|mp3|wav|ogg|aac|webm|opus)$/i.test(rawName);
+
+      // Inside leaf chapter folders, Drive occasionally marks audio files without extension; treat non-folder audio or numeric-named files as audio
+      const isLikelyAudioFile =
+        !isFolder &&
+        (hasAudioIcon ||
+          (!chunk.includes('/document/d/') &&
+            !chunk.includes('/spreadsheets/d/') &&
+            !chunk.includes('/presentation/d/') &&
+            !/\.(pdf|jpg|jpeg|png|gif|webp|txt|doc|docx|xls|xlsx|zip)$/i.test(rawName)));
+
+      entries.push({
+        id,
+        name: rawName,
+        isFolder,
+        isAudio: isLikelyAudioFile,
+      });
+    }
+
+    return sortDriveEntries(entries);
+  }
+
+  async function fetchPublicDriveFolderEntries(
+    folderId: string,
+    budget: { remaining: number }
+  ): Promise<DriveParsedEntry[]> {
+    if (!DRIVE_ID_RE.test(folderId) || budget.remaining <= 0) return [];
+    budget.remaining -= 1;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const url = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
+      const upstream = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; MeriTaiyari-AudioSync/6.4)',
+          'Accept-Language': 'hi-IN,hi;q=0.9,en;q=0.8',
+          'Cache-Control': 'no-cache',
+        },
+        signal: controller.signal,
+      });
+      if (!upstream.ok) return [];
+      const html = await upstream.text();
+      return parseEmbeddedDriveFolderHtml(html);
+    } catch {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function buildEpisodeFromDriveFile(
+    file: DriveParsedEntry,
+    index: number,
+    chapterTitle: string
+  ): SyncedAudioEpisode {
+    const parsed = parseLeadingOrderAndCleanName(file.name);
+    const epNum = parsed.explicitOrder ?? index + 1;
+    const knownTitle = KNOWN_EPISODE_TITLES[file.id];
+    const isBareNumber = /^\d+$/.test(parsed.cleanName);
+    const title = knownTitle
+      ? knownTitle
+      : isBareNumber
+        ? `${chapterTitle} · भाग ${epNum}`
+        : parsed.cleanName;
+
+    return {
+      id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
+      episodeNumber: epNum,
+      title,
+      audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
+    };
+  }
+
+  const driveSyncCache = new Map<string, { syncedAt: number; subjects: SyncedAudioSubject[] }>();
+
+  app.get('/api/audio-drive-sync', async (req: Request, res: Response) => {
+    try {
+      const requestedId = String(req.query.folderId ?? DEFAULT_AUDIO_DRIVE_ROOT_ID).trim();
+      if (!DRIVE_ID_RE.test(requestedId)) {
+        res.status(400).json({ error: 'Invalid Google Drive folder ID.' });
+        return;
+      }
+
+      const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const cached = driveSyncCache.get(requestedId);
+      if (!forceRefresh && cached && Date.now() - cached.syncedAt < 30_000) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          rootFolderId: requestedId,
+          syncedAt: cached.syncedAt,
+          subjects: cached.subjects,
+        });
+        return;
+      }
+
+      const budget = { remaining: 45 };
+      const rootEntries = await fetchPublicDriveFolderEntries(requestedId, budget);
+      const subjectFolders = rootEntries.filter((e) => e.isFolder);
+
+      const subjects: SyncedAudioSubject[] = [];
+
+      for (let sIdx = 0; sIdx < subjectFolders.length; sIdx++) {
+        const subjEntry = subjectFolders[sIdx];
+        const parsedSubj = parseLeadingOrderAndCleanName(subjEntry.name);
+        const normalizedKey = parsedSubj.cleanName.toLowerCase().replace(/\s+/g, ' ').trim();
+        const displaySubjName = KNOWN_SUBJECT_DISPLAY_NAMES[normalizedKey] || parsedSubj.cleanName;
+
+        const level2Entries = await fetchPublicDriveFolderEntries(subjEntry.id, budget);
+        const chapterFolders = level2Entries.filter((e) => e.isFolder);
+        const directAudioFiles = level2Entries.filter((e) => !e.isFolder && e.isAudio);
+
+        const chapters: SyncedAudioChapter[] = [];
+
+        if (chapterFolders.length > 0) {
+          const chapterResults = await Promise.all(
+            chapterFolders.map(async (chapEntry, cIdx) => {
+              const parsedChap = parseLeadingOrderAndCleanName(chapEntry.name);
+              const chapNum = parsedChap.explicitOrder ?? cIdx + 1;
+              const chapTitle = parsedChap.cleanName;
+              const leafEntries = await fetchPublicDriveFolderEntries(chapEntry.id, budget);
+              const audioFiles = leafEntries.filter((e) => !e.isFolder && e.isAudio);
+              const episodes = audioFiles.map((file, epIdx) =>
+                buildEpisodeFromDriveFile(file, epIdx, chapTitle)
+              );
+
+              return {
+                id: `drv-ch-${chapEntry.id}`,
+                chapterNumber: chapNum,
+                title: chapTitle,
+                episodes,
+              };
+            })
+          );
+          chapters.push(...chapterResults);
+        }
+
+        if (directAudioFiles.length > 0) {
+          const nextNum = chapters.length + 1;
+          chapters.push({
+            id: `drv-ch-direct-${subjEntry.id}`,
+            chapterNumber: nextNum,
+            title: displaySubjName,
+            episodes: directAudioFiles.map((file, epIdx) =>
+              buildEpisodeFromDriveFile(file, epIdx, displaySubjName)
+            ),
+          });
+        }
+
+        chapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
+
+        subjects.push({
+          id: `drv-subj-${subjEntry.id}`,
+          name: displaySubjName,
+          sortOrder: parsedSubj.explicitOrder ?? sIdx + 1,
+          isPublic: true,
+          chapters,
+        });
+      }
+
+      subjects.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+
+      const syncedAt = Date.now();
+      if (subjects.length > 0) {
+        driveSyncCache.set(requestedId, { syncedAt, subjects });
+      }
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        rootFolderId: requestedId,
+        syncedAt,
+        subjects,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Google Drive audio sync failed';
+      res.status(502).json({ error: message });
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {

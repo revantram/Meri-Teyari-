@@ -15,6 +15,7 @@ import {
   doc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -40,7 +41,20 @@ export const WORKSPACE_SCOPES = [
 export const BOOTSTRAP_ADMIN_EMAIL = 'revantrambhati@gmail.com';
 
 export const app: FirebaseApp = initializeApp(firebaseConfig);
-export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function initResilientFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db: Firestore = initResilientFirestore();
 export const auth: Auth = getAuth(app);
 
 // Explicitly enforce persistent auth across browser/WebView restarts
@@ -134,19 +148,34 @@ export function getQuotaUpgradeUrl(): string {
   return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
-// Mandatory startup connectivity check
+// Mandatory startup connectivity check (with single retry for proxy/WebView warm-up)
 export async function testConnection(): Promise<boolean> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration. Firestore client is offline.');
-      return false;
-    }
-    // Permission denied on test/connection confirms Firestore server is reachable
-    return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
   }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      return true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      const isOfflineErr =
+        msg.includes('the client is offline') ||
+        msg.includes('could not reach cloud firestore') ||
+        msg.includes('unavailable');
+      if (isOfflineErr) {
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          continue;
+        }
+        console.warn('[Firebase] Firestore backend unreachable; operating in offline fallback mode.');
+        return false;
+      }
+      // Permission denied on test/connection confirms Firestore server is reachable
+      return true;
+    }
+  }
+  return false;
 }
 
 void testConnection();

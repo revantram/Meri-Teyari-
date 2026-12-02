@@ -1493,7 +1493,7 @@ function init() {
     if (toggleEl) toggleEl.checked = enabled;
     if (subEl) {
       subEl.textContent = enabled
-        ? 'सही उत्तर पर हल्का साउंड इफ़ेक्ट चालू है'
+        ? 'सही व गलत उत्तर पर साउंड इफ़ेक्ट चालू है'
         : 'क्विज़ साउंड इफ़ेक्ट बंद है';
     }
     if (iconEl) iconEl.textContent = enabled ? '🔊' : '🔇';
@@ -1553,6 +1553,29 @@ function init() {
       gain2.connect(masterGain);
       osc2.start(now + 0.055);
       osc2.stop(now + 0.27);
+    } catch (e) {
+      // Safely ignore audio playback errors on restricted devices
+    }
+  }
+
+  let wrongAnswerAudioEl = null;
+  function playWrongAnswerSound() {
+    if (!AppState.quizSoundEnabled) return;
+    try {
+      const isFileProto = window.location && window.location.protocol === 'file:';
+      const soundSrc = isFileProto
+        ? 'assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3'
+        : '/assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3';
+      if (!wrongAnswerAudioEl) {
+        wrongAnswerAudioEl = new Audio(soundSrc);
+        wrongAnswerAudioEl.preload = 'auto';
+        wrongAnswerAudioEl.volume = 0.85;
+      }
+      wrongAnswerAudioEl.currentTime = 0;
+      const playPromise = wrongAnswerAudioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
     } catch (e) {
       // Safely ignore audio playback errors on restricted devices
     }
@@ -2370,21 +2393,23 @@ async function downloadAllSelectedBundles() {
         }
       }
 
-      // 1.5. Timer Bar & Header Pill click / toggle
-      const timerTriggerEl = e.target.closest('#exam-timer-bar, #header-timer-pill');
-      if (timerTriggerEl) {
-        if (!AppState.examTimerId || AppState.examTimeRemaining <= 0) {
-          const qCount = AppState.activeContext?.questions?.length || 10;
-          const duration = (qCount === 10 ? 5 : (qCount <= 20 ? 10 : 30)) * 60;
-          startTimerBar(duration, `⚡ टेस्ट टाइमर (${Math.round(duration/60)} मिनट)`);
-          showToast(`⏱️ ${Math.round(duration/60)} मिनट का टाइमर प्रारंभ हुआ!`);
-        } else {
-          const rem = Math.max(0, AppState.examTimeRemaining);
-          const mins = Math.floor(rem / 60);
-          const secs = rem % 60;
-          showToast(`⏱️ शेष परीक्षा समय: ${mins} मिनट ${String(secs).padStart(2, '0')} सेकंड`);
+      // 1.5. Timer Pill click / toggle (never intercept action buttons like 📄 PDF inside #exam-timer-bar)
+      if (!e.target.closest('[data-action]')) {
+        const timerTriggerEl = e.target.closest('#test-strip-timer, #header-timer-pill');
+        if (timerTriggerEl) {
+          if (!AppState.examTimerId || AppState.examTimeRemaining <= 0) {
+            const qCount = AppState.activeContext?.questions?.length || 10;
+            const duration = (qCount === 10 ? 5 : (qCount <= 20 ? 10 : 30)) * 60;
+            startTimerBar(duration, `⚡ टेस्ट टाइमर (${Math.round(duration/60)} मिनट)`);
+            showToast(`⏱️ ${Math.round(duration/60)} मिनट का टाइमर प्रारंभ हुआ!`);
+          } else {
+            const rem = Math.max(0, AppState.examTimeRemaining);
+            const mins = Math.floor(rem / 60);
+            const secs = rem % 60;
+            showToast(`⏱️ शेष परीक्षा समय: ${mins} मिनट ${String(secs).padStart(2, '0')} सेकंड`);
+          }
+          return;
         }
-        return;
       }
 
       // 2. Action elements
@@ -6323,9 +6348,11 @@ async function downloadAllSelectedBundles() {
       updateWorkspaceHeaderInfo();
       updateTestStripScore();
 
-      // Telegram-style confetti + gentle sound chime ONLY on first-time correct answer
+      // Telegram-style confetti + chime on first-time correct answer; wrong sound effect on wrong answer
       if (isCorrect) {
         celebrateCorrectAnswer(qId);
+      } else {
+        playWrongAnswerSound();
       }
 
       // In Rapid Fire Mix or Custom Test, check if all questions are completed
@@ -7764,7 +7791,13 @@ async function downloadAllSelectedBundles() {
     });
 
     const filterBar = document.getElementById('workspace-bookmark-filters');
-    if (filterBar) filterBar.style.display = 'flex';
+    if (filterBar) {
+      filterBar.style.display = 'flex';
+      currentBookmarkFilter = 'all';
+      filterBar.querySelectorAll('.folder-chip').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-tag') === 'all');
+      });
+    }
   }
 
   // ================= GEMINI AI QUESTION GENERATION =================

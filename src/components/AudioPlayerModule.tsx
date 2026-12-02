@@ -96,10 +96,12 @@ export type SleepTimerMode = 'off' | '15' | '30' | '45' | 'end_of_episode';
 declare global {
   interface Window {
     handleAudioBackPressed?: () => boolean;
+    onNativeDriveFolderFetched?: (callbackId: string, ok: boolean, payload: string) => void;
     AndroidNative?: {
       notifyAudioPlaybackState?: (playing: boolean, title: string, subtitle: string) => void;
       chooseGoogleAccount?: () => void;
       signInWithGoogleNative?: () => void;
+      fetchDriveFolderHtmlNative?: (folderId: string, callbackId: string) => void;
     };
   }
 }
@@ -250,9 +252,44 @@ export const INITIAL_AUDIO_SUBJECTS: AudioSubject[] = [
           },
         ],
       },
+      {
+        id: 'drv-ch-1sFgCG48hxlGijBD6xYxvHwCuU7jQ871k',
+        chapterNumber: 2,
+        title: 'राजस्थान की जलवायु का परिचय',
+        episodes: [
+          {
+            id: 'drv-ep-1qBGBeINfpJz1xnlPI7kMGiZazWBiVRze',
+            episodeNumber: 1,
+            title: 'राजस्थान की जलवायु का परिचय · भाग 1',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1qBGBeINfpJz1xnlPI7kMGiZazWBiVRze',
+            format: 'M4A',
+          },
+        ],
+      },
     ],
   },
 ];
+
+const DRIVE_AUDIO_ROOT_FOLDER_ID = '1vPvHbwwbPgroEpYYQLuwyVAor8aCW_jb';
+
+const KNOWN_SUBJECT_DISPLAY_NAMES: Record<string, string> = {
+  'rajasthan bhogol': 'राजस्थान भूगोल',
+  'rajasthan bhugol': 'राजस्थान भूगोल',
+  'rajasthan geography': 'राजस्थान भूगोल',
+};
+
+const KNOWN_EPISODE_TITLES: Record<string, string> = {
+  '1CAIiq8aBznRHl-YKTn0NlrL3Ut29uBrw': 'धौलपुर से जैसलमेर 36 मिनट का अंतर',
+  '1L68mWs9q5b0aYFq2cuadIr8zjsueS80U': 'जर्मनी जितना बड़ा पतंगाकार राजस्थान',
+  '1NrZp6yJ6dhz9DBUXR83kbLL2bqQLwhtA': 'राजस्थान के नक्शे की अनोखी पहेलियां',
+};
+
+const KNOWN_EPISODE_IDS: Record<string, string> = {
+  '1CAIiq8aBznRHl-YKTn0NlrL3Ut29uBrw': 'raj-geo-ch1-ep1',
+  '1L68mWs9q5b0aYFq2cuadIr8zjsueS80U': 'raj-geo-ch1-ep2',
+  '1NrZp6yJ6dhz9DBUXR83kbLL2bqQLwhtA': 'raj-geo-ch1-ep3',
+};
 
 // Known baseline metadata indexed by Drive File ID for instant zero-latency display
 const KNOWN_DRIVE_META: Record<string, EpisodeMetaInfo> = {
@@ -271,7 +308,246 @@ const STORAGE_KEYS = {
   AUTOPLAY: 'mt_audio_autoplay_v1',
   SPEED: 'mt_audio_speed_v1',
   META: 'mt_audio_meta_v1',
+  DRIVE_CACHE: 'mt_audio_drive_cache_v1',
 };
+
+// Client-side Drive folder HTML parser (used by standalone Android APK via AndroidNative bridge)
+interface ClientDriveEntry {
+  id: string;
+  name: string;
+  isFolder: boolean;
+  isAudio: boolean;
+}
+
+const nativeDriveCallbacks = new Map<string, (ok: boolean, payload: string) => void>();
+
+function ensureNativeDriveCallbackInstalled() {
+  if (typeof window === 'undefined') return;
+  if (!window.onNativeDriveFolderFetched) {
+    window.onNativeDriveFolderFetched = (callbackId: string, ok: boolean, payload: string) => {
+      const cb = nativeDriveCallbacks.get(callbackId);
+      if (cb) {
+        nativeDriveCallbacks.delete(callbackId);
+        cb(ok, payload);
+      }
+    };
+  }
+}
+
+function decodeBase64Utf8(b64: string): string {
+  try {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch {
+    return '';
+  }
+}
+
+function decodeHtmlEntitiesClient(input: string): string {
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+}
+
+function parseLeadingOrderClient(rawName: string): { explicitOrder: number | null; cleanName: string } {
+  const trimmed = rawName.trim().replace(/\.(m4a|mp3|mp4|aac|wav|ogg|webm|opus)$/i, '').trim();
+  const match = trimmed.match(/^(?:ep(?:isode)?\s*|अध्याय\s*|भाग\s*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i);
+  if (match) {
+    const orderNum = parseInt(match[1], 10);
+    const remainder = (match[2] || '').trim();
+    return {
+      explicitOrder: Number.isFinite(orderNum) ? orderNum : null,
+      cleanName: remainder || trimmed,
+    };
+  }
+  return { explicitOrder: null, cleanName: trimmed };
+}
+
+function parseEmbeddedDriveHtmlClient(html: string): ClientDriveEntry[] {
+  const entries: ClientDriveEntry[] = [];
+  const seen = new Set<string>();
+  const chunks = html.split('<div class="flip-entry"');
+  const collator = new Intl.Collator(['hi', 'en'], { numeric: true, sensitivity: 'base' });
+
+  for (let i = 1; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    const idMatch = chunk.match(/id="entry-([a-zA-Z0-9_-]{15,120})"/);
+    const titleMatch = chunk.match(/<div class="flip-entry-title">([\s\S]*?)<\/div>/);
+    if (!idMatch?.[1] || !titleMatch?.[1]) continue;
+
+    const id = idMatch[1];
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const rawName = decodeHtmlEntitiesClient(titleMatch[1].replace(/<[^>]+>/g, ''));
+    if (!rawName) continue;
+
+    const isFolder =
+      chunk.includes(`/drive/folders/${id}`) ||
+      chunk.includes('aria-label="Folder"') ||
+      chunk.includes('drive-sprite-folder');
+
+    const hasAudioIcon =
+      /\/type\/audio\//i.test(chunk) ||
+      /alt="Audio"/i.test(chunk) ||
+      /\.(m4a|mp3|wav|ogg|aac|webm|opus)$/i.test(rawName);
+
+    const isAudio =
+      !isFolder &&
+      (hasAudioIcon ||
+        (!chunk.includes('/document/d/') &&
+          !chunk.includes('/spreadsheets/d/') &&
+          !chunk.includes('/presentation/d/') &&
+          !/\.(pdf|jpg|jpeg|png|gif|webp|txt|doc|docx|xls|xlsx|zip)$/i.test(rawName)));
+
+    entries.push({ id, name: rawName, isFolder, isAudio });
+  }
+
+  return entries.sort((a, b) => {
+    const pa = parseLeadingOrderClient(a.name);
+    const pb = parseLeadingOrderClient(b.name);
+    if (pa.explicitOrder !== null && pb.explicitOrder !== null && pa.explicitOrder !== pb.explicitOrder) {
+      return pa.explicitOrder - pb.explicitOrder;
+    }
+    if (pa.explicitOrder !== null && pb.explicitOrder === null) return -1;
+    if (pa.explicitOrder === null && pb.explicitOrder !== null) return 1;
+    return collator.compare(a.name, b.name);
+  });
+}
+
+function fetchDriveFolderEntriesNative(folderId: string): Promise<ClientDriveEntry[]> {
+  return new Promise((resolve) => {
+    const bridge = window.AndroidNative?.fetchDriveFolderHtmlNative;
+    if (!bridge) {
+      resolve([]);
+      return;
+    }
+    ensureNativeDriveCallbackInstalled();
+    const cbId = `drv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const timer = window.setTimeout(() => {
+      nativeDriveCallbacks.delete(cbId);
+      resolve([]);
+    }, 18000);
+    nativeDriveCallbacks.set(cbId, (ok, payload) => {
+      window.clearTimeout(timer);
+      if (!ok || !payload) {
+        resolve([]);
+        return;
+      }
+      resolve(parseEmbeddedDriveHtmlClient(decodeBase64Utf8(payload)));
+    });
+    try {
+      bridge(folderId, cbId);
+    } catch {
+      window.clearTimeout(timer);
+      nativeDriveCallbacks.delete(cbId);
+      resolve([]);
+    }
+  });
+}
+
+async function syncDriveSubjectsViaAndroidNative(rootFolderId: string): Promise<AudioSubject[]> {
+  const rootEntries = await fetchDriveFolderEntriesNative(rootFolderId);
+  const subjectFolders = rootEntries.filter((e) => e.isFolder);
+  const subjects: AudioSubject[] = [];
+
+  for (let sIdx = 0; sIdx < subjectFolders.length; sIdx++) {
+    const subjEntry = subjectFolders[sIdx];
+    const parsedSubj = parseLeadingOrderClient(subjEntry.name);
+    const normKey = parsedSubj.cleanName.toLowerCase().replace(/\s+/g, ' ').trim();
+    const displaySubjName = KNOWN_SUBJECT_DISPLAY_NAMES[normKey] || parsedSubj.cleanName;
+
+    const level2 = await fetchDriveFolderEntriesNative(subjEntry.id);
+    const chapterFolders = level2.filter((e) => e.isFolder);
+    const directAudio = level2.filter((e) => !e.isFolder && e.isAudio);
+    const chapters: AudioChapter[] = [];
+
+    for (let cIdx = 0; cIdx < chapterFolders.length; cIdx++) {
+      const chapEntry = chapterFolders[cIdx];
+      const parsedChap = parseLeadingOrderClient(chapEntry.name);
+      const chapNum = parsedChap.explicitOrder ?? cIdx + 1;
+      const chapTitle = parsedChap.cleanName;
+      const leafEntries = await fetchDriveFolderEntriesNative(chapEntry.id);
+      const audioFiles = leafEntries.filter((e) => !e.isFolder && e.isAudio);
+      const episodes: AudioEpisode[] = audioFiles.map((file, epIdx) => {
+        const parsedEp = parseLeadingOrderClient(file.name);
+        const epNum = parsedEp.explicitOrder ?? epIdx + 1;
+        const knownTitle = KNOWN_EPISODE_TITLES[file.id];
+        const isBareNum = /^\d+$/.test(parsedEp.cleanName);
+        return {
+          id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
+          episodeNumber: epNum,
+          title: knownTitle ? knownTitle : isBareNum ? `${chapTitle} · भाग ${epNum}` : parsedEp.cleanName,
+          audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
+          durationSec: KNOWN_DRIVE_META[file.id]?.durationSec,
+          fileSizeLabel: KNOWN_DRIVE_META[file.id]?.sizeLabel,
+          format: KNOWN_DRIVE_META[file.id]?.format || 'M4A',
+        };
+      });
+      chapters.push({
+        id: `drv-ch-${chapEntry.id}`,
+        chapterNumber: chapNum,
+        title: chapTitle,
+        episodes,
+      });
+    }
+
+    if (directAudio.length > 0) {
+      chapters.push({
+        id: `drv-ch-direct-${subjEntry.id}`,
+        chapterNumber: chapters.length + 1,
+        title: displaySubjName,
+        episodes: directAudio.map((file, epIdx) => {
+          const parsedEp = parseLeadingOrderClient(file.name);
+          const epNum = parsedEp.explicitOrder ?? epIdx + 1;
+          const knownTitle = KNOWN_EPISODE_TITLES[file.id];
+          const isBareNum = /^\d+$/.test(parsedEp.cleanName);
+          return {
+            id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
+            episodeNumber: epNum,
+            title: knownTitle ? knownTitle : isBareNum ? `${displaySubjName} · भाग ${epNum}` : parsedEp.cleanName,
+            audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
+            durationSec: KNOWN_DRIVE_META[file.id]?.durationSec,
+            fileSizeLabel: KNOWN_DRIVE_META[file.id]?.sizeLabel,
+            format: KNOWN_DRIVE_META[file.id]?.format || 'M4A',
+          };
+        }),
+      });
+    }
+
+    chapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
+    subjects.push({
+      id: `drv-subj-${subjEntry.id}`,
+      name: displaySubjName,
+      sortOrder: parsedSubj.explicitOrder ?? sIdx + 1,
+      isPublic: true,
+      chapters,
+    });
+  }
+
+  return subjects.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+}
+
+function mergeDriveAndFirestoreSubjects(
+  driveList: AudioSubject[],
+  firestoreList: AudioSubject[]
+): AudioSubject[] {
+  const base = driveList.length > 0 ? driveList : INITIAL_AUDIO_SUBJECTS;
+  if (firestoreList.length === 0) return base;
+
+  const seenNames = new Set(base.map((s) => s.name.trim().toLowerCase()));
+  const extras = firestoreList.filter((fs) => !seenNames.has(fs.name.trim().toLowerCase()));
+  return [...base, ...extras].sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+}
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -522,6 +798,9 @@ interface AudioContextValue {
   registerTabBackHandler: (fn: (() => boolean) | null) => void;
   saveSubjectToFirestore: (subject: AudioSubject) => Promise<void>;
   deleteSubjectFromFirestore: (subjectId: string) => Promise<void>;
+  syncDriveFolderToFirestore: (
+    folderInput?: string
+  ) => Promise<{ subjectsCount: number; chaptersCount: number; episodesCount: number }>;
 }
 
 const AudioPlayerContext = createContext<AudioContextValue | null>(null);
@@ -537,7 +816,15 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const lastSavedSecRef = useRef<number>(0);
   const tabBackHandlerRef = useRef<(() => boolean) | null>(null);
 
-  const [subjects, setSubjects] = useState<AudioSubject[]>(INITIAL_AUDIO_SUBJECTS);
+  const [driveSubjects, setDriveSubjects] = useState<AudioSubject[]>(() => {
+    const cached = readJson<AudioSubject[]>(STORAGE_KEYS.DRIVE_CACHE, []);
+    return Array.isArray(cached) && cached.length > 0 ? cached : INITIAL_AUDIO_SUBJECTS;
+  });
+  const [firestoreSubjects, setFirestoreSubjects] = useState<AudioSubject[]>([]);
+  const subjects = useMemo(
+    () => mergeDriveAndFirestoreSubjects(driveSubjects, firestoreSubjects),
+    [driveSubjects, firestoreSubjects]
+  );
   const [isLiveSynced, setIsLiveSynced] = useState(false);
 
   const [queue, setQueue] = useState<ActiveTrack[]>([]);
@@ -688,6 +975,73 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [currentTrack, isExpanded]);
 
+  // Automatic Live Google Drive Folder Sync (on app open, Audio tab activation, and foreground resume)
+  const driveSyncInFlightRef = useRef(false);
+  const lastDriveSyncTsRef = useRef(0);
+
+  const syncFromGoogleDrive = useCallback(async (force = false) => {
+    if (driveSyncInFlightRef.current) return;
+    if (!force && Date.now() - lastDriveSyncTsRef.current < 15_000) return;
+    driveSyncInFlightRef.current = true;
+    try {
+      let synced: AudioSubject[] = [];
+      if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+        const res = await fetch(
+          `/api/audio-drive-sync?folderId=${encodeURIComponent(DRIVE_AUDIO_ROOT_FOLDER_ID)}${force ? '&refresh=1' : ''}`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { subjects?: Record<string, unknown>[] };
+          if (Array.isArray(data.subjects) && data.subjects.length > 0) {
+            synced = data.subjects.map((s) =>
+              normalizeSubjectDoc(String(s.id || s.name || 'subject'), s)
+            );
+          }
+        }
+      } else if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
+        synced = await syncDriveSubjectsViaAndroidNative(DRIVE_AUDIO_ROOT_FOLDER_ID);
+      }
+
+      if (synced.length > 0) {
+        lastDriveSyncTsRef.current = Date.now();
+        setDriveSubjects(synced);
+        writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
+        setIsLiveSynced(true);
+      }
+    } catch {
+      // Keep cached/fallback subjects cleanly if offline
+    } finally {
+      driveSyncInFlightRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    void syncFromGoogleDrive(true);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFromGoogleDrive(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // Re-sync silently whenever user switches to the "ऑडियो" tab
+    const audioTabEl = document.getElementById('tab-audio');
+    let tabObserver: MutationObserver | null = null;
+    if (audioTabEl) {
+      tabObserver = new MutationObserver(() => {
+        if (audioTabEl.classList.contains('active')) {
+          void syncFromGoogleDrive(false);
+        }
+      });
+      tabObserver.observe(audioTabEl, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (tabObserver) tabObserver.disconnect();
+    };
+  }, [syncFromGoogleDrive]);
+
   // Firestore Live Sync (collection: "audio_series") gated on auth readiness
   useEffect(() => {
     let unsubSnapshot: (() => void) | null = null;
@@ -698,7 +1052,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         unsubSnapshot = null;
       }
       if (!fbUser) {
-        setIsLiveSynced(false);
+        setFirestoreSubjects([]);
         return;
       }
       try {
@@ -711,8 +1065,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
           q,
           (snapshot) => {
             if (snapshot.empty) {
-              setSubjects(INITIAL_AUDIO_SUBJECTS);
-              setIsLiveSynced(true);
+              setFirestoreSubjects([]);
               return;
             }
             const remoteSubjects = snapshot.docs
@@ -721,18 +1074,17 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
               )
               .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 
+            setFirestoreSubjects(remoteSubjects);
             if (remoteSubjects.length > 0) {
-              setSubjects(remoteSubjects);
               setIsLiveSynced(true);
             }
           },
           (error) => {
             console.warn('[Audio Firestore onSnapshot fallback]:', error.message);
-            setIsLiveSynced(false);
           }
         );
       } catch {
-        setIsLiveSynced(false);
+        // Fallback smoothly to Drive subjects
       }
     });
 
@@ -803,6 +1155,72 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       handleFirestoreError(error, OperationType.DELETE, docPath);
     }
   }, []);
+
+  const syncDriveFolderToFirestore = useCallback(
+    async (folderInput?: string) => {
+      const raw = String(folderInput || '').trim();
+      let folderId = DRIVE_AUDIO_ROOT_FOLDER_ID;
+      if (raw) {
+        const folderMatch =
+          raw.match(/\/folders\/([a-zA-Z0-9_-]{15,120})/) ||
+          raw.match(/[?&]id=([a-zA-Z0-9_-]{15,120})/) ||
+          (/^[a-zA-Z0-9_-]{15,120}$/.test(raw) ? [raw, raw] : null);
+        if (!folderMatch || !folderMatch[1]) {
+          throw new Error('कृपया वैध Google Drive फ़ोल्डर लिंक या फ़ोल्डर ID पेस्ट करें।');
+        }
+        folderId = folderMatch[1];
+      }
+
+      let synced: AudioSubject[] = [];
+      if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+        const res = await fetch(
+          `/api/audio-drive-sync?folderId=${encodeURIComponent(folderId)}&refresh=1`
+        );
+        const data = (await res.json()) as {
+          subjects?: Record<string, unknown>[];
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error || 'Google Drive फ़ोल्डर पढ़ने में त्रुटि हुई।');
+        }
+        if (Array.isArray(data.subjects)) {
+          synced = data.subjects.map((s) =>
+            normalizeSubjectDoc(String(s.id || s.name || 'subject'), s)
+          );
+        }
+      } else if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
+        synced = await syncDriveSubjectsViaAndroidNative(folderId);
+      } else {
+        throw new Error('Google Drive फ़ोल्डर स्कैन इस वातावरण में उपलब्ध नहीं है।');
+      }
+
+      if (synced.length === 0) {
+        throw new Error(
+          'इस Google Drive फ़ोल्डर में कोई पब्लिक ऑडियो फ़ाइल नहीं मिली। कृपया फ़ोल्डर की शेयरिंग "Anyone with the link" रखें।'
+        );
+      }
+
+      for (const subj of synced) {
+        await saveSubjectToFirestore({ ...subj, isPublic: true });
+      }
+
+      lastDriveSyncTsRef.current = Date.now();
+      setDriveSubjects(synced);
+      writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
+      setIsLiveSynced(true);
+
+      let chaptersCount = 0;
+      let episodesCount = 0;
+      for (const subj of synced) {
+        chaptersCount += subj.chapters.length;
+        for (const ch of subj.chapters) {
+          episodesCount += ch.episodes.length;
+        }
+      }
+      return { subjectsCount: synced.length, chaptersCount, episodesCount };
+    },
+    [saveSubjectToFirestore]
+  );
 
   const persistProgress = useCallback((episodeId: string, sec: number) => {
     const floored = Math.max(0, Math.floor(sec));
@@ -1413,6 +1831,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         registerTabBackHandler,
         saveSubjectToFirestore,
         deleteSubjectFromFirestore,
+        syncDriveFolderToFirestore,
       }}
     >
       {children}
@@ -1798,8 +2217,16 @@ interface AdminAudioModalProps {
 }
 
 const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose }) => {
-  const { subjects, saveSubjectToFirestore, deleteSubjectFromFirestore } = useAudioPlayer();
+  const {
+    subjects,
+    saveSubjectToFirestore,
+    deleteSubjectFromFirestore,
+    syncDriveFolderToFirestore,
+  } = useAudioPlayer();
 
+  const [driveFolderInput, setDriveFolderInput] = useState(
+    `https://drive.google.com/drive/folders/${DRIVE_AUDIO_ROOT_FOLDER_ID}`
+  );
   const [rawDriveInput, setRawDriveInput] = useState('');
   const [copiedConverted, setCopiedConverted] = useState(false);
 
@@ -1865,25 +2292,27 @@ const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose 
     }
   };
 
-  const handleSeedInitial = async () => {
+  const handleDriveFolderSyncToFirestore = async () => {
     setBusy(true);
     setFeedback(null);
     try {
-      for (const subj of INITIAL_AUDIO_SUBJECTS) {
-        await saveSubjectToFirestore(subj);
-      }
+      const summary = await syncDriveFolderToFirestore(driveFolderInput);
       setFeedback({
         type: 'ok',
-        text: 'डिफ़ॉल्ट "राजस्थान भूगोल" सीरीज़ Firestore (audio_series) में लाइव सिंक हो गई!',
+        text: `Google Drive से सीधे ${summary.subjectsCount} विषय, ${summary.chaptersCount} अध्याय और ${summary.episodesCount} एपिसोड सीरीज़-वार Firebase (audio_series) में लाइव पब्लिश हो गए!`,
       });
     } catch (err) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Firestore में सिंक विफल रहा।',
+        text: err instanceof Error ? err.message : 'Google Drive से Firestore सिंक विफल रहा।',
       });
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleSeedInitial = async () => {
+    await handleDriveFolderSyncToFirestore();
   };
 
   const handleAddEpisodeToCloud = async (e: React.FormEvent) => {
@@ -2056,6 +2485,43 @@ const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose 
             </div>
           )}
 
+          {/* 1-Click Automatic Google Drive Folder -> Firebase Firestore Live Publish */}
+          <div className="space-y-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-400/30 dark:bg-blue-500/10">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-300">
+                <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
+                <span>Google Drive से सीधे Firebase में लाइव पब्लिश करें</span>
+              </div>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-zinc-300">
+              मैनुअल भरने की ज़रूरत नहीं — Drive फ़ोल्डर में मौजूद सभी विषय, अध्याय के नाम और पार्ट्स सीरीज़-वार कॉपी होकर सीधे Firestore में सभी यूज़र्स के लिए लाइव हो जाएंगे।
+            </p>
+            <input
+              type="text"
+              value={driveFolderInput}
+              onChange={(e) => setDriveFolderInput(e.target.value)}
+              placeholder="Google Drive फ़ोल्डर लिंक पेस्ट करें"
+              className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none dark:border-white/15 dark:bg-black/70 dark:text-white dark:placeholder-zinc-500"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleDriveFolderSyncToFirestore()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-55"
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {busy
+                  ? 'Google Drive स्कैन व Firestore में पब्लिश हो रहा है...'
+                  : 'Drive से कॉपी कर Firestore में लाइव पब्लिश करें'}
+              </span>
+            </button>
+          </div>
+
           {/* Quick Google Drive Link Auto-Converter */}
           <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-300">
@@ -2090,7 +2556,7 @@ const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose 
           <form onSubmit={(e) => void handleAddEpisodeToCloud(e)} className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                नया ऑडियो एपिसोड लाइव जोड़ें
+                मैनुअल ऑडियो एपिसोड जोड़ें (वैकल्पिक)
               </span>
               <button
                 type="button"
@@ -2098,7 +2564,7 @@ const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose 
                 onClick={() => void handleSeedInitial()}
                 className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
               >
-                डिफ़ॉल्ट डेटा सिंक करें
+                Drive से सिंक करें
               </button>
             </div>
 

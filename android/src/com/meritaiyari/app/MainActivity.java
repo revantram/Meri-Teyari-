@@ -815,6 +815,65 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void fetchDriveFolderHtmlNative(final String folderId, final String callbackId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection conn = null;
+                    try {
+                        String safeId = folderId != null ? folderId.trim() : "";
+                        if (!safeId.matches("^[a-zA-Z0-9_-]{15,120}$")) {
+                            evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", false, " + jsQuote("Invalid folder ID") + ")");
+                            return;
+                        }
+                        String targetUrl = "https://drive.google.com/embeddedfolderview?id=" + safeId + "#list";
+                        String currentUrl = targetUrl;
+                        int redirects = 0;
+                        while (redirects < 5) {
+                            conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                            conn.setInstanceFollowRedirects(true);
+                            conn.setUseCaches(false);
+                            conn.setRequestProperty("Cache-Control", "no-cache");
+                            conn.setRequestProperty("Accept-Language", "hi-IN,hi;q=0.9,en;q=0.8");
+                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + "; MeriTaiyariApp)");
+                            conn.setConnectTimeout(15000);
+                            conn.setReadTimeout(20000);
+                            int status = conn.getResponseCode();
+                            if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                                String loc = conn.getHeaderField("Location");
+                                if (loc != null) {
+                                    conn.disconnect();
+                                    currentUrl = loc;
+                                    redirects++;
+                                    continue;
+                                }
+                            }
+                            break;
+                        }
+                        if (conn == null || conn.getResponseCode() >= 400) {
+                            evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", false, " + jsQuote("HTTP error") + ")");
+                            return;
+                        }
+                        InputStream in = conn.getInputStream();
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                        }
+                        in.close();
+                        final String b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                        evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", true, " + jsQuote(b64) + ")");
+                    } catch (final Exception e) {
+                        evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", false, " + jsQuote(e.getMessage()) + ")");
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void chooseGoogleAccount() {
             runOnUiThread(new Runnable() {
                 @Override
