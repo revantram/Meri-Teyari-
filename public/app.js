@@ -4670,11 +4670,14 @@ async function downloadAllSelectedBundles() {
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
+    const hasH1OrH2 = children.some((el) => el.tagName === 'H1' || el.tagName === 'H2');
     for (const el of children) {
       const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text && el.tagName !== 'TABLE') continue;
 
-      const isTopicHeading = el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text);
+      const isTopicHeading = hasH1OrH2
+        ? (el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text))
+        : (el.tagName === 'H3' || /^#{1,3}\s+/.test(text));
       if (isTopicHeading) {
         const cleanTitle = text.replace(/^#+\s*/, '').trim();
         if (cleanTitle && cleanTitle !== '________________') {
