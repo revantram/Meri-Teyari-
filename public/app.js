@@ -4663,11 +4663,10 @@ async function downloadAllSelectedBundles() {
     return clone.outerHTML || '';
   }
 
-  function parseSpecialInfoHtml(rawHtml) {
+  function parseSpecialInfoTabHtml(rawHtml) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
-    const result = { rajasthan: [], national: [], updatedAt: Date.now() };
-    let currentCat = 'rajasthan';
+    const topics = [];
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
@@ -4675,28 +4674,12 @@ async function downloadAllSelectedBundles() {
       const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text && el.tagName !== 'TABLE') continue;
 
-      const lower = text.toLowerCase();
-      const isH1 = el.tagName === 'H1' || /^#\s+/.test(text);
-      const isRajHeader = isH1 && (lower === 'rajasthan' || lower === '# rajasthan' || text === 'राजस्थान' || text === '# राजस्थान');
-      const isNatHeader = isH1 && (text.includes('राष्ट्रीय एवं अंतरराष्ट्रीय') || lower === 'national' || lower === '# national');
-
-      if (isRajHeader) {
-        currentCat = 'rajasthan';
-        currentTopic = null;
-        continue;
-      }
-      if (isNatHeader) {
-        currentCat = 'national';
-        currentTopic = null;
-        continue;
-      }
-
-      const isTopicHeading = el.tagName === 'H2' || el.tagName === 'H1' || /^#{1,2}\s+/.test(text);
+      const isTopicHeading = el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text);
       if (isTopicHeading) {
         const cleanTitle = text.replace(/^#+\s*/, '').trim();
         if (cleanTitle && cleanTitle !== '________________') {
           currentTopic = { title: cleanTitle, html: '' };
-          result[currentCat].push(currentTopic);
+          topics.push(currentTopic);
         }
         continue;
       }
@@ -4705,7 +4688,7 @@ async function downloadAllSelectedBundles() {
         currentTopic.html += cleanSpecialDocNodeHtml(el);
       }
     }
-    return result;
+    return topics;
   }
 
   function renderSpecialInfoTopics() {
@@ -4744,18 +4727,24 @@ async function downloadAllSelectedBundles() {
     if (isManual && btnEl) btnEl.textContent = '⏳ सिंक...';
     if (statusEl && isManual) statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
 
-    const url = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&_ts=${Date.now()}`;
+    const ts = Date.now();
+    const rajUrl = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&tab=t.0&_ts=${ts}`;
+    const natUrl = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&tab=t.co4j37rqlroh&_ts=${ts}`;
     try {
-      const resp = await fetch(url, { cache: 'no-store' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const html = await resp.text();
-      const parsed = parseSpecialInfoHtml(html);
-      if (parsed.rajasthan.length > 0 || parsed.national.length > 0) {
+      const [rajResp, natResp] = await Promise.all([
+        fetch(rajUrl, { cache: 'no-store' }),
+        fetch(natUrl, { cache: 'no-store' }),
+      ]);
+      if (!rajResp.ok && !natResp.ok) throw new Error('HTTP error');
+      const rajasthan = rajResp.ok ? parseSpecialInfoTabHtml(await rajResp.text()) : [];
+      const national = natResp.ok ? parseSpecialInfoTabHtml(await natResp.text()) : [];
+      const parsed = { rajasthan, national, updatedAt: Date.now() };
+      if (rajasthan.length > 0 || national.length > 0) {
         specialInfoState.data = parsed;
         try { localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed)); } catch (e) {}
         renderSpecialInfoTopics();
         if (statusEl) {
-          const total = parsed.rajasthan.length + parsed.national.length;
+          const total = rajasthan.length + national.length;
           statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
         }
       } else if (statusEl) {
