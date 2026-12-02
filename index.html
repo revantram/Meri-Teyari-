@@ -319,7 +319,7 @@
       </div>
 
       <!-- ================= महत्वपूर्ण जानकारी (विशेष संग्रह) ================= -->
-      <div id="special-info-section" class="glass-panel" style="margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--border-color);">
+      <div id="special-info-section" class="glass-panel" style="margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--glass-border-subtle);">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <div>
             <h3 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--text-main);">📚 महत्वपूर्ण जानकारी (विशेष संग्रह)</h3>
@@ -350,14 +350,14 @@
 
     <!-- ================= SPECIAL INFO READING VIEW ================= -->
     <section id="view-special-info-reader" class="view-section">
-      <div class="glass-card" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px;">
-        <button class="btn btn-secondary btn-sm" data-action="close-special-info-reader" style="padding: 8px 12px; border-radius: 10px; font-weight: 800; flex-shrink: 0;">← वापस</button>
-        <div style="min-width: 0;">
-          <div id="special-reader-cat" style="font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase;">विशेष संग्रह</div>
-          <h2 id="special-reader-title" style="font-size: 15.5px; font-weight: 800; margin: 2px 0 0 0; color: var(--text-main); line-height: 1.3;">टॉपिक</h2>
+      <div class="glass-card si-reader-header">
+        <button class="btn btn-secondary btn-sm si-back-btn" data-action="close-special-info-reader">← वापस</button>
+        <div class="si-reader-header-meta">
+          <div id="special-reader-cat" class="si-reader-cat">विशेष संग्रह</div>
+          <h2 id="special-reader-title" class="si-reader-title">टॉपिक</h2>
         </div>
       </div>
-      <div id="special-info-reader-body" class="glass-panel" style="padding: 16px; border-radius: 16px; font-size: 14px; line-height: 1.65; color: var(--text-main); overflow-x: auto;">
+      <div id="special-info-reader-body" class="si-reader-stack">
       </div>
     </section>
 

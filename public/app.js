@@ -4644,71 +4644,552 @@ async function downloadAllSelectedBundles() {
   }
 
   // =========================================================================
-  // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & READER
+  // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v1';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v2';
   let specialInfoState = {
     activeCat: 'rajasthan',
     data: { rajasthan: [], national: [], updatedAt: 0 },
   };
 
-  function cleanSpecialDocNodeHtml(node) {
-    const clone = node.cloneNode(true);
-    const stripStyles = (el) => {
-      if (el.nodeType !== 1) return;
-      el.removeAttribute('style');
-      el.removeAttribute('class');
-      if (el.tagName === 'TABLE') {
-        el.setAttribute('style', 'width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;');
-      } else if (el.tagName === 'TH' || el.tagName === 'TD') {
-        el.setAttribute('style', 'border:1px solid var(--border-color);padding:7px 9px;text-align:left;vertical-align:top;');
-      } else if (el.tagName === 'UL' || el.tagName === 'OL') {
-        el.setAttribute('style', 'padding-left:20px;margin:8px 0;');
-      } else if (el.tagName === 'LI') {
-        el.setAttribute('style', 'margin-bottom:5px;');
-      } else if (el.tagName === 'H3' || el.tagName === 'H4') {
-        el.setAttribute('style', 'font-size:15px;font-weight:800;margin:14px 0 6px 0;color:var(--primary);');
-      } else if (el.tagName === 'P') {
-        el.setAttribute('style', 'margin:6px 0;');
+  function stripSpecialLeadingNumber(title) {
+    return String(title || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/^#+\s*/, '')
+      .replace(/^\s*(?:[\d०-९]+)\s*[\.\)\-–:]\s+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function extractGoogleDocStyleSets(doc) {
+    const boldClasses = new Set();
+    const italicClasses = new Set();
+    const largeClasses = new Set();
+    const styles = doc.querySelectorAll('style');
+    styles.forEach((st) => {
+      const css = st.textContent || '';
+      const ruleRe = /([^{}]+)\{([^{}]+)\}/g;
+      let m;
+      while ((m = ruleRe.exec(css)) !== null) {
+        const selectors = m[1].split(',');
+        const body = m[2];
+        const isBoldRule = /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(body);
+        const isItalicRule = /font-style\s*:\s*italic/i.test(body);
+        const fsMatch = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)\s*(pt|px)/i);
+        const isLargeRule = Boolean(
+          fsMatch &&
+            ((fsMatch[2].toLowerCase() === 'pt' && parseFloat(fsMatch[1]) >= 14) ||
+              (fsMatch[2].toLowerCase() === 'px' && parseFloat(fsMatch[1]) >= 19))
+        );
+        if (!isBoldRule && !isItalicRule && !isLargeRule) continue;
+        selectors.forEach((sel) => {
+          const clsMatches = sel.match(/\.([a-zA-Z0-9_-]+)/g) || [];
+          clsMatches.forEach((c) => {
+            const name = c.slice(1);
+            if (isBoldRule) boldClasses.add(name);
+            if (isItalicRule) italicClasses.add(name);
+            if (isLargeRule) largeClasses.add(name);
+          });
+        });
       }
-      for (let i = 0; i < el.children.length; i++) {
-        stripStyles(el.children[i]);
+    });
+    return { boldClasses, italicClasses, largeClasses };
+  }
+
+  function formatInlineMarkdownText(rawText) {
+    const cleaned = String(rawText || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+    let safe = escapeHtml(cleaned);
+    safe = safe.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="si-bold">$1</strong>');
+    safe = safe.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,।!?]|$)/g, '$1<em>$2</em>');
+    return safe;
+  }
+
+  function extractRichInlineHtml(node, styleSets, inheritBold = false, inheritItalic = false) {
+    if (!node) return '';
+    if (node.nodeType === 3) {
+      const txt = (node.nodeValue || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+      if (!txt) return '';
+      let html = formatInlineMarkdownText(txt);
+      if (inheritItalic && !/^<em>/.test(html)) html = `<em>${html}</em>`;
+      if (inheritBold && !/^<strong/.test(html) && txt.trim()) {
+        html = `<strong class="si-bold">${html}</strong>`;
       }
+      return html;
+    }
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName;
+    if (tag === 'BR') return '<br>';
+    if (tag === 'SCRIPT' || tag === 'STYLE') return '';
+
+    const classList = (node.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+    const inlineStyle = node.getAttribute('style') || '';
+    const isBold =
+      inheritBold ||
+      tag === 'B' ||
+      tag === 'STRONG' ||
+      classList.some((c) => styleSets.boldClasses.has(c)) ||
+      /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(inlineStyle);
+    const isItalic =
+      inheritItalic ||
+      tag === 'I' ||
+      tag === 'EM' ||
+      classList.some((c) => styleSets.italicClasses.has(c)) ||
+      /font-style\s*:\s*italic/i.test(inlineStyle);
+
+    let inner = '';
+    for (let i = 0; i < node.childNodes.length; i++) {
+      inner += extractRichInlineHtml(node.childNodes[i], styleSets, isBold, isItalic);
+    }
+
+    if (tag === 'A') {
+      const href = node.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href)) {
+        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="si-link">${inner}</a>`;
+      }
+    }
+    return inner;
+  }
+
+  function normalizeRichHtml(html) {
+    return String(html || '')
+      .replace(/<\/strong>(\s*)<strong class="si-bold">/g, '$1')
+      .replace(/<\/em>(\s*)<em>/g, '$1')
+      .replace(/<strong class="si-bold">\s*<\/strong>/g, ' ')
+      .replace(/<em>\s*<\/em>/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function getListLevel(listEl, liEl) {
+    const listCls = listEl ? (listEl.getAttribute('class') || '') : '';
+    const liCls = liEl ? (liEl.getAttribute('class') || '') : '';
+    const mLi = liCls.match(/li-bullet-(\d+)/);
+    if (mLi) return parseInt(mLi[1], 10);
+    const mLst = listCls.match(/lst-kix_[^-\s]+-(\d+)/);
+    if (mLst) return parseInt(mLst[1], 10);
+    return 0;
+  }
+
+  function isElementFullyBold(el, styleSets) {
+    const text = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, '').trim();
+    if (!text) return false;
+    const spans = el.querySelectorAll('span, b, strong');
+    if (!spans.length) {
+      const cls = (el.getAttribute('class') || '').split(/\s+/);
+      return cls.some((c) => styleSets.boldClasses.has(c));
+    }
+    let boldChars = 0;
+    let totalChars = 0;
+    spans.forEach((sp) => {
+      const t = (sp.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, '');
+      if (!t) return;
+      totalChars += t.length;
+      const cls = (sp.getAttribute('class') || '').split(/\s+/);
+      const st = sp.getAttribute('style') || '';
+      if (
+        sp.tagName === 'B' ||
+        sp.tagName === 'STRONG' ||
+        cls.some((c) => styleSets.boldClasses.has(c)) ||
+        /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(st)
+      ) {
+        boldChars += t.length;
+      }
+    });
+    return totalChars > 0 && boldChars / totalChars >= 0.85;
+  }
+
+  function isElementLargeHeading(el, styleSets) {
+    const cls = (el.getAttribute('class') || '').split(/\s+/);
+    if (cls.some((c) => styleSets.largeClasses.has(c))) return true;
+    const spans = el.querySelectorAll('span');
+    for (let i = 0; i < spans.length; i++) {
+      const spCls = (spans[i].getAttribute('class') || '').split(/\s+/);
+      if (spCls.some((c) => styleSets.largeClasses.has(c))) return true;
+    }
+    return false;
+  }
+
+  function splitSpecialBadgeRow(richHtml, plainText) {
+    const cleanPlain = String(plainText || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    const patterns = [
+      { type: 'trick', label: 'ट्रिक', icon: '💡', re: /^(?:💡\s*)?(?:ट्रिक्स?|Trick)\s*[:：\-–]\s*/i },
+      { type: 'khoj', label: 'खोज', icon: '🔬', re: /^(?:🔬\s*)?(?:खोज|Discovery)\s*[:：\-–]\s*/i },
+      { type: 'vivaran', label: 'विवरण', icon: '📋', re: /^(?:📋\s*)?(?:विशेष\s+विवरण|तकनीकी\s+विवरण|विवरण|Details?)\s*[:：\-–]\s*/i },
+      { type: 'question', label: 'प्रश्न', icon: '❓', re: /^(?:❓\s*)?(?:प्रश्न|Q\.)\s*[:：\-–]\s*/i },
+      { type: 'answer', label: 'उत्तर', icon: '✅', re: /^(?:✅\s*)?(?:उत्तर|Ans\.?)\s*[:：\-–]\s*/i },
+    ];
+
+    for (const p of patterns) {
+      if (p.re.test(cleanPlain)) {
+        const strippedHtml = richHtml
+          .replace(/^(?:<strong class="si-bold">\s*)?(?:💡\s*|🔬\s*|📋\s*|❓\s*|✅\s*)?(?:ट्रिक्स?|Trick|खोज|Discovery|विशेष\s+विवरण|तकनीकी\s+विवरण|विवरण|Details?|प्रश्न|उत्तर|Q\.|Ans\.?)\s*(?:<\/strong>)?\s*[:：\-–]\s*(?:<\/strong>)?\s*/i, '')
+          .trim();
+        return {
+          type: p.type,
+          label: p.label,
+          icon: p.icon,
+          contentHtml: strippedHtml || formatInlineMarkdownText(cleanPlain.replace(p.re, '')),
+        };
+      }
+    }
+    return null;
+  }
+
+  function splitBoldLeadTitle(richHtml, plainText) {
+    const cleanPlain = String(plainText || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    // Pattern 1: Leading <strong class="si-bold">Label:</strong> rest  OR  <strong class="si-bold">Label</strong>: rest
+    const m = richHtml.match(/^<strong class="si-bold">([\s\S]+?)<\/strong>\s*([:：]?)\s*([\s\S]*)$/);
+    if (m) {
+      let head = m[1].replace(/<[^>]+>/g, '').trim();
+      const midColon = m[2];
+      let rest = (m[3] || '').trim();
+      const hadColon = /[:：]\s*$/.test(head) || Boolean(midColon);
+      head = head.replace(/[:：]\s*$/, '').trim();
+      rest = rest.replace(/^[:：]\s*/, '').trim();
+      if (head && (hadColon || !rest) && head.length <= 130) {
+        return { title: head, bodyHtml: rest };
+      }
+    }
+    // Pattern 2: Plain text "Short Label: Rest" where label <= 60 chars
+    const colonIdx = cleanPlain.indexOf(':');
+    if (colonIdx > 1 && colonIdx <= 65) {
+      const head = cleanPlain.slice(0, colonIdx).trim();
+      const restPlain = cleanPlain.slice(colonIdx + 1).trim();
+      if (head && !/^https?$/i.test(head)) {
+        const escapedHead = head.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const bodyHtml = richHtml.replace(new RegExp(`^(?:<strong[^>]*>)?\\s*${escapedHead}\\s*(?:<\\/strong>)?\\s*[:：]\\s*(?:<\\/strong>)?\\s*`), '').trim();
+        return { title: head, bodyHtml: bodyHtml || formatInlineMarkdownText(restPlain) };
+      }
+    }
+    return null;
+  }
+
+  function renderSpecialChildRow(richHtml, plainText, level) {
+    const badge = splitSpecialBadgeRow(richHtml, plainText);
+    if (badge) {
+      if (badge.type === 'trick') {
+        return `
+          <div class="si-trick-box">
+            <div class="si-trick-badge">${badge.icon} ${badge.label}</div>
+            <div class="si-trick-text">${badge.contentHtml}</div>
+          </div>`;
+      }
+      return `
+        <div class="si-meta-row si-meta-${badge.type}">
+          <span class="si-meta-badge si-badge-${badge.type}">${badge.icon} ${badge.label}</span>
+          <div class="si-meta-text">${badge.contentHtml}</div>
+        </div>`;
+    }
+
+    const levelCls = level >= 2 ? 'si-level-2' : 'si-level-1';
+    const icon = level >= 2 ? '◦' : '▸';
+    return `
+      <div class="si-bullet-item ${levelCls}">
+        <span class="si-bullet-icon" aria-hidden="true">${icon}</span>
+        <div class="si-bullet-text">${richHtml}</div>
+      </div>`;
+  }
+
+  function renderSpecialTable(tableEl, styleSets) {
+    const rows = Array.from(tableEl.querySelectorAll('tr'));
+    if (!rows.length) return '';
+
+    const parsedRows = rows
+      .map((tr) =>
+        Array.from(tr.querySelectorAll('th, td')).map((cell) => {
+          const rich = normalizeRichHtml(extractRichInlineHtml(cell, styleSets));
+          return {
+            html: rich || '—',
+            text: (cell.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, ' ').trim(),
+            isTh: cell.tagName === 'TH',
+          };
+        })
+      )
+      .filter((r) => r.some((c) => c.text.length > 0));
+
+    if (!parsedRows.length) return '';
+
+    const headerRow = parsedRows[0];
+    const bodyRows = parsedRows.slice(1);
+
+    const theadHtml = `<thead><tr>${headerRow
+      .map((c) => `<th>${c.html.replace(/<\/?strong[^>]*>/g, '')}</th>`)
+      .join('')}</tr></thead>`;
+    const tbodyHtml = bodyRows.length
+      ? `<tbody>${bodyRows
+          .map(
+            (r) =>
+              `<tr>${r
+                .map((c, colIdx) => `<td${colIdx === 0 ? ' class="si-td-lead"' : ''}>${c.html}</td>`)
+                .join('')}</tr>`
+          )
+          .join('')}</tbody>`
+      : '';
+
+    return `
+      <div class="si-table-card">
+        <div class="si-table-scroll">
+          <table class="si-table">${theadHtml}${tbodyHtml}</table>
+        </div>
+      </div>`;
+  }
+
+  function renderMarkdownPipeTable(lines) {
+    const rows = lines
+      .map((line) =>
+        line
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim())
+      )
+      .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c)));
+    if (rows.length < 2) return '';
+    const head = rows[0];
+    const body = rows.slice(1);
+    return `
+      <div class="si-table-card">
+        <div class="si-table-scroll">
+          <table class="si-table">
+            <thead><tr>${head.map((c) => `<th>${formatInlineMarkdownText(c)}</th>`).join('')}</tr></thead>
+            <tbody>${body
+              .map(
+                (r) =>
+                  `<tr>${r
+                    .map((c, colIdx) => `<td${colIdx === 0 ? ' class="si-td-lead"' : ''}>${formatInlineMarkdownText(c)}</td>`)
+                    .join('')}</tr>`
+              )
+              .join('')}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function buildSpecialTopicHtml(nodes, styleSets) {
+    const blocks = [];
+    let currentCard = null;
+    let cardIndex = 0;
+
+    const flushCard = () => {
+      if (!currentCard) return;
+      const bodyParts = [];
+      if (currentCard.leadHtml) {
+        const leadBadge = splitSpecialBadgeRow(currentCard.leadHtml, currentCard.leadPlain || '');
+        if (leadBadge) {
+          bodyParts.push(renderSpecialChildRow(currentCard.leadHtml, currentCard.leadPlain || '', 1));
+        } else {
+          bodyParts.push(`<div class="si-card-lead">${currentCard.leadHtml}</div>`);
+        }
+      }
+      if (currentCard.childrenHtml.length) {
+        bodyParts.push(`<div class="si-card-children">${currentCard.childrenHtml.join('')}</div>`);
+      }
+
+      const accentVariant = cardIndex % 4;
+      cardIndex++;
+      blocks.push(`
+        <article class="si-card si-accent-${accentVariant}">
+          ${currentCard.title ? `<div class="si-card-header"><span class="si-card-title">${escapeHtml(currentCard.title)}</span></div>` : ''}
+          ${bodyParts.length ? `<div class="si-card-body">${bodyParts.join('')}</div>` : ''}
+        </article>`);
+      currentCard = null;
     };
-    stripStyles(clone);
-    return clone.outerHTML || '';
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const tag = el.tagName;
+
+      if (tag === 'HR') {
+        flushCard();
+        blocks.push('<div class="si-divider" aria-hidden="true"></div>');
+        continue;
+      }
+
+      if (tag === 'TABLE') {
+        flushCard();
+        const tblHtml = renderSpecialTable(el, styleSets);
+        if (tblHtml) blocks.push(tblHtml);
+        continue;
+      }
+
+      const plainText = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+      if (!plainText || /^_{3,}$/.test(plainText)) continue;
+
+      // Check for consecutive markdown pipe-table <p> lines
+      if (tag === 'P' && /^\|.+\|$/.test(plainText)) {
+        flushCard();
+        const pipeLines = [plainText];
+        while (i + 1 < nodes.length && nodes[i + 1].tagName === 'P') {
+          const nextTxt = (nodes[i + 1].textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+          if (/^\|.+\|$/.test(nextTxt)) {
+            pipeLines.push(nextTxt);
+            i++;
+          } else {
+            break;
+          }
+        }
+        const mdTbl = renderMarkdownPipeTable(pipeLines);
+        if (mdTbl) blocks.push(mdTbl);
+        continue;
+      }
+
+      // Sub-section headings (H3, H4, or markdown ### inside H2 topics)
+      if (tag === 'H3' || tag === 'H4' || /^#{2,4}\s+/.test(plainText)) {
+        flushCard();
+        const headingText = plainText.replace(/^#+\s*/, '').trim();
+        if (headingText) {
+          blocks.push(`<h3 class="si-section-heading">${escapeHtml(headingText)}</h3>`);
+        }
+        continue;
+      }
+
+      if (tag === 'P') {
+        const rich = normalizeRichHtml(extractRichInlineHtml(el, styleSets));
+        if (!rich) continue;
+
+        const nextEl = nodes[i + 1];
+        const nextIsList = nextEl && (nextEl.tagName === 'UL' || nextEl.tagName === 'OL');
+        const fullyBold = isElementFullyBold(el, styleSets);
+        const isLarge = isElementLargeHeading(el, styleSets);
+
+        // Large bold paragraph = Major Section Banner (e.g. "राजस्थान बजट 2026-27 और आर्थिक समीक्षा 2025-26")
+        if (isLarge && fullyBold && !nextIsList) {
+          flushCard();
+          blocks.push(`<div class="si-major-banner">${escapeHtml(plainText)}</div>`);
+          continue;
+        }
+
+        // Bold paragraph immediately followed by a list = Card Title (e.g. "1. अटल प्रगति पथ योजना" + Q&A list)
+        if ((fullyBold || /^\d+\.\s+/.test(plainText)) && nextIsList) {
+          flushCard();
+          currentCard = {
+            title: plainText,
+            leadHtml: '',
+            leadPlain: '',
+            childrenHtml: [],
+            isParentGroup: true,
+          };
+          continue;
+        }
+
+        // Check if paragraph is a special callout like "ट्रिक: ..." or "खोज: ..." or "विवरण: ..."
+        const specialRow = splitSpecialBadgeRow(rich, plainText);
+        if (specialRow) {
+          if (currentCard) {
+            currentCard.childrenHtml.push(renderSpecialChildRow(rich, plainText, 1));
+          } else {
+            blocks.push(renderSpecialChildRow(rich, plainText, 1));
+          }
+          continue;
+        }
+
+        // Otherwise standalone intro/note paragraph
+        flushCard();
+        const splitLead = splitBoldLeadTitle(rich, plainText);
+        if (splitLead && splitLead.title && splitLead.bodyHtml) {
+          currentCard = {
+            title: splitLead.title,
+            leadHtml: splitLead.bodyHtml,
+            leadPlain: plainText,
+            childrenHtml: [],
+            isParentGroup: false,
+          };
+          flushCard();
+        } else {
+          blocks.push(`<div class="si-intro-card">${rich}</div>`);
+        }
+        continue;
+      }
+
+      if (tag === 'UL' || tag === 'OL') {
+        const items = Array.from(el.querySelectorAll(':scope > li'));
+        for (const li of items) {
+          const liPlain = (li.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+          if (!liPlain) continue;
+          const liRich = normalizeRichHtml(extractRichInlineHtml(li, styleSets));
+          if (!liRich) continue;
+
+          const level = getListLevel(el, li);
+          const specialRow = splitSpecialBadgeRow(liRich, liPlain);
+
+          // If level >= 1, OR we're inside a Q&A parent-group card (e.g., <p>1. अटल प्रगति पथ योजना</p> + <ul>), attach as child inside currentCard!
+          if ((level >= 1 || (currentCard && currentCard.isParentGroup)) && currentCard) {
+            currentCard.childrenHtml.push(renderSpecialChildRow(liRich, liPlain, Math.max(1, level)));
+            continue;
+          }
+
+          // If level 0 is itself a ट्रिक/खोज/विवरण attached right after an existing card, attach it inside that card
+          if (specialRow && currentCard && (specialRow.type === 'trick' || specialRow.type === 'khoj' || specialRow.type === 'vivaran')) {
+            currentCard.childrenHtml.push(renderSpecialChildRow(liRich, liPlain, 1));
+            continue;
+          }
+
+          // Level-0 list item starts a fresh clean Sub-Card!
+          flushCard();
+          const split = splitBoldLeadTitle(liRich, liPlain);
+          if (split && split.title) {
+            currentCard = {
+              title: split.title,
+              leadHtml: split.bodyHtml,
+              leadPlain: liPlain,
+              childrenHtml: [],
+              isParentGroup: false,
+            };
+          } else {
+            currentCard = {
+              title: '',
+              leadHtml: liRich,
+              leadPlain: liPlain,
+              childrenHtml: [],
+              isParentGroup: false,
+            };
+          }
+        }
+      }
+    }
+
+    flushCard();
+    return blocks.join('');
   }
 
   function parseSpecialInfoTabHtml(rawHtml) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
+    const styleSets = extractGoogleDocStyleSets(doc);
     const topics = [];
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
     const hasH1OrH2 = children.some((el) => el.tagName === 'H1' || el.tagName === 'H2');
+
     for (const el of children) {
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text && el.tagName !== 'TABLE') continue;
+      const text = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+      if (!text && el.tagName !== 'TABLE' && el.tagName !== 'HR') continue;
 
       const isTopicHeading = hasH1OrH2
         ? (el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text))
         : (el.tagName === 'H3' || /^#{1,3}\s+/.test(text));
+
       if (isTopicHeading) {
-        const cleanTitle = text.replace(/^#+\s*/, '').trim();
-        if (cleanTitle && cleanTitle !== '________________') {
-          currentTopic = { title: cleanTitle, html: '' };
+        const cleanTitle = stripSpecialLeadingNumber(text);
+        if (cleanTitle && !/^_{3,}$/.test(cleanTitle)) {
+          currentTopic = { title: cleanTitle, nodes: [] };
           topics.push(currentTopic);
         }
         continue;
       }
 
       if (currentTopic) {
-        currentTopic.html += cleanSpecialDocNodeHtml(el);
+        currentTopic.nodes.push(el);
       }
     }
-    return topics;
+
+    return topics.map((t) => ({
+      title: t.title,
+      html: buildSpecialTopicHtml(t.nodes, styleSets),
+    }));
   }
 
   function renderSpecialInfoTopics() {
@@ -4726,18 +5207,19 @@ async function downloadAllSelectedBundles() {
     }
 
     listEl.innerHTML = topics
-      .map(
-        (t, idx) => `
+      .map((t, idx) => {
+        const cleanTitle = stripSpecialLeadingNumber(t.title);
+        return `
       <div class="settings-menu-item" data-action="open-special-info-topic" data-cat="${specialInfoState.activeCat}" data-idx="${idx}" style="margin-bottom:0;border-radius:12px;">
         <div class="settings-item-left">
-          <div class="settings-item-icon" style="background:rgba(37,99,235,0.12);color:var(--primary);font-weight:800;font-size:14px;">${idx + 1}</div>
+          <div class="settings-item-icon" style="background:var(--primary-light);color:var(--primary);font-weight:800;font-size:14px;">${idx + 1}</div>
           <div>
-            <div class="settings-item-title" style="font-size:14px;">${escapeHtml(t.title)}</div>
+            <div class="settings-item-title" style="font-size:14px;">${escapeHtml(cleanTitle)}</div>
           </div>
         </div>
         <div class="settings-item-arrow">→</div>
-      </div>`
-      )
+      </div>`;
+      })
       .join('');
   }
 
@@ -6758,16 +7240,21 @@ async function downloadAllSelectedBundles() {
           const catEl = document.getElementById('special-reader-cat');
           const titleEl = document.getElementById('special-reader-title');
           const bodyEl = document.getElementById('special-info-reader-body');
+          const cleanTitle = stripSpecialLeadingNumber(topic.title);
           if (catEl) catEl.textContent = cat === 'rajasthan' ? '🏰 राजस्थान विशेष संग्रह' : '🌐 राष्ट्रीय एवं अंतरराष्ट्रीय';
-          if (titleEl) titleEl.textContent = `${idx + 1}. ${topic.title}`;
-          if (bodyEl) bodyEl.innerHTML = topic.html || '<p>इस टॉपिक में कोई सामग्री नहीं मिली।</p>';
+          if (titleEl) titleEl.textContent = `${idx + 1}. ${cleanTitle}`;
+          if (bodyEl) {
+            bodyEl.innerHTML =
+              topic.html ||
+              '<div class="si-intro-card" style="text-align:center;color:var(--text-muted);">इस टॉपिक में अभी कोई सामग्री उपलब्ध नहीं है।</div>';
+          }
           openSubPage('view-special-info-reader', 'special_info_reader');
         }
         break;
       }
       case 'close-special-info-reader': {
         switchTab('tab-ca', false);
-      initSpecialInfoSection();
+        renderSpecialInfoTopics();
         break;
       }
       case 'submit-onboarding-name': {
