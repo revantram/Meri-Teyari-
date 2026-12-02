@@ -3116,11 +3116,92 @@ export const AudioTabScreen: React.FC = () => {
     completedIds,
     getEpisodeMeta,
     registerTabBackHandler,
+    syncDriveFolderToFirestore,
   } = useAudioPlayer();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Pull-to-Refresh state
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState<string | null>(null);
+  const pullStartYRef = useRef<number | null>(null);
+  const statusTimerRef = useRef<number | null>(null);
+
+  const showRefreshStatus = useCallback((msg: string) => {
+    setRefreshStatus(msg);
+    if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = window.setTimeout(() => {
+      setRefreshStatus(null);
+    }, 3500);
+  }, []);
+
+  const handlePullRefresh = useCallback(async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setPullDistance(56);
+    setRefreshStatus(null);
+    const prevEpisodesCount = subjects.reduce(
+      (acc, s) => acc + s.chapters.reduce((cAcc, c) => cAcc + c.episodes.length, 0),
+      0
+    );
+    const prevChaptersCount = subjects.reduce((acc, s) => acc + s.chapters.length, 0);
+
+    try {
+      const summary = await syncDriveFolderToFirestore(DRIVE_AUDIO_ROOT_FOLDER_ID);
+      const newEpisodes = Math.max(0, summary.episodesCount - prevEpisodesCount);
+      const newChapters = Math.max(0, summary.chaptersCount - prevChaptersCount);
+      if (newEpisodes > 0 || newChapters > 0) {
+        showRefreshStatus(
+          `✅ सिंक पूर्ण: ${newChapters > 0 ? `${newChapters} नए अध्याय, ` : ''}${newEpisodes} नए ऑडियो जोड़े गए`
+        );
+      } else {
+        showRefreshStatus('✓ कोई नया ऑडियो नहीं मिला — सभी अध्याय अप-टू-डेट हैं');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'सिंक करने में समस्या आई';
+      showRefreshStatus(`⚠️ ${msg}`);
+    } finally {
+      setIsRefreshing(false);
+      setPullDistance(0);
+    }
+  }, [isRefreshing, subjects, syncDriveFolderToFirestore, showRefreshStatus]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (isRefreshing) return;
+    if (window.scrollY <= 2 && e.touches.length === 1) {
+      pullStartYRef.current = e.touches[0].clientY;
+    } else {
+      pullStartYRef.current = null;
+    }
+  }, [isRefreshing]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (isRefreshing || pullStartYRef.current === null) return;
+    if (window.scrollY > 2) {
+      pullStartYRef.current = null;
+      setPullDistance(0);
+      return;
+    }
+    const delta = e.touches[0].clientY - pullStartYRef.current;
+    if (delta > 0) {
+      setPullDistance(Math.min(90, delta * 0.45));
+    } else {
+      setPullDistance(0);
+    }
+  }, [isRefreshing]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (pullStartYRef.current === null) return;
+    pullStartYRef.current = null;
+    if (pullDistance >= 52 && !isRefreshing) {
+      void handlePullRefresh();
+    } else {
+      setPullDistance(0);
+    }
+  }, [pullDistance, isRefreshing, handlePullRefresh]);
 
   const selectedSubject = useMemo(
     () => subjects.find((s) => s.id === selectedSubjectId) || null,
@@ -3204,7 +3285,49 @@ export const AudioTabScreen: React.FC = () => {
   }, [selectedChapter, selectedSubject]);
 
   return (
-    <div className="min-h-[calc(100vh-120px)] bg-[#F8FAFC] px-1 pt-2 pb-40 text-slate-900 transition-colors dark:bg-black dark:text-white">
+    <div
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className="min-h-[calc(100vh-120px)] bg-[#F8FAFC] px-1 pt-2 pb-40 text-slate-900 transition-colors dark:bg-black dark:text-white"
+    >
+      {/* Pull-to-Refresh Circular Spinner Indicator */}
+      {(pullDistance > 8 || isRefreshing) && (
+        <div
+          className="flex flex-col items-center justify-center overflow-hidden transition-all duration-150"
+          style={{ height: `${isRefreshing ? 56 : Math.max(24, pullDistance)}px` }}
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm dark:border-white/15 dark:bg-zinc-900">
+            <svg
+              className={`h-5 w-5 text-blue-600 dark:text-blue-400 ${isRefreshing ? 'animate-spin' : ''}`}
+              style={!isRefreshing ? { transform: `rotate(${Math.min(360, pullDistance * 4)}deg)` } : undefined}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+            </svg>
+          </div>
+          <span className="mt-1 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            {isRefreshing
+              ? 'Google Drive व Firebase से सिंक हो रहा है...'
+              : pullDistance >= 52
+                ? 'रीफ्रेश करने के लिए छोड़ें'
+                : 'रीफ्रेश करने के लिए नीचे खींचें'}
+          </span>
+        </div>
+      )}
+
+      {/* Refresh Status Feedback Pill */}
+      {refreshStatus && !isRefreshing && (
+        <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-center text-xs font-bold text-blue-800 dark:border-blue-500/30 dark:bg-blue-950/50 dark:text-blue-200">
+          {refreshStatus}
+        </div>
+      )}
+
       {/* Instant Search Bar — Only on Level 1 (Subjects screen) */}
       {!selectedSubject && !selectedChapter && (
         <div className="mb-4 flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:focus-within:border-blue-400">

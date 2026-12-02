@@ -4627,6 +4627,160 @@ async function downloadAllSelectedBundles() {
   }
 
   // =========================================================================
+  // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & READER
+  // =========================================================================
+  const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v1';
+  let specialInfoState = {
+    activeCat: 'rajasthan',
+    data: { rajasthan: [], national: [], updatedAt: 0 },
+  };
+
+  function cleanSpecialDocNodeHtml(node) {
+    const clone = node.cloneNode(true);
+    const stripStyles = (el) => {
+      if (el.nodeType !== 1) return;
+      el.removeAttribute('style');
+      el.removeAttribute('class');
+      if (el.tagName === 'TABLE') {
+        el.setAttribute('style', 'width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;');
+      } else if (el.tagName === 'TH' || el.tagName === 'TD') {
+        el.setAttribute('style', 'border:1px solid var(--border-color);padding:7px 9px;text-align:left;vertical-align:top;');
+      } else if (el.tagName === 'UL' || el.tagName === 'OL') {
+        el.setAttribute('style', 'padding-left:20px;margin:8px 0;');
+      } else if (el.tagName === 'LI') {
+        el.setAttribute('style', 'margin-bottom:5px;');
+      } else if (el.tagName === 'H3' || el.tagName === 'H4') {
+        el.setAttribute('style', 'font-size:15px;font-weight:800;margin:14px 0 6px 0;color:var(--primary);');
+      } else if (el.tagName === 'P') {
+        el.setAttribute('style', 'margin:6px 0;');
+      }
+      for (let i = 0; i < el.children.length; i++) {
+        stripStyles(el.children[i]);
+      }
+    };
+    stripStyles(clone);
+    return clone.outerHTML || '';
+  }
+
+  function parseSpecialInfoHtml(rawHtml) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rawHtml, 'text/html');
+    const result = { rajasthan: [], national: [], updatedAt: Date.now() };
+    let currentCat = null;
+    let currentTopic = null;
+
+    const children = doc.body ? Array.from(doc.body.children) : [];
+    for (const el of children) {
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text && el.tagName !== 'TABLE') continue;
+
+      const isH1 = el.tagName === 'H1' || /^#\s+/.test(text);
+      if (isH1) {
+        const lower = text.toLowerCase();
+        if (lower.includes('rajasthan') || text.includes('राजस्थान')) {
+          currentCat = 'rajasthan';
+          currentTopic = null;
+          continue;
+        }
+        if (text.includes('राष्ट्रीय') || lower.includes('national')) {
+          currentCat = 'national';
+          currentTopic = null;
+          continue;
+        }
+      }
+
+      if (!currentCat) continue;
+
+      const isH2 = el.tagName === 'H2' || /^##\s+/.test(text);
+      if (isH2) {
+        const cleanTitle = text.replace(/^#+\s*/, '').trim();
+        if (cleanTitle) {
+          currentTopic = { title: cleanTitle, html: '' };
+          result[currentCat].push(currentTopic);
+        }
+        continue;
+      }
+
+      if (currentTopic) {
+        currentTopic.html += cleanSpecialDocNodeHtml(el);
+      }
+    }
+    return result;
+  }
+
+  function renderSpecialInfoTopics() {
+    const listEl = document.getElementById('special-info-topics-list');
+    const tabRaj = document.getElementById('special-tab-rajasthan');
+    const tabNat = document.getElementById('special-tab-national');
+    if (tabRaj) tabRaj.classList.toggle('active', specialInfoState.activeCat === 'rajasthan');
+    if (tabNat) tabNat.classList.toggle('active', specialInfoState.activeCat === 'national');
+    if (!listEl) return;
+
+    const topics = specialInfoState.data[specialInfoState.activeCat] || [];
+    if (!topics.length) {
+      listEl.innerHTML = '<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:13px;">इस श्रेणी में अभी कोई टॉपिक उपलब्ध नहीं है।</div>';
+      return;
+    }
+
+    listEl.innerHTML = topics
+      .map(
+        (t, idx) => `
+      <div class="settings-menu-item" data-action="open-special-info-topic" data-cat="${specialInfoState.activeCat}" data-idx="${idx}" style="margin-bottom:0;border-radius:12px;">
+        <div class="settings-item-left">
+          <div class="settings-item-icon" style="background:rgba(37,99,235,0.12);color:var(--primary);font-weight:800;font-size:14px;">${idx + 1}</div>
+          <div>
+            <div class="settings-item-title" style="font-size:14px;">${escapeHtml(t.title)}</div>
+          </div>
+        </div>
+        <div class="settings-item-arrow">→</div>
+      </div>`
+      )
+      .join('');
+  }
+
+  async function fetchAndSyncSpecialInfo(isManual = false) {
+    const statusEl = document.getElementById('special-info-sync-status');
+    const btnEl = document.getElementById('btn-refresh-special-info');
+    if (isManual && btnEl) btnEl.textContent = '⏳ सिंक...';
+    if (statusEl && isManual) statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
+
+    const url = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&_ts=${Date.now()}`;
+    try {
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const parsed = parseSpecialInfoHtml(html);
+      if (parsed.rajasthan.length > 0 || parsed.national.length > 0) {
+        specialInfoState.data = parsed;
+        try { localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed)); } catch (e) {}
+        renderSpecialInfoTopics();
+        if (statusEl) {
+          const total = parsed.rajasthan.length + parsed.national.length;
+          statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
+        }
+      } else if (statusEl) {
+        statusEl.textContent = 'Google Doc से लाइव सिंक';
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'ऑफ़लाइन कैश सक्रिय';
+    } finally {
+      if (isManual && btnEl) btnEl.textContent = '🔄 रिफ्रेश';
+    }
+  }
+
+  function initSpecialInfoSection() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(SPECIAL_INFO_CACHE_KEY) || 'null');
+      if (cached && (Array.isArray(cached.rajasthan) || Array.isArray(cached.national))) {
+        specialInfoState.data = cached;
+        renderSpecialInfoTopics();
+      }
+    } catch (e) {}
+    void fetchAndSyncSpecialInfo(false);
+  }
+
+  // =========================================================================
   // STUDENT RESULT & PERFORMANCE DASHBOARD (FULL-SCREEN PAGE) & TEST HISTORY REVIEW
   // =========================================================================
   function openStudentDashboard(pushHistory = true) {
@@ -6573,6 +6727,38 @@ async function downloadAllSelectedBundles() {
       }
       case 'close-profile-page': {
         switchTab('tab-settings', false);
+        break;
+      }
+      case 'switch-special-info-tab': {
+        const cat = el.getAttribute('data-cat');
+        if (cat === 'rajasthan' || cat === 'national') {
+          specialInfoState.activeCat = cat;
+          renderSpecialInfoTopics();
+        }
+        break;
+      }
+      case 'refresh-special-info': {
+        void fetchAndSyncSpecialInfo(true);
+        break;
+      }
+      case 'open-special-info-topic': {
+        const cat = el.getAttribute('data-cat') || 'rajasthan';
+        const idx = parseInt(el.getAttribute('data-idx') || '-1', 10);
+        const topic = (specialInfoState.data[cat] || [])[idx];
+        if (topic) {
+          const catEl = document.getElementById('special-reader-cat');
+          const titleEl = document.getElementById('special-reader-title');
+          const bodyEl = document.getElementById('special-info-reader-body');
+          if (catEl) catEl.textContent = cat === 'rajasthan' ? '🏰 राजस्थान विशेष संग्रह' : '🌐 राष्ट्रीय एवं अंतरराष्ट्रीय';
+          if (titleEl) titleEl.textContent = `${idx + 1}. ${topic.title}`;
+          if (bodyEl) bodyEl.innerHTML = topic.html || '<p>इस टॉपिक में कोई सामग्री नहीं मिली।</p>';
+          openSubPage('view-special-info-reader', 'special_info_reader');
+        }
+        break;
+      }
+      case 'close-special-info-reader': {
+        switchTab('tab-ca', false);
+      initSpecialInfoSection();
         break;
       }
       case 'submit-onboarding-name': {
@@ -8872,6 +9058,7 @@ ${cardsHtml}  </div>
     // 10. If on another tab (GK, Subject, Settings) -> return to Home Tab ('tab-ca')
     if (AppState.currentTab !== 'tab-ca') {
       switchTab('tab-ca', false);
+      initSpecialInfoSection();
       return true;
     }
 
