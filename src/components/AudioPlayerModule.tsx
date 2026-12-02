@@ -265,6 +265,22 @@ export const INITIAL_AUDIO_SUBJECTS: AudioSubject[] = [
               'https://drive.google.com/uc?export=download&id=1qBGBeINfpJz1xnlPI7kMGiZazWBiVRze',
             format: 'M4A',
           },
+          {
+            id: 'drv-ep-12HAcRPyaLv40in4QSn-esMz1mLu-ZbHX',
+            episodeNumber: 2,
+            title: 'राजस्थान की जलवायु का परिचय · भाग 2',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=12HAcRPyaLv40in4QSn-esMz1mLu-ZbHX',
+            format: 'M4A',
+          },
+          {
+            id: 'drv-ep-1ptsN6kg2JEYS2j506uialwY8OgFeEMKb',
+            episodeNumber: 3,
+            title: 'राजस्थान की जलवायु का परिचय · भाग 3',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1ptsN6kg2JEYS2j506uialwY8OgFeEMKb',
+            format: 'M4A',
+          },
         ],
       },
     ],
@@ -272,6 +288,8 @@ export const INITIAL_AUDIO_SUBJECTS: AudioSubject[] = [
 ];
 
 const DRIVE_AUDIO_ROOT_FOLDER_ID = '1vPvHbwwbPgroEpYYQLuwyVAor8aCW_jb';
+const CLOUD_DRIVE_SYNC_FALLBACK_ORIGIN =
+  'https://ais-pre-wa4btahofqv7b6ln4wrijb-507192586860.asia-southeast1.run.app';
 
 const KNOWN_SUBJECT_DISPLAY_NAMES: Record<string, string> = {
   'rajasthan bhogol': 'राजस्थान भूगोल',
@@ -537,16 +555,151 @@ async function syncDriveSubjectsViaAndroidNative(rootFolderId: string): Promise<
   return subjects.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
 
+function countSubjectEpisodes(subj: AudioSubject): number {
+  return subj.chapters.reduce((sum, ch) => sum + ch.episodes.length, 0);
+}
+
+function episodeDedupeKey(ep: AudioEpisode): string {
+  const driveId = extractDriveFileId(ep.audioUrl);
+  return driveId ? `drv:${driveId}` : `id:${ep.id}`;
+}
+
+function deepMergeTwoSubjects(primary: AudioSubject, secondary: AudioSubject): AudioSubject {
+  const mergedChapters: AudioChapter[] = primary.chapters.map((ch) => ({
+    ...ch,
+    episodes: [...ch.episodes],
+  }));
+
+  for (const secCh of secondary.chapters) {
+    const secTitleKey = secCh.title.trim().toLowerCase();
+    const existing = mergedChapters.find(
+      (c) =>
+        c.id === secCh.id ||
+        c.title.trim().toLowerCase() === secTitleKey ||
+        c.chapterNumber === secCh.chapterNumber
+    );
+    if (!existing) {
+      mergedChapters.push({ ...secCh, episodes: [...secCh.episodes] });
+    } else {
+      const seenEps = new Set(existing.episodes.map(episodeDedupeKey));
+      for (const ep of secCh.episodes) {
+        const key = episodeDedupeKey(ep);
+        if (!seenEps.has(key)) {
+          existing.episodes.push(ep);
+          seenEps.add(key);
+        }
+      }
+      existing.episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
+    }
+  }
+
+  mergedChapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
+  return {
+    ...primary,
+    chapters: mergedChapters,
+  };
+}
+
 function mergeDriveAndFirestoreSubjects(
   driveList: AudioSubject[],
-  firestoreList: AudioSubject[]
+  firestoreList: AudioSubject[],
+  hasLiveDriveSync: boolean
 ): AudioSubject[] {
-  const base = driveList.length > 0 ? driveList : INITIAL_AUDIO_SUBJECTS;
-  if (firestoreList.length === 0) return base;
+  const fallbackBase = driveList.length > 0 ? driveList : INITIAL_AUDIO_SUBJECTS;
 
-  const seenNames = new Set(base.map((s) => s.name.trim().toLowerCase()));
-  const extras = firestoreList.filter((fs) => !seenNames.has(fs.name.trim().toLowerCase()));
-  return [...base, ...extras].sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+  if (firestoreList.length === 0) {
+    // Merge INITIAL_AUDIO_SUBJECTS with cached driveList when live sync hasn't returned yet
+    // so an older 4-episode localStorage cache never hides newer baseline episodes.
+    if (!hasLiveDriveSync && driveList.length > 0) {
+      const byName = new Map<string, AudioSubject>();
+      for (const s of driveList) {
+        byName.set(s.name.trim().toLowerCase(), s);
+      }
+      for (const initS of INITIAL_AUDIO_SUBJECTS) {
+        const key = initS.name.trim().toLowerCase();
+        const existing = byName.get(key);
+        byName.set(key, existing ? deepMergeTwoSubjects(existing, initS) : initS);
+      }
+      return Array.from(byName.values()).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+    }
+    return fallbackBase;
+  }
+
+  // If we just fetched LIVE Google Drive data, Drive is primary (reflects new uploads & renames immediately)
+  // while preserving any extra manually-added Firestore chapters/episodes.
+  // If live Drive hasn't fetched yet (e.g. offline APK/PWA), Firestore is primary over stale local cache!
+  const primaryList = hasLiveDriveSync && driveList.length > 0 ? driveList : firestoreList;
+  const secondaryList = hasLiveDriveSync && driveList.length > 0 ? firestoreList : fallbackBase;
+
+  const byName = new Map<string, AudioSubject>();
+  for (const subj of primaryList) {
+    byName.set(subj.name.trim().toLowerCase(), subj);
+  }
+  for (const secSubj of secondaryList) {
+    const key = secSubj.name.trim().toLowerCase();
+    const existing = byName.get(key);
+    if (!existing) {
+      byName.set(key, secSubj);
+    } else if (!hasLiveDriveSync) {
+      // When offline / pre-sync, merge union so neither Firestore nor cached Drive episodes are lost
+      byName.set(key, deepMergeTwoSubjects(existing, secSubj));
+    } else {
+      // When live Drive sync succeeded, keep Drive's exact Drive-based files & only carry over non-Drive manual episodes from Firestore
+      const manualOnlyChapters: AudioChapter[] = secSubj.chapters
+        .map((ch) => ({
+          ...ch,
+          episodes: ch.episodes.filter((ep) => !ep.id.startsWith('drv-ep-')),
+        }))
+        .filter((ch) => ch.episodes.length > 0);
+      if (manualOnlyChapters.length > 0) {
+        byName.set(
+          key,
+          deepMergeTwoSubjects(existing, { ...secSubj, chapters: manualOnlyChapters })
+        );
+      }
+    }
+  }
+
+  return Array.from(byName.values()).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+}
+
+async function fetchDriveSubjectsWithFallbacks(
+  folderId: string,
+  forceRefresh = true
+): Promise<AudioSubject[]> {
+  const qs = `folderId=${encodeURIComponent(folderId)}${forceRefresh ? '&refresh=1' : ''}&_t=${Date.now()}`;
+
+  const tryApiUrl = async (url: string): Promise<AudioSubject[]> => {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { subjects?: Record<string, unknown>[] };
+      if (!Array.isArray(data.subjects) || data.subjects.length === 0) return [];
+      return data.subjects.map((s) =>
+        normalizeSubjectDoc(String(s.id || s.name || 'subject'), s)
+      );
+    } catch {
+      return [];
+    }
+  };
+
+  // 1. Same-origin Express API (Web dev/prod & PWA)
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    const viaOrigin = await tryApiUrl(`/api/audio-drive-sync?${qs}`);
+    if (viaOrigin.length > 0) return viaOrigin;
+  }
+
+  // 2. Native Android WebView bridge (works directly from Google Drive on standalone APK)
+  if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
+    const viaNative = await syncDriveSubjectsViaAndroidNative(folderId);
+    if (viaNative.length > 0) return viaNative;
+  }
+
+  // 3. Deployed cloud API fallback (covers older APK builds & static origins)
+  const viaCloud = await tryApiUrl(`${CLOUD_DRIVE_SYNC_FALLBACK_ORIGIN}/api/audio-drive-sync?${qs}`);
+  if (viaCloud.length > 0) return viaCloud;
+
+  return [];
 }
 
 const readJson = <T,>(key: string, fallback: T): T => {
@@ -820,10 +973,16 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const cached = readJson<AudioSubject[]>(STORAGE_KEYS.DRIVE_CACHE, []);
     return Array.isArray(cached) && cached.length > 0 ? cached : INITIAL_AUDIO_SUBJECTS;
   });
+  const [hasLiveDriveSync, setHasLiveDriveSync] = useState(false);
   const [firestoreSubjects, setFirestoreSubjects] = useState<AudioSubject[]>([]);
+  const firestoreSubjectsRef = useRef<AudioSubject[]>([]);
+  useEffect(() => {
+    firestoreSubjectsRef.current = firestoreSubjects;
+  }, [firestoreSubjects]);
+
   const subjects = useMemo(
-    () => mergeDriveAndFirestoreSubjects(driveSubjects, firestoreSubjects),
-    [driveSubjects, firestoreSubjects]
+    () => mergeDriveAndFirestoreSubjects(driveSubjects, firestoreSubjects, hasLiveDriveSync),
+    [driveSubjects, firestoreSubjects, hasLiveDriveSync]
   );
   const [isLiveSynced, setIsLiveSynced] = useState(false);
 
@@ -975,40 +1134,79 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [currentTrack, isExpanded]);
 
-  // Automatic Live Google Drive Folder Sync (on app open, Audio tab activation, and foreground resume)
+  // Automatic Live Google Drive Folder Sync (mount, tab switch, foreground resume, & 45s poll)
   const driveSyncInFlightRef = useRef(false);
   const lastDriveSyncTsRef = useRef(0);
 
   const syncFromGoogleDrive = useCallback(async (force = false) => {
     if (driveSyncInFlightRef.current) return;
-    if (!force && Date.now() - lastDriveSyncTsRef.current < 15_000) return;
+    if (!force && Date.now() - lastDriveSyncTsRef.current < 8_000) return;
     driveSyncInFlightRef.current = true;
     try {
-      let synced: AudioSubject[] = [];
-      if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
-        const res = await fetch(
-          `/api/audio-drive-sync?folderId=${encodeURIComponent(DRIVE_AUDIO_ROOT_FOLDER_ID)}${force ? '&refresh=1' : ''}`
-        );
-        if (res.ok) {
-          const data = (await res.json()) as { subjects?: Record<string, unknown>[] };
-          if (Array.isArray(data.subjects) && data.subjects.length > 0) {
-            synced = data.subjects.map((s) =>
-              normalizeSubjectDoc(String(s.id || s.name || 'subject'), s)
-            );
-          }
-        }
-      } else if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
-        synced = await syncDriveSubjectsViaAndroidNative(DRIVE_AUDIO_ROOT_FOLDER_ID);
-      }
-
+      const synced = await fetchDriveSubjectsWithFallbacks(DRIVE_AUDIO_ROOT_FOLDER_ID, true);
       if (synced.length > 0) {
         lastDriveSyncTsRef.current = Date.now();
         setDriveSubjects(synced);
+        setHasLiveDriveSync(true);
         writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
         setIsLiveSynced(true);
+
+        // If the verified admin is signed in and Drive has more/updated episodes than Firestore,
+        // silently mirror them to Firestore so all installed APKs & users receive the update instantly!
+        const fbUser = auth.currentUser;
+        if (fbUser && fbUser.emailVerified && isUserBootstrapAdmin(fbUser)) {
+          const currentFs = firestoreSubjectsRef.current;
+          for (const subj of synced) {
+            const existingFs = currentFs.find(
+              (f) => f.name.trim().toLowerCase() === subj.name.trim().toLowerCase()
+            );
+            const driveEpCount = countSubjectEpisodes(subj);
+            const fsEpCount = existingFs ? countSubjectEpisodes(existingFs) : 0;
+            if (!existingFs || driveEpCount > fsEpCount) {
+              const safeId = slugifyId(subj.id || subj.name, 'subject');
+              const docRef = doc(db, 'audio_series', safeId);
+              const payload = {
+                id: safeId,
+                name: subj.name.trim().slice(0, 160),
+                chapters: subj.chapters.slice(0, 100).map((ch, idx) => ({
+                  id: slugifyId(ch.id || ch.title, `ch-${idx + 1}`),
+                  chapterNumber: Math.max(1, Math.floor(Number(ch.chapterNumber) || idx + 1)),
+                  title: String(ch.title || `अध्याय ${idx + 1}`).trim().slice(0, 160),
+                  episodes: ch.episodes.slice(0, 200).map((ep, epIdx) => ({
+                    id: slugifyId(ep.id || `${safeId}-ch${idx + 1}-ep${epIdx + 1}`, 'ep'),
+                    episodeNumber: Math.max(1, Math.floor(Number(ep.episodeNumber) || epIdx + 1)),
+                    title: String(ep.title || `Episode ${epIdx + 1}`).trim().slice(0, 160),
+                    audioUrl: toDirectDriveAudioUrl(ep.audioUrl).slice(0, 500),
+                  })),
+                })),
+                isPublic: true,
+                sortOrder: Math.max(0, Math.min(10000, Math.floor(Number(subj.sortOrder ?? 1)))),
+              };
+              getDoc(docRef)
+                .then((snap) =>
+                  snap.exists()
+                    ? updateDoc(docRef, {
+                        name: payload.name,
+                        chapters: payload.chapters,
+                        isPublic: payload.isPublic,
+                        sortOrder: payload.sortOrder,
+                        updatedAt: serverTimestamp(),
+                      })
+                    : setDoc(docRef, {
+                        ...payload,
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp(),
+                      })
+                )
+                .catch(() => {
+                  // Ignore silent background publish failures
+                });
+            }
+          }
+        }
       }
     } catch {
-      // Keep cached/fallback subjects cleanly if offline
+      // Keep cached/Firestore subjects cleanly if offline
     } finally {
       driveSyncInFlightRef.current = false;
     }
@@ -1019,25 +1217,38 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        void syncFromGoogleDrive(false);
+        void syncFromGoogleDrive(true);
       }
     };
+    const onFocus = () => {
+      void syncFromGoogleDrive(false);
+    };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
 
-    // Re-sync silently whenever user switches to the "ऑडियो" tab
+    // Re-sync live whenever user switches to the "ऑडियो" tab
     const audioTabEl = document.getElementById('tab-audio');
     let tabObserver: MutationObserver | null = null;
     if (audioTabEl) {
       tabObserver = new MutationObserver(() => {
         if (audioTabEl.classList.contains('active')) {
-          void syncFromGoogleDrive(false);
+          void syncFromGoogleDrive(true);
         }
       });
       tabObserver.observe(audioTabEl, { attributes: true, attributeFilter: ['class'] });
     }
 
+    // Periodic live check every 45s while app is in foreground so newly uploaded Drive files appear automatically
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncFromGoogleDrive(false);
+      }
+    }, 45_000);
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(pollTimer);
       if (tabObserver) tabObserver.disconnect();
     };
   }, [syncFromGoogleDrive]);
@@ -1171,28 +1382,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         folderId = folderMatch[1];
       }
 
-      let synced: AudioSubject[] = [];
-      if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
-        const res = await fetch(
-          `/api/audio-drive-sync?folderId=${encodeURIComponent(folderId)}&refresh=1`
-        );
-        const data = (await res.json()) as {
-          subjects?: Record<string, unknown>[];
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(data.error || 'Google Drive फ़ोल्डर पढ़ने में त्रुटि हुई।');
-        }
-        if (Array.isArray(data.subjects)) {
-          synced = data.subjects.map((s) =>
-            normalizeSubjectDoc(String(s.id || s.name || 'subject'), s)
-          );
-        }
-      } else if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
-        synced = await syncDriveSubjectsViaAndroidNative(folderId);
-      } else {
-        throw new Error('Google Drive फ़ोल्डर स्कैन इस वातावरण में उपलब्ध नहीं है।');
-      }
+      const synced = await fetchDriveSubjectsWithFallbacks(folderId, true);
 
       if (synced.length === 0) {
         throw new Error(
@@ -1206,6 +1396,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       lastDriveSyncTsRef.current = Date.now();
       setDriveSubjects(synced);
+      setHasLiveDriveSync(true);
       writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
       setIsLiveSynced(true);
 

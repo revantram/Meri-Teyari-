@@ -930,6 +930,9 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
   const driveSyncCache = new Map<string, { syncedAt: number; subjects: SyncedAudioSubject[] }>();
 
   app.get('/api/audio-drive-sync', async (req: Request, res: Response) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     try {
       const requestedId = String(req.query.folderId ?? DEFAULT_AUDIO_DRIVE_ROOT_ID).trim();
       if (!DRIVE_ID_RE.test(requestedId)) {
@@ -939,8 +942,7 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
 
       const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
       const cached = driveSyncCache.get(requestedId);
-      if (!forceRefresh && cached && Date.now() - cached.syncedAt < 30_000) {
-        res.setHeader('Cache-Control', 'no-store');
+      if (!forceRefresh && cached && Date.now() - cached.syncedAt < 5_000) {
         res.json({
           rootFolderId: requestedId,
           syncedAt: cached.syncedAt,

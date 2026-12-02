@@ -835,7 +835,7 @@ public class MainActivity extends Activity {
                             conn.setUseCaches(false);
                             conn.setRequestProperty("Cache-Control", "no-cache");
                             conn.setRequestProperty("Accept-Language", "hi-IN,hi;q=0.9,en;q=0.8");
-                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + "; MeriTaiyariApp)");
+                            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36");
                             conn.setConnectTimeout(15000);
                             conn.setReadTimeout(20000);
                             int status = conn.getResponseCode();
