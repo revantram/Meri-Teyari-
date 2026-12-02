@@ -4667,7 +4667,7 @@ async function downloadAllSelectedBundles() {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
     const result = { rajasthan: [], national: [], updatedAt: Date.now() };
-    let currentCat = null;
+    let currentCat = 'rajasthan';
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
@@ -4675,27 +4675,26 @@ async function downloadAllSelectedBundles() {
       const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text && el.tagName !== 'TABLE') continue;
 
+      const lower = text.toLowerCase();
       const isH1 = el.tagName === 'H1' || /^#\s+/.test(text);
-      if (isH1) {
-        const lower = text.toLowerCase();
-        if (lower.includes('rajasthan') || text.includes('राजस्थान')) {
-          currentCat = 'rajasthan';
-          currentTopic = null;
-          continue;
-        }
-        if (text.includes('राष्ट्रीय') || lower.includes('national')) {
-          currentCat = 'national';
-          currentTopic = null;
-          continue;
-        }
+      const isRajHeader = isH1 && (lower === 'rajasthan' || lower === '# rajasthan' || text === 'राजस्थान' || text === '# राजस्थान');
+      const isNatHeader = isH1 && (text.includes('राष्ट्रीय एवं अंतरराष्ट्रीय') || lower === 'national' || lower === '# national');
+
+      if (isRajHeader) {
+        currentCat = 'rajasthan';
+        currentTopic = null;
+        continue;
+      }
+      if (isNatHeader) {
+        currentCat = 'national';
+        currentTopic = null;
+        continue;
       }
 
-      if (!currentCat) continue;
-
-      const isH2 = el.tagName === 'H2' || /^##\s+/.test(text);
-      if (isH2) {
+      const isTopicHeading = el.tagName === 'H2' || el.tagName === 'H1' || /^#{1,2}\s+/.test(text);
+      if (isTopicHeading) {
         const cleanTitle = text.replace(/^#+\s*/, '').trim();
-        if (cleanTitle) {
+        if (cleanTitle && cleanTitle !== '________________') {
           currentTopic = { title: cleanTitle, html: '' };
           result[currentCat].push(currentTopic);
         }
