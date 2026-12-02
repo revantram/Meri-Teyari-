@@ -424,57 +424,13 @@
     <!-- ================= TAB 5: सेटिंग्स ================= -->
     <section id="tab-settings" class="view-section">
 
-      <!-- 1. डेवलपर ऑप्शन एवं अपडेट (सीधे सामने की तरफ - Exact Match to User Image 2) -->
-      <div class="developer-card glass-panel" style="padding: 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 16px;">
-        
-        <!-- Header matching User Image 2 -->
-        <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-          <div class="dev-title-wrap" style="display: flex; align-items: center; gap: 10px;">
-            <div class="dev-icon-badge" style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 16px; box-shadow: 0 3px 8px rgba(37,99,235,0.3);">&lt;/&gt;</div>
-            <span class="dev-title-text" style="font-size: 16.5px; font-weight: 800; color: #1e3a8a;">डेवलपर ऑप्शन एवं अपडेट</span>
-          </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="background: rgba(37, 99, 235, 0.08); border: 1.5px solid #2563eb; color: #2563eb; font-weight: 800; font-size: 12.5px; padding: 3px 12px; border-radius: 20px;">APK v6.1.0</span>
-        </div>
-
-        <!-- Info Table matching User Image 2 -->
-        <div class="dev-info-table" style="width: 100%; margin-bottom: 18px;">
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">मुख्य डेवलपर व संचालक:</span>
-            <span class="dev-info-val" style="color: var(--text-main); font-size: 14.5px; font-weight: 800;">रेवंतराम भाटी</span>
-          </div>
-
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर ईमेल (Gmail):</span>
-            <a href="mailto:revantrambhati@gmail.com" class="dev-link-mail dev-info-val" style="color: #2563eb; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-              <span>revantrambhati@gmail.com</span>
-            </a>
-          </div>
-
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर मोबाइल नंबर:</span>
-            <a href="https://wa.me/918696663615" class="dev-link-phone dev-info-val" style="color: #16a34a; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-              <span style="font-size: 16px;">📞</span>
-              <span>+91 8696663615</span>
-              <span style="font-size: 17px;">💬</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Update Button matching User Image 2 -->
-        <button class="btn btn-primary btn-full dev-update-btn" id="btn-check-update" data-action="check-in-app-update" style="width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); border: none; cursor: pointer;">
-          <span>🔄 अपडेट की जांच करें (Check for Updates)</span>
-        </button>
-
-      </div>
-
-      <!-- 2. लॉग-इन प्रोफाइल स्थिति (केवल यदि लॉगइन सक्रिय हो, कोई लॉगआउट प्रॉम्प्ट नहीं) -->
-      <div id="auth-view-logged-in" class="glass-panel" style="display: none; padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.15);">
+      <!-- 1. लॉग-इन प्रोफाइल स्थिति (सबसे ऊपर - क्लिक करने पर प्रोफाइल पेज खुलेगा) -->
+      <div id="auth-view-logged-in" class="glass-panel" data-action="open-profile-page" style="display: none; padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.15); cursor: pointer;">
         <div style="display: flex; align-items: center; justify-content: space-between;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="auth-avatar" id="auth-user-avatar" style="width: 42px; height: 42px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">छा</div>
+            <div class="auth-avatar" id="auth-user-avatar" style="width: 44px; height: 44px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">छा</div>
             <div>
-              <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <div class="auth-user-name" id="auth-user-name" style="font-weight: 800; font-size: 15px; color: var(--text-main);">विद्यार्थी</div>
                 <span id="auth-user-badge" class="badge" style="font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: rgba(37, 99, 235, 0.15); color: #2563eb;">विद्यार्थी</span>
               </div>
@@ -482,13 +438,11 @@
               <div class="auth-user-phone" id="auth-user-phone" style="font-size: 12px; color: #16a34a; font-weight: 700; margin-top: 2px;">📞 +91 9876543210</div>
             </div>
           </div>
-          <button class="btn btn-secondary btn-sm" data-action="google-logout" style="padding: 7px 14px; font-size: 12.5px; font-weight: 700; border-radius: 8px;">
-            लॉगआउट
-          </button>
+          <div style="font-size: 18px; color: var(--primary); font-weight: 800; padding-left: 8px;">➔</div>
         </div>
       </div>
 
-      <!-- 3. परिणाम व तैयारी डैशबोर्ड (Student Dashboard Card) -->
+      <!-- 2. परिणाम व तैयारी डैशबोर्ड (Student Dashboard Card) -->
       <div class="dashboard-launch-card glass-panel" data-action="open-student-dashboard">
         <div class="dash-launch-left">
           <div class="dash-launch-icon">📊</div>
@@ -537,20 +491,6 @@
       <!-- Saved Audio Episodes Portal (Rendered by React SettingsSavedAudioSection) -->
       <div id="mt-settings-audio-root"></div>
 
-      <!-- Active Admin Banner (Only visible when Admin Mode is unlocked) -->
-      <div id="admin-active-banner" class="admin-active-banner" style="display: none;">
-        <div class="admin-banner-left">
-          <span class="admin-shield-icon">🛡️</span>
-          <div>
-            <div style="font-size: 13.5px; font-weight: 800; color: var(--primary);">एडमिन मोड सक्रिय (Admin Active)</div>
-            <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">डॉक्यूमेंट संपादन, डिलीट व Gemini API Key अनलॉक है</div>
-          </div>
-        </div>
-        <button class="btn btn-secondary btn-sm" data-action="logout-admin-mode" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border-color: rgba(239, 68, 68, 0.25); font-weight: 800; font-size: 11px; padding: 4px 10px;">
-          🚪 लॉगआउट
-        </button>
-      </div>
-
       <!-- General User Settings (Always visible to all users) -->
       <div class="settings-menu-group">
 
@@ -581,25 +521,112 @@
           </label>
         </div>
 
-        <!-- Item 2: ऑफलाइन स्टोरेज एवं बैकअप -->
-        <div class="settings-menu-item" data-action="open-modal-storage">
+      </div>
+
+      <!-- डेवलपर ऑप्शन एवं अपडेट (सबसे नीचे) -->
+      <div class="developer-card glass-panel" style="padding: 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-top: 16px; margin-bottom: 16px;">
+        
+        <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+          <div class="dev-title-wrap" style="display: flex; align-items: center; gap: 10px;">
+            <div class="dev-icon-badge" style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 16px; box-shadow: 0 3px 8px rgba(37,99,235,0.3);">&lt;/&gt;</div>
+            <span class="dev-title-text" style="font-size: 16.5px; font-weight: 800; color: #1e3a8a;">डेवलपर ऑप्शन एवं अपडेट</span>
+          </div>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="background: rgba(37, 99, 235, 0.08); border: 1.5px solid #2563eb; color: #2563eb; font-weight: 800; font-size: 12.5px; padding: 3px 12px; border-radius: 20px;">APK v6.1.0</span>
+        </div>
+
+        <div class="dev-info-table" style="width: 100%; margin-bottom: 18px;">
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">मुख्य डेवलपर व संचालक:</span>
+            <span class="dev-info-val" style="color: var(--text-main); font-size: 14.5px; font-weight: 800;">रेवंतराम भाटी</span>
+          </div>
+
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर ईमेल (Gmail):</span>
+            <a href="mailto:revantrambhati@gmail.com" class="dev-link-mail dev-info-val" style="color: #2563eb; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+              <span>revantrambhati@gmail.com</span>
+            </a>
+          </div>
+
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर मोबाइल नंबर:</span>
+            <a href="https://wa.me/918696663615" class="dev-link-phone dev-info-val" style="color: #16a34a; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              <span style="font-size: 16px;">📞</span>
+              <span>+91 8696663615</span>
+              <span style="font-size: 17px;">💬</span>
+            </a>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full dev-update-btn" id="btn-check-update" data-action="check-in-app-update" style="width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); border: none; cursor: pointer;">
+          <span>🔄 अपडेट की जांच करें (Check for Updates)</span>
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- ================= PROFILE & ACCOUNT PAGE (SEPARATE VIEW) ================= -->
+    <section id="view-profile" class="view-section">
+      <div class="glass-card" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px;">
+        <button class="btn btn-secondary btn-sm" data-action="close-profile-page" style="padding: 8px 12px; border-radius: 10px; font-weight: 800;">← वापस</button>
+        <div>
+          <h2 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--text-main);">👤 मेरा प्रोफाइल व अकाउंट</h2>
+          <p style="font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0 0;">अकाउंट विवरण, एडमिन मोड, स्टोरेज एवं लॉगआउट</p>
+        </div>
+      </div>
+
+      <!-- Profile User Details Card -->
+      <div class="glass-panel" style="padding: 18px; border-radius: 16px; margin-bottom: 14px; background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.15);">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div id="profile-page-avatar" style="width: 54px; height: 54px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; flex-shrink: 0;">छा</div>
+          <div style="min-width: 0; flex: 1;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div id="profile-page-name" style="font-weight: 800; font-size: 16.5px; color: var(--text-main);">विद्यार्थी</div>
+              <span id="profile-page-badge" class="badge" style="font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: rgba(37, 99, 235, 0.15); color: #2563eb;">विद्यार्थी</span>
+            </div>
+            <div id="profile-page-email" style="font-size: 13px; color: var(--text-muted); margin-top: 3px; word-break: break-all;">user@gmail.com</div>
+            <div id="profile-page-phone" style="font-size: 12.5px; color: #16a34a; font-weight: 700; margin-top: 3px;">📞 +91 9876543210</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Admin Banner (Only visible when Admin Mode is unlocked) -->
+      <div id="admin-active-banner" class="admin-active-banner" style="display: none; margin-bottom: 14px;">
+        <div class="admin-banner-left">
+          <span class="admin-shield-icon">🛡️</span>
+          <div>
+            <div style="font-size: 13.5px; font-weight: 800; color: var(--primary);">एडमिन मोड सक्रिय (Admin Active)</div>
+            <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">डॉक्यूमेंट संपादन, डिलीट व Gemini API Key अनलॉक है</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" data-action="logout-admin-mode" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border-color: rgba(239, 68, 68, 0.25); font-weight: 800; font-size: 11px; padding: 4px 10px;">
+          🚪 लॉगआउट
+        </button>
+      </div>
+
+      <!-- Profile Menu Group -->
+      <div class="settings-menu-group">
+
+        <!-- एडमिन मोड में प्रवेश करें (Hidden when already logged in as Admin) -->
+        <div class="settings-menu-item" id="admin-login-menu-item" data-action="open-admin-login-page">
           <div class="settings-item-left">
-            <div class="settings-item-icon">💾</div>
+            <div class="settings-item-icon" style="background: rgba(99, 102, 241, 0.12); color: var(--primary);">🔐</div>
             <div>
-              <div class="settings-item-title">ऑफलाइन स्टोरेज एवं बैकअप</div>
-              <div class="settings-item-sub">कैश स्थिति, डेटा बैकअप व रीसेट</div>
+              <div class="settings-item-title">एडमिन मोड (Admin Mode)</div>
+              <div class="settings-item-sub">मोबाइल नंबर व क्रेडेंशियल्स से व्यवस्थापक प्रवेश</div>
             </div>
           </div>
           <div class="settings-item-arrow">→</div>
         </div>
 
-        <!-- Item 3: एडमिन मोड में प्रवेश करें (Hidden when already logged in as Admin) -->
-        <div class="settings-menu-item" id="admin-login-menu-item" data-action="open-admin-login-modal">
+        <!-- ऑफलाइन स्टोरेज एवं बैकअप (Separate Page) -->
+        <div class="settings-menu-item" data-action="open-storage-page">
           <div class="settings-item-left">
-            <div class="settings-item-icon" style="background: rgba(99, 102, 241, 0.12); color: var(--primary);">🔐</div>
+            <div class="settings-item-icon">💾</div>
             <div>
-              <div class="settings-item-title">एडमिन मोड (Admin Mode)</div>
-              <div class="settings-item-sub">डॉक्यूमेंट प्रबंधन व क्लाउड विद्यार्थी नियंत्रण हेतु व्यवस्थापक प्रवेश</div>
+              <div class="settings-item-title">ऑफलाइन स्टोरेज एवं बैकअप</div>
+              <div class="settings-item-sub">कैश स्थिति, डेटा बैकअप व रीसेट</div>
             </div>
           </div>
           <div class="settings-item-arrow">→</div>
@@ -614,8 +641,8 @@
         </div>
         <div class="settings-menu-group">
 
-          <!-- Admin Item 1: डॉक्यूमेंट ऐड एवं मैनेज करें -->
-          <div class="settings-menu-item" data-action="open-modal-doc-manage">
+          <!-- Admin Item 1: डॉक्यूमेंट ऐड एवं मैनेज करें (Separate Page) -->
+          <div class="settings-menu-item" data-action="open-doc-manage-page">
             <div class="settings-item-left">
               <div class="settings-item-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">📄</div>
               <div>
@@ -627,6 +654,13 @@
           </div>
 
         </div>
+      </div>
+
+      <!-- लॉगआउट बटन (प्रोफाइल के अंदर, पुष्टि के बाद लॉगआउट) -->
+      <div style="margin-top: 20px;">
+        <button class="btn btn-secondary btn-full" data-action="google-logout-confirm" style="width: 100%; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 800; background: rgba(239, 68, 68, 0.08); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25); cursor: pointer;">
+          🚪 अकाउंट से लॉगआउट करें (Logout)
+        </button>
       </div>
 
     </section>
@@ -1025,12 +1059,12 @@
 
   <!-- ================= SETTINGS SUB-MODALS ================= -->
 
-  <!-- Modal 1: डॉक्यूमेंट ऐड एवं मैनेज करें -->
-  <div class="modal-overlay" id="modal-doc-manage">
-    <div class="modal-sheet">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+  <!-- Page 1: डॉक्यूमेंट ऐड एवं मैनेज करें (Separate Page) -->
+  <section class="view-section" id="view-doc-manage" style="padding: 12px 16px 90px;">
+    <div class="glass-card" style="padding: 16px; border-radius: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <button class="btn btn-secondary btn-sm" data-action="close-doc-manage-page" style="padding: 8px 12px; border-radius: 10px; font-weight: 800;">← वापस</button>
         <h3 class="modal-title" style="margin-bottom: 0;"><span>📄</span> डॉक्यूमेंट ऐड एवं मैनेज करें</h3>
-        <button class="btn btn-secondary btn-sm" data-action="close-modal-doc-manage">✕ बंद करें</button>
       </div>
       <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
         गूगल डॉक्स URL या टेक्स्ट नोट्स जोड़ें। करंट अफेयर्स में तारीखें स्वतः पहचान ली जाती हैं।
@@ -1158,16 +1192,16 @@
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
 
 
-  <!-- Modal 3: ऑफलाइन स्टोरेज एवं बैकअप -->
-  <div class="modal-overlay" id="modal-storage-backup">
-    <div class="modal-sheet">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+  <!-- Page 3: ऑफलाइन स्टोरेज एवं बैकअप (Separate Page) -->
+  <section class="view-section" id="view-storage" style="padding: 12px 16px 90px;">
+    <div class="glass-card" style="padding: 16px; border-radius: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <button class="btn btn-secondary btn-sm" data-action="close-storage-page" style="padding: 8px 12px; border-radius: 10px; font-weight: 800;">← वापस</button>
         <h3 class="modal-title" style="margin-bottom: 0;"><span>💾</span> ऑफलाइन स्टोरेज एवं बैकअप</h3>
-        <button class="btn btn-secondary btn-sm" data-action="close-modal-storage">✕ बंद करें</button>
       </div>
 
       <div style="background: var(--glass-bg-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px;">
@@ -1291,15 +1325,15 @@
   <div id="app-toast" class="app-toast-pill"></div>
 
 
-  <!-- Modal: एडमिन मोड प्रमाणीकरण (Strict Verified Google Sign-In Only) -->
-  <div class="modal-overlay" id="modal-admin-login">
-    <div class="modal-sheet" style="max-width: 440px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+  <!-- Page: एडमिन मोड प्रमाणीकरण (Separate Page) -->
+  <section class="view-section" id="view-admin-login" style="padding: 12px 16px 90px;">
+    <div class="glass-card" style="max-width: 480px; margin: 0 auto; padding: 18px; border-radius: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <button class="btn btn-secondary btn-sm" data-action="close-admin-login-page" style="padding: 8px 12px; border-radius: 10px; font-weight: 800;">← वापस</button>
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 22px;">🛡️</span>
           <h3 class="modal-title" style="margin-bottom: 0;">सत्यापित एडमिन प्रमाणीकरण</h3>
         </div>
-        <button class="btn btn-secondary btn-sm" data-action="close-modal-admin-login">✕ बंद करें</button>
       </div>
 
       <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.22); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: var(--text-main); line-height: 1.55; margin-bottom: 14px; text-align: left;">

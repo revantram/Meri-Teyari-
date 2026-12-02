@@ -3576,6 +3576,11 @@ async function downloadAllSelectedBundles() {
       const initials = (dName || dEmail || 'छा').slice(0, 2).toUpperCase();
       if (nameEl) nameEl.textContent = dName;
       if (emailEl) emailEl.textContent = dEmail;
+      const profNameEl = document.getElementById('profile-page-name');
+      const profEmailEl = document.getElementById('profile-page-email');
+      const profAvatarEl = document.getElementById('profile-page-avatar');
+      if (profNameEl) profNameEl.textContent = dName;
+      if (profEmailEl) profEmailEl.textContent = dEmail;
 
       const renderAvatarContent = (el) => {
         if (!el) return;
@@ -3586,6 +3591,7 @@ async function downloadAllSelectedBundles() {
         }
       };
       renderAvatarContent(avatarEl);
+      renderAvatarContent(profAvatarEl);
 
       if (phoneEl) {
         const hasCloudAuth = !!(
@@ -4601,6 +4607,23 @@ async function downloadAllSelectedBundles() {
     } catch (e) {
       console.warn("DB sanitize notice:", e);
     }
+  }
+
+  function openSubPage(pageId, historyScreen) {
+    const pageEl = document.getElementById(pageId);
+    if (!pageEl) return;
+    closeAllModals();
+    stopTimerBar();
+    exitFocusStudyMode();
+    document.querySelectorAll('.view-section').forEach(v => {
+      v.classList.remove('active');
+      v.style.display = '';
+    });
+    pageEl.classList.add('active');
+    if (historyScreen) {
+      try { history.pushState({ screen: historyScreen }, ''); } catch(e) {}
+    }
+    window.scrollTo(0, 0);
   }
 
   // =========================================================================
@@ -6527,6 +6550,31 @@ async function downloadAllSelectedBundles() {
         logoutGoogle();
         break;
       }
+      case 'google-logout-confirm': {
+        if (window.confirm('क्या आप वाकई अपने अकाउंट से लॉगआउट करना चाहते हैं?')) {
+          logoutGoogle();
+        }
+        break;
+      }
+      case 'open-profile-page': {
+        const profPhone = document.getElementById('profile-page-phone');
+        const mainPhone = document.getElementById('auth-user-phone');
+        if (profPhone && mainPhone) {
+          profPhone.textContent = mainPhone.textContent;
+          profPhone.style.color = mainPhone.style.color;
+        }
+        const profBadge = document.getElementById('profile-page-badge');
+        const mainBadge = document.getElementById('auth-user-badge');
+        if (profBadge && mainBadge) {
+          profBadge.textContent = mainBadge.textContent;
+        }
+        openSubPage('view-profile', 'profile_page');
+        break;
+      }
+      case 'close-profile-page': {
+        switchTab('tab-settings', false);
+        break;
+      }
       case 'submit-onboarding-name': {
         handleOnboardingNameSubmit();
         break;
@@ -6645,6 +6693,7 @@ async function downloadAllSelectedBundles() {
         }
         break;
       }
+      case 'open-admin-login-page':
       case 'open-admin-login-modal': {
         const errEl = document.getElementById('admin-login-error');
         if (errEl) errEl.style.display = 'none';
@@ -6657,11 +6706,12 @@ async function downloadAllSelectedBundles() {
         );
         if (phoneBox) phoneBox.style.display = isSignedInAsAdminEmail ? 'block' : 'none';
         if (googleBtn) googleBtn.style.display = isSignedInAsAdminEmail ? 'none' : 'flex';
-        openModal('modal-admin-login');
+        openSubPage('view-admin-login', 'admin_login_page');
         break;
       }
+      case 'close-admin-login-page':
       case 'close-modal-admin-login': {
-        closeModal('modal-admin-login');
+        openSubPage('view-profile', 'profile_page');
         break;
       }
       case 'submit-admin-login': {
@@ -7081,12 +7131,14 @@ async function downloadAllSelectedBundles() {
         applyTheme(nextTheme);
         break;
       }
+      case 'open-doc-manage-page':
       case 'open-modal-doc-manage': {
-        openModal('modal-doc-manage');
+        openSubPage('view-doc-manage', 'doc_manage_page');
         break;
       }
+      case 'close-doc-manage-page':
       case 'close-modal-doc-manage': {
-        closeModal('modal-doc-manage');
+        openSubPage('view-profile', 'profile_page');
         break;
       }
       case 'open-modal-theme': {
@@ -7105,12 +7157,14 @@ async function downloadAllSelectedBundles() {
         }
         break;
       }
+      case 'open-storage-page':
       case 'open-modal-storage': {
-        openModal('modal-storage-backup');
+        openSubPage('view-storage', 'storage_page');
         break;
       }
+      case 'close-storage-page':
       case 'close-modal-storage': {
-        closeModal('modal-storage-backup');
+        openSubPage('view-profile', 'profile_page');
         break;
       }
       case 'close-modal-update': {
