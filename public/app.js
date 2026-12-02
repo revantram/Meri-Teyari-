@@ -915,7 +915,15 @@ function init() {
         if (isCurrentOverlay && idbOverlay.installedLsa) {
           sanitizeLsaSubjectsObj(idbOverlay.installedLsa);
           AppState.db.lsa_subjects = idbOverlay.installedLsa;
+          if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
+            delete AppState.db.lsa_subjects.dainik_vigyan;
+          }
           changed = true;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
+          if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+          AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
+          AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
         }
       }
 
@@ -1246,8 +1254,16 @@ function init() {
         if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
         AppState.db.rajasthan_gk.computer = window.INITIAL_DATA.rajasthan_gk.computer;
       }
+      if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
+        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+        AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
+        AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
+      }
       if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.computer) {
         delete AppState.db.lsa_subjects.computer;
+      }
+      if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
+        delete AppState.db.lsa_subjects.dainik_vigyan;
       }
 
       // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
@@ -2864,7 +2880,8 @@ async function downloadAllSelectedBundles() {
     { id: 'art_culture', number: '2', title: 'कला एवं संस्कृति', subTitle: 'Art & Culture', icon: '🎭' },
     { id: 'history', number: '3', title: 'राजस्थान इतिहास', subTitle: 'Rajasthan History', icon: '⚔️' },
     { id: 'polity', number: '4', title: 'राजस्थान पॉलिटी', subTitle: 'Rajasthan Polity', icon: '🏛️' },
-    { id: 'computer', number: '5', title: 'कम्प्यूटर', subTitle: 'Computer Awareness & Applications', icon: '💻' }
+    { id: 'computer', number: '5', title: 'कम्प्यूटर', subTitle: 'Computer Awareness & Applications', icon: '💻' },
+    { id: 'science', number: '6', title: 'दैनिक विज्ञान', subTitle: 'Everyday Science (भौतिक, रसायन व जीव विज्ञान)', icon: '🔬' }
   ];
 
   function renderRajasthanGkTab() {
@@ -5111,7 +5128,7 @@ async function downloadAllSelectedBundles() {
   ];
 
   const customTestState = {
-    selectedKeys: new Set(['geography', 'art_culture', 'history', 'polity', 'computer']),
+    selectedKeys: new Set(['geography', 'art_culture', 'history', 'polity', 'computer', 'science']),
     questionCount: 20,
     durationMinutes: 15
   };
@@ -5122,7 +5139,7 @@ async function downloadAllSelectedBundles() {
     if (key === 'national_ca' || key === 'rajasthan_ca') {
       const dates = (db[key] && db[key].dates) || {};
       Object.values(dates).forEach(d => { if (Array.isArray(d.questions)) out.push(...d.questions); });
-    } else if (['geography', 'art_culture', 'history', 'polity', 'computer'].includes(key)) {
+    } else if (['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].includes(key)) {
       const sub = db.rajasthan_gk && db.rajasthan_gk[key];
       if (sub && Array.isArray(sub.chapters)) {
         sub.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
@@ -5130,8 +5147,7 @@ async function downloadAllSelectedBundles() {
       if (key === 'computer' && out.length === 0 && db.computer && Array.isArray(db.computer.chapters)) {
         db.computer.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
       }
-    } else if (key === 'science') {
-      if (db.science && Array.isArray(db.science.chapters)) {
+      if (key === 'science' && out.length === 0 && db.science && Array.isArray(db.science.chapters)) {
         db.science.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
       }
     } else if (key.startsWith('lsa_')) {
@@ -5594,13 +5610,15 @@ async function downloadAllSelectedBundles() {
     });
 
     // 3. General Science & Computer
-    if (prefs.science && AppState.db.science?.chapters) {
-      AppState.db.science.chapters.forEach(c => {
+    const sciChapters = AppState.db.rajasthan_gk?.science?.chapters || AppState.db.science?.chapters;
+    if (prefs.science && Array.isArray(sciChapters)) {
+      sciChapters.forEach(c => {
         if (c.questions) pool.push(...c.questions);
       });
     }
-    if (prefs.computer && AppState.db.computer?.chapters) {
-      AppState.db.computer.chapters.forEach(c => {
+    const compChapters = AppState.db.rajasthan_gk?.computer?.chapters || AppState.db.computer?.chapters;
+    if (prefs.computer && Array.isArray(compChapters)) {
+      compChapters.forEach(c => {
         if (c.questions) pool.push(...c.questions);
       });
     }
@@ -8115,8 +8133,11 @@ async function downloadAllSelectedBundles() {
           }
         }
         syncStatusEl.innerHTML = `✅ इंक्रीमेंटल री-सिंक सफल! ${parseResult.newlyAddedCount} नए प्रश्न जोड़े गए (${parseResult.totalDates} तारीखें)।`;
-      } else if (targetCat.startsWith('gk_') || ['geography', 'art_culture', 'history', 'polity', 'computer'].includes(targetCat)) {
+      } else if (targetCat.startsWith('gk_') || ['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].includes(targetCat)) {
         const gkKey = targetCat.replace('gk_', '');
+        if (!AppState.db.rajasthan_gk[gkKey]) {
+          AppState.db.rajasthan_gk[gkKey] = { id: gkKey, title: gkKey, linked: true, chapters: [] };
+        }
         const catObj = AppState.db.rajasthan_gk[gkKey];
         catObj.linked = true;
         catObj.doc_url = docUrl || catObj.doc_url;
