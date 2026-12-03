@@ -797,6 +797,7 @@ function init() {
     // Wait for persistent session hydration (Android SharedPreferences / localStorage / IndexedDB / Firebase Auth)
     // before deciding whether to show the Login Gate or land directly on the Main Home Dashboard
     hydrateSessionOnStartup();
+    initSpecialInfoSection();
 
     // Immediately kick off non-blocking Current Affairs auto-sync on app launch so all dates
     // from linked Google Docs load in background automatically without needing manual scan/sync
@@ -1976,6 +1977,7 @@ function init() {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     isAutoSyncing = true;
+    void fetchAndSyncSpecialInfo(false);
     const syncBtn = document.querySelector('[data-action="sync-current-affairs"]');
     if (syncBtn) syncBtn.innerHTML = '🔄 ऑटो-लोड हो रहा है...';
 
