@@ -4513,16 +4513,13 @@ body.audio-mini-player-active .main-container {
 }
 
 .si-reader-cat {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--primary);
-  letter-spacing: 0.02em;
+  display: none !important;
 }
 
 .si-reader-title {
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 850;
-  margin: 4px 0 0 0;
+  margin: 0;
   color: var(--text-main);
   line-height: 1.38;
   text-wrap: balance;
@@ -4539,7 +4536,7 @@ body.audio-mini-player-active .main-container {
   -webkit-user-select: text;
 }
 
-/* Distinct Main Heading Boxes (Clearly Differentiated as Headings) */
+/* Distinct Main Heading Boxes (Uniform Single Color Across All Main Headings) */
 .si-heading-box {
   display: flex;
   align-items: center;
@@ -4547,8 +4544,9 @@ body.audio-mini-player-active .main-container {
   padding: 11px 15px;
   margin-top: 6px;
   border-radius: 14px;
-  border: 1.5px solid transparent;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  border: 1.5px solid rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
 }
 
 .si-heading-dot {
@@ -4569,101 +4567,72 @@ body.audio-mini-player-active .main-container {
   letter-spacing: 0.01em;
 }
 
-.si-heading-box.si-hb-0 {
+.si-heading-box.si-hb-0,
+.si-heading-box.si-hb-1,
+.si-heading-box.si-hb-2,
+.si-heading-box.si-hb-3 {
   background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
   border-color: rgba(37, 99, 235, 0.35);
-}
-
-.si-heading-box.si-hb-1 {
-  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
-  border-color: rgba(124, 58, 237, 0.35);
-}
-
-.si-heading-box.si-hb-2 {
-  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-  border-color: rgba(13, 148, 136, 0.35);
-}
-
-.si-heading-box.si-hb-3 {
-  background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
-  border-color: rgba(217, 119, 6, 0.35);
 }
 
 .si-heading-box.si-hb-major {
   padding: 13px 16px;
 }
 
-/* Unified Section Content Box (All Important Facts Together in Multi-Color Rows) */
+/* Unified Section Content Box (Clean Single Card with Multi-Color Labels, No Inner Side Bars) */
 .si-section-box {
   background: var(--si-card-bg);
   border: 1px solid var(--si-card-border);
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 6px 16px;
   box-shadow: var(--si-card-shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .si-point {
   position: relative;
-  padding: 9px 12px;
-  border-radius: 11px;
-  border-left: 3.5px solid var(--si-accent-0);
-  background: rgba(37, 99, 235, 0.045);
+  padding: 10px 0;
+  border-radius: 0;
+  border-left: none;
+  background: transparent;
+  border-bottom: 1px dashed var(--si-card-border);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
-.si-point.si-pt-0 {
-  border-left-color: #2563eb;
-  background: rgba(37, 99, 235, 0.055);
+.si-point:last-child {
+  border-bottom: none;
 }
+
 .si-point.si-pt-0 .si-point-label { color: #1d4ed8; }
-
-.si-point.si-pt-1 {
-  border-left-color: #7c3aed;
-  background: rgba(124, 58, 237, 0.055);
-}
-.si-point.si-pt-1 .si-point-label { color: #6d28d9; }
-
-.si-point.si-pt-2 {
-  border-left-color: #0d9488;
-  background: rgba(13, 148, 136, 0.06);
-}
+.si-point.si-pt-1 .si-point-label { color: #7c3aed; }
 .si-point.si-pt-2 .si-point-label { color: #0f766e; }
-
-.si-point.si-pt-3 {
-  border-left-color: #d97706;
-  background: rgba(217, 119, 6, 0.065);
-}
 .si-point.si-pt-3 .si-point-label { color: #b45309; }
 
-[data-theme="dark"] .si-point.si-pt-0 {
-  background: rgba(59, 130, 246, 0.11);
-}
 [data-theme="dark"] .si-point.si-pt-0 .si-point-label { color: #93c5fd; }
-
-[data-theme="dark"] .si-point.si-pt-1 {
-  background: rgba(139, 92, 246, 0.12);
-}
 [data-theme="dark"] .si-point.si-pt-1 .si-point-label { color: #c4b5fd; }
-
-[data-theme="dark"] .si-point.si-pt-2 {
-  background: rgba(20, 184, 166, 0.12);
-}
 [data-theme="dark"] .si-point.si-pt-2 .si-point-label { color: #5eead4; }
-
-[data-theme="dark"] .si-point.si-pt-3 {
-  background: rgba(245, 158, 11, 0.12);
-}
 [data-theme="dark"] .si-point.si-pt-3 .si-point-label { color: #fcd34d; }
 
 .si-point-label {
   font-size: 14.5px;
   font-weight: 800;
   line-height: 1.42;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.si-point-label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .si-point-body {
@@ -4676,7 +4645,7 @@ body.audio-mini-player-active .main-container {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 /* Legacy fallback classes kept for seed/cached HTML compatibility */
