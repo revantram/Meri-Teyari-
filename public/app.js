@@ -926,6 +926,13 @@ function init() {
           AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
           AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
         }
+        if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
+          delete AppState.db.lsa_subjects.pashu_sharir_rachna;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
+        }
       }
 
       if (refreshCachedSavedQuestionsFromDb()) {
@@ -1265,6 +1272,13 @@ function init() {
       }
       if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
         delete AppState.db.lsa_subjects.dainik_vigyan;
+      }
+      if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
+        delete AppState.db.lsa_subjects.pashu_sharir_rachna;
+      }
+      if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
+        if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+        AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
       }
 
       // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
@@ -2261,6 +2275,13 @@ function init() {
         if (bundleId === 'lsa_subjects') {
           if (bundleData.subjects) sanitizeLsaSubjectsObj(bundleData.subjects);
           AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
+          if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
+            delete AppState.db.lsa_subjects.pashu_sharir_rachna;
+          }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
+          }
         } else {
           if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
           if (!AppState.db.rajasthan_gk[bundleId]) {
@@ -2300,6 +2321,13 @@ function init() {
       if (bundleId === 'lsa_subjects') {
         if (bundleData.subjects) sanitizeLsaSubjectsObj(bundleData.subjects);
         AppState.db.lsa_subjects = bundleData.subjects || AppState.db.lsa_subjects;
+        if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
+          delete AppState.db.lsa_subjects.pashu_sharir_rachna;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
+        }
         saveDatabase();
       } else {
         if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
