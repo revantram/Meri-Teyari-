@@ -915,7 +915,15 @@ function init() {
         if (isCurrentOverlay && idbOverlay.installedLsa) {
           sanitizeLsaSubjectsObj(idbOverlay.installedLsa);
           AppState.db.lsa_subjects = idbOverlay.installedLsa;
+          if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
+            delete AppState.db.lsa_subjects.dainik_vigyan;
+          }
           changed = true;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
+          if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+          AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
+          AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
         }
       }
 
@@ -1246,8 +1254,16 @@ function init() {
         if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
         AppState.db.rajasthan_gk.computer = window.INITIAL_DATA.rajasthan_gk.computer;
       }
+      if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
+        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
+        AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
+        AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
+      }
       if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.computer) {
         delete AppState.db.lsa_subjects.computer;
+      }
+      if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
+        delete AppState.db.lsa_subjects.dainik_vigyan;
       }
 
       // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
@@ -2864,7 +2880,8 @@ async function downloadAllSelectedBundles() {
     { id: 'art_culture', number: '2', title: 'कला एवं संस्कृति', subTitle: 'Art & Culture', icon: '🎭' },
     { id: 'history', number: '3', title: 'राजस्थान इतिहास', subTitle: 'Rajasthan History', icon: '⚔️' },
     { id: 'polity', number: '4', title: 'राजस्थान पॉलिटी', subTitle: 'Rajasthan Polity', icon: '🏛️' },
-    { id: 'computer', number: '5', title: 'कम्प्यूटर', subTitle: 'Computer Awareness & Applications', icon: '💻' }
+    { id: 'computer', number: '5', title: 'कम्प्यूटर', subTitle: 'Computer Awareness & Applications', icon: '💻' },
+    { id: 'science', number: '6', title: 'दैनिक विज्ञान', subTitle: 'Everyday Science (भौतिक, रसायन व जीव विज्ञान)', icon: '🔬' }
   ];
 
   function renderRajasthanGkTab() {
@@ -4627,10 +4644,10 @@ async function downloadAllSelectedBundles() {
   }
 
   // =========================================================================
-  // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & READER
+  // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v1';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v2';
   let specialInfoState = {
     activeCat: 'rajasthan',
     data: { rajasthan: [], national: [], updatedAt: 0 },
@@ -4668,6 +4685,286 @@ async function downloadAllSelectedBundles() {
       for (let i = 0; i < el.children.length; i++) {
         stripStyles(el.children[i], rows || isFirstRow);
       }
+      return html;
+    }
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName;
+    if (tag === 'BR') return '<br>';
+    if (tag === 'SCRIPT' || tag === 'STYLE') return '';
+
+    const classList = (node.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+    const inlineStyle = node.getAttribute('style') || '';
+    const isBold =
+      inheritBold ||
+      tag === 'B' ||
+      tag === 'STRONG' ||
+      classList.some((c) => styleSets.boldClasses.has(c)) ||
+      /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(inlineStyle);
+    const isItalic =
+      inheritItalic ||
+      tag === 'I' ||
+      tag === 'EM' ||
+      classList.some((c) => styleSets.italicClasses.has(c)) ||
+      /font-style\s*:\s*italic/i.test(inlineStyle);
+
+    let inner = '';
+    for (let i = 0; i < node.childNodes.length; i++) {
+      inner += extractRichInlineHtml(node.childNodes[i], styleSets, isBold, isItalic);
+    }
+
+    if (tag === 'A') {
+      const href = node.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href)) {
+        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="si-link">${inner}</a>`;
+      }
+    }
+    return inner;
+  }
+
+  function normalizeRichHtml(html) {
+    return String(html || '')
+      .replace(/<\/strong>(\s*)<strong class="si-bold">/g, '$1')
+      .replace(/<\/em>(\s*)<em>/g, '$1')
+      .replace(/<strong class="si-bold">\s*<\/strong>/g, ' ')
+      .replace(/<em>\s*<\/em>/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function getListLevel(listEl, liEl) {
+    const listCls = listEl ? (listEl.getAttribute('class') || '') : '';
+    const liCls = liEl ? (liEl.getAttribute('class') || '') : '';
+    const mLi = liCls.match(/li-bullet-(\d+)/);
+    if (mLi) return parseInt(mLi[1], 10);
+    const mLst = listCls.match(/lst-kix_[^-\s]+-(\d+)/);
+    if (mLst) return parseInt(mLst[1], 10);
+    return 0;
+  }
+
+  function isElementFullyBold(el, styleSets) {
+    const text = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, '').trim();
+    if (!text) return false;
+    const spans = el.querySelectorAll('span, b, strong');
+    if (!spans.length) {
+      const cls = (el.getAttribute('class') || '').split(/\s+/);
+      return cls.some((c) => styleSets.boldClasses.has(c));
+    }
+    let boldChars = 0;
+    let totalChars = 0;
+    spans.forEach((sp) => {
+      const t = (sp.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, '');
+      if (!t) return;
+      totalChars += t.length;
+      const cls = (sp.getAttribute('class') || '').split(/\s+/);
+      const st = sp.getAttribute('style') || '';
+      if (
+        sp.tagName === 'B' ||
+        sp.tagName === 'STRONG' ||
+        cls.some((c) => styleSets.boldClasses.has(c)) ||
+        /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(st)
+      ) {
+        boldChars += t.length;
+      }
+    });
+    return totalChars > 0 && boldChars / totalChars >= 0.85;
+  }
+
+  function isElementLargeHeading(el, styleSets) {
+    const cls = (el.getAttribute('class') || '').split(/\s+/);
+    if (cls.some((c) => styleSets.largeClasses.has(c))) return true;
+    const spans = el.querySelectorAll('span');
+    for (let i = 0; i < spans.length; i++) {
+      const spCls = (spans[i].getAttribute('class') || '').split(/\s+/);
+      if (spCls.some((c) => styleSets.largeClasses.has(c))) return true;
+    }
+    return false;
+  }
+
+  function splitSpecialBadgeRow(richHtml, plainText) {
+    const cleanPlain = String(plainText || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    const patterns = [
+      { type: 'trick', label: 'ट्रिक', icon: '💡', re: /^(?:💡\s*)?(?:ट्रिक्स?|Trick)\s*[:：\-–]\s*/i },
+      { type: 'khoj', label: 'खोज', icon: '🔬', re: /^(?:🔬\s*)?(?:खोज|Discovery)\s*[:：\-–]\s*/i },
+      { type: 'vivaran', label: 'विवरण', icon: '📋', re: /^(?:📋\s*)?(?:विशेष\s+विवरण|तकनीकी\s+विवरण|विवरण|Details?)\s*[:：\-–]\s*/i },
+      { type: 'question', label: 'प्रश्न', icon: '❓', re: /^(?:❓\s*)?(?:प्रश्न|Q\.)\s*[:：\-–]\s*/i },
+      { type: 'answer', label: 'उत्तर', icon: '✅', re: /^(?:✅\s*)?(?:उत्तर|Ans\.?)\s*[:：\-–]\s*/i },
+    ];
+
+    for (const p of patterns) {
+      if (p.re.test(cleanPlain)) {
+        const strippedHtml = richHtml
+          .replace(/^(?:<strong class="si-bold">\s*)?(?:💡\s*|🔬\s*|📋\s*|❓\s*|✅\s*)?(?:ट्रिक्स?|Trick|खोज|Discovery|विशेष\s+विवरण|तकनीकी\s+विवरण|विवरण|Details?|प्रश्न|उत्तर|Q\.|Ans\.?)\s*(?:<\/strong>)?\s*[:：\-–]\s*(?:<\/strong>)?\s*/i, '')
+          .trim();
+        return {
+          type: p.type,
+          label: p.label,
+          icon: p.icon,
+          contentHtml: strippedHtml || formatInlineMarkdownText(cleanPlain.replace(p.re, '')),
+        };
+      }
+    }
+    return null;
+  }
+
+  function splitBoldLeadTitle(richHtml, plainText) {
+    const cleanPlain = String(plainText || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    // Pattern 1: Leading <strong class="si-bold">Label:</strong> rest  OR  <strong class="si-bold">Label</strong>: rest
+    const m = richHtml.match(/^<strong class="si-bold">([\s\S]+?)<\/strong>\s*([:：]?)\s*([\s\S]*)$/);
+    if (m) {
+      let head = m[1].replace(/<[^>]+>/g, '').trim();
+      const midColon = m[2];
+      let rest = (m[3] || '').trim();
+      const hadColon = /[:：]\s*$/.test(head) || Boolean(midColon);
+      head = head.replace(/[:：]\s*$/, '').trim();
+      rest = rest.replace(/^[:：]\s*/, '').trim();
+      if (head && (hadColon || !rest) && head.length <= 130) {
+        return { title: head, bodyHtml: rest };
+      }
+    }
+    // Pattern 2: Plain text "Short Label: Rest" where label <= 60 chars
+    const colonIdx = cleanPlain.indexOf(':');
+    if (colonIdx > 1 && colonIdx <= 65) {
+      const head = cleanPlain.slice(0, colonIdx).trim();
+      const restPlain = cleanPlain.slice(colonIdx + 1).trim();
+      if (head && !/^https?$/i.test(head)) {
+        const escapedHead = head.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const bodyHtml = richHtml.replace(new RegExp(`^(?:<strong[^>]*>)?\\s*${escapedHead}\\s*(?:<\\/strong>)?\\s*[:：]\\s*(?:<\\/strong>)?\\s*`), '').trim();
+        return { title: head, bodyHtml: bodyHtml || formatInlineMarkdownText(restPlain) };
+      }
+    }
+    return null;
+  }
+
+  function renderSpecialChildRow(richHtml, plainText, level) {
+    const badge = splitSpecialBadgeRow(richHtml, plainText);
+    if (badge) {
+      if (badge.type === 'trick') {
+        return `
+          <div class="si-trick-box">
+            <div class="si-trick-badge">${badge.icon} ${badge.label}</div>
+            <div class="si-trick-text">${badge.contentHtml}</div>
+          </div>`;
+      }
+      return `
+        <div class="si-meta-row si-meta-${badge.type}">
+          <span class="si-meta-badge si-badge-${badge.type}">${badge.icon} ${badge.label}</span>
+          <div class="si-meta-text">${badge.contentHtml}</div>
+        </div>`;
+    }
+
+    const levelCls = level >= 2 ? 'si-level-2' : 'si-level-1';
+    const icon = level >= 2 ? '◦' : '▸';
+    return `
+      <div class="si-bullet-item ${levelCls}">
+        <span class="si-bullet-icon" aria-hidden="true">${icon}</span>
+        <div class="si-bullet-text">${richHtml}</div>
+      </div>`;
+  }
+
+  function renderSpecialTable(tableEl, styleSets) {
+    const rows = Array.from(tableEl.querySelectorAll('tr'));
+    if (!rows.length) return '';
+
+    const parsedRows = rows
+      .map((tr) =>
+        Array.from(tr.querySelectorAll('th, td')).map((cell) => {
+          const rich = normalizeRichHtml(extractRichInlineHtml(cell, styleSets));
+          return {
+            html: rich || '—',
+            text: (cell.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, ' ').trim(),
+            isTh: cell.tagName === 'TH',
+          };
+        })
+      )
+      .filter((r) => r.some((c) => c.text.length > 0));
+
+    if (!parsedRows.length) return '';
+
+    const headerRow = parsedRows[0];
+    const bodyRows = parsedRows.slice(1);
+
+    const theadHtml = `<thead><tr>${headerRow
+      .map((c) => `<th>${c.html.replace(/<\/?strong[^>]*>/g, '')}</th>`)
+      .join('')}</tr></thead>`;
+    const tbodyHtml = bodyRows.length
+      ? `<tbody>${bodyRows
+          .map(
+            (r) =>
+              `<tr>${r
+                .map((c, colIdx) => `<td${colIdx === 0 ? ' class="si-td-lead"' : ''}>${c.html}</td>`)
+                .join('')}</tr>`
+          )
+          .join('')}</tbody>`
+      : '';
+
+    return `
+      <div class="si-table-card">
+        <div class="si-table-scroll">
+          <table class="si-table">${theadHtml}${tbodyHtml}</table>
+        </div>
+      </div>`;
+  }
+
+  function renderMarkdownPipeTable(lines) {
+    const rows = lines
+      .map((line) =>
+        line
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim())
+      )
+      .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c)));
+    if (rows.length < 2) return '';
+    const head = rows[0];
+    const body = rows.slice(1);
+    return `
+      <div class="si-table-card">
+        <div class="si-table-scroll">
+          <table class="si-table">
+            <thead><tr>${head.map((c) => `<th>${formatInlineMarkdownText(c)}</th>`).join('')}</tr></thead>
+            <tbody>${body
+              .map(
+                (r) =>
+                  `<tr>${r
+                    .map((c, colIdx) => `<td${colIdx === 0 ? ' class="si-td-lead"' : ''}>${formatInlineMarkdownText(c)}</td>`)
+                    .join('')}</tr>`
+              )
+              .join('')}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function buildSpecialTopicHtml(nodes, styleSets) {
+    const blocks = [];
+    let currentCard = null;
+    let cardIndex = 0;
+
+    const flushCard = () => {
+      if (!currentCard) return;
+      const bodyParts = [];
+      if (currentCard.leadHtml) {
+        const leadBadge = splitSpecialBadgeRow(currentCard.leadHtml, currentCard.leadPlain || '');
+        if (leadBadge) {
+          bodyParts.push(renderSpecialChildRow(currentCard.leadHtml, currentCard.leadPlain || '', 1));
+        } else {
+          bodyParts.push(`<div class="si-card-lead">${currentCard.leadHtml}</div>`);
+        }
+      }
+      if (currentCard.childrenHtml.length) {
+        bodyParts.push(`<div class="si-card-children">${currentCard.childrenHtml.join('')}</div>`);
+      }
+
+      const accentVariant = cardIndex % 4;
+      cardIndex++;
+      blocks.push(`
+        <article class="si-card si-accent-${accentVariant}">
+          ${currentCard.title ? `<div class="si-card-header"><span class="si-card-title">${escapeHtml(currentCard.title)}</span></div>` : ''}
+          ${bodyParts.length ? `<div class="si-card-body">${bodyParts.join('')}</div>` : ''}
+        </article>`);
+      currentCard = null;
     };
     stripStyles(clone);
     if (clone.tagName === 'TABLE') {
@@ -4679,32 +4976,39 @@ async function downloadAllSelectedBundles() {
   function parseSpecialInfoTabHtml(rawHtml) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawHtml, 'text/html');
+    const styleSets = extractGoogleDocStyleSets(doc);
     const topics = [];
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
     const hasH1OrH2 = children.some((el) => el.tagName === 'H1' || el.tagName === 'H2');
+
     for (const el of children) {
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text && el.tagName !== 'TABLE') continue;
+      const text = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+      if (!text && el.tagName !== 'TABLE' && el.tagName !== 'HR') continue;
 
       const isTopicHeading = hasH1OrH2
         ? (el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text))
         : (el.tagName === 'H3' || /^#{1,3}\s+/.test(text));
+
       if (isTopicHeading) {
-        const cleanTitle = text.replace(/^#+\s*/, '').trim();
-        if (cleanTitle && cleanTitle !== '________________') {
-          currentTopic = { title: cleanTitle, html: '' };
+        const cleanTitle = stripSpecialLeadingNumber(text);
+        if (cleanTitle && !/^_{3,}$/.test(cleanTitle)) {
+          currentTopic = { title: cleanTitle, nodes: [] };
           topics.push(currentTopic);
         }
         continue;
       }
 
       if (currentTopic) {
-        currentTopic.html += cleanSpecialDocNodeHtml(el);
+        currentTopic.nodes.push(el);
       }
     }
-    return topics;
+
+    return topics.map((t) => ({
+      title: t.title,
+      html: buildSpecialTopicHtml(t.nodes, styleSets),
+    }));
   }
 
   function renderSpecialInfoTopics() {
@@ -4722,18 +5026,19 @@ async function downloadAllSelectedBundles() {
     }
 
     listEl.innerHTML = topics
-      .map(
-        (t, idx) => `
+      .map((t, idx) => {
+        const cleanTitle = stripSpecialLeadingNumber(t.title);
+        return `
       <div class="settings-menu-item" data-action="open-special-info-topic" data-cat="${specialInfoState.activeCat}" data-idx="${idx}" style="margin-bottom:0;border-radius:12px;">
         <div class="settings-item-left">
-          <div class="settings-item-icon" style="background:rgba(37,99,235,0.12);color:var(--primary);font-weight:800;font-size:14px;">${idx + 1}</div>
+          <div class="settings-item-icon" style="background:var(--primary-light);color:var(--primary);font-weight:800;font-size:14px;">${idx + 1}</div>
           <div>
-            <div class="settings-item-title" style="font-size:14px;">${escapeHtml(t.title)}</div>
+            <div class="settings-item-title" style="font-size:14px;">${escapeHtml(cleanTitle)}</div>
           </div>
         </div>
         <div class="settings-item-arrow">→</div>
-      </div>`
-      )
+      </div>`;
+      })
       .join('');
   }
 
@@ -5139,7 +5444,7 @@ async function downloadAllSelectedBundles() {
   ];
 
   const customTestState = {
-    selectedKeys: new Set(['geography', 'art_culture', 'history', 'polity', 'computer']),
+    selectedKeys: new Set(['geography', 'art_culture', 'history', 'polity', 'computer', 'science']),
     questionCount: 20,
     durationMinutes: 15
   };
@@ -5150,7 +5455,7 @@ async function downloadAllSelectedBundles() {
     if (key === 'national_ca' || key === 'rajasthan_ca') {
       const dates = (db[key] && db[key].dates) || {};
       Object.values(dates).forEach(d => { if (Array.isArray(d.questions)) out.push(...d.questions); });
-    } else if (['geography', 'art_culture', 'history', 'polity', 'computer'].includes(key)) {
+    } else if (['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].includes(key)) {
       const sub = db.rajasthan_gk && db.rajasthan_gk[key];
       if (sub && Array.isArray(sub.chapters)) {
         sub.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
@@ -5158,8 +5463,7 @@ async function downloadAllSelectedBundles() {
       if (key === 'computer' && out.length === 0 && db.computer && Array.isArray(db.computer.chapters)) {
         db.computer.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
       }
-    } else if (key === 'science') {
-      if (db.science && Array.isArray(db.science.chapters)) {
+      if (key === 'science' && out.length === 0 && db.science && Array.isArray(db.science.chapters)) {
         db.science.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
       }
     } else if (key.startsWith('lsa_')) {
@@ -5622,13 +5926,15 @@ async function downloadAllSelectedBundles() {
     });
 
     // 3. General Science & Computer
-    if (prefs.science && AppState.db.science?.chapters) {
-      AppState.db.science.chapters.forEach(c => {
+    const sciChapters = AppState.db.rajasthan_gk?.science?.chapters || AppState.db.science?.chapters;
+    if (prefs.science && Array.isArray(sciChapters)) {
+      sciChapters.forEach(c => {
         if (c.questions) pool.push(...c.questions);
       });
     }
-    if (prefs.computer && AppState.db.computer?.chapters) {
-      AppState.db.computer.chapters.forEach(c => {
+    const compChapters = AppState.db.rajasthan_gk?.computer?.chapters || AppState.db.computer?.chapters;
+    if (prefs.computer && Array.isArray(compChapters)) {
+      compChapters.forEach(c => {
         if (c.questions) pool.push(...c.questions);
       });
     }
@@ -6768,16 +7074,21 @@ async function downloadAllSelectedBundles() {
           const catEl = document.getElementById('special-reader-cat');
           const titleEl = document.getElementById('special-reader-title');
           const bodyEl = document.getElementById('special-info-reader-body');
+          const cleanTitle = stripSpecialLeadingNumber(topic.title);
           if (catEl) catEl.textContent = cat === 'rajasthan' ? '🏰 राजस्थान विशेष संग्रह' : '🌐 राष्ट्रीय एवं अंतरराष्ट्रीय';
-          if (titleEl) titleEl.textContent = `${idx + 1}. ${topic.title}`;
-          if (bodyEl) bodyEl.innerHTML = topic.html || '<p>इस टॉपिक में कोई सामग्री नहीं मिली।</p>';
+          if (titleEl) titleEl.textContent = `${idx + 1}. ${cleanTitle}`;
+          if (bodyEl) {
+            bodyEl.innerHTML =
+              topic.html ||
+              '<div class="si-intro-card" style="text-align:center;color:var(--text-muted);">इस टॉपिक में अभी कोई सामग्री उपलब्ध नहीं है।</div>';
+          }
           openSubPage('view-special-info-reader', 'special_info_reader');
         }
         break;
       }
       case 'close-special-info-reader': {
         switchTab('tab-ca', false);
-      initSpecialInfoSection();
+        renderSpecialInfoTopics();
         break;
       }
       case 'submit-onboarding-name': {
@@ -8143,8 +8454,11 @@ async function downloadAllSelectedBundles() {
           }
         }
         syncStatusEl.innerHTML = `✅ इंक्रीमेंटल री-सिंक सफल! ${parseResult.newlyAddedCount} नए प्रश्न जोड़े गए (${parseResult.totalDates} तारीखें)।`;
-      } else if (targetCat.startsWith('gk_') || ['geography', 'art_culture', 'history', 'polity', 'computer'].includes(targetCat)) {
+      } else if (targetCat.startsWith('gk_') || ['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].includes(targetCat)) {
         const gkKey = targetCat.replace('gk_', '');
+        if (!AppState.db.rajasthan_gk[gkKey]) {
+          AppState.db.rajasthan_gk[gkKey] = { id: gkKey, title: gkKey, linked: true, chapters: [] };
+        }
         const catObj = AppState.db.rajasthan_gk[gkKey];
         catObj.linked = true;
         catObj.doc_url = docUrl || catObj.doc_url;
