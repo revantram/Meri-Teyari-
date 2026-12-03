@@ -5089,18 +5089,27 @@ async function downloadAllSelectedBundles() {
   }
 
   function initSpecialInfoSection() {
+    let loaded = false;
     try {
       const cached = JSON.parse(localStorage.getItem(SPECIAL_INFO_CACHE_KEY) || 'null');
-      if (cached && (Array.isArray(cached.rajasthan) || Array.isArray(cached.national))) {
+      if (cached && ((cached.rajasthan && cached.rajasthan.length) || (cached.national && cached.national.length))) {
         specialInfoState.data = cached;
-        renderSpecialInfoTopics();
-        const statusEl = document.getElementById('special-info-sync-status');
-        const total = (cached.rajasthan?.length || 0) + (cached.national?.length || 0);
-        if (statusEl && total > 0) {
-          statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
-        }
+        loaded = true;
       }
     } catch (e) {}
+    if (!loaded && window.SPECIAL_INFO_SEED) {
+      specialInfoState.data = window.SPECIAL_INFO_SEED;
+      try { localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(window.SPECIAL_INFO_SEED)); } catch (e) {}
+      loaded = true;
+    }
+    if (loaded) {
+      renderSpecialInfoTopics();
+      const statusEl = document.getElementById('special-info-sync-status');
+      const total = (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
+      if (statusEl && total > 0) {
+        statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
+      }
+    }
     void fetchAndSyncSpecialInfo(false);
   }
 
