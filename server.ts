@@ -383,7 +383,7 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
-  // Fast, SSRF-safe, zero-cache proxy for public Google Docs plain-text export (used by auto-sync on app open)
+  // Fast, SSRF-safe, zero-cache proxy for public Google Docs export (txt or html, optional tab)
   app.get('/api/fetch-google-doc', async (req: Request, res: Response) => {
     try {
       const rawDocId = String(req.query.docId ?? '').trim();
@@ -391,7 +391,18 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         res.status(400).json({ error: 'Invalid Google Doc ID.' });
         return;
       }
-      const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(rawDocId)}/export?format=txt&_mt_ts=${Date.now()}`;
+      const rawFormat = String(req.query.format ?? 'txt').trim().toLowerCase();
+      if (rawFormat !== 'txt' && rawFormat !== 'html') {
+        res.status(400).json({ error: 'Invalid export format. Allowed: txt, html.' });
+        return;
+      }
+      const rawTab = String(req.query.tab ?? '').trim();
+      if (rawTab && !/^[a-zA-Z0-9._-]{1,40}$/.test(rawTab)) {
+        res.status(400).json({ error: 'Invalid Google Doc tab parameter.' });
+        return;
+      }
+      const tabParam = rawTab ? `&tab=${encodeURIComponent(rawTab)}` : '';
+      const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(rawDocId)}/export?format=${rawFormat}${tabParam}&_mt_ts=${Date.now()}`;
       const upstream = await fetch(exportUrl, {
         method: 'GET',
         redirect: 'follow',
@@ -406,7 +417,10 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         return;
       }
       const text = await upstream.text();
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader(
+        'Content-Type',
+        rawFormat === 'html' ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8'
+      );
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
       res.send(text);
     } catch (err) {

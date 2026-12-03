@@ -4677,46 +4677,98 @@ async function downloadAllSelectedBundles() {
   // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v2';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v3';
+  const SPECIAL_INFO_TABS = {
+    rajasthan: 't.0',
+    national: 't.co4j37rqlroh',
+  };
   let specialInfoState = {
     activeCat: 'rajasthan',
     data: { rajasthan: [], national: [], updatedAt: 0 },
   };
 
-  function cleanSpecialDocNodeHtml(node) {
-    const clone = node.cloneNode(true);
-    const stripStyles = (el, isFirstRow = false) => {
-      if (el.nodeType !== 1) return;
-      el.removeAttribute('style');
-      el.removeAttribute('class');
-      if (el.tagName === 'TABLE') {
-        el.setAttribute('style', 'width:100%;border-collapse:collapse;font-size:13px;min-width:260px;');
-      } else if (el.tagName === 'TH' || (el.tagName === 'TD' && isFirstRow)) {
-        el.setAttribute('style', 'border:1px solid var(--border-color);padding:8px 10px;text-align:left;vertical-align:top;background:rgba(37,99,235,0.08);font-weight:800;');
-      } else if (el.tagName === 'TD') {
-        el.setAttribute('style', 'border:1px solid var(--border-color);padding:7px 10px;text-align:left;vertical-align:top;');
-      } else if (el.tagName === 'UL' || el.tagName === 'OL') {
-        el.setAttribute('style', 'padding:10px 12px 10px 26px;margin:8px 0;border-radius:12px;background:rgba(100,116,139,0.06);border:1px solid var(--border-color);');
-      } else if (el.tagName === 'LI') {
-        el.setAttribute('style', 'margin-bottom:6px;line-height:1.6;');
-      } else if (el.tagName === 'H3' || el.tagName === 'H4') {
-        el.setAttribute('style', 'font-size:15px;font-weight:800;margin:14px 0 8px 0;padding:8px 12px;border-radius:10px;background:rgba(99,102,241,0.08);color:var(--primary);border-left:3px solid var(--primary);');
-      } else if (el.tagName === 'P') {
-        const txt = (el.textContent || '').trim();
-        if (/^(प्रश्न|उत्तर|Q\.|Ans)/i.test(txt)) {
-          el.setAttribute('style', 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.08);border-left:3px solid #0284c7;');
-        } else if (/^(ट्रिक|विशेष|नोट|Trick|Note)/i.test(txt)) {
-          el.setAttribute('style', 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.10);border-left:3px solid #d97706;');
-        } else {
-          el.setAttribute('style', 'margin:6px 0;padding:6px 10px;border-radius:8px;background:rgba(100,116,139,0.04);');
+  function stripSpecialLeadingNumber(text) {
+    let clean = String(text || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    clean = clean.replace(/^#{1,6}\s*/, '').trim();
+    const withoutNum = clean.replace(/^(?:\(\d{1,3}\)|\d{1,3}[.):\-–])\s+/, '').trim();
+    return withoutNum || clean;
+  }
+
+  function formatInlineMarkdownText(text) {
+    const clean = String(text || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+    let escaped = escapeHtml(clean);
+    escaped = escaped.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="si-bold">$1</strong>');
+    escaped = escaped.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+    return escaped;
+  }
+
+  function extractGoogleDocStyleSets(doc) {
+    const boldClasses = new Set();
+    const italicClasses = new Set();
+    const largeClasses = new Set();
+
+    try {
+      const styleEls = doc.querySelectorAll('style');
+      styleEls.forEach((styleEl) => {
+        const cssText = styleEl.textContent || '';
+        const ruleRegex = /([^{}]+)\{([^{}]+)\}/g;
+        let match;
+        while ((match = ruleRegex.exec(cssText)) !== null) {
+          const selectors = match[1];
+          const decls = match[2];
+          const isBold = /font-weight\s*:\s*(?:600|700|800|900|bold)/i.test(decls);
+          const isItalic = /font-style\s*:\s*italic/i.test(decls);
+          let isLarge = false;
+          const ptMatch = decls.match(/font-size\s*:\s*([\d.]+)\s*pt/i);
+          const pxMatch = decls.match(/font-size\s*:\s*([\d.]+)\s*px/i);
+          if (ptMatch && parseFloat(ptMatch[1]) >= 13) isLarge = true;
+          if (pxMatch && parseFloat(pxMatch[1]) >= 17) isLarge = true;
+
+          if (!isBold && !isItalic && !isLarge) continue;
+          const classMatches = selectors.match(/\.([a-zA-Z0-9_-]+)/g) || [];
+          classMatches.forEach((rawCls) => {
+            const cls = rawCls.slice(1);
+            if (isBold) boldClasses.add(cls);
+            if (isItalic) italicClasses.add(cls);
+            if (isLarge) largeClasses.add(cls);
+          });
         }
+      });
+    } catch (e) {}
+
+    return { boldClasses, italicClasses, largeClasses };
+  }
+
+  function unwrapGoogleRedirectUrl(rawHref) {
+    const href = String(rawHref || '').trim();
+    if (!href) return '';
+    try {
+      const parsed = new URL(href);
+      if (parsed.hostname.endsWith('google.com') && parsed.pathname === '/url') {
+        const q = parsed.searchParams.get('q');
+        if (q && /^https?:\/\//i.test(q)) return q;
       }
-      const rows = el.tagName === 'TR' && el.parentElement && el.parentElement.children[0] === el;
-      for (let i = 0; i < el.children.length; i++) {
-        stripStyles(el.children[i], rows || isFirstRow);
+    } catch (e) {}
+    return href;
+  }
+
+  function extractRichInlineHtml(node, styleSets, inheritBold = false, inheritItalic = false) {
+    if (!node) return '';
+    if (node.nodeType === 3) {
+      const raw = String(node.nodeValue || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+      if (!raw) return '';
+      if (!raw.trim()) return ' ';
+      let out = raw.includes('*') ? formatInlineMarkdownText(raw) : escapeHtml(raw);
+      if (inheritItalic) out = `<em>${out}</em>`;
+      if (inheritBold && !out.includes('<strong class="si-bold">')) {
+        out = `<strong class="si-bold">${out}</strong>`;
       }
-      return html;
+      return out;
     }
+
     if (node.nodeType !== 1) return '';
     const tag = node.tagName;
     if (tag === 'BR') return '<br>';
@@ -4743,7 +4795,7 @@ async function downloadAllSelectedBundles() {
     }
 
     if (tag === 'A') {
-      const href = node.getAttribute('href') || '';
+      const href = unwrapGoogleRedirectUrl(node.getAttribute('href') || '');
       if (/^https?:\/\//i.test(href)) {
         return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="si-link">${inner}</a>`;
       }
@@ -4851,14 +4903,16 @@ async function downloadAllSelectedBundles() {
         return { title: head, bodyHtml: rest };
       }
     }
-    // Pattern 2: Plain text "Short Label: Rest" where label <= 60 chars
+    // Pattern 2: Plain text "Short Label: Rest" where label <= 65 chars
     const colonIdx = cleanPlain.indexOf(':');
     if (colonIdx > 1 && colonIdx <= 65) {
       const head = cleanPlain.slice(0, colonIdx).trim();
       const restPlain = cleanPlain.slice(colonIdx + 1).trim();
       if (head && !/^https?$/i.test(head)) {
         const escapedHead = head.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const bodyHtml = richHtml.replace(new RegExp(`^(?:<strong[^>]*>)?\\s*${escapedHead}\\s*(?:<\\/strong>)?\\s*[:：]\\s*(?:<\\/strong>)?\\s*`), '').trim();
+        const bodyHtml = richHtml
+          .replace(new RegExp(`^(?:<strong[^>]*>)?\\s*${escapedHead}\\s*(?:<\\/strong>)?\\s*[:：]\\s*(?:<\\/strong>)?\\s*`), '')
+          .trim();
         return { title: head, bodyHtml: bodyHtml || formatInlineMarkdownText(restPlain) };
       }
     }
@@ -4987,6 +5041,11 @@ async function downloadAllSelectedBundles() {
         bodyParts.push(`<div class="si-card-children">${currentCard.childrenHtml.join('')}</div>`);
       }
 
+      if (!currentCard.title && !bodyParts.length) {
+        currentCard = null;
+        return;
+      }
+
       const accentVariant = cardIndex % 4;
       cardIndex++;
       blocks.push(`
@@ -4996,11 +5055,198 @@ async function downloadAllSelectedBundles() {
         </article>`);
       currentCard = null;
     };
-    stripStyles(clone);
-    if (clone.tagName === 'TABLE') {
-      return `<div style="overflow-x:auto;border-radius:12px;border:1px solid var(--border-color);margin:12px 0;background:var(--bg-card);box-shadow:0 2px 8px rgba(0,0,0,0.04);">${clone.outerHTML}</div>`;
+
+    const getCleanText = (el) =>
+      (el?.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (!el || el.nodeType !== 1) continue;
+      const tag = el.tagName;
+
+      if (tag === 'HR') {
+        flushCard();
+        if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
+          blocks.push('<div class="si-divider"></div>');
+        }
+        continue;
+      }
+
+      if (tag === 'TABLE') {
+        flushCard();
+        const tblHtml = renderSpecialTable(el, styleSets);
+        if (tblHtml) blocks.push(tblHtml);
+        continue;
+      }
+
+      if (/^H[1-6]$/.test(tag)) {
+        const txt = getCleanText(el);
+        if (!txt || /^_{3,}$/.test(txt)) continue;
+        flushCard();
+        if (tag === 'H1' || tag === 'H2') {
+          blocks.push(`<div class="si-major-banner">${escapeHtml(txt)}</div>`);
+        } else {
+          blocks.push(`<h3 class="si-section-heading">${escapeHtml(txt)}</h3>`);
+        }
+        continue;
+      }
+
+      if (tag === 'UL' || tag === 'OL') {
+        const listItems = Array.from(el.children).filter((ch) => ch.tagName === 'LI');
+        for (const li of listItems) {
+          const plain = getCleanText(li);
+          if (!plain) continue;
+          const rich = normalizeRichHtml(extractRichInlineHtml(li, styleSets));
+          if (!rich) continue;
+          const level = getListLevel(el, li);
+
+          if (level === 0) {
+            const badge = splitSpecialBadgeRow(rich, plain);
+            if (badge && currentCard) {
+              currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+              continue;
+            }
+            const boldLead = splitBoldLeadTitle(rich, plain);
+            if (boldLead) {
+              // If currentCard has a title with no children yet and no lead, check if this is a sub-field
+              flushCard();
+              const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
+              currentCard = {
+                title: boldLead.title,
+                leadHtml: boldLead.bodyHtml,
+                leadPlain,
+                childrenHtml: [],
+              };
+            } else if (currentCard) {
+              currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+            } else {
+              currentCard = {
+                title: '',
+                leadHtml: '',
+                leadPlain: '',
+                childrenHtml: [renderSpecialChildRow(rich, plain, 1)],
+              };
+            }
+          } else {
+            if (!currentCard) {
+              currentCard = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
+            }
+            currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, level));
+          }
+        }
+        continue;
+      }
+
+      // Paragraph or generic block
+      const plain = getCleanText(el);
+      if (!plain) continue;
+
+      if (/^_{3,}$|^-{3,}$/.test(plain)) {
+        flushCard();
+        if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
+          blocks.push('<div class="si-divider"></div>');
+        }
+        continue;
+      }
+
+      // Markdown pipe table grouped across consecutive <p> tags
+      if (plain.startsWith('|') && plain.split('|').length >= 3) {
+        const pipeLines = [plain];
+        while (i + 1 < nodes.length) {
+          const nextTxt = getCleanText(nodes[i + 1]);
+          if (nextTxt.startsWith('|') && nextTxt.split('|').length >= 3) {
+            pipeLines.push(nextTxt);
+            i++;
+          } else {
+            break;
+          }
+        }
+        if (pipeLines.length >= 2) {
+          flushCard();
+          const mdTbl = renderMarkdownPipeTable(pipeLines);
+          if (mdTbl) {
+            blocks.push(mdTbl);
+            continue;
+          }
+        }
+      }
+
+      // Markdown heading inside paragraph
+      if (/^#{1,4}\s+/.test(plain)) {
+        flushCard();
+        const headingTxt = plain.replace(/^#{1,4}\s+/, '').trim();
+        blocks.push(`<h3 class="si-section-heading">${escapeHtml(headingTxt)}</h3>`);
+        continue;
+      }
+
+      const rich = normalizeRichHtml(extractRichInlineHtml(el, styleSets));
+      if (!rich) continue;
+
+      // Large heading styled as paragraph
+      if (isElementLargeHeading(el, styleSets) && plain.length <= 140) {
+        flushCard();
+        blocks.push(`<h3 class="si-section-heading">${escapeHtml(plain)}</h3>`);
+        continue;
+      }
+
+      // Badge row (ट्रिक:, खोज:, विवरण:, प्रश्न:, उत्तर:)
+      const badge = splitSpecialBadgeRow(rich, plain);
+      if (badge) {
+        if (!currentCard) {
+          currentCard = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
+        }
+        currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+        continue;
+      }
+
+      // Fully bold short paragraph -> either section heading (before table/heading) or new card header
+      const fullyBold = isElementFullyBold(el, styleSets);
+      if (fullyBold && plain.length <= 135) {
+        const nextEl = nodes[i + 1];
+        const nextTag = nextEl ? nextEl.tagName : '';
+        flushCard();
+        if (nextTag === 'TABLE' || /^H[1-6]$/.test(nextTag)) {
+          blocks.push(`<h3 class="si-section-heading">${escapeHtml(plain.replace(/[:：]\s*$/, ''))}</h3>`);
+        } else {
+          currentCard = {
+            title: plain.replace(/[:：]\s*$/, '').trim(),
+            leadHtml: '',
+            leadPlain: '',
+            childrenHtml: [],
+          };
+        }
+        continue;
+      }
+
+      // Bold lead title ("Label: description")
+      const boldLead = splitBoldLeadTitle(rich, plain);
+      if (boldLead) {
+        flushCard();
+        const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
+        currentCard = {
+          title: boldLead.title,
+          leadHtml: boldLead.bodyHtml,
+          leadPlain,
+          childrenHtml: [],
+        };
+        continue;
+      }
+
+      // Regular paragraph
+      if (currentCard) {
+        if (currentCard.title && !currentCard.leadHtml && currentCard.childrenHtml.length === 0) {
+          currentCard.leadHtml = rich;
+          currentCard.leadPlain = plain;
+        } else {
+          currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+        }
+      } else {
+        blocks.push(`<div class="si-intro-card">${rich}</div>`);
+      }
     }
-    return clone.outerHTML || '';
+
+    flushCard();
+    return blocks.join('');
   }
 
   function parseSpecialInfoTabHtml(rawHtml) {
@@ -5011,15 +5257,51 @@ async function downloadAllSelectedBundles() {
     let currentTopic = null;
 
     const children = doc.body ? Array.from(doc.body.children) : [];
-    const hasH1OrH2 = children.some((el) => el.tagName === 'H1' || el.tagName === 'H2');
+    const hasH1OrH2 = children.some((el) => {
+      if (el.tagName !== 'H1' && el.tagName !== 'H2') return false;
+      const t = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF\s]+/g, '').trim();
+      return t.length > 0;
+    });
 
-    for (const el of children) {
-      const text = (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
-      if (!text && el.tagName !== 'TABLE' && el.tagName !== 'HR') continue;
+    const getCleanText = (el) =>
+      (el?.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
 
-      const isTopicHeading = hasH1OrH2
+    let justSawHr = false;
+
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i];
+      if (el.tagName === 'HR') {
+        justSawHr = true;
+        if (currentTopic) currentTopic.nodes.push(el);
+        continue;
+      }
+
+      const text = getCleanText(el);
+      if (!text && el.tagName !== 'TABLE') continue;
+
+      let isTopicHeading = hasH1OrH2
         ? (el.tagName === 'H1' || el.tagName === 'H2' || /^#{1,2}\s+/.test(text))
         : (el.tagName === 'H3' || /^#{1,3}\s+/.test(text));
+
+      // Handle major topic title written as a bold <p> right after an <hr> followed by H3 subsections
+      if (!isTopicHeading && justSawHr && el.tagName === 'P' && text.length > 2 && text.length <= 140) {
+        let nextNonEmpty = null;
+        for (let j = i + 1; j < children.length; j++) {
+          if (children[j].tagName === 'TABLE' || getCleanText(children[j])) {
+            nextNonEmpty = children[j];
+            break;
+          }
+        }
+        if (hasH1OrH2 && nextNonEmpty && nextNonEmpty.tagName === 'H3') {
+          isTopicHeading = true;
+        } else if (!hasH1OrH2 && nextNonEmpty && nextNonEmpty.tagName === 'H3') {
+          // Section banner right before an H3 topic in H3-split tabs; don't append to previous topic
+          justSawHr = false;
+          continue;
+        }
+      }
+
+      justSawHr = false;
 
       if (isTopicHeading) {
         const cleanTitle = stripSpecialLeadingNumber(text);
@@ -5035,10 +5317,27 @@ async function downloadAllSelectedBundles() {
       }
     }
 
-    return topics.map((t) => ({
-      title: t.title,
-      html: buildSpecialTopicHtml(t.nodes, styleSets),
-    }));
+    return topics
+      .map((t) => ({
+        title: t.title,
+        html: buildSpecialTopicHtml(t.nodes, styleSets),
+      }))
+      .filter((t) => t.title && t.title.trim().length > 0);
+  }
+
+  function sanitizeSpecialTopicList(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Map();
+    list.forEach((item) => {
+      if (!item || !item.title) return;
+      const cleanTitle = stripSpecialLeadingNumber(item.title);
+      if (!cleanTitle || /^_{3,}$/.test(cleanTitle)) return;
+      seen.set(cleanTitle, {
+        title: cleanTitle,
+        html: String(item.html || ''),
+      });
+    });
+    return Array.from(seen.values());
   }
 
   function renderSpecialInfoTopics() {
@@ -5051,7 +5350,8 @@ async function downloadAllSelectedBundles() {
 
     const topics = specialInfoState.data[specialInfoState.activeCat] || [];
     if (!topics.length) {
-      listEl.innerHTML = '<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:13px;">इस श्रेणी में अभी कोई टॉपिक उपलब्ध नहीं है।</div>';
+      listEl.innerHTML =
+        '<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:13px;">इस श्रेणी में अभी कोई टॉपिक उपलब्ध नहीं है। ऊपर 🔄 रिफ्रेश दबाएं।</div>';
       return;
     }
 
@@ -5073,45 +5373,87 @@ async function downloadAllSelectedBundles() {
   }
 
   function mergeSpecialInfoTopics(existingList, incomingList) {
-    if (!Array.isArray(incomingList) || incomingList.length === 0) return existingList || [];
-    const map = new Map();
-    (existingList || []).forEach(t => { if (t && t.title) map.set(t.title, t); });
-    incomingList.forEach(t => { if (t && t.title) map.set(t.title, t); });
-    return Array.from(map.values());
+    const cleanIncoming = sanitizeSpecialTopicList(incomingList);
+    if (cleanIncoming.length > 0) return cleanIncoming;
+    return sanitizeSpecialTopicList(existingList);
+  }
+
+  async function fetchSpecialDocTabHtml(tabId) {
+    const ts = Date.now();
+    const isHttpOrigin =
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+    const urls = [];
+    if (isHttpOrigin) {
+      urls.push(
+        `/api/fetch-google-doc?docId=${encodeURIComponent(SPECIAL_INFO_DOC_ID)}&format=html&tab=${encodeURIComponent(tabId)}&_ts=${ts}`
+      );
+    }
+    urls.push(
+      `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&tab=${encodeURIComponent(tabId)}&_ts=${ts}`
+    );
+
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) {
+          lastErr = new Error(`HTTP ${resp.status}`);
+          continue;
+        }
+        const html = await resp.text();
+        if (html && html.length > 50) return html;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Unable to fetch Google Doc tab');
   }
 
   async function fetchAndSyncSpecialInfo(isManual = false) {
     const statusEl = document.getElementById('special-info-sync-status');
     const btnEl = document.getElementById('btn-refresh-special-info');
     if (isManual && btnEl) btnEl.textContent = '⏳ सिंक...';
-    if (statusEl && isManual) statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
+    if (statusEl && (isManual || !(specialInfoState.data.rajasthan.length || specialInfoState.data.national.length))) {
+      statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
+    }
 
-    const ts = Date.now();
-    const rajUrl = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&tab=t.0&_ts=${ts}`;
-    const natUrl = `https://docs.google.com/document/d/${SPECIAL_INFO_DOC_ID}/export?format=html&tab=t.co4j37rqlroh&_ts=${ts}`;
     try {
-      const [rajResp, natResp] = await Promise.all([
-        fetch(rajUrl, { cache: 'no-store' }),
-        fetch(natUrl, { cache: 'no-store' }),
+      const [rajRes, natRes] = await Promise.allSettled([
+        fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.rajasthan),
+        fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.national),
       ]);
-      if (!rajResp.ok && !natResp.ok) throw new Error('HTTP error');
-      const rajasthanNew = rajResp.ok ? parseSpecialInfoTabHtml(await rajResp.text()) : [];
-      const nationalNew = natResp.ok ? parseSpecialInfoTabHtml(await natResp.text()) : [];
+
+      const rajasthanNew =
+        rajRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(rajRes.value) : [];
+      const nationalNew =
+        natRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(natRes.value) : [];
+
+      if (rajasthanNew.length === 0 && nationalNew.length === 0) {
+        throw new Error('No topics parsed from Google Doc');
+      }
+
       const rajasthan = mergeSpecialInfoTopics(specialInfoState.data.rajasthan, rajasthanNew);
       const national = mergeSpecialInfoTopics(specialInfoState.data.national, nationalNew);
       const parsed = { rajasthan, national, updatedAt: Date.now() };
-      if (rajasthan.length > 0 || national.length > 0) {
-        specialInfoState.data = parsed;
-        try { localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed)); } catch (e) {}
-        renderSpecialInfoTopics();
-        if (statusEl) {
-          const total = rajasthan.length + national.length;
-          statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
-        }
+      specialInfoState.data = parsed;
+      try {
+        localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed));
+      } catch (e) {}
+      renderSpecialInfoTopics();
+      if (statusEl) {
+        const total = rajasthan.length + national.length;
+        statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
       }
     } catch (err) {
-      if (statusEl && !(specialInfoState.data.rajasthan.length || specialInfoState.data.national.length)) {
-        statusEl.textContent = 'ऑफ़लाइन कैश सक्रिय';
+      const existingTotal =
+        (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
+      if (statusEl) {
+        statusEl.textContent =
+          existingTotal > 0 ? `ऑफ़लाइन कैश सक्रिय (${existingTotal} टॉपिक्स)` : 'सिंक विफल — 🔄 रिफ्रेश दबाएं';
+      }
+      if (existingTotal === 0) {
+        renderSpecialInfoTopics();
       }
     } finally {
       if (isManual && btnEl) btnEl.textContent = '🔄 रिफ्रेश';
@@ -5119,28 +5461,42 @@ async function downloadAllSelectedBundles() {
   }
 
   function initSpecialInfoSection() {
-    let loaded = false;
     try {
-      const cached = JSON.parse(localStorage.getItem(SPECIAL_INFO_CACHE_KEY) || 'null');
-      if (cached && ((cached.rajasthan && cached.rajasthan.length) || (cached.national && cached.national.length))) {
-        specialInfoState.data = cached;
-        loaded = true;
+      let loaded = false;
+      try {
+        const cached = JSON.parse(localStorage.getItem(SPECIAL_INFO_CACHE_KEY) || 'null');
+        if (cached && ((cached.rajasthan && cached.rajasthan.length) || (cached.national && cached.national.length))) {
+          specialInfoState.data = {
+            rajasthan: sanitizeSpecialTopicList(cached.rajasthan),
+            national: sanitizeSpecialTopicList(cached.national),
+            updatedAt: cached.updatedAt || 0,
+          };
+          loaded = specialInfoState.data.rajasthan.length > 0 || specialInfoState.data.national.length > 0;
+        }
+      } catch (e) {}
+
+      if (!loaded && window.SPECIAL_INFO_SEED) {
+        specialInfoState.data = {
+          rajasthan: sanitizeSpecialTopicList(window.SPECIAL_INFO_SEED.rajasthan),
+          national: sanitizeSpecialTopicList(window.SPECIAL_INFO_SEED.national),
+          updatedAt: window.SPECIAL_INFO_SEED.updatedAt || 0,
+        };
+        loaded = specialInfoState.data.rajasthan.length > 0 || specialInfoState.data.national.length > 0;
       }
-    } catch (e) {}
-    if (!loaded && window.SPECIAL_INFO_SEED) {
-      specialInfoState.data = window.SPECIAL_INFO_SEED;
-      try { localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(window.SPECIAL_INFO_SEED)); } catch (e) {}
-      loaded = true;
-    }
-    if (loaded) {
-      renderSpecialInfoTopics();
-      const statusEl = document.getElementById('special-info-sync-status');
-      const total = (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
-      if (statusEl && total > 0) {
-        statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
+
+      if (loaded) {
+        renderSpecialInfoTopics();
+        const statusEl = document.getElementById('special-info-sync-status');
+        const total =
+          (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
+        if (statusEl && total > 0) {
+          statusEl.textContent = `✓ तैयार (${total} टॉपिक्स) • सिंक जारी...`;
+        }
       }
+      void fetchAndSyncSpecialInfo(false);
+    } catch (err) {
+      console.warn('[SpecialInfo] Initialization warning:', err);
     }
-    void fetchAndSyncSpecialInfo(false);
   }
 
   // =========================================================================

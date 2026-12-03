@@ -16,6 +16,8 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -46,11 +48,24 @@ function initResilientFirestore(): Firestore {
   try {
     return initializeFirestore(
       app,
-      { experimentalForceLongPolling: true },
+      {
+        experimentalAutoDetectLongPolling: true,
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    try {
+      return initializeFirestore(
+        app,
+        { experimentalForceLongPolling: true },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
   }
 }
 
@@ -139,6 +154,22 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+export function isOfflineFirestoreError(error: unknown): boolean {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code || '').toLowerCase()
+      : '';
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    msg.includes('the client is offline') ||
+    msg.includes('client is offline') ||
+    msg.includes('could not reach cloud firestore') ||
+    msg.includes('code=unavailable') ||
+    msg.includes('failed to get document because the client is offline')
+  );
+}
+
 export function isQuotaExceededError(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
   return msg.toLowerCase().includes('quota exceeded') || msg.includes('RESOURCE_EXHAUSTED');
@@ -158,12 +189,7 @@ export async function testConnection(): Promise<boolean> {
       await getDocFromServer(doc(db, 'test', 'connection'));
       return true;
     } catch (error) {
-      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-      const isOfflineErr =
-        msg.includes('the client is offline') ||
-        msg.includes('could not reach cloud firestore') ||
-        msg.includes('unavailable');
-      if (isOfflineErr) {
+      if (isOfflineFirestoreError(error)) {
         if (attempt === 0) {
           await new Promise((resolve) => setTimeout(resolve, 1200));
           continue;

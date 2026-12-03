@@ -350,11 +350,14 @@
 
     <!-- ================= SPECIAL INFO READING VIEW ================= -->
     <section id="view-special-info-reader" class="view-section" style="padding: 10px 12px 90px;">
-      <div class="glass-panel" style="padding: 14px 16px; border-radius: 16px; margin-bottom: 12px;">
-        <div id="special-reader-cat" style="font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase;">विशेष संग्रह</div>
-        <h2 id="special-reader-title" style="font-size: 16.5px; font-weight: 800; margin: 4px 0 0 0; color: var(--text-main); line-height: 1.35;">टॉपिक</h2>
+      <div class="glass-panel si-reader-header">
+        <button type="button" class="btn btn-secondary si-back-btn" data-action="close-special-info-reader">← वापस</button>
+        <div class="si-reader-header-meta">
+          <div id="special-reader-cat" class="si-reader-cat">विशेष संग्रह</div>
+          <h2 id="special-reader-title" class="si-reader-title">टॉपिक</h2>
+        </div>
       </div>
-      <div id="special-info-reader-body" class="special-reader-body" style="font-size: 14px; line-height: 1.7; color: var(--text-main);">
+      <div id="special-info-reader-body" class="special-reader-body si-reader-stack">
       </div>
     </section>
 

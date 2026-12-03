@@ -19,6 +19,7 @@ import {
 import {
   db,
   handleFirestoreError,
+  isOfflineFirestoreError,
   isUserBootstrapAdmin,
   OperationType,
 } from './firebase';
@@ -275,6 +276,10 @@ export async function saveAllUserDataToCloud(
       getDoc(studentRef),
     ]);
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline during cloud save pre-read; local progress preserved.');
+      return;
+    }
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 
@@ -534,6 +539,10 @@ export async function saveAllUserDataToCloud(
   try {
     await batch.commit();
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline during cloud batch commit; local progress preserved.');
+      return;
+    }
     handleFirestoreError(error, OperationType.WRITE, `${userPath},${leaderboardPath},${studentPath}`);
   }
 }
@@ -583,6 +592,10 @@ export async function restoreUserDataFromCloud(
       theme: String(data.theme || 'light'),
     };
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Client is offline; using local study data until reconnected.');
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, userPath);
   }
 }
@@ -633,6 +646,10 @@ export function subscribeToUserCloudData(
       });
     },
     (error) => {
+      if (isOfflineFirestoreError(error)) {
+        console.warn('[Firestore] Realtime listener paused while offline.');
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.GET, userPath);
       } catch (wrapped) {
@@ -669,6 +686,10 @@ export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[]> {
     entries.sort((a, b) => b.correct - a.correct || b.accuracy - a.accuracy);
     return entries;
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline while loading leaderboard.');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -698,6 +719,10 @@ export async function fetchRegisteredStudents(
     });
     return list;
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline while loading registered students.');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -846,6 +871,10 @@ export async function fetchSharedDocsFromCloud(user: User): Promise<SharedDocRec
 
     return Array.from(merged.values());
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline while loading shared docs.');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
