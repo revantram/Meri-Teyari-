@@ -4677,7 +4677,7 @@ async function downloadAllSelectedBundles() {
   // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v4';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v5';
   const SPECIAL_INFO_TABS = {
     rajasthan: 't.0',
     national: 't.co4j37rqlroh',
@@ -5036,44 +5036,68 @@ async function downloadAllSelectedBundles() {
 
   function buildSpecialTopicHtml(nodes, styleSets) {
     const blocks = [];
-    let currentCard = null;
-    let cardIndex = 0;
+    let headingIndex = 0;
+    let sectionItems = [];
+    let activePoint = null;
+    let pointColorIndex = 0;
 
-    const flushCard = () => {
-      if (!currentCard) return;
+    const flushPoint = () => {
+      if (!activePoint) return;
       const bodyParts = [];
-      if (currentCard.leadHtml) {
-        const leadBadge = splitSpecialBadgeRow(currentCard.leadHtml, currentCard.leadPlain || '');
+      if (activePoint.leadHtml) {
+        const leadBadge = splitSpecialBadgeRow(activePoint.leadHtml, activePoint.leadPlain || '');
         if (leadBadge) {
-          bodyParts.push(renderSpecialChildRow(currentCard.leadHtml, currentCard.leadPlain || '', 1));
+          bodyParts.push(renderSpecialChildRow(activePoint.leadHtml, activePoint.leadPlain || '', 1));
         } else {
-          bodyParts.push(`<div class="si-card-lead">${currentCard.leadHtml}</div>`);
+          bodyParts.push(`<div class="si-point-body">${activePoint.leadHtml}</div>`);
         }
       }
-      if (currentCard.childrenHtml.length) {
-        bodyParts.push(`<div class="si-card-children">${currentCard.childrenHtml.join('')}</div>`);
+      if (activePoint.childrenHtml.length) {
+        bodyParts.push(`<div class="si-point-sublist">${activePoint.childrenHtml.join('')}</div>`);
       }
 
-      if (!currentCard.title && !bodyParts.length) {
-        currentCard = null;
+      if (!activePoint.title && !bodyParts.length) {
+        activePoint = null;
         return;
       }
 
-      // A title-only block with no lead or child rows is a section headline, not an empty card box
-      if (currentCard.title && !bodyParts.length) {
-        blocks.push(`<h3 class="si-section-heading">${escapeHtml(currentCard.title)}</h3>`);
-        currentCard = null;
+      // If a point has ONLY a title and zero body/children, promote it to a standalone Main Heading Box
+      if (activePoint.title && !bodyParts.length) {
+        const headingTitle = activePoint.title;
+        activePoint = null;
+        flushSectionBox();
+        pushHeadingBox(headingTitle);
         return;
       }
 
-      const accentVariant = cardIndex % 4;
-      cardIndex++;
+      const ptVariant = pointColorIndex % 4;
+      pointColorIndex++;
+      sectionItems.push(`
+        <div class="si-point si-pt-${ptVariant}">
+          ${activePoint.title ? `<div class="si-point-label">${escapeHtml(activePoint.title)}</div>` : ''}
+          ${bodyParts.join('')}
+        </div>`);
+      activePoint = null;
+    };
+
+    const flushSectionBox = () => {
+      flushPoint();
+      if (!sectionItems.length) return;
+      blocks.push(`<section class="si-section-box">${sectionItems.join('')}</section>`);
+      sectionItems = [];
+      pointColorIndex = 0;
+    };
+
+    const pushHeadingBox = (titleText, isMajor = false) => {
+      const clean = String(titleText || '').replace(/[:：]\s*$/, '').trim();
+      if (!clean || /^_{3,}$/.test(clean)) return;
+      const variant = headingIndex % 4;
+      headingIndex++;
       blocks.push(`
-        <article class="si-card si-accent-${accentVariant}">
-          ${currentCard.title ? `<div class="si-card-header"><span class="si-card-title">${escapeHtml(currentCard.title)}</span></div>` : ''}
-          ${bodyParts.length ? `<div class="si-card-body">${bodyParts.join('')}</div>` : ''}
-        </article>`);
-      currentCard = null;
+        <div class="si-heading-box si-hb-${variant}${isMajor ? ' si-hb-major' : ''}">
+          <span class="si-heading-dot" aria-hidden="true"></span>
+          <h3 class="si-heading-box-title">${escapeHtml(clean)}</h3>
+        </div>`);
     };
 
     const getCleanText = (el) =>
@@ -5085,7 +5109,7 @@ async function downloadAllSelectedBundles() {
       const tag = el.tagName;
 
       if (tag === 'HR') {
-        flushCard();
+        flushSectionBox();
         if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
           blocks.push('<div class="si-divider"></div>');
         }
@@ -5093,7 +5117,7 @@ async function downloadAllSelectedBundles() {
       }
 
       if (tag === 'TABLE') {
-        flushCard();
+        flushSectionBox();
         const tblHtml = renderSpecialTable(el, styleSets);
         if (tblHtml) blocks.push(tblHtml);
         continue;
@@ -5102,12 +5126,8 @@ async function downloadAllSelectedBundles() {
       if (/^H[1-6]$/.test(tag)) {
         const txt = getCleanText(el);
         if (!txt || /^_{3,}$/.test(txt)) continue;
-        flushCard();
-        if (tag === 'H1' || tag === 'H2') {
-          blocks.push(`<div class="si-major-banner">${escapeHtml(txt)}</div>`);
-        } else {
-          blocks.push(`<h3 class="si-section-heading">${escapeHtml(txt)}</h3>`);
-        }
+        flushSectionBox();
+        pushHeadingBox(txt, tag === 'H1' || tag === 'H2');
         continue;
       }
 
@@ -5122,36 +5142,39 @@ async function downloadAllSelectedBundles() {
 
           if (level === 0) {
             const badge = splitSpecialBadgeRow(rich, plain);
-            if (badge && currentCard) {
-              currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+            if (badge) {
+              if (activePoint) {
+                activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+              } else {
+                sectionItems.push(renderSpecialChildRow(rich, plain, 1));
+              }
               continue;
             }
             const boldLead = splitBoldLeadTitle(rich, plain);
             if (boldLead) {
-              // If currentCard has a title with no children yet and no lead, check if this is a sub-field
-              flushCard();
+              flushPoint();
               const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
-              currentCard = {
+              activePoint = {
                 title: boldLead.title,
                 leadHtml: boldLead.bodyHtml,
                 leadPlain,
                 childrenHtml: [],
               };
-            } else if (currentCard) {
-              currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+            } else if (activePoint) {
+              activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
             } else {
-              currentCard = {
-                title: '',
-                leadHtml: '',
-                leadPlain: '',
-                childrenHtml: [renderSpecialChildRow(rich, plain, 1)],
-              };
+              const ptVariant = pointColorIndex % 4;
+              pointColorIndex++;
+              sectionItems.push(`
+                <div class="si-point si-pt-${ptVariant}">
+                  <div class="si-point-body">${rich}</div>
+                </div>`);
             }
           } else {
-            if (!currentCard) {
-              currentCard = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
+            if (!activePoint) {
+              activePoint = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
             }
-            currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, level));
+            activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, level));
           }
         }
         continue;
@@ -5162,7 +5185,7 @@ async function downloadAllSelectedBundles() {
       if (!plain) continue;
 
       if (/^_{3,}$|^-{3,}$/.test(plain)) {
-        flushCard();
+        flushSectionBox();
         if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
           blocks.push('<div class="si-divider"></div>');
         }
@@ -5182,7 +5205,7 @@ async function downloadAllSelectedBundles() {
           }
         }
         if (pipeLines.length >= 2) {
-          flushCard();
+          flushSectionBox();
           const mdTbl = renderMarkdownPipeTable(pipeLines);
           if (mdTbl) {
             blocks.push(mdTbl);
@@ -5193,9 +5216,8 @@ async function downloadAllSelectedBundles() {
 
       // Markdown heading inside paragraph
       if (/^#{1,4}\s+/.test(plain)) {
-        flushCard();
-        const headingTxt = plain.replace(/^#{1,4}\s+/, '').trim();
-        blocks.push(`<h3 class="si-section-heading">${escapeHtml(headingTxt)}</h3>`);
+        flushSectionBox();
+        pushHeadingBox(plain.replace(/^#{1,4}\s+/, '').trim(), false);
         continue;
       }
 
@@ -5204,56 +5226,54 @@ async function downloadAllSelectedBundles() {
 
       // Large heading styled as paragraph
       if (isElementLargeHeading(el, styleSets) && plain.length <= 140) {
-        flushCard();
-        blocks.push(`<h3 class="si-section-heading">${escapeHtml(plain)}</h3>`);
+        flushSectionBox();
+        pushHeadingBox(plain, false);
         continue;
       }
 
       // Badge row (ट्रिक:, खोज:, विवरण:, प्रश्न:, उत्तर:)
       const badge = splitSpecialBadgeRow(rich, plain);
       if (badge) {
-        if (!currentCard) {
-          currentCard = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
+        if (activePoint) {
+          activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+        } else {
+          sectionItems.push(renderSpecialChildRow(rich, plain, 1));
         }
-        currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
         continue;
       }
 
-      // Fully bold short paragraph -> split "Label: Value" into card, or treat standalone title as heading/card header
+      // Fully bold short paragraph -> either Label: Value point OR Main Heading Box
       const fullyBold = isElementFullyBold(el, styleSets);
       if (fullyBold && plain.length <= 135) {
-        const nextEl = nodes[i + 1];
-        const nextTag = nextEl ? nextEl.tagName : '';
-        flushCard();
         const colonIdx = plain.indexOf(':');
-        if (colonIdx > 1 && colonIdx < plain.length - 1 && colonIdx <= 75 && !/^https?$/i.test(plain.slice(0, colonIdx).trim())) {
+        if (
+          colonIdx > 1 &&
+          colonIdx < plain.length - 1 &&
+          colonIdx <= 75 &&
+          !/^https?$/i.test(plain.slice(0, colonIdx).trim())
+        ) {
+          flushPoint();
           const leftTitle = plain.slice(0, colonIdx).trim();
           const rightVal = plain.slice(colonIdx + 1).trim();
-          currentCard = {
+          activePoint = {
             title: leftTitle,
             leadHtml: `<strong class="si-bold">${escapeHtml(rightVal)}</strong>`,
             leadPlain: rightVal,
             childrenHtml: [],
           };
-        } else if (nextTag === 'TABLE' || /^H[1-6]$/.test(nextTag)) {
-          blocks.push(`<h3 class="si-section-heading">${escapeHtml(plain.replace(/[:：]\s*$/, ''))}</h3>`);
         } else {
-          currentCard = {
-            title: plain.replace(/[:：]\s*$/, '').trim(),
-            leadHtml: '',
-            leadPlain: '',
-            childrenHtml: [],
-          };
+          flushSectionBox();
+          pushHeadingBox(plain, false);
         }
         continue;
       }
 
-      // Bold lead title ("Label: description")
+      // Bold lead title ("Label: description") -> stays inside the SAME unified section box
       const boldLead = splitBoldLeadTitle(rich, plain);
       if (boldLead) {
-        flushCard();
+        flushPoint();
         const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
-        currentCard = {
+        activePoint = {
           title: boldLead.title,
           leadHtml: boldLead.bodyHtml,
           leadPlain,
@@ -5262,20 +5282,25 @@ async function downloadAllSelectedBundles() {
         continue;
       }
 
-      // Regular paragraph
-      if (currentCard) {
-        if (currentCard.title && !currentCard.leadHtml && currentCard.childrenHtml.length === 0) {
-          currentCard.leadHtml = rich;
-          currentCard.leadPlain = plain;
+      // Regular paragraph inside the unified section box
+      if (activePoint) {
+        if (activePoint.title && !activePoint.leadHtml && activePoint.childrenHtml.length === 0) {
+          activePoint.leadHtml = rich;
+          activePoint.leadPlain = plain;
         } else {
-          currentCard.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
+          activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
         }
       } else {
-        blocks.push(`<div class="si-intro-card">${rich}</div>`);
+        const ptVariant = pointColorIndex % 4;
+        pointColorIndex++;
+        sectionItems.push(`
+          <div class="si-point si-pt-${ptVariant}">
+            <div class="si-point-body">${rich}</div>
+          </div>`);
       }
     }
 
-    flushCard();
+    flushSectionBox();
     return blocks.join('');
   }
 
