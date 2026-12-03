@@ -4638,28 +4638,41 @@ async function downloadAllSelectedBundles() {
 
   function cleanSpecialDocNodeHtml(node) {
     const clone = node.cloneNode(true);
-    const stripStyles = (el) => {
+    const stripStyles = (el, isFirstRow = false) => {
       if (el.nodeType !== 1) return;
       el.removeAttribute('style');
       el.removeAttribute('class');
       if (el.tagName === 'TABLE') {
-        el.setAttribute('style', 'width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;');
-      } else if (el.tagName === 'TH' || el.tagName === 'TD') {
-        el.setAttribute('style', 'border:1px solid var(--border-color);padding:7px 9px;text-align:left;vertical-align:top;');
+        el.setAttribute('style', 'width:100%;border-collapse:collapse;font-size:13px;min-width:260px;');
+      } else if (el.tagName === 'TH' || (el.tagName === 'TD' && isFirstRow)) {
+        el.setAttribute('style', 'border:1px solid var(--border-color);padding:8px 10px;text-align:left;vertical-align:top;background:rgba(37,99,235,0.08);font-weight:800;');
+      } else if (el.tagName === 'TD') {
+        el.setAttribute('style', 'border:1px solid var(--border-color);padding:7px 10px;text-align:left;vertical-align:top;');
       } else if (el.tagName === 'UL' || el.tagName === 'OL') {
-        el.setAttribute('style', 'padding-left:20px;margin:8px 0;');
+        el.setAttribute('style', 'padding:10px 12px 10px 26px;margin:8px 0;border-radius:12px;background:rgba(100,116,139,0.06);border:1px solid var(--border-color);');
       } else if (el.tagName === 'LI') {
-        el.setAttribute('style', 'margin-bottom:5px;');
+        el.setAttribute('style', 'margin-bottom:6px;line-height:1.6;');
       } else if (el.tagName === 'H3' || el.tagName === 'H4') {
-        el.setAttribute('style', 'font-size:15px;font-weight:800;margin:14px 0 6px 0;color:var(--primary);');
+        el.setAttribute('style', 'font-size:15px;font-weight:800;margin:14px 0 8px 0;padding:8px 12px;border-radius:10px;background:rgba(99,102,241,0.08);color:var(--primary);border-left:3px solid var(--primary);');
       } else if (el.tagName === 'P') {
-        el.setAttribute('style', 'margin:6px 0;');
+        const txt = (el.textContent || '').trim();
+        if (/^(प्रश्न|उत्तर|Q\.|Ans)/i.test(txt)) {
+          el.setAttribute('style', 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.08);border-left:3px solid #0284c7;');
+        } else if (/^(ट्रिक|विशेष|नोट|Trick|Note)/i.test(txt)) {
+          el.setAttribute('style', 'margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.10);border-left:3px solid #d97706;');
+        } else {
+          el.setAttribute('style', 'margin:6px 0;padding:6px 10px;border-radius:8px;background:rgba(100,116,139,0.04);');
+        }
       }
+      const rows = el.tagName === 'TR' && el.parentElement && el.parentElement.children[0] === el;
       for (let i = 0; i < el.children.length; i++) {
-        stripStyles(el.children[i]);
+        stripStyles(el.children[i], rows || isFirstRow);
       }
     };
     stripStyles(clone);
+    if (clone.tagName === 'TABLE') {
+      return `<div style="overflow-x:auto;border-radius:12px;border:1px solid var(--border-color);margin:12px 0;background:var(--bg-card);box-shadow:0 2px 8px rgba(0,0,0,0.04);">${clone.outerHTML}</div>`;
+    }
     return clone.outerHTML || '';
   }
 
@@ -4724,6 +4737,14 @@ async function downloadAllSelectedBundles() {
       .join('');
   }
 
+  function mergeSpecialInfoTopics(existingList, incomingList) {
+    if (!Array.isArray(incomingList) || incomingList.length === 0) return existingList || [];
+    const map = new Map();
+    (existingList || []).forEach(t => { if (t && t.title) map.set(t.title, t); });
+    incomingList.forEach(t => { if (t && t.title) map.set(t.title, t); });
+    return Array.from(map.values());
+  }
+
   async function fetchAndSyncSpecialInfo(isManual = false) {
     const statusEl = document.getElementById('special-info-sync-status');
     const btnEl = document.getElementById('btn-refresh-special-info');
@@ -4739,8 +4760,10 @@ async function downloadAllSelectedBundles() {
         fetch(natUrl, { cache: 'no-store' }),
       ]);
       if (!rajResp.ok && !natResp.ok) throw new Error('HTTP error');
-      const rajasthan = rajResp.ok ? parseSpecialInfoTabHtml(await rajResp.text()) : [];
-      const national = natResp.ok ? parseSpecialInfoTabHtml(await natResp.text()) : [];
+      const rajasthanNew = rajResp.ok ? parseSpecialInfoTabHtml(await rajResp.text()) : [];
+      const nationalNew = natResp.ok ? parseSpecialInfoTabHtml(await natResp.text()) : [];
+      const rajasthan = mergeSpecialInfoTopics(specialInfoState.data.rajasthan, rajasthanNew);
+      const national = mergeSpecialInfoTopics(specialInfoState.data.national, nationalNew);
       const parsed = { rajasthan, national, updatedAt: Date.now() };
       if (rajasthan.length > 0 || national.length > 0) {
         specialInfoState.data = parsed;
@@ -4750,11 +4773,11 @@ async function downloadAllSelectedBundles() {
           const total = rajasthan.length + national.length;
           statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
         }
-      } else if (statusEl) {
-        statusEl.textContent = 'Google Doc से लाइव सिंक';
       }
     } catch (err) {
-      if (statusEl) statusEl.textContent = 'ऑफ़लाइन कैश सक्रिय';
+      if (statusEl && !(specialInfoState.data.rajasthan.length || specialInfoState.data.national.length)) {
+        statusEl.textContent = 'ऑफ़लाइन कैश सक्रिय';
+      }
     } finally {
       if (isManual && btnEl) btnEl.textContent = '🔄 रिफ्रेश';
     }
@@ -4766,6 +4789,11 @@ async function downloadAllSelectedBundles() {
       if (cached && (Array.isArray(cached.rajasthan) || Array.isArray(cached.national))) {
         specialInfoState.data = cached;
         renderSpecialInfoTopics();
+        const statusEl = document.getElementById('special-info-sync-status');
+        const total = (cached.rajasthan?.length || 0) + (cached.national?.length || 0);
+        if (statusEl && total > 0) {
+          statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
+        }
       }
     } catch (e) {}
     void fetchAndSyncSpecialInfo(false);
