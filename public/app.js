@@ -4677,7 +4677,7 @@ async function downloadAllSelectedBundles() {
   // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v3';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v4';
   const SPECIAL_INFO_TABS = {
     rajasthan: 't.0',
     national: 't.co4j37rqlroh',
@@ -4896,10 +4896,23 @@ async function downloadAllSelectedBundles() {
       let head = m[1].replace(/<[^>]+>/g, '').trim();
       const midColon = m[2];
       let rest = (m[3] || '').trim();
-      const hadColon = /[:：]\s*$/.test(head) || Boolean(midColon);
+      const hadTrailingColon = /[:：]\s*$/.test(head) || Boolean(midColon);
       head = head.replace(/[:：]\s*$/, '').trim();
       rest = rest.replace(/^[:：]\s*/, '').trim();
-      if (head && (hadColon || !rest) && head.length <= 130) {
+
+      // If the entire line was bold and contains an inner "Label: Value", split into card title + highlighted value
+      if (!rest && head.includes(':')) {
+        const innerColon = head.indexOf(':');
+        if (innerColon > 1 && innerColon < head.length - 1 && innerColon <= 75) {
+          const left = head.slice(0, innerColon).trim();
+          const right = head.slice(innerColon + 1).trim();
+          if (left && right && !/^https?$/i.test(left)) {
+            return { title: left, bodyHtml: `<strong class="si-bold">${escapeHtml(right)}</strong>` };
+          }
+        }
+      }
+
+      if (head && (hadTrailingColon || !rest) && head.length <= 130) {
         return { title: head, bodyHtml: rest };
       }
     }
@@ -5042,6 +5055,13 @@ async function downloadAllSelectedBundles() {
       }
 
       if (!currentCard.title && !bodyParts.length) {
+        currentCard = null;
+        return;
+      }
+
+      // A title-only block with no lead or child rows is a section headline, not an empty card box
+      if (currentCard.title && !bodyParts.length) {
+        blocks.push(`<h3 class="si-section-heading">${escapeHtml(currentCard.title)}</h3>`);
         currentCard = null;
         return;
       }
@@ -5199,13 +5219,23 @@ async function downloadAllSelectedBundles() {
         continue;
       }
 
-      // Fully bold short paragraph -> either section heading (before table/heading) or new card header
+      // Fully bold short paragraph -> split "Label: Value" into card, or treat standalone title as heading/card header
       const fullyBold = isElementFullyBold(el, styleSets);
       if (fullyBold && plain.length <= 135) {
         const nextEl = nodes[i + 1];
         const nextTag = nextEl ? nextEl.tagName : '';
         flushCard();
-        if (nextTag === 'TABLE' || /^H[1-6]$/.test(nextTag)) {
+        const colonIdx = plain.indexOf(':');
+        if (colonIdx > 1 && colonIdx < plain.length - 1 && colonIdx <= 75 && !/^https?$/i.test(plain.slice(0, colonIdx).trim())) {
+          const leftTitle = plain.slice(0, colonIdx).trim();
+          const rightVal = plain.slice(colonIdx + 1).trim();
+          currentCard = {
+            title: leftTitle,
+            leadHtml: `<strong class="si-bold">${escapeHtml(rightVal)}</strong>`,
+            leadPlain: rightVal,
+            childrenHtml: [],
+          };
+        } else if (nextTag === 'TABLE' || /^H[1-6]$/.test(nextTag)) {
           blocks.push(`<h3 class="si-section-heading">${escapeHtml(plain.replace(/[:：]\s*$/, ''))}</h3>`);
         } else {
           currentCard = {
