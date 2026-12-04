@@ -97,11 +97,20 @@ declare global {
   interface Window {
     handleAudioBackPressed?: () => boolean;
     onNativeDriveFolderFetched?: (callbackId: string, ok: boolean, payload: string) => void;
+    onNativeDocFetched?: (callbackId: string, ok: boolean, payload: string) => void;
     AndroidNative?: {
       notifyAudioPlaybackState?: (playing: boolean, title: string, subtitle: string) => void;
       chooseGoogleAccount?: () => void;
       signInWithGoogleNative?: () => void;
       fetchDriveFolderHtmlNative?: (folderId: string, callbackId: string) => void;
+      fetchGoogleDocNative?: (url: string, callbackId: string) => void;
+    };
+    AndroidInterface?: {
+      notifyAudioPlaybackState?: (playing: boolean, title: string, subtitle: string) => void;
+      chooseGoogleAccount?: () => void;
+      signInWithGoogleNative?: () => void;
+      fetchDriveFolderHtmlNative?: (folderId: string, callbackId: string) => void;
+      fetchGoogleDocNative?: (url: string, callbackId: string) => void;
     };
   }
 }
@@ -283,6 +292,45 @@ export const INITIAL_AUDIO_SUBJECTS: AudioSubject[] = [
           },
         ],
       },
+      {
+        id: 'drv-ch-1bVJnjPhHdwYRLv93pOKtOCnWWmg0HqT2',
+        chapterNumber: 3,
+        title: 'राजस्थान के भौतिक विभाग',
+        episodes: [
+          {
+            id: 'drv-ep-1kfSHePf_sAPn4tKiDGt_7krspbW5dE-W',
+            episodeNumber: 1,
+            title: 'राजस्थान के भौतिक विभाग · भाग 1',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1kfSHePf_sAPn4tKiDGt_7krspbW5dE-W',
+            format: 'M4A',
+          },
+          {
+            id: 'drv-ep-1EP0Lnb96d8RQLV2eRBVhoSgm8PEYbnp7',
+            episodeNumber: 2,
+            title: 'राजस्थान के भौतिक विभाग · भाग 2',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1EP0Lnb96d8RQLV2eRBVhoSgm8PEYbnp7',
+            format: 'M4A',
+          },
+          {
+            id: 'drv-ep-1-GGpbdtRt7becWZdAyD4cQWjTMvGDuiF',
+            episodeNumber: 3,
+            title: 'राजस्थान के भौतिक विभाग · भाग 3',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1-GGpbdtRt7becWZdAyD4cQWjTMvGDuiF',
+            format: 'M4A',
+          },
+          {
+            id: 'drv-ep-1B2hAl8-j-8ZST_4HzRgsZZOdYJhUy6p_',
+            episodeNumber: 4,
+            title: 'राजस्थान के भौतिक विभाग · भाग 4',
+            audioUrl:
+              'https://drive.google.com/uc?export=download&id=1B2hAl8-j-8ZST_4HzRgsZZOdYJhUy6p_',
+            format: 'M4A',
+          },
+        ],
+      },
     ],
   },
 ];
@@ -338,6 +386,12 @@ interface ClientDriveEntry {
 }
 
 const nativeDriveCallbacks = new Map<string, (ok: boolean, payload: string) => void>();
+const nativeDocDriveCallbacks = new Map<string, (ok: boolean, payload: string) => void>();
+
+function getAndroidNativeBridge() {
+  if (typeof window === 'undefined') return null;
+  return window.AndroidNative || window.AndroidInterface || null;
+}
 
 function ensureNativeDriveCallbackInstalled() {
   if (typeof window === 'undefined') return;
@@ -350,6 +404,28 @@ function ensureNativeDriveCallbackInstalled() {
       }
     };
   }
+}
+
+function ensureNativeDocDriveCallbackInstalled() {
+  if (typeof window === 'undefined') return;
+  const current = window.onNativeDocFetched as
+    | (((callbackId: string, ok: boolean, payload: string) => void) & { __mtAudioWrapped?: boolean })
+    | undefined;
+  if (current && current.__mtAudioWrapped) return;
+  const previousHandler = current;
+  const wrapped = ((callbackId: string, ok: boolean, payload: string) => {
+    const cb = nativeDocDriveCallbacks.get(callbackId);
+    if (cb) {
+      nativeDocDriveCallbacks.delete(callbackId);
+      cb(ok, payload);
+      return;
+    }
+    if (typeof previousHandler === 'function') {
+      previousHandler(callbackId, ok, payload);
+    }
+  }) as ((callbackId: string, ok: boolean, payload: string) => void) & { __mtAudioWrapped?: boolean };
+  wrapped.__mtAudioWrapped = true;
+  window.onNativeDocFetched = wrapped;
 }
 
 function decodeBase64Utf8(b64: string): string {
@@ -378,7 +454,9 @@ function decodeHtmlEntitiesClient(input: string): string {
 
 function parseLeadingOrderClient(rawName: string): { explicitOrder: number | null; cleanName: string } {
   const trimmed = rawName.trim().replace(/\.(m4a|mp3|mp4|aac|wav|ogg|webm|opus)$/i, '').trim();
-  const match = trimmed.match(/^(?:ep(?:isode)?\s*|अध्याय\s*|भाग\s*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i);
+  const match = trimmed.match(
+    /^(?:(?:ep(?:isode)?|chapter|ch|अध्याय|भाग)[\s.\-–—:_]*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i
+  );
   if (match) {
     const orderNum = parseInt(match[1], 10);
     const remainder = (match[2] || '').trim();
@@ -442,40 +520,116 @@ function parseEmbeddedDriveHtmlClient(html: string): ClientDriveEntry[] {
   });
 }
 
-function fetchDriveFolderEntriesNative(folderId: string): Promise<ClientDriveEntry[]> {
+function fetchDriveFolderHtmlViaNative(folderId: string): Promise<string> {
   return new Promise((resolve) => {
-    const bridge = window.AndroidNative?.fetchDriveFolderHtmlNative;
-    if (!bridge) {
-      resolve([]);
+    const nativeBridge = getAndroidNativeBridge();
+    if (!nativeBridge) {
+      resolve('');
       return;
     }
-    ensureNativeDriveCallbackInstalled();
-    const cbId = `drv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const timer = window.setTimeout(() => {
-      nativeDriveCallbacks.delete(cbId);
-      resolve([]);
-    }, 18000);
-    nativeDriveCallbacks.set(cbId, (ok, payload) => {
-      window.clearTimeout(timer);
-      if (!ok || !payload) {
-        resolve([]);
+
+    // 1. Prefer dedicated fetchDriveFolderHtmlNative (MUST invoke on receiver to avoid WebView Illegal invocation!)
+    if (typeof nativeBridge.fetchDriveFolderHtmlNative === 'function') {
+      ensureNativeDriveCallbackInstalled();
+      const cbId = `drv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const timer = window.setTimeout(() => {
+        nativeDriveCallbacks.delete(cbId);
+        resolve('');
+      }, 18000);
+      nativeDriveCallbacks.set(cbId, (ok, payload) => {
+        window.clearTimeout(timer);
+        if (!ok || !payload) {
+          resolve('');
+          return;
+        }
+        resolve(decodeBase64Utf8(payload));
+      });
+      try {
+        nativeBridge.fetchDriveFolderHtmlNative(folderId, cbId);
         return;
+      } catch {
+        window.clearTimeout(timer);
+        nativeDriveCallbacks.delete(cbId);
       }
-      resolve(parseEmbeddedDriveHtmlClient(decodeBase64Utf8(payload)));
-    });
-    try {
-      bridge(folderId, cbId);
-    } catch {
-      window.clearTimeout(timer);
-      nativeDriveCallbacks.delete(cbId);
-      resolve([]);
     }
+
+    // 2. Universal older-APK fallback via fetchGoogleDocNative (fetches any public HTTPS URL via Java HttpURLConnection)
+    if (typeof nativeBridge.fetchGoogleDocNative === 'function') {
+      ensureNativeDocDriveCallbackInstalled();
+      const cbId = `drvdoc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const timer = window.setTimeout(() => {
+        nativeDocDriveCallbacks.delete(cbId);
+        resolve('');
+      }, 20000);
+      nativeDocDriveCallbacks.set(cbId, (ok, payload) => {
+        window.clearTimeout(timer);
+        if (!ok || !payload) {
+          resolve('');
+          return;
+        }
+        resolve(decodeBase64Utf8(payload));
+      });
+      try {
+        const targetUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}&_mt_ts=${Date.now()}`;
+        nativeBridge.fetchGoogleDocNative(targetUrl, cbId);
+        return;
+      } catch {
+        window.clearTimeout(timer);
+        nativeDocDriveCallbacks.delete(cbId);
+      }
+    }
+
+    resolve('');
   });
 }
 
-async function syncDriveSubjectsViaAndroidNative(rootFolderId: string): Promise<AudioSubject[]> {
-  const rootEntries = await fetchDriveFolderEntriesNative(rootFolderId);
+async function fetchDriveFolderHtmlViaWebProxies(folderId: string): Promise<string> {
+  const driveUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}&_mt_ts=${Date.now()}`;
+  const candidates: Array<{ url: string; unwrapJson?: boolean }> = [
+    { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(driveUrl)}` },
+    { url: `https://api.allorigins.win/get?url=${encodeURIComponent(driveUrl)}`, unwrapJson: true },
+    { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(driveUrl)}` },
+    { url: `https://corsproxy.io/?${encodeURIComponent(driveUrl)}` },
+  ];
+
+  for (const candidate of candidates) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 11000);
+    try {
+      const res = await fetch(candidate.url, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!res.ok) continue;
+      let html = '';
+      if (candidate.unwrapJson) {
+        const data = (await res.json()) as { contents?: string };
+        html = typeof data?.contents === 'string' ? data.contents : '';
+      } else {
+        html = await res.text();
+      }
+      if (html && html.includes('flip-entry')) {
+        return html;
+      }
+    } catch {
+      // Try next proxy
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+  return '';
+}
+
+async function crawlDriveSubjectsWithEntryFetcher(
+  rootFolderId: string,
+  fetchEntries: (folderId: string) => Promise<ClientDriveEntry[]>
+): Promise<AudioSubject[]> {
+  const rootEntries = await fetchEntries(rootFolderId);
+  if (rootEntries.length === 0) return [];
+
   const subjectFolders = rootEntries.filter((e) => e.isFolder);
+  const rootDirectAudio = rootEntries.filter((e) => !e.isFolder && e.isAudio);
   const subjects: AudioSubject[] = [];
 
   for (let sIdx = 0; sIdx < subjectFolders.length; sIdx++) {
@@ -484,39 +638,43 @@ async function syncDriveSubjectsViaAndroidNative(rootFolderId: string): Promise<
     const normKey = parsedSubj.cleanName.toLowerCase().replace(/\s+/g, ' ').trim();
     const displaySubjName = KNOWN_SUBJECT_DISPLAY_NAMES[normKey] || parsedSubj.cleanName;
 
-    const level2 = await fetchDriveFolderEntriesNative(subjEntry.id);
+    const level2 = await fetchEntries(subjEntry.id);
     const chapterFolders = level2.filter((e) => e.isFolder);
     const directAudio = level2.filter((e) => !e.isFolder && e.isAudio);
     const chapters: AudioChapter[] = [];
 
-    for (let cIdx = 0; cIdx < chapterFolders.length; cIdx++) {
-      const chapEntry = chapterFolders[cIdx];
-      const parsedChap = parseLeadingOrderClient(chapEntry.name);
-      const chapNum = parsedChap.explicitOrder ?? cIdx + 1;
-      const chapTitle = parsedChap.cleanName;
-      const leafEntries = await fetchDriveFolderEntriesNative(chapEntry.id);
-      const audioFiles = leafEntries.filter((e) => !e.isFolder && e.isAudio);
-      const episodes: AudioEpisode[] = audioFiles.map((file, epIdx) => {
-        const parsedEp = parseLeadingOrderClient(file.name);
-        const epNum = parsedEp.explicitOrder ?? epIdx + 1;
-        const knownTitle = KNOWN_EPISODE_TITLES[file.id];
-        const isBareNum = /^\d+$/.test(parsedEp.cleanName);
-        return {
-          id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
-          episodeNumber: epNum,
-          title: knownTitle ? knownTitle : isBareNum ? `${chapTitle} · भाग ${epNum}` : parsedEp.cleanName,
-          audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
-          durationSec: KNOWN_DRIVE_META[file.id]?.durationSec,
-          fileSizeLabel: KNOWN_DRIVE_META[file.id]?.sizeLabel,
-          format: KNOWN_DRIVE_META[file.id]?.format || 'M4A',
-        };
-      });
-      chapters.push({
-        id: `drv-ch-${chapEntry.id}`,
-        chapterNumber: chapNum,
-        title: chapTitle,
-        episodes,
-      });
+    if (chapterFolders.length > 0) {
+      const crawledChapters = await Promise.all(
+        chapterFolders.map(async (chapEntry, cIdx) => {
+          const parsedChap = parseLeadingOrderClient(chapEntry.name);
+          const chapNum = parsedChap.explicitOrder ?? cIdx + 1;
+          const chapTitle = parsedChap.cleanName;
+          const leafEntries = await fetchEntries(chapEntry.id);
+          const audioFiles = leafEntries.filter((e) => !e.isFolder && e.isAudio);
+          const episodes: AudioEpisode[] = audioFiles.map((file, epIdx) => {
+            const parsedEp = parseLeadingOrderClient(file.name);
+            const epNum = parsedEp.explicitOrder ?? epIdx + 1;
+            const knownTitle = KNOWN_EPISODE_TITLES[file.id];
+            const isBareNum = /^\d+$/.test(parsedEp.cleanName);
+            return {
+              id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
+              episodeNumber: epNum,
+              title: knownTitle ? knownTitle : isBareNum ? `${chapTitle} · भाग ${epNum}` : parsedEp.cleanName,
+              audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
+              durationSec: KNOWN_DRIVE_META[file.id]?.durationSec,
+              fileSizeLabel: KNOWN_DRIVE_META[file.id]?.sizeLabel,
+              format: KNOWN_DRIVE_META[file.id]?.format || 'M4A',
+            };
+          });
+          return {
+            id: `drv-ch-${chapEntry.id}`,
+            chapterNumber: chapNum,
+            title: chapTitle,
+            episodes,
+          };
+        })
+      );
+      chapters.push(...crawledChapters);
     }
 
     if (directAudio.length > 0) {
@@ -552,11 +710,50 @@ async function syncDriveSubjectsViaAndroidNative(rootFolderId: string): Promise<
     });
   }
 
+  if (rootDirectAudio.length > 0) {
+    subjects.push({
+      id: `drv-subj-root-${rootFolderId}`,
+      name: 'ऑडियो संग्रह',
+      sortOrder: subjects.length + 1,
+      isPublic: true,
+      chapters: [
+        {
+          id: `drv-ch-root-${rootFolderId}`,
+          chapterNumber: 1,
+          title: 'सामान्य ऑडियो',
+          episodes: rootDirectAudio.map((file, epIdx) => {
+            const parsedEp = parseLeadingOrderClient(file.name);
+            const epNum = parsedEp.explicitOrder ?? epIdx + 1;
+            const knownTitle = KNOWN_EPISODE_TITLES[file.id];
+            const isBareNum = /^\d+$/.test(parsedEp.cleanName);
+            return {
+              id: KNOWN_EPISODE_IDS[file.id] || `drv-ep-${file.id}`,
+              episodeNumber: epNum,
+              title: knownTitle ? knownTitle : isBareNum ? `सामान्य ऑडियो · भाग ${epNum}` : parsedEp.cleanName,
+              audioUrl: `https://drive.google.com/uc?export=download&id=${file.id}`,
+              durationSec: KNOWN_DRIVE_META[file.id]?.durationSec,
+              fileSizeLabel: KNOWN_DRIVE_META[file.id]?.sizeLabel,
+              format: KNOWN_DRIVE_META[file.id]?.format || 'M4A',
+            };
+          }),
+        },
+      ],
+    });
+  }
+
   return subjects.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
 
-function countSubjectEpisodes(subj: AudioSubject): number {
-  return subj.chapters.reduce((sum, ch) => sum + ch.episodes.length, 0);
+function buildSubjectSyncSignature(subj: AudioSubject): string {
+  return [
+    subj.name.trim(),
+    ...subj.chapters.map(
+      (ch) =>
+        `${ch.chapterNumber}:${ch.title.trim()}[${ch.episodes
+          .map((ep) => `${ep.episodeNumber}:${episodeDedupeKey(ep)}:${ep.title.trim()}`)
+          .join(',')}]`
+    ),
+  ].join('|');
 }
 
 function episodeDedupeKey(ep: AudioEpisode): string {
@@ -609,11 +806,13 @@ function mergeDriveAndFirestoreSubjects(
 
   if (firestoreList.length === 0) {
     // Merge INITIAL_AUDIO_SUBJECTS with cached driveList when live sync hasn't returned yet
-    // so an older 4-episode localStorage cache never hides newer baseline episodes.
+    // so an older localStorage cache never hides newer baseline episodes.
     if (!hasLiveDriveSync && driveList.length > 0) {
       const byName = new Map<string, AudioSubject>();
       for (const s of driveList) {
-        byName.set(s.name.trim().toLowerCase(), s);
+        const key = s.name.trim().toLowerCase();
+        const existing = byName.get(key);
+        byName.set(key, existing ? deepMergeTwoSubjects(existing, s) : s);
       }
       for (const initS of INITIAL_AUDIO_SUBJECTS) {
         const key = initS.name.trim().toLowerCase();
@@ -627,13 +826,15 @@ function mergeDriveAndFirestoreSubjects(
 
   // If we just fetched LIVE Google Drive data, Drive is primary (reflects new uploads & renames immediately)
   // while preserving any extra manually-added Firestore chapters/episodes.
-  // If live Drive hasn't fetched yet (e.g. offline APK/PWA), Firestore is primary over stale local cache!
+  // If live Drive hasn't fetched yet (e.g. offline APK/PWA), merge union of Firestore + cache + baseline.
   const primaryList = hasLiveDriveSync && driveList.length > 0 ? driveList : firestoreList;
   const secondaryList = hasLiveDriveSync && driveList.length > 0 ? firestoreList : fallbackBase;
 
   const byName = new Map<string, AudioSubject>();
   for (const subj of primaryList) {
-    byName.set(subj.name.trim().toLowerCase(), subj);
+    const key = subj.name.trim().toLowerCase();
+    const existing = byName.get(key);
+    byName.set(key, existing ? deepMergeTwoSubjects(existing, subj) : subj);
   }
   for (const secSubj of secondaryList) {
     const key = secSubj.name.trim().toLowerCase();
@@ -660,6 +861,14 @@ function mergeDriveAndFirestoreSubjects(
     }
   }
 
+  if (!hasLiveDriveSync) {
+    for (const initS of INITIAL_AUDIO_SUBJECTS) {
+      const key = initS.name.trim().toLowerCase();
+      const existing = byName.get(key);
+      byName.set(key, existing ? deepMergeTwoSubjects(existing, initS) : initS);
+    }
+  }
+
   return Array.from(byName.values()).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
 
@@ -670,9 +879,13 @@ async function fetchDriveSubjectsWithFallbacks(
   const qs = `folderId=${encodeURIComponent(folderId)}${forceRefresh ? '&refresh=1' : ''}&_t=${Date.now()}`;
 
   const tryApiUrl = async (url: string): Promise<AudioSubject[]> => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 14000);
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
       if (!res.ok) return [];
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return [];
       const data = (await res.json()) as { subjects?: Record<string, unknown>[] };
       if (!Array.isArray(data.subjects) || data.subjects.length === 0) return [];
       return data.subjects.map((s) =>
@@ -680,22 +893,39 @@ async function fetchDriveSubjectsWithFallbacks(
       );
     } catch {
       return [];
+    } finally {
+      window.clearTimeout(timer);
     }
   };
 
-  // 1. Same-origin Express API (Web dev/prod & PWA)
+  // 1. Inside standalone Android APK: ALWAYS prefer native Java HttpURLConnection first (zero CORS, works on ALL APK versions)
+  const nativeBridge = getAndroidNativeBridge();
+  if (
+    nativeBridge &&
+    (typeof nativeBridge.fetchDriveFolderHtmlNative === 'function' ||
+      typeof nativeBridge.fetchGoogleDocNative === 'function')
+  ) {
+    const viaNative = await crawlDriveSubjectsWithEntryFetcher(folderId, async (fid) => {
+      const html = await fetchDriveFolderHtmlViaNative(fid);
+      return html ? parseEmbeddedDriveHtmlClient(html) : [];
+    });
+    if (viaNative.length > 0) return viaNative;
+  }
+
+  // 2. Same-origin Express API (AI Studio preview / Node full-stack web server)
   if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
     const viaOrigin = await tryApiUrl(`/api/audio-drive-sync?${qs}`);
     if (viaOrigin.length > 0) return viaOrigin;
   }
 
-  // 2. Native Android WebView bridge (works directly from Google Drive on standalone APK)
-  if (typeof window !== 'undefined' && window.AndroidNative?.fetchDriveFolderHtmlNative) {
-    const viaNative = await syncDriveSubjectsViaAndroidNative(folderId);
-    if (viaNative.length > 0) return viaNative;
-  }
+  // 3. Universal client-side CORS proxy crawler (works on GitHub Pages, static PWA, Firebase Hosting, Chrome & Safari)
+  const viaProxies = await crawlDriveSubjectsWithEntryFetcher(folderId, async (fid) => {
+    const html = await fetchDriveFolderHtmlViaWebProxies(fid);
+    return html ? parseEmbeddedDriveHtmlClient(html) : [];
+  });
+  if (viaProxies.length > 0) return viaProxies;
 
-  // 3. Deployed cloud API fallback (covers older APK builds & static origins)
+  // 4. Optional legacy cloud fallback origin
   const viaCloud = await tryApiUrl(`${CLOUD_DRIVE_SYNC_FALLBACK_ORIGIN}/api/audio-drive-sync?${qs}`);
   if (viaCloud.length > 0) return viaCloud;
 
@@ -952,7 +1182,8 @@ interface AudioContextValue {
   saveSubjectToFirestore: (subject: AudioSubject) => Promise<void>;
   deleteSubjectFromFirestore: (subjectId: string) => Promise<void>;
   syncDriveFolderToFirestore: (
-    folderInput?: string
+    folderInput?: string,
+    options?: { requireFirestorePublish?: boolean }
   ) => Promise<{ subjectsCount: number; chaptersCount: number; episodesCount: number }>;
 }
 
@@ -1151,8 +1382,8 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
         setIsLiveSynced(true);
 
-        // If the verified admin is signed in and Drive has more/updated episodes than Firestore,
-        // silently mirror them to Firestore so all installed APKs & users receive the update instantly!
+        // If the verified admin is signed in and Drive differs from Firestore,
+        // silently mirror to Firestore so all installed APKs & users receive the update instantly!
         const fbUser = auth.currentUser;
         if (fbUser && fbUser.emailVerified && isUserBootstrapAdmin(fbUser)) {
           const currentFs = firestoreSubjectsRef.current;
@@ -1160,10 +1391,11 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
             const existingFs = currentFs.find(
               (f) => f.name.trim().toLowerCase() === subj.name.trim().toLowerCase()
             );
-            const driveEpCount = countSubjectEpisodes(subj);
-            const fsEpCount = existingFs ? countSubjectEpisodes(existingFs) : 0;
-            if (!existingFs || driveEpCount > fsEpCount) {
-              const safeId = slugifyId(subj.id || subj.name, 'subject');
+            const changed =
+              !existingFs ||
+              buildSubjectSyncSignature(subj) !== buildSubjectSyncSignature(existingFs);
+            if (changed) {
+              const safeId = slugifyId(existingFs?.id || subj.id || subj.name, 'subject');
               const docRef = doc(db, 'audio_series', safeId);
               const payload = {
                 id: safeId,
@@ -1368,7 +1600,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const syncDriveFolderToFirestore = useCallback(
-    async (folderInput?: string) => {
+    async (folderInput?: string, options?: { requireFirestorePublish?: boolean }) => {
       const raw = String(folderInput || '').trim();
       let folderId = DRIVE_AUDIO_ROOT_FOLDER_ID;
       if (raw) {
@@ -1390,15 +1622,37 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         );
       }
 
-      for (const subj of synced) {
-        await saveSubjectToFirestore({ ...subj, isPublic: true });
-      }
-
+      // Immediately apply synced Drive audio locally so pull-to-refresh ALWAYS updates the UI
       lastDriveSyncTsRef.current = Date.now();
       setDriveSubjects(synced);
       setHasLiveDriveSync(true);
       writeJson(STORAGE_KEYS.DRIVE_CACHE, synced);
       setIsLiveSynced(true);
+
+      const requirePublish = Boolean(options?.requireFirestorePublish);
+      const fbUser = auth.currentUser;
+      const canMirrorToFirestore = Boolean(
+        fbUser && fbUser.emailVerified && isUserBootstrapAdmin(fbUser)
+      );
+
+      if (requirePublish || canMirrorToFirestore) {
+        const currentFs = firestoreSubjectsRef.current;
+        for (const subj of synced) {
+          const existingFs = currentFs.find(
+            (f) => f.name.trim().toLowerCase() === subj.name.trim().toLowerCase()
+          );
+          const targetSubj = existingFs ? { ...subj, id: existingFs.id, isPublic: true } : { ...subj, isPublic: true };
+          if (requirePublish) {
+            await saveSubjectToFirestore(targetSubj);
+          } else {
+            try {
+              await saveSubjectToFirestore(targetSubj);
+            } catch {
+              // Non-fatal during user pull-to-refresh
+            }
+          }
+        }
+      }
 
       let chaptersCount = 0;
       let episodesCount = 0;
@@ -2487,7 +2741,9 @@ const AdminAudioManagerModal: React.FC<AdminAudioModalProps> = ({ open, onClose 
     setBusy(true);
     setFeedback(null);
     try {
-      const summary = await syncDriveFolderToFirestore(driveFolderInput);
+      const summary = await syncDriveFolderToFirestore(driveFolderInput, {
+        requireFirestorePublish: true,
+      });
       setFeedback({
         type: 'ok',
         text: `Google Drive से सीधे ${summary.subjectsCount} विषय, ${summary.chaptersCount} अध्याय और ${summary.episodesCount} एपिसोड सीरीज़-वार Firebase (audio_series) में लाइव पब्लिश हो गए!`,
@@ -3150,7 +3406,9 @@ export const AudioTabScreen: React.FC = () => {
     const prevChaptersCount = subjects.reduce((acc, s) => acc + s.chapters.length, 0);
 
     try {
-      const summary = await syncDriveFolderToFirestore(DRIVE_AUDIO_ROOT_FOLDER_ID);
+      const summary = await syncDriveFolderToFirestore(DRIVE_AUDIO_ROOT_FOLDER_ID, {
+        requireFirestorePublish: false,
+      });
       const newEpisodes = Math.max(0, summary.episodesCount - prevEpisodesCount);
       const newChapters = Math.max(0, summary.chaptersCount - prevChaptersCount);
       if (newEpisodes > 0 || newChapters > 0) {

@@ -809,7 +809,9 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     cleanName: string;
   } {
     const trimmed = rawName.trim().replace(/\.(m4a|mp3|mp4|aac|wav|ogg|webm|opus)$/i, '').trim();
-    const match = trimmed.match(/^(?:ep(?:isode)?\s*|अध्याय\s*|भाग\s*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i);
+    const match = trimmed.match(
+      /^(?:(?:ep(?:isode)?|chapter|ch|अध्याय|भाग)[\s.\-–—:_]*)?(\d{1,4})(?:\s*[.\-–—)_:]+\s*(.*))?$/i
+    );
     if (match) {
       const orderNum = parseInt(match[1], 10);
       const remainder = (match[2] || '').trim();
@@ -894,28 +896,36 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     if (!DRIVE_ID_RE.test(folderId) || budget.remaining <= 0) return [];
     budget.remaining -= 1;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const url = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
-      const upstream = await fetch(url, {
-        method: 'GET',
-        redirect: 'follow',
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; MeriTaiyari-AudioSync/6.4)',
-          'Accept-Language': 'hi-IN,hi;q=0.9,en;q=0.8',
-          'Cache-Control': 'no-cache',
-        },
-        signal: controller.signal,
-      });
-      if (!upstream.ok) return [];
-      const html = await upstream.text();
-      return parseEmbeddedDriveFolderHtml(html);
-    } catch {
-      return [];
-    } finally {
-      clearTimeout(timer);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      try {
+        const url = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}&_mt_ts=${Date.now()}`;
+        const upstream = await fetch(url, {
+          method: 'GET',
+          redirect: 'follow',
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            'Accept-Language': 'hi-IN,hi;q=0.9,en;q=0.8',
+            'Cache-Control': 'no-cache, no-store',
+          },
+          signal: controller.signal,
+        });
+        if (!upstream.ok) {
+          if (attempt === 0) continue;
+          return [];
+        }
+        const html = await upstream.text();
+        const parsed = parseEmbeddedDriveFolderHtml(html);
+        if (parsed.length > 0 || attempt === 1) return parsed;
+      } catch {
+        if (attempt === 1) return [];
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    return [];
   }
 
   function buildEpisodeFromDriveFile(
@@ -965,9 +975,10 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         return;
       }
 
-      const budget = { remaining: 45 };
+      const budget = { remaining: 60 };
       const rootEntries = await fetchPublicDriveFolderEntries(requestedId, budget);
       const subjectFolders = rootEntries.filter((e) => e.isFolder);
+      const rootDirectAudio = rootEntries.filter((e) => !e.isFolder && e.isAudio);
 
       const subjects: SyncedAudioSubject[] = [];
 
@@ -1026,6 +1037,25 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
           sortOrder: parsedSubj.explicitOrder ?? sIdx + 1,
           isPublic: true,
           chapters,
+        });
+      }
+
+      if (rootDirectAudio.length > 0) {
+        subjects.push({
+          id: `drv-subj-root-${requestedId}`,
+          name: 'ऑडियो संग्रह',
+          sortOrder: subjects.length + 1,
+          isPublic: true,
+          chapters: [
+            {
+              id: `drv-ch-root-${requestedId}`,
+              chapterNumber: 1,
+              title: 'सामान्य ऑडियो',
+              episodes: rootDirectAudio.map((file, epIdx) =>
+                buildEpisodeFromDriveFile(file, epIdx, 'सामान्य ऑडियो')
+              ),
+            },
+          ],
         });
       }
 
