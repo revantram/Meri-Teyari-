@@ -9959,6 +9959,38 @@ ${cardsHtml}  </div>
       return true;
     }
 
+    // 3.5. If Special Info Reader Page is active -> return directly to Special Info topics list on tab-ca
+    const specialReaderView = document.getElementById('view-special-info-reader');
+    if (specialReaderView && specialReaderView.classList.contains('active')) {
+      specialReaderView.classList.remove('active');
+      specialReaderView.style.display = '';
+      switchTab('tab-ca', false);
+      renderSpecialInfoTopics();
+      const secEl = document.getElementById('special-info-section');
+      if (secEl) {
+        setTimeout(() => {
+          try { secEl.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {}
+        }, 20);
+      }
+      return true;
+    }
+
+    // 3.6. If Settings sub-pages (Profile / Admin / Doc Manage / Storage) are active -> return to Settings Tab
+    const settingsSubPages = ['view-doc-manage', 'view-storage', 'view-admin-login', 'view-profile'];
+    for (const subId of settingsSubPages) {
+      const subEl = document.getElementById(subId);
+      if (subEl && subEl.classList.contains('active')) {
+        subEl.classList.remove('active');
+        subEl.style.display = '';
+        if (subId === 'view-profile') {
+          switchTab('tab-settings', false);
+        } else {
+          openSubPage('view-profile', null);
+        }
+        return true;
+      }
+    }
+
     // 4. If Full-Screen Student Dashboard Page is active -> return to Settings Tab
     const dashView = document.getElementById('view-student-dashboard');
     if (dashView && dashView.classList.contains('active')) {
