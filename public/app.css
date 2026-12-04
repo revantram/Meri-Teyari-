@@ -4487,20 +4487,27 @@ body.audio-mini-player-active .main-container {
   --si-bold-color: #4338ca;
 }
 
-/* Reader Header (Clean Topic Banner, No Back Button) */
+/* Top Main Chapter Title — Centered Rounded Black Pill with White Bold Text */
 .si-reader-header {
-  display: block;
-  padding: 15px 17px;
-  margin-bottom: 14px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(124, 58, 237, 0.08) 100%);
-  border: 1px solid rgba(37, 99, 235, 0.24);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 16px auto;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0b0f19 0%, #181f2e 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 8px 22px rgba(11, 15, 25, 0.28);
+  text-align: center;
 }
 
-[data-theme="dark"] .si-reader-header {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.20) 0%, rgba(139, 92, 246, 0.16) 100%);
-  border-color: rgba(96, 165, 250, 0.32);
+[data-theme="dark"] .si-reader-header,
+[data-theme="oled"] .si-reader-header {
+  background: linear-gradient(135deg, #090d16 0%, #161d2b 100%) !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }
 
 .si-back-btn {
@@ -4510,6 +4517,7 @@ body.audio-mini-player-active .main-container {
 .si-reader-header-meta {
   min-width: 0;
   width: 100%;
+  text-align: center;
 }
 
 .si-reader-cat {
@@ -4517,11 +4525,12 @@ body.audio-mini-player-active .main-container {
 }
 
 .si-reader-title {
-  font-size: 17.5px;
+  font-size: 18.5px;
   font-weight: 850;
   margin: 0;
-  color: var(--text-main);
-  line-height: 1.38;
+  color: #ffffff !important;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
   text-wrap: balance;
 }
 
@@ -4536,17 +4545,24 @@ body.audio-mini-player-active .main-container {
   -webkit-user-select: text;
 }
 
-/* Distinct Main Heading Boxes (Uniform Single Color Across All Main Headings) */
-.si-heading-box {
+/* LEVEL 1 — Mukhya Heading (Clear Main Header Pill, Bigger Bold Font) */
+.si-heading-box,
+.si-l1-heading {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 15px;
-  margin-top: 6px;
-  border-radius: 14px;
+  padding: 12px 16px;
+  margin-top: 8px;
+  border-radius: 15px;
   background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
   border: 1.5px solid rgba(37, 99, 235, 0.35);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 5px 15px rgba(37, 99, 235, 0.2);
+}
+
+[data-theme="dark"] .si-heading-box,
+[data-theme="oled"] .si-heading-box {
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  border-color: rgba(96, 165, 250, 0.38);
 }
 
 .si-heading-dot {
@@ -4560,23 +4576,226 @@ body.audio-mini-player-active .main-container {
 
 .si-heading-box-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 15.8px;
   font-weight: 850;
   line-height: 1.4;
   color: #ffffff;
   letter-spacing: 0.01em;
 }
 
-.si-heading-box.si-hb-0,
-.si-heading-box.si-hb-1,
-.si-heading-box.si-hb-2,
-.si-heading-box.si-hb-3 {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-  border-color: rgba(37, 99, 235, 0.35);
+.si-heading-box.si-hb-major {
+  padding: 13px 17px;
 }
 
-.si-heading-box.si-hb-major {
-  padding: 13px 16px;
+/* LEVEL 2 — Sub-Heading (Soft Tinted Strip + Left Accent Border, Slightly Smaller Font) */
+.si-l2-subheading {
+  display: flex;
+  align-items: center;
+  margin: 6px 2px 0 2px;
+  padding: 8px 13px;
+  border-left: 4px solid #3b82f6;
+  border-radius: 0 12px 12px 0;
+  background: rgba(59, 130, 246, 0.085);
+}
+
+.si-l2-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #1e3a8a;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .si-l2-subheading,
+[data-theme="oled"] .si-l2-subheading {
+  background: rgba(59, 130, 246, 0.14);
+  border-left-color: #60a5fa;
+}
+
+[data-theme="dark"] .si-l2-title,
+[data-theme="oled"] .si-l2-title {
+  color: #bfdbfe;
+}
+
+/* LEVEL 3 — Sub-Category Cards (Rotating Soft Pastel Cards: Mint, Sky, Lavender, Peach) */
+.si-subcat-card {
+  border-radius: 15px;
+  padding: 13px 15px;
+  border: 1.25px solid transparent;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Pastel 0: Soft Mint */
+.si-subcat-card.si-pastel-0 {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.si-subcat-card.si-pastel-0 .si-subcat-title,
+.si-subcat-card.si-pastel-0 .si-subcat-key,
+.si-subcat-card.si-pastel-0 .si-subcat-icon {
+  color: #065f46;
+}
+.si-subcat-card.si-pastel-0 .si-subcat-header {
+  border-bottom-color: rgba(16, 185, 129, 0.22);
+}
+
+/* Pastel 1: Soft Sky */
+.si-subcat-card.si-pastel-1 {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+.si-subcat-card.si-pastel-1 .si-subcat-title,
+.si-subcat-card.si-pastel-1 .si-subcat-key,
+.si-subcat-card.si-pastel-1 .si-subcat-icon {
+  color: #075985;
+}
+.si-subcat-card.si-pastel-1 .si-subcat-header {
+  border-bottom-color: rgba(14, 165, 233, 0.22);
+}
+
+/* Pastel 2: Soft Lavender */
+.si-subcat-card.si-pastel-2 {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+.si-subcat-card.si-pastel-2 .si-subcat-title,
+.si-subcat-card.si-pastel-2 .si-subcat-key,
+.si-subcat-card.si-pastel-2 .si-subcat-icon {
+  color: #5b21b6;
+}
+.si-subcat-card.si-pastel-2 .si-subcat-header {
+  border-bottom-color: rgba(139, 92, 246, 0.22);
+}
+
+/* Pastel 3: Soft Peach */
+.si-subcat-card.si-pastel-3 {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+.si-subcat-card.si-pastel-3 .si-subcat-title,
+.si-subcat-card.si-pastel-3 .si-subcat-key,
+.si-subcat-card.si-pastel-3 .si-subcat-icon {
+  color: #9a3412;
+}
+.si-subcat-card.si-pastel-3 .si-subcat-header {
+  border-bottom-color: rgba(249, 115, 22, 0.22);
+}
+
+/* Dark & OLED Theme Soft Pastel Cards (High Legibility, Low Glare) */
+[data-theme="dark"] .si-subcat-card.si-pastel-0,
+[data-theme="oled"] .si-subcat-card.si-pastel-0 {
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+[data-theme="dark"] .si-subcat-card.si-pastel-0 .si-subcat-title,
+[data-theme="dark"] .si-subcat-card.si-pastel-0 .si-subcat-key,
+[data-theme="dark"] .si-subcat-card.si-pastel-0 .si-subcat-icon,
+[data-theme="oled"] .si-subcat-card.si-pastel-0 .si-subcat-title,
+[data-theme="oled"] .si-subcat-card.si-pastel-0 .si-subcat-key,
+[data-theme="oled"] .si-subcat-card.si-pastel-0 .si-subcat-icon {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .si-subcat-card.si-pastel-1,
+[data-theme="oled"] .si-subcat-card.si-pastel-1 {
+  background: rgba(14, 165, 233, 0.11);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+[data-theme="dark"] .si-subcat-card.si-pastel-1 .si-subcat-title,
+[data-theme="dark"] .si-subcat-card.si-pastel-1 .si-subcat-key,
+[data-theme="dark"] .si-subcat-card.si-pastel-1 .si-subcat-icon,
+[data-theme="oled"] .si-subcat-card.si-pastel-1 .si-subcat-title,
+[data-theme="oled"] .si-subcat-card.si-pastel-1 .si-subcat-key,
+[data-theme="oled"] .si-subcat-card.si-pastel-1 .si-subcat-icon {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .si-subcat-card.si-pastel-2,
+[data-theme="oled"] .si-subcat-card.si-pastel-2 {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(167, 139, 250, 0.30);
+}
+[data-theme="dark"] .si-subcat-card.si-pastel-2 .si-subcat-title,
+[data-theme="dark"] .si-subcat-card.si-pastel-2 .si-subcat-key,
+[data-theme="dark"] .si-subcat-card.si-pastel-2 .si-subcat-icon,
+[data-theme="oled"] .si-subcat-card.si-pastel-2 .si-subcat-title,
+[data-theme="oled"] .si-subcat-card.si-pastel-2 .si-subcat-key,
+[data-theme="oled"] .si-subcat-card.si-pastel-2 .si-subcat-icon {
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .si-subcat-card.si-pastel-3,
+[data-theme="oled"] .si-subcat-card.si-pastel-3 {
+  background: rgba(249, 115, 22, 0.11);
+  border-color: rgba(251, 146, 60, 0.28);
+}
+[data-theme="dark"] .si-subcat-card.si-pastel-3 .si-subcat-title,
+[data-theme="dark"] .si-subcat-card.si-pastel-3 .si-subcat-key,
+[data-theme="dark"] .si-subcat-card.si-pastel-3 .si-subcat-icon,
+[data-theme="oled"] .si-subcat-card.si-pastel-3 .si-subcat-title,
+[data-theme="oled"] .si-subcat-card.si-pastel-3 .si-subcat-key,
+[data-theme="oled"] .si-subcat-card.si-pastel-3 .si-subcat-icon {
+  color: #fdba74;
+}
+
+.si-subcat-header {
+  padding-bottom: 7px;
+  border-bottom: 1px dashed rgba(100, 116, 139, 0.25);
+}
+
+.si-subcat-title {
+  font-size: 14.8px;
+  font-weight: 850;
+  line-height: 1.4;
+  display: block;
+}
+
+.si-subcat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.si-subcat-sublabel {
+  font-size: 13.8px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-top: 3px;
+  padding-left: 2px;
+}
+
+.si-subcat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-main);
+}
+
+.si-subcat-item.si-subcat-l2 {
+  padding-left: 16px;
+  font-size: 13.6px;
+}
+
+.si-subcat-icon {
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1.7;
+  flex-shrink: 0;
+  width: 12px;
+  text-align: center;
+}
+
+.si-subcat-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.si-subcat-key {
+  font-weight: 800;
 }
 
 /* Unified Section Content Box (Clean Single Card with Multi-Color Labels, No Inner Side Bars) */
@@ -4612,10 +4831,14 @@ body.audio-mini-player-active .main-container {
 .si-point.si-pt-2 .si-point-label { color: #0f766e; }
 .si-point.si-pt-3 .si-point-label { color: #b45309; }
 
-[data-theme="dark"] .si-point.si-pt-0 .si-point-label { color: #93c5fd; }
-[data-theme="dark"] .si-point.si-pt-1 .si-point-label { color: #c4b5fd; }
-[data-theme="dark"] .si-point.si-pt-2 .si-point-label { color: #5eead4; }
-[data-theme="dark"] .si-point.si-pt-3 .si-point-label { color: #fcd34d; }
+[data-theme="dark"] .si-point.si-pt-0 .si-point-label,
+[data-theme="oled"] .si-point.si-pt-0 .si-point-label { color: #93c5fd; }
+[data-theme="dark"] .si-point.si-pt-1 .si-point-label,
+[data-theme="oled"] .si-point.si-pt-1 .si-point-label { color: #c4b5fd; }
+[data-theme="dark"] .si-point.si-pt-2 .si-point-label,
+[data-theme="oled"] .si-point.si-pt-2 .si-point-label { color: #5eead4; }
+[data-theme="dark"] .si-point.si-pt-3 .si-point-label,
+[data-theme="oled"] .si-point.si-pt-3 .si-point-label { color: #fcd34d; }
 
 .si-point-label {
   font-size: 14.5px;

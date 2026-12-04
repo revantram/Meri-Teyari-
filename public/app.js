@@ -4677,7 +4677,7 @@ async function downloadAllSelectedBundles() {
   // महत्वपूर्ण जानकारी (विशेष संग्रह) — GOOGLE DOC LIVE PARSER & CARD READER
   // =========================================================================
   const SPECIAL_INFO_DOC_ID = '1fcBB2mHXS1kKcCZ0Zz-_we5LCGXxMjJxbOK2yXzWKbI';
-  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v5';
+  const SPECIAL_INFO_CACHE_KEY = 'mt_special_info_cache_v6';
   const SPECIAL_INFO_TABS = {
     rajasthan: 't.0',
     national: 't.co4j37rqlroh',
@@ -4816,10 +4816,10 @@ async function downloadAllSelectedBundles() {
   function getListLevel(listEl, liEl) {
     const listCls = listEl ? (listEl.getAttribute('class') || '') : '';
     const liCls = liEl ? (liEl.getAttribute('class') || '') : '';
-    const mLi = liCls.match(/li-bullet-(\d+)/);
-    if (mLi) return parseInt(mLi[1], 10);
     const mLst = listCls.match(/lst-kix_[^-\s]+-(\d+)/);
     if (mLst) return parseInt(mLst[1], 10);
+    const mLi = liCls.match(/li-bullet-(\d+)/);
+    if (mLi) return parseInt(mLi[1], 10);
     return 0;
   }
 
@@ -5036,10 +5036,88 @@ async function downloadAllSelectedBundles() {
 
   function buildSpecialTopicHtml(nodes, styleSets) {
     const blocks = [];
-    let headingIndex = 0;
     let sectionItems = [];
     let activePoint = null;
+    let activeSubcat = null;
     let pointColorIndex = 0;
+    let pastelIndex = 0;
+
+    const getCleanText = (el) =>
+      (el?.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+
+    const getNextNonEmptyIndex = (fromIdx) => {
+      for (let j = fromIdx + 1; j < nodes.length; j++) {
+        const candidate = nodes[j];
+        if (!candidate || candidate.nodeType !== 1) continue;
+        if (candidate.tagName === 'TABLE' || candidate.tagName === 'HR' || getCleanText(candidate)) {
+          return j;
+        }
+      }
+      return -1;
+    };
+
+    const renderSubcatRow = (rich, plain, level) => {
+      const badge = splitSpecialBadgeRow(rich, plain);
+      if (badge) {
+        return renderSpecialChildRow(rich, plain, level);
+      }
+      const boldLead = splitBoldLeadTitle(rich, plain);
+      if (boldLead && !boldLead.bodyHtml) {
+        return `<div class="si-subcat-sublabel">${escapeHtml(boldLead.title)}</div>`;
+      }
+      const lvlCls = level >= 2 ? 'si-subcat-l2' : 'si-subcat-l1';
+      const icon = level >= 2 ? '◦' : '▸';
+      if (boldLead && boldLead.bodyHtml) {
+        return `
+          <div class="si-subcat-item ${lvlCls}">
+            <span class="si-subcat-icon" aria-hidden="true">${icon}</span>
+            <div class="si-subcat-text"><span class="si-subcat-key">${escapeHtml(boldLead.title)}:</span> ${boldLead.bodyHtml}</div>
+          </div>`;
+      }
+      return `
+        <div class="si-subcat-item ${lvlCls}">
+          <span class="si-subcat-icon" aria-hidden="true">${icon}</span>
+          <div class="si-subcat-text">${rich}</div>
+        </div>`;
+    };
+
+    const pushLevel1Heading = (titleText, isMajor = false) => {
+      const clean = String(titleText || '').replace(/[:：]\s*$/, '').trim();
+      if (!clean || /^_{3,}$/.test(clean)) return;
+      blocks.push(`
+        <div class="si-heading-box si-l1-heading${isMajor ? ' si-hb-major' : ''}">
+          <span class="si-heading-dot" aria-hidden="true"></span>
+          <h3 class="si-heading-box-title">${escapeHtml(clean)}</h3>
+        </div>`);
+    };
+
+    const pushLevel2Subheading = (titleText) => {
+      const clean = String(titleText || '').replace(/[:：]\s*$/, '').trim();
+      if (!clean || /^_{3,}$/.test(clean)) return;
+      blocks.push(`
+        <div class="si-l2-subheading">
+          <span class="si-l2-title">${escapeHtml(clean)}</span>
+        </div>`);
+    };
+
+    const flushSubcatCard = () => {
+      if (!activeSubcat) return;
+      const { title, itemsHtml } = activeSubcat;
+      activeSubcat = null;
+      if (!title && !itemsHtml.length) return;
+      // If nothing nested under this title, render cleanly as Level 2 soft sub-heading
+      if (title && !itemsHtml.length) {
+        pushLevel2Subheading(title);
+        return;
+      }
+      const variant = pastelIndex % 4;
+      pastelIndex++;
+      blocks.push(`
+        <article class="si-subcat-card si-pastel-${variant}">
+          ${title ? `<div class="si-subcat-header"><span class="si-subcat-title">${escapeHtml(title)}</span></div>` : ''}
+          <div class="si-subcat-body">${itemsHtml.join('')}</div>
+        </article>`);
+    };
 
     const flushPoint = () => {
       if (!activePoint) return;
@@ -5061,12 +5139,12 @@ async function downloadAllSelectedBundles() {
         return;
       }
 
-      // If a point has ONLY a title and zero body/children, promote it to a standalone Main Heading Box
+      // Title-only block with no body/children -> Level 2 soft sub-heading (never a dark blue bar)
       if (activePoint.title && !bodyParts.length) {
-        const headingTitle = activePoint.title;
+        const subTitle = activePoint.title;
         activePoint = null;
         flushSectionBox();
-        pushHeadingBox(headingTitle);
+        pushLevel2Subheading(subTitle);
         return;
       }
 
@@ -5088,20 +5166,10 @@ async function downloadAllSelectedBundles() {
       pointColorIndex = 0;
     };
 
-    const pushHeadingBox = (titleText, isMajor = false) => {
-      const clean = String(titleText || '').replace(/[:：]\s*$/, '').trim();
-      if (!clean || /^_{3,}$/.test(clean)) return;
-      const variant = headingIndex % 4;
-      headingIndex++;
-      blocks.push(`
-        <div class="si-heading-box si-hb-${variant}${isMajor ? ' si-hb-major' : ''}">
-          <span class="si-heading-dot" aria-hidden="true"></span>
-          <h3 class="si-heading-box-title">${escapeHtml(clean)}</h3>
-        </div>`);
+    const flushAll = () => {
+      flushSectionBox();
+      flushSubcatCard();
     };
-
-    const getCleanText = (el) =>
-      (el?.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
 
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
@@ -5109,7 +5177,7 @@ async function downloadAllSelectedBundles() {
       const tag = el.tagName;
 
       if (tag === 'HR') {
-        flushSectionBox();
+        flushAll();
         if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
           blocks.push('<div class="si-divider"></div>');
         }
@@ -5117,64 +5185,130 @@ async function downloadAllSelectedBundles() {
       }
 
       if (tag === 'TABLE') {
-        flushSectionBox();
+        flushAll();
         const tblHtml = renderSpecialTable(el, styleSets);
         if (tblHtml) blocks.push(tblHtml);
         continue;
       }
 
+      // Level 1: Main Topic / Section Headings (H1-H3) vs Level 2 (H4-H6)
       if (/^H[1-6]$/.test(tag)) {
         const txt = getCleanText(el);
         if (!txt || /^_{3,}$/.test(txt)) continue;
-        flushSectionBox();
-        pushHeadingBox(txt, tag === 'H1' || tag === 'H2');
+        flushAll();
+        if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+          pushLevel1Heading(txt, tag === 'H1' || tag === 'H2');
+        } else {
+          pushLevel2Subheading(txt);
+        }
         continue;
       }
 
       if (tag === 'UL' || tag === 'OL') {
         const listItems = Array.from(el.children).filter((ch) => ch.tagName === 'LI');
-        for (const li of listItems) {
+        const listLevel = getListLevel(el, listItems[0]);
+
+        // If a Level 3 Pastel Sub-Category card was opened by a preceding <p> (e.g. "सघनता के आधार पर वन" or "1. अटल प्रगति पथ योजना")
+        // and this is a flat level-0 list right below it, place its items inside that pastel card!
+        if (activeSubcat && activeSubcat.fromParagraph && listLevel === 0) {
+          for (const li of listItems) {
+            const plain = getCleanText(li);
+            if (!plain) continue;
+            const rich = normalizeRichHtml(extractRichInlineHtml(li, styleSets));
+            if (!rich) continue;
+            activeSubcat.itemsHtml.push(renderSubcatRow(rich, plain, 1));
+          }
+          continue;
+        }
+
+        // Nested list (level >= 1) belongs to activeSubcat (or activePoint)
+        if (listLevel >= 1) {
+          for (const li of listItems) {
+            const plain = getCleanText(li);
+            if (!plain) continue;
+            const rich = normalizeRichHtml(extractRichInlineHtml(li, styleSets));
+            if (!rich) continue;
+            if (activeSubcat) {
+              activeSubcat.itemsHtml.push(renderSubcatRow(rich, plain, listLevel));
+            } else {
+              if (!activePoint) {
+                activePoint = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
+              }
+              activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, listLevel));
+            }
+          }
+          continue;
+        }
+
+        // Level 0 list items
+        const nextIdx = getNextNonEmptyIndex(i);
+        const nextEl = nextIdx >= 0 ? nodes[nextIdx] : null;
+        const nextIsNestedList =
+          nextEl &&
+          (nextEl.tagName === 'UL' || nextEl.tagName === 'OL') &&
+          getListLevel(nextEl, nextEl.children[0]) >= 1;
+
+        for (let liIdx = 0; liIdx < listItems.length; liIdx++) {
+          const li = listItems[liIdx];
           const plain = getCleanText(li);
           if (!plain) continue;
           const rich = normalizeRichHtml(extractRichInlineHtml(li, styleSets));
           if (!rich) continue;
-          const level = getListLevel(el, li);
+          const isLastLi = liIdx === listItems.length - 1;
 
-          if (level === 0) {
-            const badge = splitSpecialBadgeRow(rich, plain);
-            if (badge) {
-              if (activePoint) {
-                activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
-              } else {
-                sectionItems.push(renderSpecialChildRow(rich, plain, 1));
-              }
-              continue;
-            }
-            const boldLead = splitBoldLeadTitle(rich, plain);
-            if (boldLead) {
-              flushPoint();
-              const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
-              activePoint = {
-                title: boldLead.title,
-                leadHtml: boldLead.bodyHtml,
-                leadPlain,
-                childrenHtml: [],
-              };
+          const badge = splitSpecialBadgeRow(rich, plain);
+          if (badge) {
+            if (activeSubcat) {
+              activeSubcat.itemsHtml.push(renderSpecialChildRow(rich, plain, 1));
             } else if (activePoint) {
               activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
             } else {
-              const ptVariant = pointColorIndex % 4;
-              pointColorIndex++;
-              sectionItems.push(`
-                <div class="si-point si-pt-${ptVariant}">
-                  <div class="si-point-body">${rich}</div>
-                </div>`);
+              sectionItems.push(renderSpecialChildRow(rich, plain, 1));
             }
+            continue;
+          }
+
+          const boldLead = splitBoldLeadTitle(rich, plain);
+
+          // Title-only level-0 item followed by nested list (e.g. "सर्वाधिक वन वाले जिले:", "उष्णकटिबंधीय कंटीले वन:", "जलोढ़ या कछारी मिट्टी:")
+          // -> Level 3 Pastel Sub-Category Card!
+          if (boldLead && !boldLead.bodyHtml && isLastLi && nextIsNestedList) {
+            flushAll();
+            activeSubcat = {
+              title: boldLead.title,
+              itemsHtml: [],
+              fromParagraph: false,
+            };
+            continue;
+          }
+
+          // Title-only level-0 item NOT followed by a nested list -> Level 2 soft sub-heading
+          if (boldLead && !boldLead.bodyHtml) {
+            flushAll();
+            pushLevel2Subheading(boldLead.title);
+            continue;
+          }
+
+          // Regular level-0 fact inside the unified section box
+          flushSubcatCard();
+          if (boldLead) {
+            flushPoint();
+            const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
+            activePoint = {
+              title: boldLead.title,
+              leadHtml: boldLead.bodyHtml,
+              leadPlain,
+              childrenHtml: [],
+            };
+          } else if (activePoint) {
+            activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
           } else {
-            if (!activePoint) {
-              activePoint = { title: '', leadHtml: '', leadPlain: '', childrenHtml: [] };
-            }
-            activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, level));
+            const ptVariant = pointColorIndex % 4;
+            pointColorIndex++;
+            sectionItems.push(`
+              <div class="si-point si-pt-${ptVariant}">
+                <div class="si-point-body">${rich}</div>
+              </div>`);
           }
         }
         continue;
@@ -5185,7 +5319,7 @@ async function downloadAllSelectedBundles() {
       if (!plain) continue;
 
       if (/^_{3,}$|^-{3,}$/.test(plain)) {
-        flushSectionBox();
+        flushAll();
         if (blocks.length && !blocks[blocks.length - 1].includes('si-divider')) {
           blocks.push('<div class="si-divider"></div>');
         }
@@ -5205,7 +5339,7 @@ async function downloadAllSelectedBundles() {
           }
         }
         if (pipeLines.length >= 2) {
-          flushSectionBox();
+          flushAll();
           const mdTbl = renderMarkdownPipeTable(pipeLines);
           if (mdTbl) {
             blocks.push(mdTbl);
@@ -5216,25 +5350,33 @@ async function downloadAllSelectedBundles() {
 
       // Markdown heading inside paragraph
       if (/^#{1,4}\s+/.test(plain)) {
-        flushSectionBox();
-        pushHeadingBox(plain.replace(/^#{1,4}\s+/, '').trim(), false);
+        flushAll();
+        const hashCount = (plain.match(/^#+/) || [''])[0].length;
+        const headingTxt = plain.replace(/^#{1,4}\s+/, '').trim();
+        if (hashCount <= 2) {
+          pushLevel1Heading(headingTxt, hashCount === 1);
+        } else {
+          pushLevel2Subheading(headingTxt);
+        }
         continue;
       }
 
       const rich = normalizeRichHtml(extractRichInlineHtml(el, styleSets));
       if (!rich) continue;
 
-      // Large heading styled as paragraph
+      // Large heading styled as paragraph -> Level 2 soft sub-heading
       if (isElementLargeHeading(el, styleSets) && plain.length <= 140) {
-        flushSectionBox();
-        pushHeadingBox(plain, false);
+        flushAll();
+        pushLevel2Subheading(plain);
         continue;
       }
 
       // Badge row (ट्रिक:, खोज:, विवरण:, प्रश्न:, उत्तर:)
       const badge = splitSpecialBadgeRow(rich, plain);
       if (badge) {
-        if (activePoint) {
+        if (activeSubcat) {
+          activeSubcat.itemsHtml.push(renderSpecialChildRow(rich, plain, 1));
+        } else if (activePoint) {
           activePoint.childrenHtml.push(renderSpecialChildRow(rich, plain, 1));
         } else {
           sectionItems.push(renderSpecialChildRow(rich, plain, 1));
@@ -5242,7 +5384,7 @@ async function downloadAllSelectedBundles() {
         continue;
       }
 
-      // Fully bold short paragraph -> either Label: Value point OR Main Heading Box
+      // Fully bold short paragraph -> either Label: Value point, Level 2 Sub-Heading, OR Level 3 Pastel Sub-Category Card
       const fullyBold = isElementFullyBold(el, styleSets);
       if (fullyBold && plain.length <= 135) {
         const colonIdx = plain.indexOf(':');
@@ -5252,6 +5394,7 @@ async function downloadAllSelectedBundles() {
           colonIdx <= 75 &&
           !/^https?$/i.test(plain.slice(0, colonIdx).trim())
         ) {
+          flushSubcatCard();
           flushPoint();
           const leftTitle = plain.slice(0, colonIdx).trim();
           const rightVal = plain.slice(colonIdx + 1).trim();
@@ -5261,9 +5404,43 @@ async function downloadAllSelectedBundles() {
             leadPlain: rightVal,
             childrenHtml: [],
           };
+          continue;
+        }
+
+        const cleanTitle = plain.replace(/[:：]\s*$/, '').trim();
+        const nextIdx = getNextNonEmptyIndex(i);
+        const nextEl = nextIdx >= 0 ? nodes[nextIdx] : null;
+        const nextTag = nextEl ? nextEl.tagName : '';
+
+        // Check if next element is a flat list of items (not a nested sub-category parent)
+        let isFlatListFollowing = false;
+        if (nextTag === 'UL' || nextTag === 'OL') {
+          const nextListLevel = getListLevel(nextEl, nextEl.children[0]);
+          const afterNextIdx = getNextNonEmptyIndex(nextIdx);
+          const afterNextEl = afterNextIdx >= 0 ? nodes[afterNextIdx] : null;
+          const afterIsNested =
+            afterNextEl &&
+            (afterNextEl.tagName === 'UL' || afterNextEl.tagName === 'OL') &&
+            getListLevel(afterNextEl, afterNextEl.children[0]) >= 1;
+          const firstLiPlain = getCleanText(nextEl.children[0]);
+          const firstLiIsTitleOnly =
+            nextEl.children.length === 1 && /[:：]\s*$/.test(firstLiPlain) && afterIsNested;
+          if (nextListLevel === 0 && !firstLiIsTitleOnly) {
+            isFlatListFollowing = true;
+          }
+        }
+
+        flushAll();
+        if (isFlatListFollowing) {
+          // Level 3 Sub-Category Pastel Card (e.g. "सघनता (Canopy Density) के आधार पर वन", "1. अटल प्रगति पथ योजना")
+          activeSubcat = {
+            title: cleanTitle,
+            itemsHtml: [],
+            fromParagraph: true,
+          };
         } else {
-          flushSectionBox();
-          pushHeadingBox(plain, false);
+          // Level 2 Sub-Heading Soft Strip (e.g. "प्रशासनिक आधार पर वनों का वर्गीकरण", "वनावरण (Forest Cover) के आधार पर जिले")
+          pushLevel2Subheading(cleanTitle);
         }
         continue;
       }
@@ -5271,6 +5448,7 @@ async function downloadAllSelectedBundles() {
       // Bold lead title ("Label: description") -> stays inside the SAME unified section box
       const boldLead = splitBoldLeadTitle(rich, plain);
       if (boldLead) {
+        flushSubcatCard();
         flushPoint();
         const leadPlain = boldLead.bodyHtml.replace(/<[^>]+>/g, '').trim();
         activePoint = {
@@ -5282,8 +5460,10 @@ async function downloadAllSelectedBundles() {
         continue;
       }
 
-      // Regular paragraph inside the unified section box
-      if (activePoint) {
+      // Regular paragraph
+      if (activeSubcat) {
+        activeSubcat.itemsHtml.push(renderSubcatRow(rich, plain, 1));
+      } else if (activePoint) {
         if (activePoint.title && !activePoint.leadHtml && activePoint.childrenHtml.length === 0) {
           activePoint.leadHtml = rich;
           activePoint.leadPlain = plain;
@@ -5300,7 +5480,7 @@ async function downloadAllSelectedBundles() {
       }
     }
 
-    flushSectionBox();
+    flushAll();
     return blocks.join('');
   }
 
