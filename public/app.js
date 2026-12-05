@@ -7211,7 +7211,56 @@ async function downloadAllSelectedBundles() {
   }
 
   const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
-  const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,36})\s*[:：]\s*([\s\S]+)$/;
+  const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*$/;
+  const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*([\s\S]+)$/;
+  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,48}&quot;|“[^”\n]{2,48}”|‘[^’\n]{2,48}’|'[^'\n]{2,48}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d+(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़|लाख|हजार|अरब|रुपये))?|\d+(?:\.\d+)?\s*(?:%|प्रतिशत|वर्ष|साल|किमी|किलोमीटर|मीटर|मेगावाट|गीगावाट|करोड़|लाख|देशों|जिलों)|\d{1,3}°\d{1,2}['′]?|NH-\d+[A-Z]?)/g;
+
+  function formatNoteRichText(rawStr, maxHighlights = 3) {
+    if (!rawStr) return '';
+    // 1. Escape raw HTML first for safety, then apply lightweight markdown bold/italic
+    let html = escapeHtml(String(rawStr))
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
+      .replace(/\n/g, '<br>');
+
+    // 2. Apply tasteful, capped inline highlights ONLY on plain text outside HTML tags
+    let highlightCount = 0;
+    let insideFormatTag = 0;
+    const parts = html.split(/(<[^>]+>)/g);
+
+    return parts.map(part => {
+      if (!part) return '';
+      if (part.startsWith('<') && part.endsWith('>')) {
+        if (/^<(?:strong|em|span)\b/i.test(part)) insideFormatTag++;
+        else if (/^<\/(?:strong|em|span)>/i.test(part)) insideFormatTag = Math.max(0, insideFormatTag - 1);
+        return part;
+      }
+      if (insideFormatTag > 0 || highlightCount >= maxHighlights) return part;
+
+      return part.replace(VIV_INLINE_HIGHLIGHT_RE, (match, quotedTitle, mintPhrase, amberMetric, offset, fullStr) => {
+        if (highlightCount >= maxHighlights) return match;
+
+        if (quotedTitle) {
+          // Avoid matching apostrophes inside contractions or coordinates like 23°03'
+          if (quotedTitle.startsWith("'")) {
+            const prevChar = offset > 0 ? fullStr[offset - 1] : '';
+            if (prevChar && /[A-Za-z0-9°\u0900-\u097F]/.test(prevChar)) return match;
+          }
+          highlightCount++;
+          return `<span class="viv-hl viv-hl-indigo">${quotedTitle}</span>`;
+        }
+        if (mintPhrase) {
+          highlightCount++;
+          return `<span class="viv-hl viv-hl-mint">${mintPhrase}</span>`;
+        }
+        if (amberMetric) {
+          highlightCount++;
+          return `<span class="viv-hl viv-hl-amber">${amberMetric}</span>`;
+        }
+        return match;
+      });
+    }).join('');
+  }
 
   function formatNoteBoxInnerHtml(rawNoteText) {
     const cleaned = cleanNoteText(rawNoteText);
@@ -7229,19 +7278,25 @@ async function downloadAllSelectedBundles() {
 
     const mainLine = rawLines[0];
     const extraLines = rawLines.slice(1);
+    const hasDetails = extraLines.length > 0;
 
-    let html = `<div class="note-main-line"><strong>नोट:</strong> ${formatMarkdown(mainLine)}</div>`;
+    let html = `<div class="note-main-line${hasDetails ? ' has-details' : ''}"><span class="note-badge-label">नोट:</span><span class="note-main-text">${formatNoteRichText(mainLine, 2)}</span></div>`;
 
-    if (extraLines.length > 0) {
+    if (hasDetails) {
       html += `<div class="note-extra-list">`;
       extraLines.forEach(line => {
+        const headingMatch = line.match(NOTE_STANDALONE_HEADING_RE);
+        if (headingMatch) {
+          html += `<div class="note-section-heading">${escapeHtml(headingMatch[1].trim())}:</div>`;
+          return;
+        }
         const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
         if (labelMatch) {
           const lbl = labelMatch[1].trim();
           const val = labelMatch[2].trim();
-          html += `<div class="note-extra-item"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatMarkdown(val)}</span></div>`;
+          html += `<div class="note-extra-item"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatNoteRichText(val, 3)}</span></div>`;
         } else {
-          html += `<div class="note-extra-item"><span class="note-extra-text">${formatMarkdown(line)}</span></div>`;
+          html += `<div class="note-extra-item"><span class="note-extra-text">${formatNoteRichText(line, 3)}</span></div>`;
         }
       });
       html += `</div>`;
@@ -7363,7 +7418,7 @@ async function downloadAllSelectedBundles() {
           <span class="oneliner-badge">रिवीज़न बिंदु #${idx + 1}</span>
           <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
           ${noteText ? `
-            <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
+            <div class="note-box note-box-compact">
               ${formatNoteBoxInnerHtml(noteText)}
             </div>
           ` : ''}
@@ -8543,7 +8598,7 @@ async function downloadAllSelectedBundles() {
             <span class="oneliner-badge">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
             <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
             ${noteText ? `
-              <div class="note-box" style="margin-top: 8px; font-size: 12.5px; padding: 8px 12px;">
+              <div class="note-box note-box-compact">
                 ${formatNoteBoxInnerHtml(noteText)}
               </div>
             ` : ''}
@@ -9839,22 +9894,22 @@ ${noteBlockHtml}    </div>\n`;
     font-weight: 700;
   }
 
-  /* अतिरिक्त जानकारी के लिए पूरे नीले रंग का नोट बॉक्स */
+  /* अतिरिक्त जानकारी के लिए एकीकृत हल्के नीले रंग का नोट बॉक्स (बिना बाईं नीली पट्टी) */
   .note-box {
-    background-color: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    border-left: 3.5px solid #2563EB;
-    border-radius: 6px;
-    padding: 6px 8px;
+    background-color: #EDF4FF;
+    border: 1px solid #D4E5FF;
+    border-radius: 8px;
+    padding: 7px 10px;
     margin-top: 6px;
     font-size: 9.5px;
-    line-height: 1.5;
-    color: #1E3A8A;
+    line-height: 1.55;
+    color: #0F172A;
     word-break: break-word;
   }
 
   .note-label {
     font-weight: 700;
+    color: #0369A1;
     margin-right: 4px;
   }
 </style>

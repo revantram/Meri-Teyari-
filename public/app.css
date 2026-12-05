@@ -44,6 +44,22 @@
   
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
   --touch-highlight: rgba(37, 99, 235, 0.15);
+
+  /* Unified Single-Box Vivaran (विवरण) Tokens — Light Mode */
+  --viv-box-bg: #edf4ff;
+  --viv-box-border: #d4e5ff;
+  --viv-divider: #cfe0fc;
+  --viv-dot: #2563eb;
+  --viv-label: #1e40af;
+
+  --hl-sky-bg: #dbeafe;
+  --hl-sky-ink: #0369a1;
+  --hl-amber-bg: #fef3c7;
+  --hl-amber-ink: #92400e;
+  --hl-mint-bg: #d1fae5;
+  --hl-mint-ink: #065f46;
+  --hl-indigo-bg: #e0e7ff;
+  --hl-indigo-ink: #3730a3;
 }
 
 [data-theme="dark"] {
@@ -68,6 +84,39 @@
   
   --nav-bg: rgba(15, 23, 42, 0.94);
   --nav-border: rgba(255, 255, 255, 0.12);
+
+  /* Unified Single-Box Vivaran (विवरण) Tokens — Dark & OLED Mode */
+  --viv-box-bg: #111d33;
+  --viv-box-border: #1e335a;
+  --viv-divider: #243b66;
+  --viv-dot: #60a5fa;
+  --viv-label: #93c5fd;
+
+  --hl-sky-bg: rgba(14, 165, 233, 0.22);
+  --hl-sky-ink: #7dd3fc;
+  --hl-amber-bg: rgba(245, 158, 11, 0.24);
+  --hl-amber-ink: #fcd34d;
+  --hl-mint-bg: rgba(16, 185, 129, 0.22);
+  --hl-mint-ink: #6ee7b7;
+  --hl-indigo-bg: rgba(99, 102, 241, 0.24);
+  --hl-indigo-ink: #a5b4fc;
+}
+
+[data-theme="oled"] {
+  --viv-box-bg: #111d33;
+  --viv-box-border: #1e335a;
+  --viv-divider: #243b66;
+  --viv-dot: #60a5fa;
+  --viv-label: #93c5fd;
+
+  --hl-sky-bg: rgba(14, 165, 233, 0.22);
+  --hl-sky-ink: #7dd3fc;
+  --hl-amber-bg: rgba(245, 158, 11, 0.24);
+  --hl-amber-ink: #fcd34d;
+  --hl-mint-bg: rgba(16, 185, 129, 0.22);
+  --hl-mint-ink: #6ee7b7;
+  --hl-indigo-bg: rgba(99, 102, 241, 0.24);
+  --hl-indigo-ink: #a5b4fc;
 }
 
 /* Soft Sage Theme (Ultra-Clean Minimalist Green) */
@@ -131,6 +180,9 @@
   --primary-border: rgba(194, 65, 12, 0.28);
   --nav-bg: rgba(253, 251, 247, 0.95);
   --nav-border: rgba(231, 229, 228, 0.9);
+  --viv-box-bg: #edf4ff;
+  --viv-box-border: #cfe0fc;
+  --viv-divider: #c7dbfb;
 }
 
 /* Modern Indigo Theme (Sophisticated Minimalist Violet) */
@@ -1108,83 +1160,147 @@ body {
   color: #fff;
 }
 
-/* Clean Note Box (Replacing long explanations and mnemonics) */
+/* Unified Single-Box Vivaran / Note Box (No left blue strip — soft light-blue fill & clean rich text) */
 .note-box {
-  background: rgba(0, 122, 255, 0.06);
-  border-left: 4px solid var(--primary, #007aff);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  padding: 12px 16px;
+  background: var(--viv-box-bg, #edf4ff);
+  border: 1px solid var(--viv-box-border, #d4e5ff);
+  border-radius: 16px;
+  padding: 14px 16px;
   margin-top: 12px;
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 13.8px;
+  line-height: 1.72;
   color: var(--text-main);
   animation: fadeInView 0.2s ease-out;
+  word-break: break-word;
+}
+
+.note-box.note-box-compact {
+  margin-top: 10px;
+  padding: 12px 14px;
+  font-size: 13.2px;
+  line-height: 1.68;
 }
 
 .note-box strong {
-  color: var(--primary, #007aff);
+  color: var(--text-main);
   font-weight: 700;
-  margin-right: 4px;
 }
 
 .note-box .note-main-line {
-  line-height: 1.62;
+  line-height: 1.7;
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.note-box .note-main-line.has-details {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--viv-divider, #cfe0fc);
+}
+
+.note-box .note-badge-label {
+  display: inline-flex;
+  align-items: center;
+  background: var(--hl-sky-bg, #dbeafe);
+  color: var(--hl-sky-ink, #0369a1);
+  font-weight: 800;
+  font-size: 0.92em;
+  padding: 1px 8px;
+  border-radius: 7px;
+  margin-right: 6px;
+  vertical-align: baseline;
+  letter-spacing: 0.01em;
+}
+
+.note-box .note-main-text {
+  color: var(--text-main);
+  font-weight: 600;
 }
 
 .note-box .note-extra-list {
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px dashed rgba(37, 99, 235, 0.24);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-[data-theme="dark"] .note-box .note-extra-list {
-  border-top-color: rgba(96, 165, 250, 0.28);
+.note-box .note-section-heading {
+  font-size: 13.2px;
+  font-weight: 800;
+  color: var(--viv-label, #1e40af);
+  letter-spacing: 0.01em;
+  margin-top: 2px;
+  line-height: 1.5;
 }
 
 .note-box .note-extra-item {
-  font-size: 13px;
-  line-height: 1.58;
+  font-size: 13.4px;
+  line-height: 1.72;
   color: var(--text-main);
-  padding-left: 10px;
+  padding-left: 15px;
   position: relative;
 }
 
 .note-box .note-extra-item::before {
-  content: '•';
+  content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  color: var(--primary, #2563eb);
-  font-weight: 800;
+  left: 2px;
+  top: 0.66em;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: var(--viv-dot, #2563eb);
 }
 
 .note-box .note-extra-label {
-  color: var(--primary, #1d4ed8);
-  font-weight: 800;
+  color: var(--viv-label, #1e40af);
+  font-weight: 700;
   margin-right: 4px;
-}
-
-[data-theme="dark"] .note-box .note-extra-label {
-  color: #60a5fa;
 }
 
 .note-box .note-extra-text {
   color: var(--text-main);
 }
 
-/* Detailed AI Explanation Box */
+/* Soft Inline Highlights inside Unified Vivaran Box */
+.note-box .viv-hl {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.note-box .viv-hl-sky {
+  background: var(--hl-sky-bg, #dbeafe);
+  color: var(--hl-sky-ink, #0369a1);
+}
+
+.note-box .viv-hl-amber {
+  background: var(--hl-amber-bg, #fef3c7);
+  color: var(--hl-amber-ink, #92400e);
+}
+
+.note-box .viv-hl-mint {
+  background: var(--hl-mint-bg, #d1fae5);
+  color: var(--hl-mint-ink, #065f46);
+}
+
+.note-box .viv-hl-indigo {
+  background: var(--hl-indigo-bg, #e0e7ff);
+  color: var(--hl-indigo-ink, #3730a3);
+}
+
+/* Unified Explanation Box (Same clean soft-blue box without left strip) */
 .explanation-box {
-  background: var(--glass-bg-subtle);
-  border-left: 4px solid var(--primary);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  padding: 14px;
-  margin-top: 14px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-secondary);
+  background: var(--viv-box-bg, #edf4ff);
+  border: 1px solid var(--viv-box-border, #d4e5ff);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--text-main);
   animation: fadeInView 0.2s ease-out;
 }
 
