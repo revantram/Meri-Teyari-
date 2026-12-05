@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=20261205e">
+  <link rel="stylesheet" href="/app.css?v=20261205f">
 
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -122,16 +122,17 @@
   
 
 
-  <!-- Top App Header with Clear Taiyari Icon -->
+  <!-- Top App Header with Clickable Taiyari Logo (Opens Left Slide-Out Settings Drawer) -->
   <header class="app-header">
-    <div class="brand-wrapper">
-      <div class="brand-logo-badge taiyari-icon-badge" style="width: 44px; height: 44px; border-radius: 13px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32); flex-shrink: 0; padding: 2px;">
+    <div class="brand-wrapper brand-drawer-trigger" data-action="open-settings-drawer" role="button" tabindex="0" aria-label="तैयारी सेटिंग्स ड्रॉअर खोलें" title="सेटिंग्स एवं प्रोफ़ाइल खोलें">
+      <div class="brand-logo-badge taiyari-icon-badge" style="width: 44px; height: 44px; border-radius: 13px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32); flex-shrink: 0; padding: 2px; position: relative;">
         <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="तैयारी आइकन">
           <path d="M12 20C12 17.79 13.79 16 16 16H30C31.1 16 32 16.9 32 18V42C32 40.9 31.1 40 30 40H16C13.79 40 12 38.21 12 36V20Z" fill="rgba(255,255,255,0.22)"/>
           <path d="M52 20C52 17.79 50.21 16 48 16H34C32.9 16 32 16.9 32 18V42C32 40.9 32.9 40 34 40H48C50.21 40 52 38.21 52 36V20Z" fill="rgba(255,255,255,0.16)"/>
           <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18.5" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
           <rect x="17" y="46" width="30" height="3.5" rx="1.75" fill="#fde047"/>
         </svg>
+        <span class="logo-menu-dot" aria-hidden="true">☰</span>
       </div>
       <div class="brand-text">
         <h1>मेरी तैयारी</h1>
@@ -143,7 +144,7 @@
         <span class="timer-pill-icon">⏱️</span>
         <span id="header-timer-text" class="timer-pill-text">05:00</span>
       </div>
-      <button class="theme-quick-toggle-btn" id="header-theme-toggle" data-action="quick-toggle-theme" title="दिन / रात थीम स्विच करें">
+      <button class="theme-quick-toggle-btn" id="header-theme-toggle" data-action="quick-toggle-theme" title="लाइट / क्रीम / OLED ब्लैक थीम स्विच करें">
         ☀️
       </button>
     </div>
@@ -490,150 +491,7 @@
       <div id="mt-audio-tab-root"></div>
     </section>
 
-    <!-- ================= TAB 5: सेटिंग्स ================= -->
-    <section id="tab-settings" class="view-section">
-
-      <!-- 1. लॉग-इन प्रोफाइल स्थिति (सबसे ऊपर - क्लिक करने पर प्रोफाइल पेज खुलेगा) -->
-      <div id="auth-view-logged-in" class="glass-panel" data-action="open-profile-page" style="display: none; padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.15); cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="auth-avatar" id="auth-user-avatar" style="width: 44px; height: 44px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">छा</div>
-            <div>
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <div class="auth-user-name" id="auth-user-name" style="font-weight: 800; font-size: 15px; color: var(--text-main);">विद्यार्थी</div>
-                <span id="auth-user-badge" class="badge" style="font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: rgba(37, 99, 235, 0.15); color: #2563eb;">विद्यार्थी</span>
-              </div>
-              <div class="auth-user-email" id="auth-user-email" style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">user@gmail.com</div>
-              <div class="auth-user-phone" id="auth-user-phone" style="font-size: 12px; color: #16a34a; font-weight: 700; margin-top: 2px;">📞 +91 9876543210</div>
-            </div>
-          </div>
-          <div style="font-size: 18px; color: var(--primary); font-weight: 800; padding-left: 8px;">➔</div>
-        </div>
-      </div>
-
-      <!-- 2. परिणाम व तैयारी डैशबोर्ड (Student Dashboard Card) -->
-      <div class="dashboard-launch-card glass-panel" data-action="open-student-dashboard">
-        <div class="dash-launch-left">
-          <div class="dash-launch-icon">📊</div>
-          <div>
-            <div class="dash-launch-title">परिणाम व तैयारी डैशबोर्ड</div>
-            <div class="dash-launch-sub">कुल हल प्रश्न, सटीकता दर, रैपिड-फायर हिस्ट्री व रैंक</div>
-          </div>
-        </div>
-        <div class="dash-launch-arrow">➔</div>
-      </div>
-
-      <!-- 4. Dainik Rapid Fire Revision Preferences Launch Card -->
-      <div class="dashboard-launch-card glass-panel" data-action="open-rapid-fire-prefs" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(234, 88, 12, 0.08)); border-color: rgba(245, 158, 11, 0.28); margin-bottom: 14px;">
-        <div class="dash-launch-left">
-          <div class="dash-launch-icon" style="display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(245, 158, 11, 0.18); font-size: 22px;">⚡</div>
-          <div>
-            <div class="dash-launch-title" style="font-weight: 800; font-size: 15px; color: var(--text-main);">Dainik Rapid Fire Revision विषय प्राथमिकताएं</div>
-            <div class="dash-launch-sub" id="rf-prefs-summary-text" style="font-size: 12px; color: var(--text-muted);">दैनिक रैपिड-फायर मिक्स टेस्ट हेतु विषय चुनें व फ़िल्टर करें</div>
-          </div>
-        </div>
-        <div class="dash-launch-arrow">➔</div>
-      </div>
-
-
-      <!-- Quick Action Dashboard: कॉम्पैक्ट बुकमार्क एवं गलत सवाल (बिना बड़े बैज / स्टार आइकन) -->
-      <div class="compact-stats-row">
-        <!-- बुकमार्क सवाल -->
-        <div class="compact-stat-box" data-action="open-bookmarks">
-          <div class="compact-stat-header">
-            <span class="compact-stat-label">बुकमार्क सवाल</span>
-            <span class="compact-count-pill" id="bookmarks-count-badge">0 प्रश्न</span>
-          </div>
-          <div class="compact-stat-desc" id="bookmarks-latest-desc">सहेजे गए प्रश्न रिवीज़न</div>
-        </div>
-
-        <!-- गलत सवाल -->
-        <div class="compact-stat-box" data-action="open-wrong-vault">
-          <div class="compact-stat-header">
-            <span class="compact-stat-label">गलत सवाल</span>
-            <span class="compact-count-pill" id="vault-count-badge">0 प्रश्न</span>
-          </div>
-          <div class="compact-stat-desc" id="vault-latest-desc">कमजोर प्रश्न री-टेस्ट</div>
-        </div>
-      </div>
-
-      <!-- Saved Audio Episodes Portal (Rendered by React SettingsSavedAudioSection) -->
-      <div id="mt-settings-audio-root"></div>
-
-      <!-- General User Settings (Always visible to all users) -->
-      <div class="settings-menu-group">
-
-        <!-- Item 1: थीम एवं डिस्प्ले -->
-        <div class="settings-menu-item" data-action="open-modal-theme">
-          <div class="settings-item-left">
-            <div class="settings-item-icon">🎨</div>
-            <div>
-              <div class="settings-item-title">थीम एवं डिस्प्ले (Themes)</div>
-              <div class="settings-item-sub">दिन/रात, एमराल्ड, ओशन, सनसेट, पर्पल</div>
-            </div>
-          </div>
-          <div class="settings-item-arrow">→</div>
-        </div>
-
-        <!-- Item 1.5: क्विज़ साउंड (Quiz Sound Toggle) -->
-        <div class="settings-menu-item settings-sound-row" id="settings-sound-row" data-action="toggle-quiz-sound">
-          <div class="settings-item-left">
-            <div class="settings-item-icon" id="quiz-sound-icon">🔊</div>
-            <div>
-              <div class="settings-item-title">क्विज़ साउंड (Quiz Sound)</div>
-              <div class="settings-item-sub" id="quiz-sound-sub">सही उत्तर पर हल्का साउंड इफ़ेक्ट चालू है</div>
-            </div>
-          </div>
-          <label class="ios-switch settings-sound-switch" aria-label="Quiz Sound Toggle">
-            <input type="checkbox" id="toggle-quiz-sound" checked>
-            <span class="ios-slider"></span>
-          </label>
-        </div>
-
-      </div>
-
-      <!-- डेवलपर ऑप्शन एवं अपडेट (सबसे नीचे) -->
-      <div class="developer-card glass-panel" style="padding: 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-top: 16px; margin-bottom: 16px;">
-        
-        <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-          <div class="dev-title-wrap" style="display: flex; align-items: center; gap: 10px;">
-            <div class="dev-icon-badge" style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 16px; box-shadow: 0 3px 8px rgba(37,99,235,0.3);">&lt;/&gt;</div>
-            <span class="dev-title-text" style="font-size: 16.5px; font-weight: 800; color: #1e3a8a;">डेवलपर ऑप्शन एवं अपडेट</span>
-          </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="background: rgba(37, 99, 235, 0.08); border: 1.5px solid #2563eb; color: #2563eb; font-weight: 800; font-size: 12.5px; padding: 3px 12px; border-radius: 20px;">APK v6.1.0</span>
-        </div>
-
-        <div class="dev-info-table" style="width: 100%; margin-bottom: 18px;">
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">मुख्य डेवलपर व संचालक:</span>
-            <span class="dev-info-val" style="color: var(--text-main); font-size: 14.5px; font-weight: 800;">रेवंतराम भाटी</span>
-          </div>
-
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.06);">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर ईमेल (Gmail):</span>
-            <a href="mailto:revantrambhati@gmail.com" class="dev-link-mail dev-info-val" style="color: #2563eb; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-              <span>revantrambhati@gmail.com</span>
-            </a>
-          </div>
-
-          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
-            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 14px; font-weight: 600;">डेवलपर मोबाइल नंबर:</span>
-            <a href="https://wa.me/918696663615" class="dev-link-phone dev-info-val" style="color: #16a34a; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-              <span style="font-size: 16px;">📞</span>
-              <span>+91 8696663615</span>
-              <span style="font-size: 17px;">💬</span>
-            </a>
-          </div>
-        </div>
-
-        <button class="btn btn-primary btn-full dev-update-btn" id="btn-check-update" data-action="check-in-app-update" style="width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); border: none; cursor: pointer;">
-          <span>🔄 अपडेट की जांच करें (Check for Updates)</span>
-        </button>
-
-      </div>
-
-    </section>
+    <!-- (Settings moved into Left Slide-Out Drawer triggered by the top-left 'तैयारी' logo) -->
 
     <!-- ================= PROFILE & ACCOUNT PAGE (SEPARATE VIEW) ================= -->
     <section id="view-profile" class="view-section">
@@ -1007,27 +865,206 @@
 
   </main>
 
-  <!-- ================= FIXED 5-TAB BOTTOM NAVIGATION BAR ================= -->
-  <nav class="bottom-nav-bar">
-    <button class="nav-tab-btn active" data-tab="tab-ca">
-      <svg viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18"/></svg>
-      <span>करंट अफेयर</span>
+  <!-- ================= LEFT SLIDE-OUT SETTINGS DRAWER (Triggered from top-left 'तैयारी' logo) ================= -->
+  <div id="settings-drawer-backdrop" class="settings-drawer-backdrop" data-action="close-settings-drawer" aria-hidden="true"></div>
+  <aside id="settings-drawer" class="settings-drawer" role="dialog" aria-modal="true" aria-label="सेटिंग्स एवं प्रोफ़ाइल" aria-hidden="true">
+    <div class="settings-drawer-header">
+      <div class="settings-drawer-brand">
+        <div class="settings-drawer-logo-mini" aria-hidden="true">तैयारी</div>
+        <div>
+          <div class="settings-drawer-title">मेरी तैयारी • सेटिंग्स</div>
+          <div class="settings-drawer-sub">प्रोफ़ाइल, थीम, एडमिन व ऐप विकल्प</div>
+        </div>
+      </div>
+      <button type="button" class="settings-drawer-close-btn" data-action="close-settings-drawer" aria-label="बंद करें">✕</button>
+    </div>
+
+    <div class="settings-drawer-body">
+      <!-- 1. लॉग-इन यूज़र प्रोफ़ाइल व जानकारी -->
+      <div id="auth-view-logged-in" class="glass-panel" data-action="open-profile-page" style="display: none; padding: 14px 14px; border-radius: 14px; margin-bottom: 12px; background: var(--primary-light); border: 1px solid var(--primary-border); cursor: pointer;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1;">
+            <div class="auth-avatar" id="auth-user-avatar" style="width: 44px; height: 44px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">छा</div>
+            <div style="min-width: 0; flex: 1;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <div class="auth-user-name" id="auth-user-name" style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">विद्यार्थी</div>
+                <span id="auth-user-badge" class="badge" style="font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(37, 99, 235, 0.16); color: var(--primary);">विद्यार्थी</span>
+              </div>
+              <div class="auth-user-email" id="auth-user-email" style="font-size: 12px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">user@gmail.com</div>
+              <div class="auth-user-phone" id="auth-user-phone" style="font-size: 11.5px; color: #16a34a; font-weight: 700; margin-top: 2px;">📞 +91 9876543210</div>
+            </div>
+          </div>
+          <div style="font-size: 16px; color: var(--primary); font-weight: 800; flex-shrink: 0;">➔</div>
+        </div>
+      </div>
+
+      <!-- 1.5 त्वरित थीम स्विचर (Light, Warm Cream & True OLED Black #000000) -->
+      <div class="drawer-section-label">थीम व डिस्प्ले मोड</div>
+      <div class="drawer-theme-strip">
+        <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="light">☀️ लाइट</button>
+        <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="parchment">☕ क्रीम</button>
+        <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="oled">🖤 OLED</button>
+      </div>
+
+      <!-- 2. परिणाम व तैयारी डैशबोर्ड -->
+      <div class="dashboard-launch-card glass-panel" data-action="open-student-dashboard" style="margin-bottom: 10px;">
+        <div class="dash-launch-left">
+          <div class="dash-launch-icon">📊</div>
+          <div>
+            <div class="dash-launch-title">परिणाम व तैयारी डैशबोर्ड</div>
+            <div class="dash-launch-sub">कुल हल प्रश्न, सटीकता दर, हिस्ट्री व रैंक</div>
+          </div>
+        </div>
+        <div class="dash-launch-arrow">➔</div>
+      </div>
+
+      <!-- 3. Dainik Rapid Fire Revision Preferences -->
+      <div class="dashboard-launch-card glass-panel" data-action="open-rapid-fire-prefs" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(234, 88, 12, 0.08)); border-color: rgba(245, 158, 11, 0.28); margin-bottom: 12px;">
+        <div class="dash-launch-left">
+          <div class="dash-launch-icon" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(245, 158, 11, 0.18); font-size: 20px;">⚡</div>
+          <div>
+            <div class="dash-launch-title" style="font-weight: 800; font-size: 14px; color: var(--text-main);">रैपिड-फायर विषय प्राथमिकताएं</div>
+            <div class="dash-launch-sub" id="rf-prefs-summary-text" style="font-size: 11.5px; color: var(--text-muted);">मिक्स टेस्ट हेतु विषय चुनें व फ़िल्टर करें</div>
+          </div>
+        </div>
+        <div class="dash-launch-arrow">➔</div>
+      </div>
+
+      <!-- 4. कॉम्पैक्ट बुकमार्क एवं गलत सवाल -->
+      <div class="compact-stats-row" style="margin-bottom: 12px;">
+        <div class="compact-stat-box" data-action="open-bookmarks">
+          <div class="compact-stat-header">
+            <span class="compact-stat-label">बुकमार्क</span>
+            <span class="compact-count-pill" id="bookmarks-count-badge">0 प्रश्न</span>
+          </div>
+          <div class="compact-stat-desc" id="bookmarks-latest-desc">सहेजे गए प्रश्न रिवीज़न</div>
+        </div>
+        <div class="compact-stat-box" data-action="open-wrong-vault">
+          <div class="compact-stat-header">
+            <span class="compact-stat-label">गलत सवाल</span>
+            <span class="compact-count-pill" id="vault-count-badge">0 प्रश्न</span>
+          </div>
+          <div class="compact-stat-desc" id="vault-latest-desc">कमजोर प्रश्न री-टेस्ट</div>
+        </div>
+      </div>
+
+      <!-- 5. Saved Audio Episodes Portal (Rendered by React SettingsSavedAudioSection) -->
+      <div id="mt-settings-audio-root"></div>
+
+      <!-- 6. सामान्य सेटिंग्स व एडमिन विकल्प -->
+      <div class="drawer-section-label">ऐप व एडमिन विकल्प</div>
+      <div class="settings-menu-group">
+        <div class="settings-menu-item" data-action="open-modal-theme">
+          <div class="settings-item-left">
+            <div class="settings-item-icon">🎨</div>
+            <div>
+              <div class="settings-item-title">सभी थीम एवं डिस्प्ले</div>
+              <div class="settings-item-sub">लाइट, वार्म क्रीम, True OLED ब्लैक व अन्य</div>
+            </div>
+          </div>
+          <div class="settings-item-arrow">→</div>
+        </div>
+
+        <div class="settings-menu-item settings-sound-row" id="settings-sound-row" data-action="toggle-quiz-sound">
+          <div class="settings-item-left">
+            <div class="settings-item-icon" id="quiz-sound-icon">🔊</div>
+            <div>
+              <div class="settings-item-title">क्विज़ साउंड (Quiz Sound)</div>
+              <div class="settings-item-sub" id="quiz-sound-sub">सही उत्तर पर हल्का साउंड इफ़ेक्ट चालू है</div>
+            </div>
+          </div>
+          <label class="ios-switch settings-sound-switch" aria-label="Quiz Sound Toggle">
+            <input type="checkbox" id="toggle-quiz-sound" checked>
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-menu-item" data-action="open-profile-page">
+          <div class="settings-item-left">
+            <div class="settings-item-icon" style="background: rgba(99, 102, 241, 0.14); color: var(--primary);">🔐</div>
+            <div>
+              <div class="settings-item-title">एडमिन मोड एवं प्रोफ़ाइल नियंत्रण</div>
+              <div class="settings-item-sub">व्यवस्थापक प्रवेश, डॉक्यूमेंट मैनेज व अकाउंट</div>
+            </div>
+          </div>
+          <div class="settings-item-arrow">→</div>
+        </div>
+
+        <div class="settings-menu-item" data-action="open-storage-page">
+          <div class="settings-item-left">
+            <div class="settings-item-icon">💾</div>
+            <div>
+              <div class="settings-item-title">ऑफलाइन स्टोरेज एवं बैकअप</div>
+              <div class="settings-item-sub">कैश स्थिति, डेटा बैकअप व रीसेट</div>
+            </div>
+          </div>
+          <div class="settings-item-arrow">→</div>
+        </div>
+      </div>
+
+      <!-- 7. डेवलपर ऑप्शन एवं अपडेट -->
+      <div class="developer-card glass-panel" style="padding: 16px; border-radius: 16px; margin-top: 14px; margin-bottom: 14px;">
+        <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px;">
+          <div class="dev-title-wrap" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
+            <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
+          </div>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.1.5</span>
+        </div>
+
+        <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--glass-border-subtle); gap: 8px;">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 12.5px; font-weight: 600;">डेवलपर:</span>
+            <span class="dev-info-val" style="color: var(--text-main); font-size: 13px; font-weight: 800;">रेवंतराम भाटी</span>
+          </div>
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--glass-border-subtle); gap: 8px;">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 12.5px; font-weight: 600;">ईमेल:</span>
+            <a href="mailto:revantrambhati@gmail.com" class="dev-link-mail dev-info-val" style="color: var(--primary); font-size: 12.5px; font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis;">revantrambhati@gmail.com</a>
+          </div>
+          <div class="dev-info-row" style="display: flex; align-items: center; justify-content: space-between; padding: 9px 0; gap: 8px;">
+            <span class="dev-info-label" style="color: var(--text-secondary); font-size: 12.5px; font-weight: 600;">संपर्क:</span>
+            <a href="https://wa.me/918696663615" class="dev-link-phone dev-info-val" style="color: #16a34a; font-size: 12.5px; font-weight: 700; text-decoration: none;">📞 +91 8696663615</a>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full dev-update-btn" id="btn-check-update" data-action="check-in-app-update" style="width: 100%; padding: 11px; border-radius: 12px; font-size: 13.5px; font-weight: 800; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; cursor: pointer;">
+          <span>🔄 अपडेट की जांच करें</span>
+        </button>
+      </div>
+
+      <!-- 8. अकाउंट लॉग-आउट -->
+      <button type="button" class="drawer-logout-btn" data-action="google-logout-confirm">
+        <span>🚪</span>
+        <span>अकाउंट से लॉगआउट करें (Logout)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= FIXED 4-CIRCLE BOTTOM NAVIGATION BAR ================= -->
+  <nav class="bottom-nav-bar" aria-label="मुख्य नेविगेशन">
+    <button class="nav-tab-btn active" data-tab="tab-ca" aria-label="करंट अफेयर">
+      <span class="nav-circle-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18"/></svg>
+      </span>
+      <span class="nav-circle-label">करंट अफेयर</span>
     </button>
-    <button class="nav-tab-btn" data-tab="tab-gk">
-      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-      <span>जीके</span>
+    <button class="nav-tab-btn" data-tab="tab-gk" aria-label="जीके">
+      <span class="nav-circle-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </span>
+      <span class="nav-circle-label">जीके</span>
     </button>
-    <button class="nav-tab-btn" data-tab="tab-lsa">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-      <span>सब्जेक्ट</span>
+    <button class="nav-tab-btn" data-tab="tab-lsa" aria-label="सब्जेक्ट">
+      <span class="nav-circle-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+      </span>
+      <span class="nav-circle-label">सब्जेक्ट</span>
     </button>
-    <button class="nav-tab-btn" data-tab="tab-audio">
-      <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-      <span>ऑडियो</span>
-    </button>
-    <button class="nav-tab-btn" data-tab="tab-settings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>सेटिंग्स</span>
+    <button class="nav-tab-btn" data-tab="tab-audio" aria-label="ऑडियो">
+      <span class="nav-circle-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+      </span>
+      <span class="nav-circle-label">ऑडियो</span>
     </button>
   </nav>
 
@@ -1231,10 +1268,22 @@
           <div class="theme-opt-desc">दिन के लिए स्पष्ट व स्वच्छ</div>
         </div>
 
+        <div class="theme-card-option" data-action="select-theme" data-theme="parchment">
+          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f6f0e2, #b45309);"></div>
+          <div class="theme-opt-name">☕ वार्म क्रीम (Warm Cream)</div>
+          <div class="theme-opt-desc">नेत्र-सुखद सॉफ्ट पेपर टोन</div>
+        </div>
+
+        <div class="theme-card-option" data-action="select-theme" data-theme="oled">
+          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #000000 55%, #2563eb);"></div>
+          <div class="theme-opt-name">🖤 OLED ब्लैक (#000000)</div>
+          <div class="theme-opt-desc">ट्रू प्योर ब्लैक, बैटरी-सेवर डार्क</div>
+        </div>
+
         <div class="theme-card-option" data-action="select-theme" data-theme="dark">
           <div class="theme-preview-circle" style="background: linear-gradient(135deg, #0f172a, #3b82f6);"></div>
           <div class="theme-opt-name">🌙 डार्क नाइट</div>
-          <div class="theme-opt-desc">आँखों के लिए आरामदायक</div>
+          <div class="theme-opt-desc">गहरा स्लेट व आरामदायक</div>
         </div>
 
         <div class="theme-card-option" data-action="select-theme" data-theme="sage">
@@ -1247,12 +1296,6 @@
           <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f8fafc, #1e40af);"></div>
           <div class="theme-opt-name">🌌 रॉयल स्लेट</div>
           <div class="theme-opt-desc">शाही गहरा नेवी व स्लेट</div>
-        </div>
-
-        <div class="theme-card-option" data-action="select-theme" data-theme="parchment">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #faf6f0, #c2410c);"></div>
-          <div class="theme-opt-name">☕ वार्म पार्चमेंट</div>
-          <div class="theme-opt-desc">नेत्र-सुखद पेपर रीडिंग टोन</div>
         </div>
 
         <div class="theme-card-option" data-action="select-theme" data-theme="indigo">
@@ -1658,6 +1701,6 @@
   <script src="/initial_data.js?v=20261205d"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/app.js?v=20261205f"></script>
+  <script src="/app.js?v=20261205g"></script>
 </body>
 </html>

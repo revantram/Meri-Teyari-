@@ -1779,25 +1779,26 @@ function init() {
   }
 
   function applyTheme(theme) {
-    AppState.theme = theme;
-    const isDark = theme === 'dark';
-    document.documentElement.setAttribute('data-theme', theme);
+    const normalizedTheme = (theme === 'cream') ? 'parchment' : (theme || 'light');
+    AppState.theme = normalizedTheme;
+    const isDark = normalizedTheme === 'dark' || normalizedTheme === 'oled';
+    document.documentElement.setAttribute('data-theme', normalizedTheme);
     document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem(STORAGE_KEYS.THEME, theme);
+    localStorage.setItem(STORAGE_KEYS.THEME, normalizedTheme);
 
     try {
-      window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme, isDark } }));
+      window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme: normalizedTheme, isDark } }));
     } catch (_) {}
 
-    // Update top header quick toggle button icon
+    // Update top header quick toggle button icon (Light -> Warm Cream -> True OLED Black)
     const headerToggle = document.getElementById('header-theme-toggle');
     if (headerToggle) {
-      headerToggle.textContent = isDark ? '🌙' : '☀️';
+      headerToggle.textContent = isDark ? '🌙' : (normalizedTheme === 'parchment' ? '☕' : '☀️');
     }
 
-    // Update active state in theme picker modal
-    document.querySelectorAll('.theme-card-option').forEach(card => {
-      if (card.getAttribute('data-theme') === theme) {
+    // Update active state in theme picker modal & Settings drawer quick switcher
+    document.querySelectorAll('.theme-card-option, .drawer-theme-pill').forEach(card => {
+      if (card.getAttribute('data-theme') === normalizedTheme) {
         card.classList.add('active');
       } else {
         card.classList.remove('active');
@@ -1805,7 +1806,7 @@ function init() {
     });
 
     const themeSelect = document.getElementById('settings-theme-select');
-    if (themeSelect) themeSelect.value = theme;
+    if (themeSelect) themeSelect.value = normalizedTheme;
     syncModalBodyLock();
   }
 
@@ -1870,7 +1871,51 @@ function init() {
     }
   }
 
+  function isSettingsDrawerOpen() {
+    const drawer = document.getElementById('settings-drawer');
+    return Boolean(drawer && drawer.classList.contains('open'));
+  }
+
+  function openSettingsDrawer(pushHistory = true) {
+    const drawer = document.getElementById('settings-drawer');
+    const backdrop = document.getElementById('settings-drawer-backdrop');
+    if (!drawer) return;
+    if (typeof renderSettingsTab === 'function') {
+      renderSettingsTab();
+    }
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    if (backdrop) {
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+    }
+    document.body.classList.add('drawer-open');
+    if (pushHistory) {
+      try { history.pushState({ screen: 'settings_drawer' }, ''); } catch (_) {}
+    }
+  }
+
+  function closeSettingsDrawer() {
+    const drawer = document.getElementById('settings-drawer');
+    const backdrop = document.getElementById('settings-drawer-backdrop');
+    if (drawer) {
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
+    if (backdrop) {
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('drawer-open');
+  }
+
+  function getSafeMainTabId() {
+    const allowed = ['tab-ca', 'tab-gk', 'tab-lsa', 'tab-audio'];
+    return allowed.includes(AppState.currentTab) ? AppState.currentTab : 'tab-ca';
+  }
+
   function openModal(el) {
+    closeSettingsDrawer();
     if (typeof el === 'string') el = document.getElementById(el);
     if (el) {
       el.style.display = 'flex';
@@ -1889,6 +1934,7 @@ function init() {
   }
 
   function closeAllModals() {
+    closeSettingsDrawer();
     const overlays = document.querySelectorAll('.modal-overlay');
     overlays.forEach(m => {
       m.classList.remove('active');
@@ -2594,11 +2640,20 @@ async function downloadAllSelectedBundles() {
 
   function switchTab(tabId, pushHistory = true) {
     if (!tabId) return;
+    if (tabId === 'tab-settings') {
+      openSettingsDrawer(pushHistory);
+      return;
+    }
+    closeSettingsDrawer();
     const isReturningFromSubView = Boolean(
       (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) ||
       (DOM.viewCustomTest && DOM.viewCustomTest.classList.contains('active')) ||
       (DOM.viewStudentDashboard && DOM.viewStudentDashboard.classList.contains('active')) ||
       (DOM.viewTestHistoryDetail && DOM.viewTestHistoryDetail.classList.contains('active')) ||
+      document.getElementById('view-profile')?.classList.contains('active') ||
+      document.getElementById('view-doc-manage')?.classList.contains('active') ||
+      document.getElementById('view-storage')?.classList.contains('active') ||
+      document.getElementById('view-admin-login')?.classList.contains('active') ||
       document.getElementById('view-special-info-hub')?.classList.contains('active') ||
       document.getElementById('view-special-info-reader')?.classList.contains('active')
     );
@@ -5907,7 +5962,7 @@ async function downloadAllSelectedBundles() {
   }
 
   function closeStudentDashboard() {
-    switchTab('tab-settings', false);
+    switchTab(getSafeMainTabId(), false);
   }
 
   function renderRapidFireHistoryUI() {
@@ -7016,6 +7071,7 @@ async function downloadAllSelectedBundles() {
   }
 
   function openQuizWorkspace(context, pushHistory = true) {
+    closeSettingsDrawer();
     AppState.activeContext = context;
     AppState.examAnswers = {};
     celebratedCorrectKeys.clear();
@@ -7779,7 +7835,16 @@ async function downloadAllSelectedBundles() {
         }
         break;
       }
+      case 'open-settings-drawer': {
+        openSettingsDrawer(true);
+        break;
+      }
+      case 'close-settings-drawer': {
+        closeSettingsDrawer();
+        break;
+      }
       case 'open-profile-page': {
+        closeSettingsDrawer();
         const profPhone = document.getElementById('profile-page-phone');
         const mainPhone = document.getElementById('auth-user-phone');
         if (profPhone && mainPhone) {
@@ -7795,7 +7860,7 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'close-profile-page': {
-        switchTab('tab-settings', false);
+        switchTab(getSafeMainTabId(), false);
         break;
       }
       case 'open-special-info-hub': {
@@ -8396,7 +8461,10 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'quick-toggle-theme': {
-        const nextTheme = (AppState.theme === 'dark') ? 'light' : 'dark';
+        const nextTheme =
+          AppState.theme === 'light'
+            ? 'parchment'
+            : (AppState.theme === 'parchment' ? 'oled' : 'light');
         applyTheme(nextTheme);
         break;
       }
@@ -9025,7 +9093,7 @@ async function downloadAllSelectedBundles() {
   }
 
   function promptLinkDocument(targetCategory) {
-    switchTab('tab-settings');
+    openSubPage('view-doc-manage', 'doc_manage_page');
     const select = document.getElementById('target-category-select');
     if (select) select.value = targetCategory;
     const formBox = document.getElementById('add-doc-card');
@@ -10075,6 +10143,12 @@ ${cardsHtml}  </div>
       return true;
     }
 
+    // 2.5. If Left Slide-Out Settings Drawer is open -> close it smoothly
+    if (isSettingsDrawerOpen()) {
+      closeSettingsDrawer();
+      return true;
+    }
+
     // 3. If Test History Detail Review Page is active -> return to Full-Screen Student Dashboard
     const histDetailView = document.getElementById('view-test-history-detail');
     if (histDetailView && histDetailView.classList.contains('active')) {
@@ -10102,7 +10176,7 @@ ${cardsHtml}  </div>
       return true;
     }
 
-    // 3.6. If Settings sub-pages (Profile / Admin / Doc Manage / Storage) are active -> return to Settings Tab
+    // 3.6. If Settings sub-pages (Profile / Admin / Doc Manage / Storage) are active -> return to active main tab
     const settingsSubPages = ['view-doc-manage', 'view-storage', 'view-admin-login', 'view-profile'];
     for (const subId of settingsSubPages) {
       const subEl = document.getElementById(subId);
@@ -10110,7 +10184,7 @@ ${cardsHtml}  </div>
         subEl.classList.remove('active');
         subEl.style.display = '';
         if (subId === 'view-profile') {
-          switchTab('tab-settings', false);
+          switchTab(getSafeMainTabId(), false);
         } else {
           openSubPage('view-profile', null);
         }
