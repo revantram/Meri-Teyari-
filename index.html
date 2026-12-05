@@ -240,6 +240,34 @@
           </div>
         </div>
 
+        <!-- विकल्प 3: महत्वपूर्ण जानकारी (विशेष संग्रह) — अलग डेडिकेटेड कार्ड -->
+        <div class="glass-card subject-card special-info-home-card" data-action="open-special-info-hub" style="padding: 20px; cursor: pointer;">
+          <div class="glass-card-header" style="margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <div style="width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+                  <path d="M8 7h8"/>
+                  <path d="M8 11h6"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="card-title" style="font-size: 17px; margin-bottom: 3px;">
+                  महत्वपूर्ण जानकारी (विशेष संग्रह)
+                </h3>
+                <p style="font-size: 12px; color: var(--text-muted);">
+                  विशेष जानकारी • राजस्थान एवं राष्ट्रीय क्रमवार टॉपिक्स
+                </p>
+              </div>
+            </div>
+            <span class="badge-count" id="badge-special-info-count">विशेष संग्रह</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--primary); font-weight: 600;">
+            <span>राजस्थान व राष्ट्रीय टॉपिक्स एवं पूरी जानकारी देखें →</span>
+            <span>📚</span>
+          </div>
+        </div>
+
       </div>
 
       <!-- 2. समर्पित कैलेंडर व तारीख-वार विवरण स्क्रीन (कैटेगरी पर टैप करने के बाद यहाँ दिखाई देगी) -->
@@ -318,14 +346,17 @@
 
       </div>
 
-      <!-- ================= महत्वपूर्ण जानकारी (विशेष संग्रह) ================= -->
-      <div id="special-info-section" class="glass-panel" style="margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--glass-border-subtle);">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-          <div>
-            <h3 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--text-main);">📚 महत्वपूर्ण जानकारी (विशेष संग्रह)</h3>
-            <div id="special-info-sync-status" style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Google Doc से लाइव सिंक</div>
+    </section>
+
+    <!-- ================= समर्पित महत्वपूर्ण जानकारी (विशेष संग्रह) व्यू ================= -->
+    <section id="view-special-info-hub" class="view-section">
+      <div id="special-info-section" class="glass-panel" style="padding: 16px; border-radius: 16px; border: 1px solid var(--glass-border-subtle);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+          <div style="min-width: 0; flex: 1;">
+            <h2 style="font-size: 17px; font-weight: 800; margin: 0; color: var(--text-main); line-height: 1.3;">📚 महत्वपूर्ण जानकारी (विशेष संग्रह)</h2>
+            <div id="special-info-sync-status" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Google Doc से लाइव सिंक</div>
           </div>
-          <button class="btn btn-secondary btn-sm" data-action="refresh-special-info" id="btn-refresh-special-info" style="padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+          <button class="btn btn-secondary btn-sm" data-action="refresh-special-info" id="btn-refresh-special-info" style="padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; flex-shrink: 0;">
             🔄 रिफ्रेश
           </button>
         </div>
@@ -345,7 +376,6 @@
           <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">⏳ जानकारी लोड हो रही है...</div>
         </div>
       </div>
-
     </section>
 
     <!-- ================= SPECIAL INFO READING VIEW ================= -->
@@ -1628,6 +1658,6 @@
   <script src="/initial_data.js?v=20261205d"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/app.js?v=20261205e"></script>
+  <script src="/app.js?v=20261205f"></script>
 </body>
 </html>

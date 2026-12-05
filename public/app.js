@@ -2598,7 +2598,9 @@ async function downloadAllSelectedBundles() {
       (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) ||
       (DOM.viewCustomTest && DOM.viewCustomTest.classList.contains('active')) ||
       (DOM.viewStudentDashboard && DOM.viewStudentDashboard.classList.contains('active')) ||
-      (DOM.viewTestHistoryDetail && DOM.viewTestHistoryDetail.classList.contains('active'))
+      (DOM.viewTestHistoryDetail && DOM.viewTestHistoryDetail.classList.contains('active')) ||
+      document.getElementById('view-special-info-hub')?.classList.contains('active') ||
+      document.getElementById('view-special-info-reader')?.classList.contains('active')
     );
     if (!isReturningFromSubView && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
       return;
@@ -2787,6 +2789,10 @@ async function downloadAllSelectedBundles() {
         rajCountBadge.className = 'badge-unlinked';
         rajCountBadge.textContent = '0 प्रश्न • डॉक्यूमेंट लिंक नहीं है';
       }
+    }
+
+    if (typeof updateSpecialInfoHomeBadge === 'function') {
+      updateSpecialInfoHomeBadge();
     }
   }
 
@@ -5607,7 +5613,28 @@ async function downloadAllSelectedBundles() {
     return Array.from(seen.values());
   }
 
+  function updateSpecialInfoHomeBadge() {
+    const badgeEl = document.getElementById('badge-special-info-count');
+    if (!badgeEl) return;
+    const rajCount = (specialInfoState.data.rajasthan || []).length;
+    const natCount = (specialInfoState.data.national || []).length;
+    const total = rajCount + natCount;
+    badgeEl.className = 'badge-count';
+    badgeEl.textContent = total > 0 ? `${total} टॉपिक्स • 2 खंड` : 'विशेष संग्रह';
+  }
+
+  function openSpecialInfoHub(pushHistory = true) {
+    renderSpecialInfoTopics();
+    openSubPage('view-special-info-hub', pushHistory ? 'special_info_hub' : null);
+    const total =
+      (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
+    if (total === 0) {
+      void fetchAndSyncSpecialInfo(false);
+    }
+  }
+
   function renderSpecialInfoTopics() {
+    updateSpecialInfoHomeBadge();
     const listEl = document.getElementById('special-info-topics-list');
     const tabRaj = document.getElementById('special-tab-rajasthan');
     const tabNat = document.getElementById('special-tab-national');
@@ -7771,6 +7798,10 @@ async function downloadAllSelectedBundles() {
         switchTab('tab-settings', false);
         break;
       }
+      case 'open-special-info-hub': {
+        openSpecialInfoHub(true);
+        break;
+      }
       case 'switch-special-info-tab': {
         const cat = el.getAttribute('data-cat');
         if (cat === 'rajasthan' || cat === 'national') {
@@ -7804,8 +7835,13 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'close-special-info-reader': {
+        openSpecialInfoHub(false);
+        break;
+      }
+      case 'close-special-info-hub': {
+        AppState.isInsideCaDetail = false;
         switchTab('tab-ca', false);
-        renderSpecialInfoTopics();
+        backToCaHub();
         break;
       }
       case 'submit-onboarding-name': {
@@ -10046,19 +10082,23 @@ ${cardsHtml}  </div>
       return true;
     }
 
-    // 3.5. If Special Info Reader Page is active -> return directly to Special Info topics list on tab-ca
+    // 3.5. If Special Info Reader Page is active -> return directly to Special Info Hub (topics list)
     const specialReaderView = document.getElementById('view-special-info-reader');
     if (specialReaderView && specialReaderView.classList.contains('active')) {
       specialReaderView.classList.remove('active');
       specialReaderView.style.display = '';
+      openSpecialInfoHub(false);
+      return true;
+    }
+
+    // 3.55. If Special Info Hub Page is active -> return directly to Current Affairs Home Hub
+    const specialHubView = document.getElementById('view-special-info-hub');
+    if (specialHubView && specialHubView.classList.contains('active')) {
+      specialHubView.classList.remove('active');
+      specialHubView.style.display = '';
+      AppState.isInsideCaDetail = false;
       switchTab('tab-ca', false);
-      renderSpecialInfoTopics();
-      const secEl = document.getElementById('special-info-section');
-      if (secEl) {
-        setTimeout(() => {
-          try { secEl.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {}
-        }, 20);
-      }
+      backToCaHub();
       return true;
     }
 
