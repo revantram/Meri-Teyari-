@@ -1,6 +1,6 @@
 {
   "manifestVersion": "6.1.0",
-  "updatedAt": "2026-12-05T07:20:47.017Z",
+  "updatedAt": "2026-12-05T13:21:55.717Z",
   "subjects": [
     {
       "id": "geography",
@@ -58,10 +58,10 @@
       "id": "lsa_subjects",
       "category": "lsa",
       "title": "पशुधन सहायक (10 वेटरनरी विषय)",
-      "version": "6.1.3",
+      "version": "6.1.4",
       "chapterCount": 10,
-      "questionCount": 2051,
-      "approxSize": "2.7 MB",
+      "questionCount": 3051,
+      "approxSize": "3.8 MB",
       "bundleFile": "bundles/lsa_subjects.json",
       "downloadUrl": "https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/lsa_subjects.json",
       "icon": "🐾",
