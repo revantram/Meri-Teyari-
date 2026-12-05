@@ -1,6 +1,6 @@
 {
-  "manifestVersion": "6.1.0",
-  "updatedAt": "2026-12-05T13:21:55.717Z",
+  "manifestVersion": "6.1.5",
+  "updatedAt": "2026-12-05T14:10:34.824Z",
   "subjects": [
     {
       "id": "geography",
@@ -19,7 +19,7 @@
       "id": "history",
       "category": "rajasthan_gk",
       "title": "राजस्थान का इतिहास (History)",
-      "version": "6.1.1",
+      "version": "6.1.2",
       "chapterCount": 23,
       "questionCount": 3352,
       "approxSize": "4.1 MB",
@@ -58,7 +58,7 @@
       "id": "lsa_subjects",
       "category": "lsa",
       "title": "पशुधन सहायक (10 वेटरनरी विषय)",
-      "version": "6.1.4",
+      "version": "6.1.5",
       "chapterCount": 10,
       "questionCount": 3051,
       "approxSize": "3.8 MB",
