@@ -933,6 +933,10 @@ function init() {
           if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
           AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
         }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
+        }
       }
 
       if (refreshCachedSavedQuestionsFromDb()) {
@@ -1279,6 +1283,10 @@ function init() {
       if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
         if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
         AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
+      }
+      if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
+        if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+        AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
       }
 
       // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
@@ -2282,6 +2290,10 @@ function init() {
             if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
             AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
           }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
+          }
         } else {
           if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
           if (!AppState.db.rajasthan_gk[bundleId]) {
@@ -2327,6 +2339,10 @@ function init() {
         if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
           if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
           AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
         }
         saveDatabase();
       } else {
