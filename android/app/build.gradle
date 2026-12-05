@@ -13,6 +13,7 @@ android {
         targetSdk 34
         versionCode 62000
         versionName "6.2.0"
+        resourceConfigurations += ["en", "hi"]
 
         buildConfigField "String", "FIRESTORE_DATABASE_ID", "\"ai-studio-meritaiyari-6f732dbf-4a5e-46fa-9bd7-338343edfd8d\""
         buildConfigField "String", "FALLBACK_WEB_CLIENT_ID", "\"54425302172-qbh6i8di4dhsrtq4ncggth62id61u3o8.apps.googleusercontent.com\""
@@ -67,8 +68,8 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
-            shrinkResources false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release

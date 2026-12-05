@@ -2255,6 +2255,46 @@ function init() {
     listEl.innerHTML = html;
   }
 
+  function getLocalInitialBundleFallback(bundleId) {
+    if (!window.INITIAL_DATA) return null;
+    if (bundleId === 'lsa_subjects') {
+      const subjects = window.INITIAL_DATA.lsa_subjects;
+      if (!subjects || typeof subjects !== 'object') return null;
+      let totalQ = 0;
+      Object.values(subjects).forEach(sub => {
+        if (!sub || typeof sub !== 'object') return;
+        if (Array.isArray(sub.questions)) totalQ += sub.questions.length;
+        if (Array.isArray(sub.chapters)) {
+          sub.chapters.forEach(ch => {
+            if (ch && Array.isArray(ch.questions)) totalQ += ch.questions.length;
+          });
+        }
+      });
+      return {
+        id: 'lsa_subjects',
+        title: 'पशुधन सहायक (LSA)',
+        version: APP_VERSION,
+        questionCount: totalQ,
+        subjects: JSON.parse(JSON.stringify(subjects))
+      };
+    }
+    const gkSection = window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk[bundleId];
+    if (gkSection && Array.isArray(gkSection.chapters)) {
+      let totalQ = 0;
+      gkSection.chapters.forEach(ch => {
+        if (ch && Array.isArray(ch.questions)) totalQ += ch.questions.length;
+      });
+      return {
+        id: bundleId,
+        title: gkSection.title || bundleId,
+        version: APP_VERSION,
+        questionCount: totalQ,
+        chapters: JSON.parse(JSON.stringify(gkSection.chapters))
+      };
+    }
+    return null;
+  }
+
   async function downloadAndInstallBundle(bundleId, customProgressCb) {
     const card = document.getElementById(`bundle-card-${bundleId}`);
     const badge = document.getElementById(`bundle-badge-${bundleId}`);
@@ -2277,19 +2317,26 @@ function init() {
 
     try {
       updateProgress(15);
-      // 1. Try local assets/bundle path first (instant & offline)
-      let bundleData = null;
-      try {
-        const localResp = await fetch(`bundles/${bundleId}.json`);
-        if (localResp.ok) {
-          updateProgress(50);
-          bundleData = await localResp.json();
-        }
-      } catch(e) {
-        console.log('Local bundle fetch failed, falling back to GitHub raw:', e);
+      // 1. Try built-in INITIAL_DATA first (instant, zero duplicate APK bloat, 100% offline)
+      let bundleData = getLocalInitialBundleFallback(bundleId);
+      if (bundleData) {
+        updateProgress(55);
       }
 
-      // 2. Fallback to GitHub raw if online
+      // 2. Fallback to local bundle file if present
+      if (!bundleData) {
+        try {
+          const localResp = await fetch(`bundles/${bundleId}.json`);
+          if (localResp.ok) {
+            updateProgress(55);
+            bundleData = await localResp.json();
+          }
+        } catch(e) {
+          console.log('Local bundle fetch failed, falling back to GitHub raw:', e);
+        }
+      }
+
+      // 3. Fallback to GitHub raw if online
       if (!bundleData) {
         updateProgress(40);
         const remoteUrl = `https://raw.githubusercontent.com/revantram/meri-taiyari-mcq-prep/main/bundles/${bundleId}.json`;
@@ -2300,7 +2347,7 @@ function init() {
 
       updateProgress(80);
 
-      // 3. Import and merge in non-blocking safe batches
+      // 4. Import and merge in non-blocking safe batches
       await importBundleData(bundleId, bundleData);
 
       updateProgress(100);
@@ -2381,8 +2428,14 @@ function init() {
       } catch(e) {}
 
       if (!bundleData) {
-        const localResp = await fetch(`bundles/${bundleId}.json`);
-        if (localResp.ok) bundleData = await localResp.json();
+        bundleData = getLocalInitialBundleFallback(bundleId);
+      }
+
+      if (!bundleData) {
+        try {
+          const localResp = await fetch(`bundles/${bundleId}.json`);
+          if (localResp.ok) bundleData = await localResp.json();
+        } catch(e) {}
       }
 
       if (!bundleData) throw new Error("डेटा फ़ाइल प्राप्त करने में असमर्थ");
