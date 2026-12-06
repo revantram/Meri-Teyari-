@@ -2384,6 +2384,10 @@ function init() {
             if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
             AppState.db.lsa_subjects.surgery = window.INITIAL_DATA.lsa_subjects.surgery;
           }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.gynaecology) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.gynaecology = window.INITIAL_DATA.lsa_subjects.gynaecology;
+          }
         } else {
           if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
           if (!AppState.db.rajasthan_gk[bundleId]) {
@@ -2463,6 +2467,10 @@ function init() {
         if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.surgery) {
           if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
           AppState.db.lsa_subjects.surgery = window.INITIAL_DATA.lsa_subjects.surgery;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.gynaecology) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.gynaecology = window.INITIAL_DATA.lsa_subjects.gynaecology;
         }
         saveDatabase();
       } else {
