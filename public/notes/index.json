@@ -1,5 +1,5 @@
 {
-  "version": "20261206g",
+  "version": "20261206k",
   "subjects": [
     {
       "id": "geography",
@@ -9,120 +9,97 @@
       "subtitle": "Rajasthan Geography • 23 अध्याय संपूर्ण नोट्स",
       "docUrl": null,
       "chapterCount": 23,
-      "blockCount": 3702,
+      "blockCount": 3666,
       "chapters": [
         {
-          "id": "geography_nch_1",
           "title": "अध्याय-1: राजस्थान की स्थिति एवं विस्तार",
-          "blockCount": 60
+          "blockCount": 65
         },
         {
-          "id": "geography_nch_2",
           "title": "अध्याय-2: राजस्थान की जलवायु",
-          "blockCount": 144
+          "blockCount": 143
         },
         {
-          "id": "geography_nch_3",
           "title": "अध्याय-3: राजस्थान के भौतिक विभाग",
-          "blockCount": 262
+          "blockCount": 273
         },
         {
-          "id": "geography_nch_4",
           "title": "अध्याय-4: राजस्थान का अपवाह तंत्र",
-          "blockCount": 388
+          "blockCount": 424
         },
         {
-          "id": "geography_nch_5",
           "title": "अध्याय-5: राजस्थान की झीलें",
-          "blockCount": 264
+          "blockCount": 281
         },
         {
-          "id": "geography_nch_6",
           "title": "अध्याय-6: राजस्थान की सिंचाई परियोजना",
-          "blockCount": 305
+          "blockCount": 315
         },
         {
-          "id": "geography_nch_7",
           "title": "अध्याय-7: मृदा (मिट्टी)",
-          "blockCount": 94
+          "blockCount": 95
         },
         {
-          "id": "geography_nch_8",
           "title": "अध्याय-8: राजस्थान के वन",
-          "blockCount": 152
+          "blockCount": 146
         },
         {
-          "id": "geography_nch_9",
           "title": "अध्याय-9: वन्य जीव संरक्षण",
-          "blockCount": 340
+          "blockCount": 364
         },
         {
-          "id": "geography_nch_10",
           "title": "अध्याय-10: राजस्थान में कृषि",
-          "blockCount": 215
+          "blockCount": 208
         },
         {
-          "id": "geography_nch_11",
           "title": "अध्याय-11: राजस्थान में 20वीं पशुगणना एवं पशुधन",
-          "blockCount": 239
+          "blockCount": 229
         },
         {
-          "id": "geography_nch_12",
           "title": "अध्याय-12: राजस्थान में खनिज संसाधन",
-          "blockCount": 250
+          "blockCount": 243
         },
         {
-          "id": "geography_nch_13",
           "title": "अध्याय-13: राजस्थान में ऊर्जा विकास",
           "blockCount": 99
         },
         {
-          "id": "geography_nch_14",
           "title": "अध्याय-14: राजस्थान में औद्योगिक विकास एवं उद्योग",
           "blockCount": 102
         },
         {
-          "id": "geography_nch_15",
           "title": "अध्याय-15: राजस्थान में वित्तीय संगठन",
-          "blockCount": 24
+          "blockCount": 23
         },
         {
-          "id": "geography_nch_16",
           "title": "अध्याय-16: राजस्थान में पर्यटन विकास",
-          "blockCount": 167
+          "blockCount": 164
         },
         {
-          "id": "geography_nch_17",
           "title": "अध्याय-17: राजस्थान में परिवहन",
-          "blockCount": 142
+          "blockCount": 139
         },
         {
-          "id": "geography_nch_18",
           "title": "अध्याय-18: राजस्थान जनगणना 2011",
-          "blockCount": 46
+          "blockCount": 49
         },
         {
-          "id": "geography_nch_19",
           "title": "अध्याय-19: राजस्थान में साक्षरता",
           "blockCount": 25
         },
         {
-          "id": "geography_nch_20",
           "title": "अध्याय-20: राजस्थान के प्रमुख अनुसंधान केंद्र",
-          "blockCount": 43
+          "blockCount": 42
         },
         {
-          "id": "geography_nch_21",
           "title": "अध्याय-21: राज्य प्रतीक एवं विरासत",
-          "blockCount": 87
+          "blockCount": 90
         },
         {
-          "id": "geography_nch_22",
           "title": "अध्याय-22: राजस्थान के भौगोलिक क्षेत्र",
-          "blockCount": 88
+          "blockCount": 86
         },
         {
-          "id": "geography_nch_23",
           "title": "अध्याय-23: राजस्थान के जिले और संभाग",
           "blockCount": 61
         }
@@ -136,122 +113,99 @@
       "subtitle": "Rajasthan History • 23 अध्याय संपूर्ण नोट्स",
       "docUrl": null,
       "chapterCount": 23,
-      "blockCount": 3662,
+      "blockCount": 3593,
       "chapters": [
         {
-          "id": "history_nch_1",
           "title": "अध्याय-1: इतिहास का काल विभाजन",
-          "blockCount": 202
+          "blockCount": 208
         },
         {
-          "id": "history_nch_2",
           "title": "अध्याय-2: राजस्थान के पुरातात्विक स्रोत",
-          "blockCount": 137
+          "blockCount": 150
         },
         {
-          "id": "history_nch_3",
           "title": "अध्याय-3: गुर्जर-प्रतिहार वंश",
-          "blockCount": 95
+          "blockCount": 96
         },
         {
-          "id": "history_nch_4",
           "title": "अध्याय-4: जोधपुर के राठौड़",
-          "blockCount": 409
+          "blockCount": 422
         },
         {
-          "id": "history_nch_5",
           "title": "अध्याय-5: बीकानेर के राठौड़",
-          "blockCount": 226
+          "blockCount": 231
         },
         {
-          "id": "history_nch_6",
           "title": "अध्याय-6: मेवाड़ का गुहिल वंश",
-          "blockCount": 567
+          "blockCount": 596
         },
         {
-          "id": "history_nch_7",
           "title": "अध्याय-7: आमेर के कछवाहा",
-          "blockCount": 289
+          "blockCount": 293
         },
         {
-          "id": "history_nch_8",
           "title": "अध्याय-8: राजस्थान के चौहान",
-          "blockCount": 191
+          "blockCount": 195
         },
         {
-          "id": "history_nch_9",
           "title": "अध्याय-9: बूंदी के (हाड़ा) चौहान",
-          "blockCount": 86
+          "blockCount": 92
         },
         {
-          "id": "history_nch_10",
           "title": "अध्याय-10: अलवर का इतिहास",
           "blockCount": 52
         },
         {
-          "id": "history_nch_11",
           "title": "अध्याय-11: जैसलमेर का इतिहास",
-          "blockCount": 65
+          "blockCount": 67
         },
         {
-          "id": "history_nch_12",
           "title": "अध्याय-12: भरतपुर का इतिहास",
-          "blockCount": 76
+          "blockCount": 81
         },
         {
-          "id": "history_nch_13",
           "title": "अध्याय-13: किशनगढ़ के राठौड़",
-          "blockCount": 26
+          "blockCount": 27
         },
         {
-          "id": "history_nch_14",
           "title": "अध्याय-14: करौली का इतिहास",
           "blockCount": 16
         },
         {
-          "id": "history_nch_15",
           "title": "अध्याय-15: रियासतें एवं ब्रिटिश संधियां",
-          "blockCount": 42
+          "blockCount": 47
         },
         {
-          "id": "history_nch_16",
           "title": "अध्याय-16: 1857 की क्रांति",
-          "blockCount": 166
+          "blockCount": 165
         },
         {
-          "id": "history_nch_17",
           "title": "अध्याय-17: राजस्थान में किसान आंदोलन",
-          "blockCount": 205
+          "blockCount": 208
         },
         {
-          "id": "history_nch_18",
           "title": "अध्याय-18: राजस्थान के प्रजामंडल",
-          "blockCount": 175
+          "blockCount": 178
         },
         {
-          "id": "history_nch_19",
           "title": "अध्याय-19: संविधान सभा",
           "blockCount": 21
         },
         {
-          "id": "history_nch_20",
           "title": "अध्याय-20: राजस्थान एकीकरण",
-          "blockCount": 81
+          "blockCount": 85
         },
         {
-          "id": "history_nch_21",
           "title": "अध्याय-21: स्वतंत्रता आंदोलन और संगठन",
-          "blockCount": 59
+          "blockCount": 57
         },
         {
-          "id": "history_nch_22",
           "title": "अध्याय-22: राजस्थान के प्रमुख व्यक्तित्व",
-          "blockCount": 161
+          "blockCount": 159
         },
         {
-          "id": "history_nch_23",
           "title": "अध्याय-23: राजस्थान की प्रसिद्ध महिला",
-          "blockCount": 148
+          "blockCount": 147
         }
       ]
     },
@@ -263,132 +217,107 @@
       "subtitle": "Rajasthan Art & Culture • 25 अध्याय संपूर्ण नोट्स",
       "docUrl": null,
       "chapterCount": 25,
-      "blockCount": 2784,
+      "blockCount": 2717,
       "chapters": [
         {
-          "id": "art_culture_nch_1",
           "title": "अध्याय-1: राजस्थान के दुर्ग",
-          "blockCount": 280
+          "blockCount": 295
         },
         {
-          "id": "art_culture_nch_2",
           "title": "अध्याय-2: राजस्थान की प्रमुख छतरियां",
-          "blockCount": 89
+          "blockCount": 91
         },
         {
-          "id": "art_culture_nch_3",
           "title": "अध्याय-3: राजस्थान के प्रमुख महल",
-          "blockCount": 264
+          "blockCount": 281
         },
         {
-          "id": "art_culture_nch_4",
           "title": "अध्याय-4: राजस्थान में स्थित प्रमुख मंदिर/मस्जिद",
-          "blockCount": 411
+          "blockCount": 449
         },
         {
-          "id": "art_culture_nch_5",
           "title": "अध्याय-5: लोक देवता",
-          "blockCount": 145
+          "blockCount": 150
         },
         {
-          "id": "art_culture_nch_6",
           "title": "अध्याय-6: लोक देवियां",
-          "blockCount": 89
+          "blockCount": 96
         },
         {
-          "id": "art_culture_nch_7",
           "title": "अध्याय-7: राजस्थान में सम्प्रदाय",
-          "blockCount": 183
+          "blockCount": 196
         },
         {
-          "id": "art_culture_nch_8",
           "title": "अध्याय-8: राजस्थान के त्यौहार",
-          "blockCount": 125
+          "blockCount": 132
         },
         {
-          "id": "art_culture_nch_9",
           "title": "अध्याय-9: राजस्थान के मेले",
-          "blockCount": 89
+          "blockCount": 94
         },
         {
-          "id": "art_culture_nch_10",
           "title": "अध्याय-10: राजस्थान के आभूषण और वेशभूषा",
-          "blockCount": 39
+          "blockCount": 44
         },
         {
-          "id": "art_culture_nch_11",
           "title": "अध्याय-11: राजस्थान के नृत्य",
-          "blockCount": 52
+          "blockCount": 58
         },
         {
-          "id": "art_culture_nch_12",
           "title": "अध्याय-12: राजस्थान के प्रमुख लोकगीत",
-          "blockCount": 24
+          "blockCount": 23
         },
         {
-          "id": "art_culture_nch_13",
           "title": "अध्याय-13: राजस्थान में लोकनाट्य",
-          "blockCount": 32
+          "blockCount": 33
         },
         {
-          "id": "art_culture_nch_14",
           "title": "अध्याय-14: राजस्थान के वाद्य यंत्र",
-          "blockCount": 101
+          "blockCount": 107
         },
         {
-          "id": "art_culture_nch_15",
           "title": "अध्याय-15: राजस्थान की चित्र शैलियां",
-          "blockCount": 58
+          "blockCount": 65
         },
         {
-          "id": "art_culture_nch_16",
           "title": "अध्याय-16: राजस्थान की हस्तशिल्प",
-          "blockCount": 58
+          "blockCount": 61
         },
         {
-          "id": "art_culture_nch_17",
           "title": "अध्याय-17: राजस्थान की जनजातियाँ (Tribes of Rajasthan)",
-          "blockCount": 69
+          "blockCount": 75
         },
         {
-          "id": "art_culture_nch_18",
           "title": "अध्याय-18: राजस्थानी भाषा एवं बोलियाँ (Rajasthani Language & Dialects)",
           "blockCount": 35
         },
         {
-          "id": "art_culture_nch_19",
           "title": "अध्याय-19: राजस्थानी साहित्य और प्रमुख साहित्यकार (Literature & Authors)",
-          "blockCount": 31
+          "blockCount": 30
         },
         {
-          "id": "art_culture_nch_20",
           "title": "अध्याय-20: प्रमुख ऐतिहासिक ग्रंथ और उनके रचनाकार (Historical Texts)",
-          "blockCount": 82
+          "blockCount": 80
         },
         {
-          "id": "art_culture_nch_21",
           "title": "अध्याय-21: राजस्थान की साहित्य अकादमियां एवं सांस्कृतिक संस्थान (Cultural Academies)",
           "blockCount": 31
         },
         {
-          "id": "art_culture_nch_22",
           "title": "अध्याय-22: रियासतें और उनके ऐतिहासिक सिक्के (Princely Coins)",
-          "blockCount": 27
+          "blockCount": 26
         },
         {
-          "id": "art_culture_nch_23",
           "title": "अध्याय-23: राजस्थान में प्रथम व्यक्तित्व और पद (Historical Firsts)",
-          "blockCount": 201
+          "blockCount": 173
         },
         {
-          "id": "art_culture_nch_24",
           "title": "अध्याय-24: राजस्थान के जिलों व नगरों के प्रसिद्ध उपनाम (District Nicknames)",
-          "blockCount": 38
+          "blockCount": 37
         },
         {
-          "id": "art_culture_nch_25",
           "title": "अध्याय-25: सोलह संस्कार, रीति रिवाज एवं सामाजिक प्रथाएं (Customs & Rituals)",
-          "blockCount": 53
+          "blockCount": 55
         }
       ]
     },
@@ -400,92 +329,75 @@
       "subtitle": "Rajasthan Polity • 17 अध्याय संपूर्ण नोट्स",
       "docUrl": null,
       "chapterCount": 17,
-      "blockCount": 453,
+      "blockCount": 438,
       "chapters": [
         {
-          "id": "polity_nch_1",
           "title": "अध्याय-1: राज्यपाल (Governor)",
-          "blockCount": 72
+          "blockCount": 73
         },
         {
-          "id": "polity_nch_2",
           "title": "अध्याय-2: मुख्यमंत्री (Chief Minister)",
-          "blockCount": 38
+          "blockCount": 39
         },
         {
-          "id": "polity_nch_3",
           "title": "अध्याय-3: राज्य मंत्रिपरिषद (Council of Ministers)",
-          "blockCount": 23
+          "blockCount": 26
         },
         {
-          "id": "polity_nch_4",
           "title": "अध्याय-4: राजस्थान मंत्रिमंडल और सचिवालय (Cabinet & Secretariat)",
+          "blockCount": 16
+        },
+        {
+          "title": "अध्याय-5: राजस्थान उच्च न्यायालय (High Court & Subordinate Courts)",
+          "blockCount": 33
+        },
+        {
+          "title": "अध्याय-6: महाधिवक्ता (Advocate General)",
           "blockCount": 14
         },
         {
-          "id": "polity_nch_5",
-          "title": "अध्याय-5: राजस्थान उच्च न्यायालय (High Court & Subordinate Courts)",
-          "blockCount": 29
-        },
-        {
-          "id": "polity_nch_6",
-          "title": "अध्याय-6: महाधिवक्ता (Advocate General)",
-          "blockCount": 12
-        },
-        {
-          "id": "polity_nch_7",
           "title": "अध्याय-7: राजस्थान लोक सेवा आयोग (RPSC)",
-          "blockCount": 23
+          "blockCount": 24
         },
         {
-          "id": "polity_nch_8",
           "title": "अध्याय-8: राजस्थान राज्य निर्वाचन आयोग (State Election Commission)",
-          "blockCount": 13
-        },
-        {
-          "id": "polity_nch_9",
-          "title": "अध्याय-9: राजस्थान राज्य मानवाधिकार आयोग (SHRC)",
-          "blockCount": 15
-        },
-        {
-          "id": "polity_nch_10",
-          "title": "अध्याय-10: राजस्थान राज्य महिला आयोग (State Women Commission)",
-          "blockCount": 10
-        },
-        {
-          "id": "polity_nch_11",
-          "title": "अध्याय-11: राज्य सूचना आयोग (State Information Commission)",
-          "blockCount": 13
-        },
-        {
-          "id": "polity_nch_12",
-          "title": "अध्याय-12: राजस्थान लोकायुक्त एवं उप-लोकायुक्त (Lokayukta)",
           "blockCount": 16
         },
         {
-          "id": "polity_nch_13",
-          "title": "अध्याय-13: राजस्थान विधान मंडल (Vidhan Sabha)",
-          "blockCount": 25
-        },
-        {
-          "id": "polity_nch_14",
-          "title": "अध्याय-14: राजस्थान में पंचायती राज एवं नगरीय स्वशासन (73rd/74th Act)",
-          "blockCount": 36
-        },
-        {
-          "id": "polity_nch_15",
-          "title": "अध्याय-15: महत्वपूर्ण संवैधानिक अनुच्छेद (Important Articles)",
-          "blockCount": 30
-        },
-        {
-          "id": "polity_nch_16",
-          "title": "अध्याय-16: महत्वपूर्ण संविधान संशोधन (Constitutional Amendments)",
+          "title": "अध्याय-9: राजस्थान राज्य मानवाधिकार आयोग (SHRC)",
           "blockCount": 18
         },
         {
-          "id": "polity_nch_17",
-          "title": "अध्याय-17: महत्वपूर्ण पदाधिकारी एवं वर्तमान प्रशासनिक व्यवस्था",
+          "title": "अध्याय-10: राजस्थान राज्य महिला आयोग (State Women Commission)",
+          "blockCount": 12
+        },
+        {
+          "title": "अध्याय-11: राज्य सूचना आयोग (State Information Commission)",
           "blockCount": 16
+        },
+        {
+          "title": "अध्याय-12: राजस्थान लोकायुक्त एवं उप-लोकायुक्त (Lokayukta)",
+          "blockCount": 18
+        },
+        {
+          "title": "अध्याय-13: राजस्थान विधान मंडल (Vidhan Sabha)",
+          "blockCount": 27
+        },
+        {
+          "title": "अध्याय-14: राजस्थान में पंचायती राज एवं नगरीय स्वशासन (73rd/74th Act)",
+          "blockCount": 39
+        },
+        {
+          "title": "अध्याय-15: महत्वपूर्ण संवैधानिक अनुच्छेद (Important Articles)",
+          "blockCount": 31
+        },
+        {
+          "title": "अध्याय-16: महत्वपूर्ण संविधान संशोधन (Constitutional Amendments)",
+          "blockCount": 19
+        },
+        {
+          "title": "अध्याय-17: महत्वपूर्ण पदाधिकारी एवं वर्तमान प्रशासनिक व्यवस्था",
+          "blockCount": 17
         }
       ]
     },

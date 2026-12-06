@@ -393,12 +393,34 @@
     <!-- ================= TAB 2: राजस्थान सामान्य ज्ञान (Rajasthan GK) ================= -->
     <section id="tab-gk" class="view-section">
       
-      <!-- GK 5 Subject Cards View (Main Screen) -->
+      <!-- GK Main Screen: Rapid-Fire Box + Custom Test + 6 Main GK Subject Cards -->
       <div id="gk-main-subjects-view">
+        <!-- दैनिक रैपिड-फायर रिवीजन बॉक्स (केवल 6 मुख्य GK विषय — सीधे लाइव टेस्ट) -->
+        <div class="rapid-fire-card">
+          <div class="rapid-header">
+            <div class="rapid-title">
+              <span>⚡</span>
+              <span>दैनिक रैपिड-फायर रिवीजन</span>
+            </div>
+            <span class="rapid-badge">6 मुख्य GK विषय</span>
+          </div>
+          <p class="rapid-desc">
+            राजस्थान भूगोल, कला एवं संस्कृति, इतिहास, राजव्यवस्था, कंप्यूटर व दैनिक विज्ञान से सीधे टेस्ट शुरू करें:
+          </p>
+          <div class="rapid-actions">
+            <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="20">
+              ⚡ 20 प्रश्न (10 मिनट)
+            </button>
+            <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="50">
+              🔥 50 प्रश्न (25 मिनट)
+            </button>
+          </div>
+        </div>
+
         <div style="margin-bottom: 14px;">
           <button type="button" class="btn btn-primary btn-full" data-action="open-custom-test-setup" style="padding: 14px 18px; font-size: 16px; font-weight: 800; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);">
             <span>📝</span>
-            <span>टेस्ट दें</span>
+            <span>कस्टम टेस्ट सेटअप (विषय चुनें)</span>
           </button>
         </div>
 
@@ -738,63 +760,35 @@
 
     </section>
 
-    <!-- ================= CUSTOM TEST SETUP FULL-SCREEN PAGE ================= -->
+    <!-- ================= CUSTOM TEST SETUP FULL-SCREEN PAGE (6 GK SUBJECTS ONLY) ================= -->
     <section id="view-custom-test" class="view-section">
       <div class="glass-card" style="margin-bottom: 14px; padding: 16px;">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; font-weight: 900; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">तैयारी</div>
             <div>
-              <h2 style="font-size: 17px; font-weight: 800; color: var(--text-main); margin: 0;">📝 कस्टम टेस्ट सेटअप</h2>
-              <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">अपनी पसंद के विषय और प्रश्नों की संख्या चुनकर लाइव टेस्ट दें</p>
+              <h2 style="font-size: 17px; font-weight: 800; color: var(--text-main); margin: 0;">📝 GK कस्टम टेस्ट सेटअप</h2>
+              <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">केवल 6 मुख्य GK विषयों में से अपनी पसंद के विषय चुनकर लाइव टेस्ट दें</p>
             </div>
           </div>
           <span class="badge-count" id="ct-available-count" style="flex-shrink: 0;">0 प्रश्न</span>
         </div>
       </div>
 
-      <!-- Step 1: Subject Selection -->
-      <div class="glass-card" style="margin-bottom: 14px; padding: 14px 16px;">
+      <!-- Subject Selection (Only 6 Core GK Subjects) -->
+      <div class="glass-card" style="margin-bottom: 16px; padding: 14px 16px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
-          <h3 style="font-size: 14.5px; font-weight: 800; color: var(--text-main); margin: 0;">1. विषय चुनें (Select Subjects)</h3>
+          <h3 style="font-size: 14.5px; font-weight: 800; color: var(--text-main); margin: 0;">मुख्य GK विषय चुनें (6 विषय)</h3>
           <div style="display: flex; gap: 6px;">
             <button type="button" class="btn btn-secondary btn-sm" data-action="ct-select-all" style="font-size: 11.5px; padding: 4px 10px;">✨ सभी चुनें</button>
             <button type="button" class="btn btn-secondary btn-sm" data-action="ct-clear-all" style="font-size: 11.5px; padding: 4px 10px;">✕ सभी हटाएं</button>
           </div>
         </div>
         <div id="ct-subjects-grid" style="display: flex; flex-direction: column; gap: 8px;">
-          <!-- Dynamically populated with ALL subjects across CA, GK, Computer, Science, and 10 LSA Veterinary subjects -->
-        </div>
-      </div>
-
-      <!-- Step 2: Question Count & Auto Timer -->
-      <div class="glass-card" style="margin-bottom: 16px; padding: 14px 16px;">
-        <h3 style="font-size: 14.5px; font-weight: 800; color: var(--text-main); margin: 0 0 4px;">2. प्रश्नों की संख्या व स्वचालित समय सीमा</h3>
-        <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 12px;">प्रश्नों की संख्या के अनुसार RPSC / RSSB मानक समय स्वतः सेट हो जाएगा:</p>
-        <div id="ct-count-options" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-          <button type="button" class="ct-count-card active" data-action="ct-pick-count" data-count="20" data-minutes="15" style="padding: 12px; border-radius: 12px; border: 2px solid #2563eb; background: rgba(37,99,235,0.1); text-align: left; cursor: pointer;">
-            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">⚡ 20 प्रश्न</div>
-            <div style="font-size: 12px; font-weight: 700; color: #2563eb; margin-top: 2px;">⏱️ 15 मिनट टाइमर</div>
-          </button>
-          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="50" data-minutes="40" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
-            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">📘 50 प्रश्न</div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 40 मिनट टाइमर</div>
-          </button>
-          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="100" data-minutes="90" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
-            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">🏆 100 प्रश्न</div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 90 मिनट टाइमर</div>
-          </button>
-          <button type="button" class="ct-count-card" data-action="ct-pick-count" data-count="150" data-minutes="120" style="padding: 12px; border-radius: 12px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card); text-align: left; cursor: pointer;">
-            <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">🔥 150 प्रश्न (फुल मॉक)</div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px;">⏱️ 120 मिनट टाइमर</div>
-          </button>
+          <!-- Dynamically populated with ONLY the 6 core GK subjects -->
         </div>
 
-        <div id="ct-summary-banner" style="margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); font-size: 12.5px; font-weight: 700; color: var(--text-main);">
-          🎯 चयनित: 20 प्रश्न • समय: 15 मिनट • परिणाम डैशबोर्ड में स्वतः सहेजा जाएगा
-        </div>
-
-        <button type="button" class="btn btn-primary btn-full" data-action="start-custom-test" style="margin-top: 14px; padding: 14px; font-size: 15.5px; font-weight: 800; border-radius: 12px; box-shadow: 0 6px 18px rgba(37,99,235,0.3);">
+        <button type="button" class="btn btn-primary btn-full" data-action="start-custom-test" style="margin-top: 16px; padding: 14px; font-size: 15.5px; font-weight: 800; border-radius: 12px; box-shadow: 0 6px 18px rgba(37,99,235,0.3);">
           🚀 कस्टम टेस्ट प्रारंभ करें
         </button>
       </div>
@@ -1722,7 +1716,7 @@
   <script src="/initial_data.js?v=20261206h"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/notes_module.js?v=20261206i"></script>
-  <script src="/app.js?v=20261206i"></script>
+  <script src="/notes_module.js?v=20261206k"></script>
+  <script src="/app.js?v=20261206k"></script>
 </body>
 </html>

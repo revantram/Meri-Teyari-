@@ -6236,58 +6236,38 @@ async function downloadAllSelectedBundles() {
   }
 
   // =========================================================================
-  // GK CUSTOM TEST SETUP ENGINE (All Subjects + Auto Timer + History Recording)
+  // GK CUSTOM TEST SETUP ENGINE (Strictly 6 Core GK Subjects Only)
   // =========================================================================
+  const GK_CORE_SUBJECT_KEYS = ['geography', 'art_culture', 'history', 'polity', 'computer', 'science'];
+
   const CUSTOM_TEST_CATALOG = [
-    { key: 'national_ca', icon: '🇮🇳', name: 'राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर', group: 'करंट अफेयर' },
-    { key: 'rajasthan_ca', icon: '🏰', name: 'राजस्थान करंट अफेयर', group: 'करंट अफेयर' },
     { key: 'geography', icon: '🗺️', name: 'राजस्थान भूगोल (Geography)', group: 'राजस्थान जीके' },
     { key: 'art_culture', icon: '🎭', name: 'राजस्थान कला एवं संस्कृति', group: 'राजस्थान जीके' },
     { key: 'history', icon: '⚔️', name: 'राजस्थान इतिहास (History)', group: 'राजस्थान जीके' },
     { key: 'polity', icon: '🏛️', name: 'राजस्थान राजव्यवस्था (Polity)', group: 'राजस्थान जीके' },
-    { key: 'computer', icon: '💻', name: 'कम्प्यूटर ज्ञान (Computer)', group: 'राजस्थान जीके' },
-    { key: 'science', icon: '🔬', name: 'दैनिक विज्ञान (General Science)', group: 'राजस्थान जीके' },
-    { key: 'lsa_anatomy', icon: '🐾', name: '1. वेटरनरी एनाटॉमी', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_physiology', icon: '🐾', name: '2. वेटरनरी फिजियोलॉजी', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_management', icon: '🐾', name: '3. पशुधन प्रबंधन (LPM)', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_breeding', icon: '🐾', name: '4. पशु आनुवंशिकी एवं प्रजनन', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_nutrition', icon: '🐾', name: '5. पशु पोषण विज्ञान', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_pharmacology', icon: '🐾', name: '6. वेटरनरी फार्माकोलॉजी', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_extension', icon: '🐾', name: '7. पशु प्रसार शिक्षा', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_medicine', icon: '🐾', name: '8. वेटरनरी मेडिसिन', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_surgery', icon: '🐾', name: '9. वेटरनरी सर्जरी', group: 'पशुपालन (LSA)' },
-    { key: 'lsa_gynaecology', icon: '🐾', name: '10. पशु प्रसूति विज्ञान', group: 'पशुपालन (LSA)' }
+    { key: 'computer', icon: '💻', name: 'कम्प्यूटर ज्ञान (Computer)', group: 'सामान्य ज्ञान' },
+    { key: 'science', icon: '🔬', name: 'दैनिक विज्ञान (General Science)', group: 'सामान्य ज्ञान' }
   ];
 
   const customTestState = {
-    selectedKeys: new Set(['geography', 'art_culture', 'history', 'polity', 'computer', 'science']),
+    selectedKeys: new Set(GK_CORE_SUBJECT_KEYS),
     questionCount: 20,
-    durationMinutes: 15
+    durationMinutes: 10
   };
 
   function getQuestionsForSubjectKey(key) {
+    if (!GK_CORE_SUBJECT_KEYS.includes(key)) return [];
     const db = AppState.db || {};
     const out = [];
-    if (key === 'national_ca' || key === 'rajasthan_ca') {
-      const dates = (db[key] && db[key].dates) || {};
-      Object.values(dates).forEach(d => { if (Array.isArray(d.questions)) out.push(...d.questions); });
-    } else if (['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].includes(key)) {
-      const sub = db.rajasthan_gk && db.rajasthan_gk[key];
-      if (sub && Array.isArray(sub.chapters)) {
-        sub.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
-      }
-      if (key === 'computer' && out.length === 0 && db.computer && Array.isArray(db.computer.chapters)) {
-        db.computer.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
-      }
-      if (key === 'science' && out.length === 0 && db.science && Array.isArray(db.science.chapters)) {
-        db.science.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
-      }
-    } else if (key.startsWith('lsa_')) {
-      const lsaKey = key.replace('lsa_', '');
-      const sub = db.lsa_subjects && db.lsa_subjects[lsaKey];
-      if (sub && Array.isArray(sub.chapters)) {
-        sub.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
-      }
+    const sub = db.rajasthan_gk && db.rajasthan_gk[key];
+    if (sub && Array.isArray(sub.chapters)) {
+      sub.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
+    }
+    if (key === 'computer' && out.length === 0 && db.computer && Array.isArray(db.computer.chapters)) {
+      db.computer.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
+    }
+    if (key === 'science' && out.length === 0 && db.science && Array.isArray(db.science.chapters)) {
+      db.science.chapters.forEach(c => { if (Array.isArray(c.questions)) out.push(...c.questions); });
     }
     return out;
   }
@@ -6350,6 +6330,11 @@ async function downloadAllSelectedBundles() {
   }
 
   function updateCustomTestSummaryUI() {
+    // Enforce strictly the 6 core GK keys
+    Array.from(customTestState.selectedKeys).forEach(k => {
+      if (!GK_CORE_SUBJECT_KEYS.includes(k)) customTestState.selectedKeys.delete(k);
+    });
+
     let totalPool = 0;
     customTestState.selectedKeys.forEach(k => {
       totalPool += getQuestionsForSubjectKey(k).length;
@@ -6357,33 +6342,18 @@ async function downloadAllSelectedBundles() {
 
     const availBadge = document.getElementById('ct-available-count');
     if (availBadge) availBadge.textContent = `${totalPool} प्रश्न उपलब्ध`;
-
-    document.querySelectorAll('.ct-count-card').forEach(btn => {
-      const cnt = parseInt(btn.getAttribute('data-count') || '20', 10);
-      const isAct = (cnt === customTestState.questionCount);
-      btn.classList.toggle('active', isAct);
-      btn.style.border = isAct ? '2px solid #2563eb' : '1.5px solid var(--border-color, #cbd5e1)';
-      btn.style.background = isAct ? 'rgba(37,99,235,0.1)' : 'var(--bg-card)';
-    });
-
-    const summaryEl = document.getElementById('ct-summary-banner');
-    if (summaryEl) {
-      const actualCount = Math.min(customTestState.questionCount, totalPool);
-      summaryEl.textContent = totalPool > 0
-        ? `🎯 चयनित: ${customTestState.selectedKeys.size} विषय • ${actualCount} प्रश्न • स्वचालित समय: ${customTestState.durationMinutes} मिनट`
-        : '⚠️ कृपया कम से कम 1 विषय चुनें।';
-    }
   }
 
   function startCustomTest() {
-    if (customTestState.selectedKeys.size === 0) {
-      showToast('⚠️ कृपया कम से कम 1 विषय चुनें!');
+    const validKeys = Array.from(customTestState.selectedKeys).filter(k => GK_CORE_SUBJECT_KEYS.includes(k));
+    if (validKeys.length === 0) {
+      showToast('⚠️ कृपया कम से कम 1 GK विषय चुनें!');
       return;
     }
 
     const pool = [];
     const selectedNames = [];
-    customTestState.selectedKeys.forEach(k => {
+    validKeys.forEach(k => {
       const qs = getQuestionsForSubjectKey(k);
       if (qs.length > 0) {
         pool.push(...qs);
@@ -6393,7 +6363,7 @@ async function downloadAllSelectedBundles() {
     });
 
     if (pool.length === 0) {
-      showToast('⚠️ चयनित विषयों में प्रश्न उपलब्ध नहीं हैं।');
+      showToast('⚠️ चयनित GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
@@ -6404,10 +6374,11 @@ async function downloadAllSelectedBundles() {
     }
 
     const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, Math.min(customTestState.questionCount, shuffled.length));
+    const targetCount = Math.min(customTestState.questionCount || 20, shuffled.length);
+    const selected = shuffled.slice(0, targetCount);
 
-    const minutes = customTestState.durationMinutes;
-    const titleLabel = `📝 कस्टम टेस्ट (${selected.length} प्रश्न • ${minutes} मिनट)`;
+    const minutes = Math.max(5, Math.round(selected.length * 0.5));
+    const titleLabel = `📝 GK कस्टम टेस्ट (${selected.length} प्रश्न • ${minutes} मिनट)`;
 
     openQuizWorkspace({
       type: 'custom_test',
@@ -6418,6 +6389,50 @@ async function downloadAllSelectedBundles() {
       subjectsLabel: selectedNames.slice(0, 3).join(', ') + (selectedNames.length > 3 ? ` +${selectedNames.length - 3}` : ''),
       questions: selected,
       durationMinutes: minutes,
+      autoStartTimer: true
+    });
+  }
+
+  function startGkRapidFire(questionCount = 20) {
+    const safeCount = questionCount === 50 ? 50 : 20;
+    const pool = [];
+
+    // Pull questions STRICTLY from the 6 core GK subjects (no CA, no LSA)
+    GK_CORE_SUBJECT_KEYS.forEach(key => {
+      const qs = getQuestionsForSubjectKey(key);
+      if (qs.length > 0) pool.push(...qs);
+    });
+
+    if (pool.length === 0) {
+      showToast('⚠️ मुख्य GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
+      return;
+    }
+
+    const sanitizedPool = [];
+    for (let i = 0; i < pool.length; i++) {
+      const rep = validateAndRepairQuestion(pool[i]);
+      if (rep) sanitizedPool.push(rep);
+    }
+
+    if (sanitizedPool.length === 0) {
+      showToast('⚠️ मुख्य GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
+      return;
+    }
+
+    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
+    const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
+    // Proportional time limit: 20 questions -> 10 min, 50 questions -> 25 min (0.5 min/question)
+    const durationMinutes = Math.max(5, Math.round(selected.length * 0.5));
+
+    openQuizWorkspace({
+      type: 'rapid_fire',
+      isSession: true,
+      subCategory: 'gk_rapid_fire',
+      dateKey: null,
+      title: `⚡ GK रैपिड-फायर (${selected.length} प्रश्न • ${durationMinutes} मिनट)`,
+      subjectsLabel: 'राजस्थान GK, कंप्यूटर व दैनिक विज्ञान (6 मुख्य विषय)',
+      questions: selected,
+      durationMinutes: durationMinutes,
       autoStartTimer: true
     });
   }
@@ -8629,6 +8644,11 @@ async function downloadAllSelectedBundles() {
       case 'start-rapid-mix': {
         const count = parseInt(el.getAttribute('data-count') || '10', 10);
         startRapidFireMix(count);
+        break;
+      }
+      case 'start-gk-rapid-fire': {
+        const count = parseInt(el.getAttribute('data-count') || '20', 10);
+        startGkRapidFire(count);
         break;
       }
       case 'toggle-focus-mode': {

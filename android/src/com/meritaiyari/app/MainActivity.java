@@ -875,6 +875,30 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String readLocalNotesAsset(final String fileName) {
+            if (fileName == null || !fileName.matches("^[a-z0-9_]+\\.json$")) {
+                return "";
+            }
+            InputStream in = null;
+            try {
+                in = getAssets().open("notes/" + fileName);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            } finally {
+                if (in != null) {
+                    try { in.close(); } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        @JavascriptInterface
         public void chooseGoogleAccount() {
             runOnUiThread(new Runnable() {
                 @Override

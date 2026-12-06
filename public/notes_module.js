@@ -10,9 +10,11 @@
   const FONT_SCALES = ['sm', 'md', 'lg', 'xl'];
   const STORAGE_FONT_KEY = 'mt_notes_font_scale';
   const STORAGE_LAST_CH_PREFIX = 'mt_notes_last_ch_';
+  const NOTES_DATA_VERSION = '20261206k';
 
   const state = {
     indexData: null,
+    indexError: null,
     subjectCache: new Map(),
     activeSubjectId: null,
     activeChapterIdx: 0,
@@ -137,6 +139,13 @@
     const root = getEl('notes-subjects-root');
     if (root) {
       root.addEventListener('click', function (e) {
+        const retryBtn = e.target.closest('[data-notes-retry="index"]');
+        if (retryBtn) {
+          state.indexError = null;
+          renderHub();
+          ensureIndexLoaded().then(() => renderHub());
+          return;
+        }
         const filterBtn = e.target.closest('[data-notes-group-filter]');
         if (filterBtn) {
           state.groupFilter = filterBtn.getAttribute('data-notes-group-filter') || 'all';
@@ -162,10 +171,15 @@
       });
     }
 
-    // In-chapter topic outline smooth jump
+    // In-chapter topic outline smooth jump & subject retry
     const article = getEl('notes-reader-content');
     if (article) {
       article.addEventListener('click', function (e) {
+        const retrySubBtn = e.target.closest('[data-notes-retry="subject"]');
+        if (retrySubBtn && state.activeSubjectId) {
+          openSubject(state.activeSubjectId, state.activeChapterIdx);
+          return;
+        }
         const tocBtn = e.target.closest('[data-jump-sec]');
         if (!tocBtn) return;
         const targetId = tocBtn.getAttribute('data-jump-sec');
@@ -188,21 +202,93 @@
     } catch (e) {}
   }
 
+  function loadJsonViaXhr(url) {
+    return new Promise((resolve, reject) => {
+      try {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText)) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (parseErr) {
+              reject(parseErr);
+            }
+          } else {
+            reject(new Error('XHR ' + xhr.status));
+          }
+        };
+        xhr.onerror = function () {
+          reject(new Error('XHR network error'));
+        };
+        xhr.send();
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function loadNotesJson(fileName) {
+    if (!/^[a-z0-9_]+\.json$/.test(fileName)) {
+      throw new Error('Invalid notes asset name');
+    }
+
+    // 1. Android APK Native Asset Bridge (instant, offline-first, bypasses file:// CORS)
+    const bridge = window.AndroidNative || window.AndroidInterface;
+    if (bridge && typeof bridge.readLocalNotesAsset === 'function') {
+      try {
+        const raw = bridge.readLocalNotesAsset(fileName);
+        if (raw && typeof raw === 'string' && raw.trim().length > 0) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {}
+    }
+
+    const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+
+    // 2. Under file:// (Android WebView fallback for older APK builds), XHR works with allowFileAccessFromFileURLs
+    if (isFileProtocol) {
+      const localCandidates = [
+        `./notes/${fileName}`,
+        `notes/${fileName}`,
+        `file:///android_asset/notes/${fileName}`
+      ];
+      for (const localUrl of localCandidates) {
+        try {
+          return await loadJsonViaXhr(localUrl);
+        } catch (e) {}
+      }
+    }
+
+    // 3. Standard HTTP/HTTPS web fetch (root-relative first, then relative fallback)
+    const webCandidates = [
+      `/notes/${fileName}?v=${NOTES_DATA_VERSION}`,
+      `./notes/${fileName}?v=${NOTES_DATA_VERSION}`
+    ];
+    let lastErr = null;
+    for (const url of webCandidates) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return await resp.json();
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Unable to load ' + fileName);
+  }
+
   async function ensureIndexLoaded() {
     if (state.indexData) return state.indexData;
     if (state.loadingIndex) return null;
     state.loadingIndex = true;
+    state.indexError = null;
     try {
-      const resp = await fetch('/notes/index.json?v=20261206g');
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      state.indexData = await resp.json();
+      state.indexData = await loadNotesJson('index.json');
       return state.indexData;
     } catch (err) {
-      const root = getEl('notes-subjects-root');
-      if (root) {
-        root.innerHTML =
-          '<div class="mt-notes-empty">नोट्स सूची लोड करने में समस्या आई। कृपया पुनः प्रयास करें।</div>';
-      }
+      state.indexError = err ? String(err.message || err) : 'Load failed';
       return null;
     } finally {
       state.loadingIndex = false;
@@ -218,7 +304,12 @@
     const root = getEl('notes-subjects-root');
     if (!root) return;
     if (!state.indexData || !Array.isArray(state.indexData.subjects)) {
-      root.innerHTML = '<div class="mt-notes-loading">नोट्स सूची लोड हो रही है...</div>';
+      if (state.indexError) {
+        root.innerHTML =
+          '<div class="mt-notes-empty">नोट्स सूची लोड करने में समस्या आई।<div style="margin-top:12px;"><button type="button" class="mt-notes-filter-btn active" data-notes-retry="index">पुनः प्रयास करें</button></div></div>';
+      } else {
+        root.innerHTML = '<div class="mt-notes-loading">नोट्स सूची लोड हो रही है...</div>';
+      }
       return;
     }
 
@@ -344,13 +435,12 @@
     let sub = state.subjectCache.get(subjectId);
     if (!sub) {
       try {
-        const resp = await fetch(`/notes/${encodeURIComponent(subjectId)}.json?v=20261206g`);
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        sub = await resp.json();
+        sub = await loadNotesJson(`${subjectId}.json`);
         state.subjectCache.set(subjectId, sub);
       } catch (err) {
         if (article) {
-          article.innerHTML = '<div class="mt-notes-empty">इस विषय के नोट्स लोड नहीं हो सके। कृपया पुनः प्रयास करें।</div>';
+          article.innerHTML =
+            '<div class="mt-notes-empty">इस विषय के नोट्स लोड नहीं हो सके।<div style="margin-top:12px;"><button type="button" class="mt-notes-filter-btn active" data-notes-retry="subject">पुनः प्रयास करें</button></div></div>';
         }
         return;
       }

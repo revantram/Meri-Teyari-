@@ -53,7 +53,11 @@ jobs:
           sed -i 's|src="/initial_data.js|src="./initial_data.js|g' dist/index.html
           sed -i 's|src="/parser.js|src="./parser.js|g' dist/index.html
           sed -i 's|src="/special_info_seed.js|src="./special_info_seed.js|g' dist/index.html
+          sed -i 's|src="/notes_module.js|src="./notes_module.js|g' dist/index.html
           sed -i 's|src="/app.js|src="./app.js|g' dist/index.html
+          test -f dist/notes_module.js
+          test -f dist/notes/index.json
+          grep -q 'src="./notes_module.js' dist/index.html
 
       - name: Verify Firebase google-services.json
         env:
