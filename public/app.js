@@ -508,7 +508,7 @@
   function isStrictVerifiedAdmin(prof) {
     if (!prof || prof.googleAuthVerified !== true) return false;
     const email = String(prof.email || '').trim().toLowerCase();
-    const phone = String(prof.phone || '').replace(/\D/g, '').trim();
+    const phone = String(prof.phone || '').replace(/\D/g, '').slice(-10);
     return email === ADMIN_VERIFIED_EMAIL && phone === ADMIN_VERIFIED_PHONE;
   }
 
@@ -6833,22 +6833,52 @@ async function downloadAllSelectedBundles() {
     }
   }
 
+  function getResolvedAdminProfileCandidate() {
+    let prof = null;
+    try { prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+    const liveFb = currentFirebaseUser
+      || (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function' ? window.MTCloud.getCurrentUser() : null)
+      || getNativeFirebaseUserObj();
+    if (liveFb && liveFb.email) {
+      const liveEmail = String(liveFb.email).trim().toLowerCase();
+      if (!prof || String(prof.email || '').trim().toLowerCase() !== liveEmail) {
+        prof = {
+          uid: liveFb.uid || '',
+          displayName: liveFb.displayName || resolveGoogleDisplayName('', liveEmail),
+          email: liveEmail,
+          phone: (prof && String(prof.email || '').trim().toLowerCase() === liveEmail ? prof.phone : '') || '',
+          photoURL: liveFb.photoURL || '',
+          googleAuth: true,
+          googleAuthVerified: true
+        };
+      } else {
+        prof.googleAuth = true;
+        prof.googleAuthVerified = true;
+      }
+    }
+    return prof;
+  }
+
   async function submitAdminLogin() {
     const errEl = document.getElementById('admin-login-error');
     const phoneInput = document.getElementById('input-admin-phone');
-    let prof = null;
-    try { prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+    const prof = getResolvedAdminProfileCandidate();
 
     // STRICT: Only allow admin phone confirmation if the currently verified Google Sign-In account IS revantrambhati@gmail.com
-    if (prof && prof.googleAuthVerified === true && String(prof.email || '').toLowerCase() === ADMIN_VERIFIED_EMAIL) {
-      const enteredPhone = String(phoneInput ? phoneInput.value : '').replace(/\D/g, '').trim();
+    if (prof && prof.googleAuthVerified === true && String(prof.email || '').trim().toLowerCase() === ADMIN_VERIFIED_EMAIL) {
+      const enteredPhone = String(phoneInput ? phoneInput.value : '').replace(/\D/g, '').slice(-10);
       if (enteredPhone === ADMIN_VERIFIED_PHONE) {
         prof.phone = ADMIN_VERIFIED_PHONE;
         prof.role = 'admin';
+        localStorage.removeItem('mt_admin_mode_manual_off');
+        localStorage.setItem('mt_admin_mode_active', 'true');
+        AppState.isAdminMode = true;
         await MT_SessionStore.save(prof);
         updateAuthProfileUI(prof);
-        closeModal('modal-admin-login');
+        updateAdminModeUI();
         if (phoneInput) phoneInput.value = '';
+        if (errEl) errEl.style.display = 'none';
+        openSubPage('view-profile', null);
         showToast('🛡️ सत्यापित एडमिन मोड सक्रिय हो गया!');
         return;
       }
@@ -6870,6 +6900,7 @@ async function downloadAllSelectedBundles() {
   function logoutAdminMode() {
     AppState.isAdminMode = false;
     localStorage.removeItem('mt_admin_mode_active');
+    localStorage.setItem('mt_admin_mode_manual_off', 'true');
     showToast('🔒 एडमिन मोड समाप्त। सामान्य यूज़र मोड सक्रिय।');
     updateAdminModeUI();
   }
@@ -7854,6 +7885,12 @@ async function downloadAllSelectedBundles() {
         if (profBadge && mainBadge) {
           profBadge.textContent = mainBadge.textContent;
         }
+        const curCandidate = getResolvedAdminProfileCandidate();
+        if (isStrictVerifiedAdmin(curCandidate) && localStorage.getItem('mt_admin_mode_manual_off') !== 'true') {
+          AppState.isAdminMode = true;
+          localStorage.setItem('mt_admin_mode_active', 'true');
+        }
+        updateAdminModeUI();
         openSubPage('view-profile', 'profile_page');
         break;
       }
@@ -8031,11 +8068,19 @@ async function downloadAllSelectedBundles() {
         if (errEl) errEl.style.display = 'none';
         const phoneBox = document.getElementById('admin-phone-verify-box');
         const googleBtn = document.getElementById('btn-admin-google-signin');
-        let curProf = null;
-        try { curProf = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null'); } catch(e) {}
+        const curProf = getResolvedAdminProfileCandidate();
         const isSignedInAsAdminEmail = Boolean(
-          curProf && curProf.googleAuthVerified === true && String(curProf.email || '').toLowerCase() === ADMIN_VERIFIED_EMAIL
+          curProf && curProf.googleAuthVerified === true && String(curProf.email || '').trim().toLowerCase() === ADMIN_VERIFIED_EMAIL
         );
+        // If already signed in with verified admin email & verified phone, unlock Admin Mode immediately!
+        if (isStrictVerifiedAdmin(curProf)) {
+          localStorage.removeItem('mt_admin_mode_manual_off');
+          localStorage.setItem('mt_admin_mode_active', 'true');
+          AppState.isAdminMode = true;
+          updateAdminModeUI();
+          showToast('🛡️ सत्यापित एडमिन मोड सक्रिय हो गया!');
+          break;
+        }
         if (phoneBox) phoneBox.style.display = isSignedInAsAdminEmail ? 'block' : 'none';
         if (googleBtn) googleBtn.style.display = isSignedInAsAdminEmail ? 'none' : 'flex';
         openSubPage('view-admin-login', 'admin_login_page');
