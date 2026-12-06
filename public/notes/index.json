@@ -1,0 +1,1610 @@
+{
+  "version": "20261206g",
+  "subjects": [
+    {
+      "id": "geography",
+      "group": "gk",
+      "num": "01",
+      "title": "राजस्थान का भूगोल",
+      "subtitle": "Rajasthan Geography • 23 अध्याय संपूर्ण नोट्स",
+      "docUrl": null,
+      "chapterCount": 23,
+      "blockCount": 3702,
+      "chapters": [
+        {
+          "id": "geography_nch_1",
+          "title": "अध्याय-1: राजस्थान की स्थिति एवं विस्तार",
+          "blockCount": 60
+        },
+        {
+          "id": "geography_nch_2",
+          "title": "अध्याय-2: राजस्थान की जलवायु",
+          "blockCount": 144
+        },
+        {
+          "id": "geography_nch_3",
+          "title": "अध्याय-3: राजस्थान के भौतिक विभाग",
+          "blockCount": 262
+        },
+        {
+          "id": "geography_nch_4",
+          "title": "अध्याय-4: राजस्थान का अपवाह तंत्र",
+          "blockCount": 388
+        },
+        {
+          "id": "geography_nch_5",
+          "title": "अध्याय-5: राजस्थान की झीलें",
+          "blockCount": 264
+        },
+        {
+          "id": "geography_nch_6",
+          "title": "अध्याय-6: राजस्थान की सिंचाई परियोजना",
+          "blockCount": 305
+        },
+        {
+          "id": "geography_nch_7",
+          "title": "अध्याय-7: मृदा (मिट्टी)",
+          "blockCount": 94
+        },
+        {
+          "id": "geography_nch_8",
+          "title": "अध्याय-8: राजस्थान के वन",
+          "blockCount": 152
+        },
+        {
+          "id": "geography_nch_9",
+          "title": "अध्याय-9: वन्य जीव संरक्षण",
+          "blockCount": 340
+        },
+        {
+          "id": "geography_nch_10",
+          "title": "अध्याय-10: राजस्थान में कृषि",
+          "blockCount": 215
+        },
+        {
+          "id": "geography_nch_11",
+          "title": "अध्याय-11: राजस्थान में 20वीं पशुगणना एवं पशुधन",
+          "blockCount": 239
+        },
+        {
+          "id": "geography_nch_12",
+          "title": "अध्याय-12: राजस्थान में खनिज संसाधन",
+          "blockCount": 250
+        },
+        {
+          "id": "geography_nch_13",
+          "title": "अध्याय-13: राजस्थान में ऊर्जा विकास",
+          "blockCount": 99
+        },
+        {
+          "id": "geography_nch_14",
+          "title": "अध्याय-14: राजस्थान में औद्योगिक विकास एवं उद्योग",
+          "blockCount": 102
+        },
+        {
+          "id": "geography_nch_15",
+          "title": "अध्याय-15: राजस्थान में वित्तीय संगठन",
+          "blockCount": 24
+        },
+        {
+          "id": "geography_nch_16",
+          "title": "अध्याय-16: राजस्थान में पर्यटन विकास",
+          "blockCount": 167
+        },
+        {
+          "id": "geography_nch_17",
+          "title": "अध्याय-17: राजस्थान में परिवहन",
+          "blockCount": 142
+        },
+        {
+          "id": "geography_nch_18",
+          "title": "अध्याय-18: राजस्थान जनगणना 2011",
+          "blockCount": 46
+        },
+        {
+          "id": "geography_nch_19",
+          "title": "अध्याय-19: राजस्थान में साक्षरता",
+          "blockCount": 25
+        },
+        {
+          "id": "geography_nch_20",
+          "title": "अध्याय-20: राजस्थान के प्रमुख अनुसंधान केंद्र",
+          "blockCount": 43
+        },
+        {
+          "id": "geography_nch_21",
+          "title": "अध्याय-21: राज्य प्रतीक एवं विरासत",
+          "blockCount": 87
+        },
+        {
+          "id": "geography_nch_22",
+          "title": "अध्याय-22: राजस्थान के भौगोलिक क्षेत्र",
+          "blockCount": 88
+        },
+        {
+          "id": "geography_nch_23",
+          "title": "अध्याय-23: राजस्थान के जिले और संभाग",
+          "blockCount": 61
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "group": "gk",
+      "num": "02",
+      "title": "राजस्थान का इतिहास",
+      "subtitle": "Rajasthan History • 23 अध्याय संपूर्ण नोट्स",
+      "docUrl": null,
+      "chapterCount": 23,
+      "blockCount": 3662,
+      "chapters": [
+        {
+          "id": "history_nch_1",
+          "title": "अध्याय-1: इतिहास का काल विभाजन",
+          "blockCount": 202
+        },
+        {
+          "id": "history_nch_2",
+          "title": "अध्याय-2: राजस्थान के पुरातात्विक स्रोत",
+          "blockCount": 137
+        },
+        {
+          "id": "history_nch_3",
+          "title": "अध्याय-3: गुर्जर-प्रतिहार वंश",
+          "blockCount": 95
+        },
+        {
+          "id": "history_nch_4",
+          "title": "अध्याय-4: जोधपुर के राठौड़",
+          "blockCount": 409
+        },
+        {
+          "id": "history_nch_5",
+          "title": "अध्याय-5: बीकानेर के राठौड़",
+          "blockCount": 226
+        },
+        {
+          "id": "history_nch_6",
+          "title": "अध्याय-6: मेवाड़ का गुहिल वंश",
+          "blockCount": 567
+        },
+        {
+          "id": "history_nch_7",
+          "title": "अध्याय-7: आमेर के कछवाहा",
+          "blockCount": 289
+        },
+        {
+          "id": "history_nch_8",
+          "title": "अध्याय-8: राजस्थान के चौहान",
+          "blockCount": 191
+        },
+        {
+          "id": "history_nch_9",
+          "title": "अध्याय-9: बूंदी के (हाड़ा) चौहान",
+          "blockCount": 86
+        },
+        {
+          "id": "history_nch_10",
+          "title": "अध्याय-10: अलवर का इतिहास",
+          "blockCount": 52
+        },
+        {
+          "id": "history_nch_11",
+          "title": "अध्याय-11: जैसलमेर का इतिहास",
+          "blockCount": 65
+        },
+        {
+          "id": "history_nch_12",
+          "title": "अध्याय-12: भरतपुर का इतिहास",
+          "blockCount": 76
+        },
+        {
+          "id": "history_nch_13",
+          "title": "अध्याय-13: किशनगढ़ के राठौड़",
+          "blockCount": 26
+        },
+        {
+          "id": "history_nch_14",
+          "title": "अध्याय-14: करौली का इतिहास",
+          "blockCount": 16
+        },
+        {
+          "id": "history_nch_15",
+          "title": "अध्याय-15: रियासतें एवं ब्रिटिश संधियां",
+          "blockCount": 42
+        },
+        {
+          "id": "history_nch_16",
+          "title": "अध्याय-16: 1857 की क्रांति",
+          "blockCount": 166
+        },
+        {
+          "id": "history_nch_17",
+          "title": "अध्याय-17: राजस्थान में किसान आंदोलन",
+          "blockCount": 205
+        },
+        {
+          "id": "history_nch_18",
+          "title": "अध्याय-18: राजस्थान के प्रजामंडल",
+          "blockCount": 175
+        },
+        {
+          "id": "history_nch_19",
+          "title": "अध्याय-19: संविधान सभा",
+          "blockCount": 21
+        },
+        {
+          "id": "history_nch_20",
+          "title": "अध्याय-20: राजस्थान एकीकरण",
+          "blockCount": 81
+        },
+        {
+          "id": "history_nch_21",
+          "title": "अध्याय-21: स्वतंत्रता आंदोलन और संगठन",
+          "blockCount": 59
+        },
+        {
+          "id": "history_nch_22",
+          "title": "अध्याय-22: राजस्थान के प्रमुख व्यक्तित्व",
+          "blockCount": 161
+        },
+        {
+          "id": "history_nch_23",
+          "title": "अध्याय-23: राजस्थान की प्रसिद्ध महिला",
+          "blockCount": 148
+        }
+      ]
+    },
+    {
+      "id": "art_culture",
+      "group": "gk",
+      "num": "03",
+      "title": "राजस्थान कला एवं संस्कृति",
+      "subtitle": "Rajasthan Art & Culture • 25 अध्याय संपूर्ण नोट्स",
+      "docUrl": null,
+      "chapterCount": 25,
+      "blockCount": 2784,
+      "chapters": [
+        {
+          "id": "art_culture_nch_1",
+          "title": "अध्याय-1: राजस्थान के दुर्ग",
+          "blockCount": 280
+        },
+        {
+          "id": "art_culture_nch_2",
+          "title": "अध्याय-2: राजस्थान की प्रमुख छतरियां",
+          "blockCount": 89
+        },
+        {
+          "id": "art_culture_nch_3",
+          "title": "अध्याय-3: राजस्थान के प्रमुख महल",
+          "blockCount": 264
+        },
+        {
+          "id": "art_culture_nch_4",
+          "title": "अध्याय-4: राजस्थान में स्थित प्रमुख मंदिर/मस्जिद",
+          "blockCount": 411
+        },
+        {
+          "id": "art_culture_nch_5",
+          "title": "अध्याय-5: लोक देवता",
+          "blockCount": 145
+        },
+        {
+          "id": "art_culture_nch_6",
+          "title": "अध्याय-6: लोक देवियां",
+          "blockCount": 89
+        },
+        {
+          "id": "art_culture_nch_7",
+          "title": "अध्याय-7: राजस्थान में सम्प्रदाय",
+          "blockCount": 183
+        },
+        {
+          "id": "art_culture_nch_8",
+          "title": "अध्याय-8: राजस्थान के त्यौहार",
+          "blockCount": 125
+        },
+        {
+          "id": "art_culture_nch_9",
+          "title": "अध्याय-9: राजस्थान के मेले",
+          "blockCount": 89
+        },
+        {
+          "id": "art_culture_nch_10",
+          "title": "अध्याय-10: राजस्थान के आभूषण और वेशभूषा",
+          "blockCount": 39
+        },
+        {
+          "id": "art_culture_nch_11",
+          "title": "अध्याय-11: राजस्थान के नृत्य",
+          "blockCount": 52
+        },
+        {
+          "id": "art_culture_nch_12",
+          "title": "अध्याय-12: राजस्थान के प्रमुख लोकगीत",
+          "blockCount": 24
+        },
+        {
+          "id": "art_culture_nch_13",
+          "title": "अध्याय-13: राजस्थान में लोकनाट्य",
+          "blockCount": 32
+        },
+        {
+          "id": "art_culture_nch_14",
+          "title": "अध्याय-14: राजस्थान के वाद्य यंत्र",
+          "blockCount": 101
+        },
+        {
+          "id": "art_culture_nch_15",
+          "title": "अध्याय-15: राजस्थान की चित्र शैलियां",
+          "blockCount": 58
+        },
+        {
+          "id": "art_culture_nch_16",
+          "title": "अध्याय-16: राजस्थान की हस्तशिल्प",
+          "blockCount": 58
+        },
+        {
+          "id": "art_culture_nch_17",
+          "title": "अध्याय-17: राजस्थान की जनजातियाँ (Tribes of Rajasthan)",
+          "blockCount": 69
+        },
+        {
+          "id": "art_culture_nch_18",
+          "title": "अध्याय-18: राजस्थानी भाषा एवं बोलियाँ (Rajasthani Language & Dialects)",
+          "blockCount": 35
+        },
+        {
+          "id": "art_culture_nch_19",
+          "title": "अध्याय-19: राजस्थानी साहित्य और प्रमुख साहित्यकार (Literature & Authors)",
+          "blockCount": 31
+        },
+        {
+          "id": "art_culture_nch_20",
+          "title": "अध्याय-20: प्रमुख ऐतिहासिक ग्रंथ और उनके रचनाकार (Historical Texts)",
+          "blockCount": 82
+        },
+        {
+          "id": "art_culture_nch_21",
+          "title": "अध्याय-21: राजस्थान की साहित्य अकादमियां एवं सांस्कृतिक संस्थान (Cultural Academies)",
+          "blockCount": 31
+        },
+        {
+          "id": "art_culture_nch_22",
+          "title": "अध्याय-22: रियासतें और उनके ऐतिहासिक सिक्के (Princely Coins)",
+          "blockCount": 27
+        },
+        {
+          "id": "art_culture_nch_23",
+          "title": "अध्याय-23: राजस्थान में प्रथम व्यक्तित्व और पद (Historical Firsts)",
+          "blockCount": 201
+        },
+        {
+          "id": "art_culture_nch_24",
+          "title": "अध्याय-24: राजस्थान के जिलों व नगरों के प्रसिद्ध उपनाम (District Nicknames)",
+          "blockCount": 38
+        },
+        {
+          "id": "art_culture_nch_25",
+          "title": "अध्याय-25: सोलह संस्कार, रीति रिवाज एवं सामाजिक प्रथाएं (Customs & Rituals)",
+          "blockCount": 53
+        }
+      ]
+    },
+    {
+      "id": "polity",
+      "group": "gk",
+      "num": "04",
+      "title": "राजस्थान राजव्यवस्था (Polity)",
+      "subtitle": "Rajasthan Polity • 17 अध्याय संपूर्ण नोट्स",
+      "docUrl": null,
+      "chapterCount": 17,
+      "blockCount": 453,
+      "chapters": [
+        {
+          "id": "polity_nch_1",
+          "title": "अध्याय-1: राज्यपाल (Governor)",
+          "blockCount": 72
+        },
+        {
+          "id": "polity_nch_2",
+          "title": "अध्याय-2: मुख्यमंत्री (Chief Minister)",
+          "blockCount": 38
+        },
+        {
+          "id": "polity_nch_3",
+          "title": "अध्याय-3: राज्य मंत्रिपरिषद (Council of Ministers)",
+          "blockCount": 23
+        },
+        {
+          "id": "polity_nch_4",
+          "title": "अध्याय-4: राजस्थान मंत्रिमंडल और सचिवालय (Cabinet & Secretariat)",
+          "blockCount": 14
+        },
+        {
+          "id": "polity_nch_5",
+          "title": "अध्याय-5: राजस्थान उच्च न्यायालय (High Court & Subordinate Courts)",
+          "blockCount": 29
+        },
+        {
+          "id": "polity_nch_6",
+          "title": "अध्याय-6: महाधिवक्ता (Advocate General)",
+          "blockCount": 12
+        },
+        {
+          "id": "polity_nch_7",
+          "title": "अध्याय-7: राजस्थान लोक सेवा आयोग (RPSC)",
+          "blockCount": 23
+        },
+        {
+          "id": "polity_nch_8",
+          "title": "अध्याय-8: राजस्थान राज्य निर्वाचन आयोग (State Election Commission)",
+          "blockCount": 13
+        },
+        {
+          "id": "polity_nch_9",
+          "title": "अध्याय-9: राजस्थान राज्य मानवाधिकार आयोग (SHRC)",
+          "blockCount": 15
+        },
+        {
+          "id": "polity_nch_10",
+          "title": "अध्याय-10: राजस्थान राज्य महिला आयोग (State Women Commission)",
+          "blockCount": 10
+        },
+        {
+          "id": "polity_nch_11",
+          "title": "अध्याय-11: राज्य सूचना आयोग (State Information Commission)",
+          "blockCount": 13
+        },
+        {
+          "id": "polity_nch_12",
+          "title": "अध्याय-12: राजस्थान लोकायुक्त एवं उप-लोकायुक्त (Lokayukta)",
+          "blockCount": 16
+        },
+        {
+          "id": "polity_nch_13",
+          "title": "अध्याय-13: राजस्थान विधान मंडल (Vidhan Sabha)",
+          "blockCount": 25
+        },
+        {
+          "id": "polity_nch_14",
+          "title": "अध्याय-14: राजस्थान में पंचायती राज एवं नगरीय स्वशासन (73rd/74th Act)",
+          "blockCount": 36
+        },
+        {
+          "id": "polity_nch_15",
+          "title": "अध्याय-15: महत्वपूर्ण संवैधानिक अनुच्छेद (Important Articles)",
+          "blockCount": 30
+        },
+        {
+          "id": "polity_nch_16",
+          "title": "अध्याय-16: महत्वपूर्ण संविधान संशोधन (Constitutional Amendments)",
+          "blockCount": 18
+        },
+        {
+          "id": "polity_nch_17",
+          "title": "अध्याय-17: महत्वपूर्ण पदाधिकारी एवं वर्तमान प्रशासनिक व्यवस्था",
+          "blockCount": 16
+        }
+      ]
+    },
+    {
+      "id": "computer",
+      "group": "gk",
+      "num": "05",
+      "title": "कम्प्यूटर ज्ञान",
+      "subtitle": "Computer Awareness & Applications",
+      "docUrl": "https://docs.google.com/document/d/1MCsTwYK3XRTuEaTKaBmW3-8QhEwVwZswN2iTAbIsW2E/edit?usp=drivesdk",
+      "chapterCount": 13,
+      "blockCount": 1819,
+      "chapters": [
+        {
+          "id": "computer_nch_1",
+          "title": "अध्याय 1: कम्प्यूटर का परिचय",
+          "blockCount": 218
+        },
+        {
+          "id": "computer_nch_2",
+          "title": "अध्याय 2: कंप्यूटर हार्डवेयर",
+          "blockCount": 198
+        },
+        {
+          "id": "computer_nch_3",
+          "title": "अध्याय 3: कंप्यूटर सॉफ्टवेयर",
+          "blockCount": 76
+        },
+        {
+          "id": "computer_nch_4",
+          "title": "अध्याय 4: कंप्यूटर मेमोरी",
+          "blockCount": 97
+        },
+        {
+          "id": "computer_nch_5",
+          "title": "अध्याय 5: ऑपरेटिंग सिस्टम",
+          "blockCount": 61
+        },
+        {
+          "id": "computer_nch_6",
+          "title": "अध्याय 6: माइक्रोसॉफ्ट ऑफिस",
+          "blockCount": 406
+        },
+        {
+          "id": "computer_nch_7",
+          "title": "अध्याय 7: प्रोग्रामिंग भाषा",
+          "blockCount": 26
+        },
+        {
+          "id": "computer_nch_8",
+          "title": "अध्याय 8: Shortcut Keys",
+          "blockCount": 133
+        },
+        {
+          "id": "computer_nch_9",
+          "title": "अध्याय 9: कंप्यूटर फुल फॉर्म्स",
+          "blockCount": 160
+        },
+        {
+          "id": "computer_nch_10",
+          "title": "अध्याय 10: कंप्यूटर की महत्वपूर्ण शब्दावली",
+          "blockCount": 155
+        },
+        {
+          "id": "computer_nch_11",
+          "title": "अध्याय 11: इंटरनेट",
+          "blockCount": 154
+        },
+        {
+          "id": "computer_nch_12",
+          "title": "अध्याय 12: File Extensions",
+          "blockCount": 102
+        },
+        {
+          "id": "computer_nch_13",
+          "title": "अध्याय 13: वायरस और एंटीवायरस",
+          "blockCount": 33
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "group": "gk",
+      "num": "06",
+      "title": "दैनिक विज्ञान",
+      "subtitle": "Everyday Science • भौतिकी, रसायन व जीव विज्ञान",
+      "docUrl": "https://docs.google.com/document/d/1IC7H_UW_CX3PwwFygE7Gg-mrEMyfwivNYjq-mU-OyqY/edit?usp=drivesdk",
+      "chapterCount": 22,
+      "blockCount": 2905,
+      "chapters": [
+        {
+          "id": "science_nch_1",
+          "title": "अध्याय 1: तत्व यौगिक एवं मिश्रण",
+          "blockCount": 75
+        },
+        {
+          "id": "science_nch_2",
+          "title": "अध्याय 2: भौतिक एवं रासायनिक परिवर्तन",
+          "blockCount": 59
+        },
+        {
+          "id": "science_nch_3",
+          "title": "अध्याय 3: अम्ल, क्षारक एवं लवण",
+          "blockCount": 152
+        },
+        {
+          "id": "science_nch_4",
+          "title": "अध्याय 4: धातु एवं अधातु",
+          "blockCount": 297
+        },
+        {
+          "id": "science_nch_5",
+          "title": "अध्याय 5: प्रकाश (Light)",
+          "blockCount": 130
+        },
+        {
+          "id": "science_nch_6",
+          "title": "अध्याय 6: लेंस (Lens)",
+          "blockCount": 103
+        },
+        {
+          "id": "science_nch_7",
+          "title": "अध्याय 7: विद्युत धारा (Electric Current)",
+          "blockCount": 109
+        },
+        {
+          "id": "science_nch_8",
+          "title": "अध्याय 8: न्यूटन की गति के नियम",
+          "blockCount": 23
+        },
+        {
+          "id": "science_nch_9",
+          "title": "अध्याय 9: ध्वनि (Sound)",
+          "blockCount": 34
+        },
+        {
+          "id": "science_nch_10",
+          "title": "अध्याय 10: मानव तंत्रिका तंत्र",
+          "blockCount": 161
+        },
+        {
+          "id": "science_nch_11",
+          "title": "अध्याय 11: शरीर का नियंत्रण एवं समन्वय",
+          "blockCount": 148
+        },
+        {
+          "id": "science_nch_12",
+          "title": "अध्याय 12: रक्त परिसंचरण तंत्र",
+          "blockCount": 154
+        },
+        {
+          "id": "science_nch_13",
+          "title": "अध्याय 13: पाचन तंत्र",
+          "blockCount": 149
+        },
+        {
+          "id": "science_nch_14",
+          "title": "अध्याय 14: उत्सर्जन तंत्र",
+          "blockCount": 40
+        },
+        {
+          "id": "science_nch_15",
+          "title": "अध्याय 15: मानव रोग (Human Diseases)",
+          "blockCount": 388
+        },
+        {
+          "id": "science_nch_16",
+          "title": "अध्याय 16: कोशिका",
+          "blockCount": 128
+        },
+        {
+          "id": "science_nch_17",
+          "title": "अध्याय 17: आहार और पोषण",
+          "blockCount": 153
+        },
+        {
+          "id": "science_nch_18",
+          "title": "अध्याय 18: आनुवंशिकी",
+          "blockCount": 162
+        },
+        {
+          "id": "science_nch_19",
+          "title": "अध्याय 19: पारितंत्र (Ecosystem)",
+          "blockCount": 149
+        },
+        {
+          "id": "science_nch_20",
+          "title": "अध्याय 20: पादपों का आर्थिक महत्व",
+          "blockCount": 142
+        },
+        {
+          "id": "science_nch_21",
+          "title": "अध्याय 21: जन्तुओं का आर्थिक महत्व",
+          "blockCount": 113
+        },
+        {
+          "id": "science_nch_22",
+          "title": "अध्याय 22: भारतीय अंतरिक्ष अनुसंधान",
+          "blockCount": 36
+        }
+      ]
+    },
+    {
+      "id": "anatomy",
+      "group": "lsa",
+      "num": "01",
+      "title": "वेटरनरी एनाटॉमी",
+      "subtitle": "Veterinary Anatomy • शरीर रचना विज्ञान",
+      "docUrl": "https://docs.google.com/document/d/17byufTsYpXTfYHLDEKd_0k45oWB386Kv3dOKeXsCeT8/edit?usp=drivesdk",
+      "chapterCount": 14,
+      "blockCount": 2824,
+      "chapters": [
+        {
+          "id": "anatomy_nch_1",
+          "title": "अध्याय 1: पशु शरीर रचना का प्रारम्भिक ज्ञान",
+          "blockCount": 69
+        },
+        {
+          "id": "anatomy_nch_2",
+          "title": "अध्याय 2: अस्थियां (Bones)",
+          "blockCount": 165
+        },
+        {
+          "id": "anatomy_nch_3",
+          "title": "अध्याय 3: पशु कंकाल (Animal Skeleton)",
+          "blockCount": 411
+        },
+        {
+          "id": "anatomy_nch_4",
+          "title": "अध्याय 4: संधि विज्ञान",
+          "blockCount": 148
+        },
+        {
+          "id": "anatomy_nch_5",
+          "title": "अध्याय 5: गोवंश की मांसपेशियां",
+          "blockCount": 40
+        },
+        {
+          "id": "anatomy_nch_6",
+          "title": "अध्याय 6: अध्यावरणीय तंत्र",
+          "blockCount": 194
+        },
+        {
+          "id": "anatomy_nch_7",
+          "title": "अध्याय 7: जन्तु कोशिका (Animal Cell)",
+          "blockCount": 218
+        },
+        {
+          "id": "anatomy_nch_8",
+          "title": "अध्याय 8: जन्तु उत्तक (Animal Tissue)",
+          "blockCount": 208
+        },
+        {
+          "id": "anatomy_nch_9",
+          "title": "अध्याय 9: पाचन तंत्र (Digestive System)",
+          "blockCount": 528
+        },
+        {
+          "id": "anatomy_nch_10",
+          "title": "अध्याय 10: Respiratory System",
+          "blockCount": 177
+        },
+        {
+          "id": "anatomy_nch_11",
+          "title": "अध्याय 11: रक्त परिसंचरण तथा परिवहन तंत्र",
+          "blockCount": 212
+        },
+        {
+          "id": "anatomy_nch_12",
+          "title": "अध्याय 12: उत्सर्जन तंत्र (Excretory System)",
+          "blockCount": 142
+        },
+        {
+          "id": "anatomy_nch_13",
+          "title": "अध्याय 13: प्रजनन तंत्र (Reproductive System)",
+          "blockCount": 304
+        },
+        {
+          "id": "anatomy_nch_14",
+          "title": "अध्याय 14: पोल्ट्री में अनुपस्थित संरचनाएं (महत्वपूर्ण सारांश)",
+          "blockCount": 8
+        }
+      ]
+    },
+    {
+      "id": "physiology",
+      "group": "lsa",
+      "num": "02",
+      "title": "वेटरनरी फिजियोलॉजी",
+      "subtitle": "Veterinary Physiology • शरीर क्रिया विज्ञान",
+      "docUrl": "https://docs.google.com/document/d/1Ex3ukAulCLLR3fUXmT7xycOw037GFDaKnWSmWEpJKMk/edit?usp=drivesdk",
+      "chapterCount": 12,
+      "blockCount": 991,
+      "chapters": [
+        {
+          "id": "physiology_nch_1",
+          "title": "अध्याय 1: रक्त के संगठन एवं कार्य (Blood Composition)",
+          "blockCount": 105
+        },
+        {
+          "id": "physiology_nch_2",
+          "title": "अध्याय 2: कणिकामय WBC एवं रक्त कोशिकाएँ",
+          "blockCount": 104
+        },
+        {
+          "id": "physiology_nch_3",
+          "title": "अध्याय 3: श्वसन तंत्र एवं ऑक्सीहीमोग्लोबिन (Respiration)",
+          "blockCount": 82
+        },
+        {
+          "id": "physiology_nch_4",
+          "title": "अध्याय 4: हृदय चक्र एवं परिसंचरण (Cardiovascular System)",
+          "blockCount": 70
+        },
+        {
+          "id": "physiology_nch_5",
+          "title": "अध्याय 5: प्रतिरक्षा तंत्र (Immunity)",
+          "blockCount": 105
+        },
+        {
+          "id": "physiology_nch_6",
+          "title": "अध्याय 6: अयन एवं दुग्ध स्रावण (Udder & Lactation)",
+          "blockCount": 85
+        },
+        {
+          "id": "physiology_nch_7",
+          "title": "अध्याय 7: पाचन तंत्र की क्रियाविधि (Digestive Physiology)",
+          "blockCount": 75
+        },
+        {
+          "id": "physiology_nch_8",
+          "title": "अध्याय 8: कार्बोहाइड्रेट उपापचय एवं ग्लाइकोलिसिस (Glycolysis)",
+          "blockCount": 76
+        },
+        {
+          "id": "physiology_nch_9",
+          "title": "अध्याय 9: वसा उपापचय एवं ट्राइएसिलग्लिसरॉल (Lipid Metabolism)",
+          "blockCount": 83
+        },
+        {
+          "id": "physiology_nch_10",
+          "title": "अध्याय 10: प्रोटीन उपापचय (Protein Metabolism)",
+          "blockCount": 104
+        },
+        {
+          "id": "physiology_nch_11",
+          "title": "अध्याय 11: उत्सर्जन तंत्र एवं मैल्पीघियन कणिका (Excretory System)",
+          "blockCount": 86
+        },
+        {
+          "id": "physiology_nch_12",
+          "title": "अध्याय 12: विभिन्न पशुओं के मूत्र का सामान्य pH एवं विशेष तथ्य",
+          "blockCount": 16
+        }
+      ]
+    },
+    {
+      "id": "breeding",
+      "group": "lsa",
+      "num": "03",
+      "title": "पशु आनुवंशिकी एवं प्रजनन",
+      "subtitle": "Animal Genetics & Breeding",
+      "docUrl": "https://docs.google.com/document/d/1Hp2UFjgMoATByXAaDHkeiDR5PYFkCIjAMP0CrP69cFk/edit?usp=drivesdk",
+      "chapterCount": 17,
+      "blockCount": 1457,
+      "chapters": [
+        {
+          "id": "breeding_nch_1",
+          "title": "अध्याय 1: आनुवंशिकी (Genetics)",
+          "blockCount": 21
+        },
+        {
+          "id": "breeding_nch_2",
+          "title": "अध्याय 2: विभिन्नता (Variation)",
+          "blockCount": 50
+        },
+        {
+          "id": "breeding_nch_3",
+          "title": "अध्याय 3: न्यूक्लिक अम्ल (Nucleic Acid)",
+          "blockCount": 53
+        },
+        {
+          "id": "breeding_nch_4",
+          "title": "अध्याय 4: कोशिका विभाजन : समसूत्री तथा अर्द्धसूत्री",
+          "blockCount": 218
+        },
+        {
+          "id": "breeding_nch_5",
+          "title": "अध्याय 5: शुक्रजनन (Spermatogenesis)",
+          "blockCount": 61
+        },
+        {
+          "id": "breeding_nch_6",
+          "title": "अध्याय 6: मेंडल के वंशागति के सिद्धांत",
+          "blockCount": 227
+        },
+        {
+          "id": "breeding_nch_7",
+          "title": "अध्याय 7: सहलग्नता (Linkage)",
+          "blockCount": 86
+        },
+        {
+          "id": "breeding_nch_8",
+          "title": "अध्याय 8: जीन विनिमय (Crossing Over)",
+          "blockCount": 29
+        },
+        {
+          "id": "breeding_nch_9",
+          "title": "अध्याय 9: Multiple Alleles",
+          "blockCount": 45
+        },
+        {
+          "id": "breeding_nch_10",
+          "title": "अध्याय 10: उत्परिवर्तन (Mutation)",
+          "blockCount": 76
+        },
+        {
+          "id": "breeding_nch_11",
+          "title": "अध्याय 11: लिंग निर्धारण",
+          "blockCount": 103
+        },
+        {
+          "id": "breeding_nch_12",
+          "title": "अध्याय 12: लिंग सहलग्नता वंशागति",
+          "blockCount": 116
+        },
+        {
+          "id": "breeding_nch_13",
+          "title": "अध्याय 13: लिंग प्रभावित लक्षण व लिंग सीमित लक्षण",
+          "blockCount": 46
+        },
+        {
+          "id": "breeding_nch_14",
+          "title": "अध्याय 14: प्रजनन पद्धति",
+          "blockCount": 120
+        },
+        {
+          "id": "breeding_nch_15",
+          "title": "अध्याय 15: वरण अथवा चयन एवं निकृष्टन",
+          "blockCount": 104
+        },
+        {
+          "id": "breeding_nch_16",
+          "title": "अध्याय 16: भ्रूण प्रत्यारोपण तकनीक",
+          "blockCount": 84
+        },
+        {
+          "id": "breeding_nch_17",
+          "title": "अध्याय 17: सन्तति परीक्षण, वंशावली व प्रजनन",
+          "blockCount": 18
+        }
+      ]
+    },
+    {
+      "id": "nutrition",
+      "group": "lsa",
+      "num": "04",
+      "title": "पशु पोषण विज्ञान",
+      "subtitle": "Animal Nutrition • आहार एवं पोषाहार",
+      "docUrl": "https://docs.google.com/document/d/1EYGhBfh3Im2yuHMK4BgAO4q355UxMAXANIy9JsEMpgE/edit?usp=drivesdk",
+      "chapterCount": 10,
+      "blockCount": 2597,
+      "chapters": [
+        {
+          "id": "nutrition_nch_1",
+          "title": "अध्याय 1: पोषाहार और उनकी परिभाषाएँ",
+          "blockCount": 111
+        },
+        {
+          "id": "nutrition_nch_2",
+          "title": "अध्याय 2: कार्बोहाइड्रेट, प्रोटीन एवं वसा",
+          "blockCount": 106
+        },
+        {
+          "id": "nutrition_nch_3",
+          "title": "अध्याय 3: खनिज लवण एवं विटामिन्स (सारांश)",
+          "blockCount": 47
+        },
+        {
+          "id": "nutrition_nch_4",
+          "title": "अध्याय 4: खाद्य पदार्थों का वर्गीकरण (मोटे चारे व दाना)",
+          "blockCount": 167
+        },
+        {
+          "id": "nutrition_nch_5",
+          "title": "अध्याय 5: गैर-प्रोटीन नाइट्रोजन (NPN) एवं यूरिया",
+          "blockCount": 152
+        },
+        {
+          "id": "nutrition_nch_6",
+          "title": "अध्याय 6: चारे का संरक्षण (हे एवं साइलेज)",
+          "blockCount": 150
+        },
+        {
+          "id": "nutrition_nch_7",
+          "title": "अध्याय 7: पोषक विरोधी कारक (Anti-Nutritional Factors)",
+          "blockCount": 663
+        },
+        {
+          "id": "nutrition_nch_8",
+          "title": "अध्याय 8: विटामिन्स — विस्तृत अध्ययन (A, D, E, K व B-कॉम्प्लेक्स)",
+          "blockCount": 523
+        },
+        {
+          "id": "nutrition_nch_9",
+          "title": "अध्याय 9: आहार, सन्तुलित आहार एवं राशन के प्रकार",
+          "blockCount": 222
+        },
+        {
+          "id": "nutrition_nch_10",
+          "title": "अध्याय 10: नवजात पशु, गाय-भैंस एवं चारागाह प्रबंधन",
+          "blockCount": 456
+        }
+      ]
+    },
+    {
+      "id": "pharmacology",
+      "group": "lsa",
+      "num": "05",
+      "title": "वेटरनरी फार्माकोलॉजी एवं टॉक्सिकोलॉजी",
+      "subtitle": "Pharmacology & Toxicology • औषध विज्ञान",
+      "docUrl": "https://docs.google.com/document/d/1IoL2eNL0iJgvQ4JqG445gN53OjJRjWuq5zl_hs1aO_g/edit?usp=drivesdk",
+      "chapterCount": 27,
+      "blockCount": 2496,
+      "chapters": [
+        {
+          "id": "pharmacology_nch_1",
+          "title": "अध्याय 1: औषधशास्त्र से सम्बन्धित शब्दावली",
+          "blockCount": 62
+        },
+        {
+          "id": "pharmacology_nch_2",
+          "title": "अध्याय 2: औषधियों का माप-तौल",
+          "blockCount": 79
+        },
+        {
+          "id": "pharmacology_nch_3",
+          "title": "अध्याय 3: उपचार पर्ची में उपयोग में आने वाले रोमन शब्द",
+          "blockCount": 3
+        },
+        {
+          "id": "pharmacology_nch_4",
+          "title": "अध्याय 4: उपचार पर्ची अथवा चिकित्सक आदेश",
+          "blockCount": 20
+        },
+        {
+          "id": "pharmacology_nch_5",
+          "title": "अध्याय 5: औषधियों के संयोजन",
+          "blockCount": 13
+        },
+        {
+          "id": "pharmacology_nch_6",
+          "title": "अध्याय 6: औषधियाँ देने के विभिन्न मार्ग",
+          "blockCount": 82
+        },
+        {
+          "id": "pharmacology_nch_7",
+          "title": "अध्याय 7: खुराक एवं खुराक को प्रभावित करने वाले कारक",
+          "blockCount": 81
+        },
+        {
+          "id": "pharmacology_nch_8",
+          "title": "अध्याय 8: फार्मास्यूटिकल वर्गीकरण एवं औषधीय रूप",
+          "blockCount": 110
+        },
+        {
+          "id": "pharmacology_nch_9",
+          "title": "अध्याय 9: विभिन्न औषधियों का शरीर पर प्रभाव",
+          "blockCount": 15
+        },
+        {
+          "id": "pharmacology_nch_10",
+          "title": "अध्याय 10: औषधियों का औषध प्रभाव के आधार पर वर्गीकरण",
+          "blockCount": 158
+        },
+        {
+          "id": "pharmacology_nch_11",
+          "title": "अध्याय 11: क्षारीय औषधियाँ / धातुएँ एवं अमोनिया",
+          "blockCount": 176
+        },
+        {
+          "id": "pharmacology_nch_12",
+          "title": "अध्याय 12: क्षारीय मृदा धातु",
+          "blockCount": 67
+        },
+        {
+          "id": "pharmacology_nch_13",
+          "title": "अध्याय 13: Heavy Metals",
+          "blockCount": 100
+        },
+        {
+          "id": "pharmacology_nch_14",
+          "title": "अध्याय 14: धातु व धातु जैसे तत्व",
+          "blockCount": 48
+        },
+        {
+          "id": "pharmacology_nch_15",
+          "title": "अध्याय 15: अधातु",
+          "blockCount": 69
+        },
+        {
+          "id": "pharmacology_nch_16",
+          "title": "अध्याय 16: तंत्रिका तंत्र पर कार्य करने वाली औषधियों",
+          "blockCount": 222
+        },
+        {
+          "id": "pharmacology_nch_17",
+          "title": "अध्याय 17: पाचन तंत्र पर कार्य करने वाली औषधियां",
+          "blockCount": 282
+        },
+        {
+          "id": "pharmacology_nch_18",
+          "title": "अध्याय 18: यूरीनरी एन्टीसेप्टिक व डाययूरेटिक",
+          "blockCount": 34
+        },
+        {
+          "id": "pharmacology_nch_19",
+          "title": "अध्याय 19: परिसंचरण तंत्र पर कार्य करने वाली औषधियाँ",
+          "blockCount": 66
+        },
+        {
+          "id": "pharmacology_nch_20",
+          "title": "अध्याय 20: श्वसन तंत्र पर कार्य करने वाली औषधियों",
+          "blockCount": 14
+        },
+        {
+          "id": "pharmacology_nch_21",
+          "title": "अध्याय 21: प्रजनन तंत्र पर कार्य करने वाली औषधियों",
+          "blockCount": 21
+        },
+        {
+          "id": "pharmacology_nch_22",
+          "title": "अध्याय 22: त्वचा और श्लेष्मा झिल्लियों पर कार्य करने वाली औषधियों",
+          "blockCount": 38
+        },
+        {
+          "id": "pharmacology_nch_23",
+          "title": "अध्याय 23: असंयोजकता",
+          "blockCount": 17
+        },
+        {
+          "id": "pharmacology_nch_24",
+          "title": "अध्याय 24: कृमि नाशक औषधियाँ",
+          "blockCount": 128
+        },
+        {
+          "id": "pharmacology_nch_25",
+          "title": "अध्याय 25: एन्टिबायोटिक्स",
+          "blockCount": 216
+        },
+        {
+          "id": "pharmacology_nch_26",
+          "title": "अध्याय 26: विषविज्ञान (Toxicology)",
+          "blockCount": 363
+        },
+        {
+          "id": "pharmacology_nch_27",
+          "title": "अध्याय 27: प्रमुख औषधीय रसायन एवं उनके पादप स्रोत",
+          "blockCount": 12
+        }
+      ]
+    },
+    {
+      "id": "extension",
+      "group": "lsa",
+      "num": "06",
+      "title": "पशुपालन प्रसार शिक्षा",
+      "subtitle": "Veterinary Extension Education • योजनाएँ व मेले",
+      "docUrl": "https://docs.google.com/document/d/1qdG5s2jVeHSAhAStdEDkmjJbiwa7w6dEflAqLtq4GHE/edit?usp=drivesdk",
+      "chapterCount": 17,
+      "blockCount": 1107,
+      "chapters": [
+        {
+          "id": "extension_nch_1",
+          "title": "अध्याय 1: राजस्थान में पशुपालन का महत्व",
+          "blockCount": 23
+        },
+        {
+          "id": "extension_nch_2",
+          "title": "अध्याय 2: प्रसार शिक्षा, अनौपचारिक शिक्षा तथा औपचारिक शिक्षा",
+          "blockCount": 63
+        },
+        {
+          "id": "extension_nch_3",
+          "title": "अध्याय 3: पशुपालन प्रसार शिक्षा का प्रारंभिक ज्ञान",
+          "blockCount": 13
+        },
+        {
+          "id": "extension_nch_4",
+          "title": "अध्याय 4: पशुपालन प्रसार कार्यक्रमों के साधनों का सामान्य ज्ञान",
+          "blockCount": 63
+        },
+        {
+          "id": "extension_nch_5",
+          "title": "अध्याय 5: दृश्य, श्रव्य, दृश्य-श्रव्य सामग्री",
+          "blockCount": 154
+        },
+        {
+          "id": "extension_nch_6",
+          "title": "अध्याय 6: प्रसार शिक्षा के पायदान",
+          "blockCount": 38
+        },
+        {
+          "id": "extension_nch_7",
+          "title": "अध्याय 7: भारत में सामुदायिक विकास कार्यक्रम",
+          "blockCount": 47
+        },
+        {
+          "id": "extension_nch_8",
+          "title": "अध्याय 8: नेता, नेता का महत्त्व तथा उसका वर्गीकरण",
+          "blockCount": 104
+        },
+        {
+          "id": "extension_nch_9",
+          "title": "अध्याय 9: ग्रामीण क्षेत्रों में प्रगतिशील पशुपालकों का चयन",
+          "blockCount": 19
+        },
+        {
+          "id": "extension_nch_10",
+          "title": "अध्याय 10: पशुपालन की विभागीय योजनाएं",
+          "blockCount": 283
+        },
+        {
+          "id": "extension_nch_11",
+          "title": "अध्याय 11: राजस्थान के राज्य स्तरीय पशु मेले",
+          "blockCount": 49
+        },
+        {
+          "id": "extension_nch_12",
+          "title": "अध्याय 12: भारत में पशुपालन विकास का इतिहास",
+          "blockCount": 29
+        },
+        {
+          "id": "extension_nch_13",
+          "title": "अध्याय 13: पशुधन सहायक के कार्य",
+          "blockCount": 33
+        },
+        {
+          "id": "extension_nch_14",
+          "title": "अध्याय 14: दुग्ध अभिलेख",
+          "blockCount": 37
+        },
+        {
+          "id": "extension_nch_15",
+          "title": "अध्याय 15: कृत्रिम गर्भाधान",
+          "blockCount": 17
+        },
+        {
+          "id": "extension_nch_16",
+          "title": "अध्याय 16: समूह बैठक एवं समूह विचार विमर्श",
+          "blockCount": 127
+        },
+        {
+          "id": "extension_nch_17",
+          "title": "अध्याय 17: पशु फार्म एवं जानवरों की इकाई (सारणी)",
+          "blockCount": 8
+        }
+      ]
+    },
+    {
+      "id": "medicine",
+      "group": "lsa",
+      "num": "07",
+      "title": "वेटरनरी मेडिसिन",
+      "subtitle": "Veterinary Medicine • रोग एवं चिकित्सा विज्ञान",
+      "docUrl": "https://docs.google.com/document/d/1XUlEtQzCkudFTSyHDLDPICniYcxn6PfOB0MT-k14H9M/edit?usp=drivesdk",
+      "chapterCount": 20,
+      "blockCount": 2796,
+      "chapters": [
+        {
+          "id": "medicine_nch_1",
+          "title": "अध्याय 1: बीमार पशु की क्लीनिकल जाँच",
+          "blockCount": 157
+        },
+        {
+          "id": "medicine_nch_2",
+          "title": "अध्याय 3: पशुओं एवं पक्षियों में शारीरिक तापक्रम",
+          "blockCount": 134
+        },
+        {
+          "id": "medicine_nch_3",
+          "title": "अध्याय 4: बीमार व नवजात पशु की देखभाल",
+          "blockCount": 67
+        },
+        {
+          "id": "medicine_nch_4",
+          "title": "अध्याय 5: पाचन तंत्र की बीमारियां",
+          "blockCount": 288
+        },
+        {
+          "id": "medicine_nch_5",
+          "title": "अध्याय 6: श्वसन तंत्र की बीमारियाँ",
+          "blockCount": 110
+        },
+        {
+          "id": "medicine_nch_6",
+          "title": "अध्याय 7: मूत्र तंत्र की बीमारियां",
+          "blockCount": 132
+        },
+        {
+          "id": "medicine_nch_7",
+          "title": "अध्याय 8: तंत्रिका तंत्र की बीमारियाँ",
+          "blockCount": 62
+        },
+        {
+          "id": "medicine_nch_8",
+          "title": "अध्याय 9: त्वचा आँख, कान रोग",
+          "blockCount": 146
+        },
+        {
+          "id": "medicine_nch_9",
+          "title": "अध्याय 10: उपापचयिक बीमारियाँ",
+          "blockCount": 137
+        },
+        {
+          "id": "medicine_nch_10",
+          "title": "अध्याय 11: विटामिन्स की कमी से होने वाली बीमारियाँ",
+          "blockCount": 91
+        },
+        {
+          "id": "medicine_nch_11",
+          "title": "अध्याय 12: पशुओं में लवणों की कमी से होने वाले रोग",
+          "blockCount": 81
+        },
+        {
+          "id": "medicine_nch_12",
+          "title": "अध्याय 13: पशुओं के जीवाणु (Bacteria) जनित रोग",
+          "blockCount": 419
+        },
+        {
+          "id": "medicine_nch_13",
+          "title": "अध्याय 14: विषाणु (Viral) जनित रोग",
+          "blockCount": 193
+        },
+        {
+          "id": "medicine_nch_14",
+          "title": "अध्याय 15: पक्षियों के विशेष रोग",
+          "blockCount": 197
+        },
+        {
+          "id": "medicine_nch_15",
+          "title": "अध्याय 16: प्रोटोजोअन रोग",
+          "blockCount": 186
+        },
+        {
+          "id": "medicine_nch_16",
+          "title": "अध्याय 17: गोवंश के कृमि रोग",
+          "blockCount": 156
+        },
+        {
+          "id": "medicine_nch_17",
+          "title": "अध्याय 18: आहारनाल के परजीवी",
+          "blockCount": 51
+        },
+        {
+          "id": "medicine_nch_18",
+          "title": "अध्याय 19: बाह्य परजीवी रोग",
+          "blockCount": 118
+        },
+        {
+          "id": "medicine_nch_19",
+          "title": "अध्याय 20: चिच्चड़ एवं जुँएँ",
+          "blockCount": 44
+        },
+        {
+          "id": "medicine_nch_20",
+          "title": "अध्याय 21: फंगल रोग",
+          "blockCount": 27
+        }
+      ]
+    },
+    {
+      "id": "surgery",
+      "group": "lsa",
+      "num": "08",
+      "title": "वेटरनरी सर्जरी एवं रेडियोलॉजी",
+      "subtitle": "Veterinary Surgery & Radiology • शल्य चिकित्सा",
+      "docUrl": "https://docs.google.com/document/d/1B9MF3TmQ29wQiZZLStZt9wAX1pJ2uvroAZnFsH079ss/edit?usp=drivesdk",
+      "chapterCount": 17,
+      "blockCount": 1480,
+      "chapters": [
+        {
+          "id": "surgery_nch_1",
+          "title": "अध्याय 1: शल्य चिकित्सा की सामान्य जानकारी",
+          "blockCount": 113
+        },
+        {
+          "id": "surgery_nch_2",
+          "title": "अध्याय 2: निःसंक्रमण (Sterilisation)",
+          "blockCount": 150
+        },
+        {
+          "id": "surgery_nch_3",
+          "title": "अध्याय 3: आपूर्ति एवम् पूर्ति दोष (Asepsis and Sepsis)",
+          "blockCount": 3
+        },
+        {
+          "id": "surgery_nch_4",
+          "title": "अध्याय 4: निःश्चेतन (Anaesthesia)",
+          "blockCount": 304
+        },
+        {
+          "id": "surgery_nch_5",
+          "title": "अध्याय 5: घाव (Wound)",
+          "blockCount": 212
+        },
+        {
+          "id": "surgery_nch_6",
+          "title": "अध्याय 6: टाँके (Sutures and Suturing)",
+          "blockCount": 137
+        },
+        {
+          "id": "surgery_nch_7",
+          "title": "अध्याय 7: गाँठ (Knot)",
+          "blockCount": 29
+        },
+        {
+          "id": "surgery_nch_8",
+          "title": "अध्याय 8: टाँकों के प्रकार (Type of Sutures)",
+          "blockCount": 112
+        },
+        {
+          "id": "surgery_nch_9",
+          "title": "अध्याय 9: दागना (Firing)",
+          "blockCount": 37
+        },
+        {
+          "id": "surgery_nch_10",
+          "title": "अध्याय 10: सींग का विच्छेदन (Amputation of Horn)",
+          "blockCount": 45
+        },
+        {
+          "id": "surgery_nch_11",
+          "title": "अध्याय 11: पूँछ विच्छेदन (Amputation Of Tail)",
+          "blockCount": 21
+        },
+        {
+          "id": "surgery_nch_12",
+          "title": "अध्याय 12: सिस्ट (Cyst)",
+          "blockCount": 16
+        },
+        {
+          "id": "surgery_nch_13",
+          "title": "अध्याय 13: मोच (Sprain)",
+          "blockCount": 17
+        },
+        {
+          "id": "surgery_nch_14",
+          "title": "अध्याय 14: डिसलोकेशन (Dislocation)",
+          "blockCount": 34
+        },
+        {
+          "id": "surgery_nch_15",
+          "title": "अध्याय 15: अस्थि भंग / हड्डी का टूटना",
+          "blockCount": 101
+        },
+        {
+          "id": "surgery_nch_16",
+          "title": "अध्याय 16: शल्य चिकित्सा में काम आने वाले उपकरण",
+          "blockCount": 102
+        },
+        {
+          "id": "surgery_nch_17",
+          "title": "अध्याय 17: एब्सेस (Abscess / फोड़ा)",
+          "blockCount": 47
+        }
+      ]
+    },
+    {
+      "id": "gynaecology",
+      "group": "lsa",
+      "num": "09",
+      "title": "पशु प्रसूति एवं मादा प्रजनन विज्ञान",
+      "subtitle": "Gynaecology, Obstetrics & Andrology",
+      "docUrl": "https://docs.google.com/document/d/1iFaaF3zjD3bD4d__vNxpOqsoubB8xaeT0_QnWdakk_Y/edit?usp=drivesdk",
+      "chapterCount": 28,
+      "blockCount": 2032,
+      "chapters": [
+        {
+          "id": "gynaecology_nch_1",
+          "title": "अध्याय 1: प्रजनन तन्त्र",
+          "blockCount": 324
+        },
+        {
+          "id": "gynaecology_nch_2",
+          "title": "अध्याय 2: प्रजनन से संबंधित हार्मोन",
+          "blockCount": 122
+        },
+        {
+          "id": "gynaecology_nch_3",
+          "title": "अध्याय 3: यौवनारम्भ (Puberty)",
+          "blockCount": 8
+        },
+        {
+          "id": "gynaecology_nch_4",
+          "title": "अध्याय 4: मद व मदचक्र",
+          "blockCount": 108
+        },
+        {
+          "id": "gynaecology_nch_5",
+          "title": "अध्याय 5: ताव के लक्षण",
+          "blockCount": 32
+        },
+        {
+          "id": "gynaecology_nch_6",
+          "title": "अध्याय 6: निषेचन (Fertilization)",
+          "blockCount": 54
+        },
+        {
+          "id": "gynaecology_nch_7",
+          "title": "अध्याय 7: गर्भकाल (Gestation)",
+          "blockCount": 17
+        },
+        {
+          "id": "gynaecology_nch_8",
+          "title": "अध्याय 8: गर्भ परीक्षण (Pregnancy Diagnosis)",
+          "blockCount": 32
+        },
+        {
+          "id": "gynaecology_nch_9",
+          "title": "अध्याय 9: प्लेसेंटा / अपरा",
+          "blockCount": 64
+        },
+        {
+          "id": "gynaecology_nch_10",
+          "title": "अध्याय 10: प्रसव / Parturition",
+          "blockCount": 94
+        },
+        {
+          "id": "gynaecology_nch_11",
+          "title": "अध्याय 11: शुक्रजनन (Spermatogenesis)",
+          "blockCount": 76
+        },
+        {
+          "id": "gynaecology_nch_12",
+          "title": "अध्याय 12: नर में प्रजनन सुदृढ़ता की जाँच",
+          "blockCount": 57
+        },
+        {
+          "id": "gynaecology_nch_13",
+          "title": "अध्याय 13: नर पशु में बांझपन",
+          "blockCount": 201
+        },
+        {
+          "id": "gynaecology_nch_14",
+          "title": "अध्याय 14: मादा पशु में बांझपन",
+          "blockCount": 217
+        },
+        {
+          "id": "gynaecology_nch_15",
+          "title": "अध्याय 15: कष्ट पूर्ण प्रसव (Dystocia)",
+          "blockCount": 109
+        },
+        {
+          "id": "gynaecology_nch_16",
+          "title": "अध्याय 16: रिपीट ब्रीडर (Repeat Breeder)",
+          "blockCount": 9
+        },
+        {
+          "id": "gynaecology_nch_17",
+          "title": "अध्याय 17: गर्भपात",
+          "blockCount": 29
+        },
+        {
+          "id": "gynaecology_nch_18",
+          "title": "अध्याय 18: प्रजनन अंगों से सम्बन्धित रोग",
+          "blockCount": 71
+        },
+        {
+          "id": "gynaecology_nch_19",
+          "title": "अध्याय 19: गर्भाशय का घुमाव",
+          "blockCount": 53
+        },
+        {
+          "id": "gynaecology_nch_20",
+          "title": "अध्याय 20: जेर (अपरा) का रुक जाना",
+          "blockCount": 70
+        },
+        {
+          "id": "gynaecology_nch_21",
+          "title": "अध्याय 21: कृत्रिम गर्भाधान",
+          "blockCount": 28
+        },
+        {
+          "id": "gynaecology_nch_22",
+          "title": "अध्याय 22: कृत्रिम रूप से नर पशु से वीर्य संकलन",
+          "blockCount": 47
+        },
+        {
+          "id": "gynaecology_nch_23",
+          "title": "अध्याय 23: वीर्य परीक्षण एवं मूल्यांकन",
+          "blockCount": 25
+        },
+        {
+          "id": "gynaecology_nch_24",
+          "title": "अध्याय 24: वीर्य तनु कारक/प्रसारक",
+          "blockCount": 8
+        },
+        {
+          "id": "gynaecology_nch_25",
+          "title": "अध्याय 25: वीर्य को परिरक्षित करना",
+          "blockCount": 27
+        },
+        {
+          "id": "gynaecology_nch_26",
+          "title": "अध्याय 26: हिमीकृत वीर्य का उचित रख-रखाव",
+          "blockCount": 30
+        },
+        {
+          "id": "gynaecology_nch_27",
+          "title": "अध्याय 27: हिमीकृत वीर्य द्वारा कृत्रिम गर्भाधान",
+          "blockCount": 53
+        },
+        {
+          "id": "gynaecology_nch_28",
+          "title": "अध्याय 28: क्रायोकेन का रख-रखाव",
+          "blockCount": 67
+        }
+      ]
+    }
+  ]
+}

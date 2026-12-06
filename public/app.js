@@ -1096,6 +1096,7 @@ function init() {
     DOM.viewCa = document.getElementById('tab-ca');
     DOM.viewGk = document.getElementById('tab-gk');
     DOM.viewLsa = document.getElementById('tab-lsa');
+    DOM.viewNotes = document.getElementById('tab-notes');
     DOM.viewAudio = document.getElementById('tab-audio');
     DOM.viewSettings = document.getElementById('tab-settings');
     DOM.viewWorkspace = document.getElementById('view-workspace');
@@ -1875,7 +1876,7 @@ function init() {
   }
 
   function getSafeMainTabId() {
-    const allowed = ['tab-ca', 'tab-gk', 'tab-lsa', 'tab-audio'];
+    const allowed = ['tab-ca', 'tab-gk', 'tab-lsa', 'tab-notes', 'tab-audio'];
     return allowed.includes(AppState.currentTab) ? AppState.currentTab : 'tab-ca';
   }
 
@@ -2683,6 +2684,7 @@ async function downloadAllSelectedBundles() {
     'tab-ca': false,
     'tab-gk': false,
     'tab-lsa': false,
+    'tab-notes': false,
     'tab-audio': false,
     'tab-settings': false
   };
@@ -2691,6 +2693,7 @@ async function downloadAllSelectedBundles() {
     renderedTabsCache['tab-ca'] = false;
     renderedTabsCache['tab-gk'] = false;
     renderedTabsCache['tab-lsa'] = false;
+    renderedTabsCache['tab-notes'] = false;
     renderedTabsCache['tab-audio'] = false;
     renderedTabsCache['tab-settings'] = false;
   }
@@ -2718,11 +2721,13 @@ async function downloadAllSelectedBundles() {
     const isInsideSameTabDetail =
       (tabId === 'tab-ca' && AppState.isInsideCaDetail) ||
       (tabId === 'tab-gk' && AppState.isInsideGkDetail) ||
-      (tabId === 'tab-lsa' && AppState.isInsideSubjectDetail);
+      (tabId === 'tab-lsa' && AppState.isInsideSubjectDetail) ||
+      (tabId === 'tab-notes' && window.MTNotes && window.MTNotes.isInsideReader());
     if (isInsideSameTabDetail && AppState.currentTab === tabId && !isReturningFromSubView) {
       if (tabId === 'tab-ca') backToCaHub();
       else if (tabId === 'tab-gk') { AppState.isInsideGkDetail = false; renderRajasthanGkTab(); }
       else if (tabId === 'tab-lsa') { AppState.isInsideSubjectDetail = false; AppState.activeSubjectId = null; renderLsaTab(); }
+      else if (tabId === 'tab-notes' && window.MTNotes) { window.MTNotes.backToHub(); }
       window.scrollTo(0, 0);
       return;
     }
@@ -2795,6 +2800,11 @@ async function downloadAllSelectedBundles() {
         break;
       case 'tab-lsa':
         renderLsaTab();
+        break;
+      case 'tab-notes':
+        if (window.MTNotes && typeof window.MTNotes.init === 'function') {
+          window.MTNotes.init();
+        }
         break;
       case 'tab-audio':
         // Rendered live by React AudioTabScreen portal
@@ -10455,7 +10465,13 @@ ${cardsHtml}  </div>
       return true;
     }
 
-    // 7. If inside Veterinary (LSA) Subject Chapter Detail -> return directly to LSA Subject List!
+    // 7. If inside Notes Subject Reader -> return smoothly to Notes Subject Hub!
+    if (AppState.currentTab === 'tab-notes' && window.MTNotes && window.MTNotes.isInsideReader()) {
+      window.MTNotes.backToHub();
+      return true;
+    }
+
+    // 7.5. If inside Veterinary (LSA) Subject Chapter Detail -> return directly to LSA Subject List!
     if (AppState.currentTab === 'tab-lsa' && AppState.isInsideSubjectDetail) {
       closeSubjectDetail();
       return true;

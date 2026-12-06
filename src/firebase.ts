@@ -49,7 +49,7 @@ function initResilientFirestore(): Firestore {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
+        experimentalForceLongPolling: true,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
@@ -179,29 +179,22 @@ export function getQuotaUpgradeUrl(): string {
   return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
-// Mandatory startup connectivity check (with single retry for proxy/WebView warm-up)
+// Mandatory startup connectivity check
 export async function testConnection(): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await getDocFromServer(doc(db, 'test', 'connection'));
-      return true;
-    } catch (error) {
-      if (isOfflineFirestoreError(error)) {
-        if (attempt === 0) {
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          continue;
-        }
-        console.warn('[Firebase] Firestore backend unreachable; operating in offline fallback mode.');
-        return false;
-      }
-      // Permission denied on test/connection confirms Firestore server is reachable
-      return true;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return true;
+  } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firebase] Firestore backend unreachable; operating in offline cache mode.');
+      return false;
     }
+    // Permission denied on test/connection confirms Firestore server is reachable
+    return true;
   }
-  return false;
 }
 
 void testConnection();

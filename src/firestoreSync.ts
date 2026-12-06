@@ -4,7 +4,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocFromServer,
   getDocs,
   limit,
   onSnapshot,
@@ -553,12 +552,7 @@ export async function restoreUserDataFromCloud(
   const userPath = `users/${user.uid}`;
   try {
     const ref = doc(db, 'users', user.uid);
-    let snap;
-    try {
-      snap = await getDocFromServer(ref);
-    } catch {
-      snap = await getDoc(ref);
-    }
+    const snap = await getDoc(ref);
     if (!snap.exists()) return null;
     const data = snap.data();
     return {
