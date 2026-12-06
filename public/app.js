@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.1.5';
+  const APP_VERSION = '6.2.0';
   const APP_BUILD_CODE = 61100;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
@@ -8533,6 +8533,18 @@ async function downloadAllSelectedBundles() {
         checkForAppUpdates(true);
         break;
       }
+      case 'open-latest-update-modal': {
+        if (latestUpdateRelease) {
+          openAppUpdateModal(latestUpdateRelease, APP_VERSION);
+        } else {
+          openAppUpdateModal({
+            tag_name: `v${APP_VERSION}`,
+            name: `मेरी तैयारी • नवीनतम APK (v${APP_VERSION})`,
+            body: 'सीधे GitHub रिलीज़ से नवीनतम APK पैकेज डाउनलोड और इंस्टॉल करें।'
+          }, APP_VERSION);
+        }
+        break;
+      }
       case 'start-update-download': {
         startActualAppUpdateDownload();
         break;
@@ -9456,49 +9468,136 @@ async function downloadAllSelectedBundles() {
 
   // ================= IN-APP LIVE UPDATE & AUTO-NOTIFICATION ENGINE (UNIFIED TOP-ONLY) =================
   let latestUpdateRelease = null;
+  let isCheckingAppUpdate = false;
 
   function getActiveGithubRepo() {
-    return (window.MT_GITHUB_REPO && String(window.MT_GITHUB_REPO).trim()) || 'revantram/meri-taiyari-mcq-prep';
+    const raw = (window.MT_GITHUB_REPO && String(window.MT_GITHUB_REPO).trim()) || '';
+    if (raw && raw !== 'revantram/meri-taiyari-mcq-prep') return raw;
+    return 'revantram/Meri-Teyari-';
+  }
+
+  function setDevUpdateStatusBox(type, html) {
+    const box = document.getElementById('dev-update-status-box');
+    if (!box) return;
+    if (!html) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    const styles = {
+      info: { bg: 'rgba(37, 99, 235, 0.10)', border: 'rgba(37, 99, 235, 0.25)', color: 'var(--primary)' },
+      success: { bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.30)', color: '#059669' },
+      warn: { bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.32)', color: '#b45309' },
+      error: { bg: 'rgba(239, 68, 68, 0.10)', border: 'rgba(239, 68, 68, 0.28)', color: '#dc2626' }
+    };
+    const st = styles[type] || styles.info;
+    box.style.display = 'block';
+    box.style.background = st.bg;
+    box.style.border = `1px solid ${st.border}`;
+    box.style.color = st.color;
+    box.innerHTML = html;
+  }
+
+  async function fetchLatestGithubRelease(repo) {
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    const fetchWithTimeout = async (url, ms = 10000) => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+      try {
+        return await fetch(url, {
+          headers,
+          cache: 'no-store',
+          signal: ctrl ? ctrl.signal : undefined
+        });
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
+    const latestRes = await fetchWithTimeout(`https://api.github.com/repos/${repo}/releases/latest`);
+    if (latestRes.ok) {
+      const rel = await latestRes.json();
+      if (rel && rel.tag_name) return { ok: true, release: rel };
+    }
+
+    // Fallback: list recent releases (handles repos without a release explicitly flagged as latest)
+    if (latestRes.status === 404) {
+      const listRes = await fetchWithTimeout(`https://api.github.com/repos/${repo}/releases?per_page=5`);
+      if (listRes.ok) {
+        const list = await listRes.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const picked = list.find(r => !r.draft && Array.isArray(r.assets) && r.assets.some(a => a?.name?.endsWith('.apk')))
+            || list.find(r => !r.draft)
+            || list[0];
+          if (picked && picked.tag_name) return { ok: true, release: picked };
+        }
+      }
+    }
+
+    return { ok: false, status: latestRes.status };
   }
 
   async function checkForAppUpdates(isManual = false) {
+    if (isCheckingAppUpdate) return;
+    isCheckingAppUpdate = true;
+
     const currentVersion = APP_VERSION;
     const repo = getActiveGithubRepo();
     const banner = document.getElementById('app-update-top-banner');
     const bannerVer = document.getElementById('banner-update-version');
+    const checkBtn = document.getElementById('btn-check-update');
 
     if (isManual) {
+      if (checkBtn) {
+        checkBtn.disabled = true;
+        checkBtn.style.opacity = '0.78';
+        checkBtn.innerHTML = '<span>⏳ अपडेट की जांच हो रही है...</span>';
+      }
+      setDevUpdateStatusBox('info', '🔍 GitHub सर्वर से नवीनतम संस्करण की जांच की जा रही है...');
       showToast('नवीनतम अपडेट की जांच की जा रही है...');
     }
 
     try {
-      const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-        headers: { 'Accept': 'application/vnd.github.v3+json' },
-        cache: 'no-store'
-      });
-
-      if (!response.ok) {
-        if (banner) banner.style.display = 'none';
-        if (isManual) showToast('अपडेट सर्वर से कनेक्ट नहीं हो सका। कृपया बाद में प्रयास करें।');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (isManual) {
+          setDevUpdateStatusBox('warn', '📶 इंटरनेट कनेक्शन उपलब्ध नहीं है। कृपया मोबाइल डेटा या Wi-Fi चालू करके पुनः प्रयास करें।');
+          showToast('इंटरनेट कनेक्शन उपलब्ध नहीं है।');
+        }
         return;
       }
 
-      const release = await response.json();
-      if (!release || !release.tag_name) {
+      const result = await fetchLatestGithubRelease(repo);
+
+      if (!result.ok || !result.release) {
         if (banner) banner.style.display = 'none';
+        if (isManual) {
+          const reason = result.status === 403
+            ? 'सर्वर अनुरोध सीमा (Rate Limit) पूरी हो गई है। कुछ मिनट बाद पुनः प्रयास करें।'
+            : (result.status === 404
+              ? 'अभी कोई नया पब्लिश्ड रिलीज़ नहीं मिला।'
+              : 'अपडेट सर्वर से कनेक्ट नहीं हो सका।');
+          setDevUpdateStatusBox(
+            'warn',
+            `⚠️ ${reason}<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ सीधे नवीनतम APK डाउनलोड करें</button>`
+          );
+          showToast(reason);
+        }
         return;
       }
 
-      const latestTag = release.tag_name.trim();
+      const release = result.release;
+      const latestTag = String(release.tag_name || '').trim();
       const cleanLatest = latestTag.replace(/^v/i, '');
       const cleanCurrent = currentVersion.replace(/^v/i, '');
-
-      // STRICT SemVer comparison: ONLY show top update banner if remote release is strictly NEWER than installed v6.0.1
       const isNewer = compareSemver(cleanLatest, cleanCurrent) > 0;
+      latestUpdateRelease = release;
+
+      const apkAsset = (release.assets || []).find(a => a && a.name && a.name.endsWith('.apk'));
+      const updatedDateStr = (apkAsset?.updated_at || release.published_at)
+        ? new Date(apkAsset?.updated_at || release.published_at).toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        : '';
 
       if (isNewer) {
-        latestUpdateRelease = release;
-
         if (banner) banner.style.display = 'flex';
         if (bannerVer) bannerVer.textContent = latestTag;
 
@@ -9509,19 +9608,35 @@ async function downloadAllSelectedBundles() {
         }
 
         if (isManual) {
+          setDevUpdateStatusBox('success', `🚀 नया अपडेट उपलब्ध है: <strong>${latestTag}</strong>`);
           openAppUpdateModal(release, currentVersion);
         }
       } else {
-        latestUpdateRelease = null;
         if (banner) banner.style.display = 'none';
         if (isManual) {
+          const datePart = updatedDateStr ? ` • रिलीज़ दिनांक: ${updatedDateStr}` : '';
+          setDevUpdateStatusBox(
+            'success',
+            `✅ आपका ऐप नवीनतम संस्करण (<strong>v${currentVersion}</strong>) पर है${datePart}<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ नवीनतम बिल्ड APK डाउनलोड करें (${latestTag})</button>`
+          );
           showToast(`✅ आप पहले से नवीनतम संस्करण (v${currentVersion}) का उपयोग कर रहे हैं।`);
         }
       }
     } catch (e) {
       console.warn("App update check failed:", e);
       if (isManual) {
+        setDevUpdateStatusBox(
+          'error',
+          `⚠️ अपडेट जांच पूरी नहीं हो सकी। इंटरनेट कनेक्शन जांचें या सीधे APK डाउनलोड करें।<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ सीधे नवीनतम APK डाउनलोड करें</button>`
+        );
         showToast('इंटरनेट कनेक्शन जांचें या थोड़ी देर बाद प्रयास करें।');
+      }
+    } finally {
+      isCheckingAppUpdate = false;
+      if (checkBtn) {
+        checkBtn.disabled = false;
+        checkBtn.style.opacity = '';
+        checkBtn.innerHTML = '<span>🔄 अपडेट की जांच करें</span>';
       }
     }
   }
@@ -9696,7 +9811,7 @@ async function downloadAllSelectedBundles() {
         shareText += `${optionLabels[idx]} ${opt}\n`;
       });
     }
-    shareText += `\n🎯 *तैयारी करें 'मेरी तैयारी' ऐप के साथ:*\nhttps://github.com/revantram/meri-taiyari-mcq-prep`;
+    shareText += `\n🎯 *तैयारी करें 'मेरी तैयारी' ऐप के साथ:*\nhttps://github.com/revantram/Meri-Teyari-`;
 
     // 1. Android Native Interface
     if (window.AndroidNative && typeof window.AndroidNative.shareWhatsApp === 'function') {

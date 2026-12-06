@@ -525,7 +525,7 @@ function CloudWorkspaceHub() {
   useEffect(() => {
     window.MT_GITHUB_REPO =
       (import.meta.env.VITE_GITHUB_REPO as string | undefined)?.trim() ||
-      'revantram/meri-taiyari-mcq-prep';
+      'revantram/Meri-Teyari-';
     window.MTCloud = {
       signInWithGoogle: handleGoogleSignIn,
       logout: handleLogout,

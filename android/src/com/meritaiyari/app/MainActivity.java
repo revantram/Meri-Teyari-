@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
                     try {
                         String currentUrl = downloadUrl;
                         if (currentUrl == null || currentUrl.isEmpty()) {
-                            currentUrl = "https://github.com/revantram/meri-taiyari-mcq-prep/releases/download/" + (versionName.startsWith("v") ? versionName : ("v" + versionName)) + "/MeriTaiyari_MCQ_Prep.apk";
+                            currentUrl = "https://github.com/revantram/Meri-Teyari-/releases/download/" + (versionName.startsWith("v") ? versionName : ("v" + versionName)) + "/MeriTaiyari_MCQ_Prep.apk";
                         }
 
                         // Follow HTTP redirects (GitHub Releases redirect 302 to AWS S3)
