@@ -309,7 +309,25 @@
       return null;
     },
 
-    saveSnapshot() {
+    _saveTimer: null,
+
+    saveSnapshot(immediate = false) {
+      if (immediate) {
+        if (this._saveTimer) {
+          clearTimeout(this._saveTimer);
+          this._saveTimer = null;
+        }
+        this.saveSnapshotNow();
+        return;
+      }
+      if (this._saveTimer) return;
+      this._saveTimer = setTimeout(() => {
+        this._saveTimer = null;
+        this.saveSnapshotNow();
+      }, 180);
+    },
+
+    saveSnapshotNow() {
       const snap = this.buildSnapshot();
       // Tier 1: Android Native internal file (atomic write, immune to localStorage limits)
       try {
@@ -390,7 +408,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.1.5',
+        schemaVersion: '6.2.0',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -403,9 +421,7 @@
           last_synced: dbObj.rajasthan_ca && dbObj.rajasthan_ca.last_synced,
           extraDates: {},
           removedDates: []
-        },
-        installedGk: {},
-        installedLsa: null
+        }
       };
 
       ['national_ca', 'rajasthan_ca'].forEach((cat) => {
@@ -430,17 +446,7 @@
         }
       });
 
-      const installed = getInstalledBundles();
-      if (dbObj.rajasthan_gk) {
-        for (const k in dbObj.rajasthan_gk) {
-          if (installed[k] && dbObj.rajasthan_gk[k] && !dbObj.rajasthan_gk[k].is_starter) {
-            overlay.installedGk[k] = dbObj.rajasthan_gk[k];
-          }
-        }
-      }
-      if (installed['lsa_subjects'] && dbObj.lsa_subjects) {
-        overlay.installedLsa = dbObj.lsa_subjects;
-      }
+      // Keep IndexedDB overlay lightweight (<150 KB): never duplicate the 15,000+ bundled GK/LSA questions
       return overlay;
     },
 
@@ -816,7 +822,7 @@ function init() {
     window._mtLifecycleFlushBound = true;
     const flushNow = () => {
       try {
-        MT_ProgressStore.saveSnapshot();
+        MT_ProgressStore.saveSnapshot(true);
       } catch (e) {}
       if (firestoreSyncTimeout) {
         clearTimeout(firestoreSyncTimeout);
@@ -874,7 +880,7 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.1.5');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.2.0');
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
           if (!ov || !AppState.db[cat]) return;
@@ -890,67 +896,24 @@ function init() {
             });
           }
           if (ov.extraDates && typeof ov.extraDates === 'object') {
-            const isRajCat = (cat === 'rajasthan_ca');
             for (const d in ov.extraDates) {
               if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
               const dayObj = ov.extraDates[d];
               if (!dayObj || !Array.isArray(dayObj.questions) || dayObj.questions.length === 0) continue;
-              if (window.TaiyariParser && typeof window.TaiyariParser.homogenizeQuestionOptions === 'function') {
-                dayObj.questions = dayObj.questions.map(q => window.TaiyariParser.homogenizeQuestionOptions(q, isRajCat));
-              }
               AppState.db[cat].dates[d] = dayObj;
               changed = true;
             }
           }
         });
-        // Only apply cached GK/LSA bundles from v6.1.0+ so older un-audited bundles never overwrite clean 6.1.0 banks
-        if (isCurrentOverlay && idbOverlay.installedGk && typeof idbOverlay.installedGk === 'object') {
-          for (const k in idbOverlay.installedGk) {
-            if (idbOverlay.installedGk[k] && idbOverlay.installedGk[k].chapters) {
-              sanitizeBundleChapters(idbOverlay.installedGk[k].chapters, true);
-              AppState.db.rajasthan_gk[k] = idbOverlay.installedGk[k];
-              changed = true;
-            }
-          }
-        }
-        if (isCurrentOverlay && idbOverlay.installedLsa) {
-          sanitizeLsaSubjectsObj(idbOverlay.installedLsa);
-          AppState.db.lsa_subjects = idbOverlay.installedLsa;
-          if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.dainik_vigyan) {
-            delete AppState.db.lsa_subjects.dainik_vigyan;
-          }
-          changed = true;
-        }
-        if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
-          if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
-          AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
-          AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
-        }
-        if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
-          delete AppState.db.lsa_subjects.pashu_sharir_rachna;
-        }
-        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
-          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-          AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
-        }
-        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
-          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-          AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
-        }
-        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.breeding) {
-          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-          AppState.db.lsa_subjects.breeding = window.INITIAL_DATA.lsa_subjects.breeding;
-        }
-      }
-
-      if (refreshCachedSavedQuestionsFromDb()) {
-        changed = true;
       }
 
       if (changed) {
         MT_ProgressStore.saveSnapshot();
         if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
-        if (typeof renderCurrentTab === 'function') renderCurrentTab();
+        const isSubPageOpen = Boolean(
+          document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+        );
+        if (!isSubPageOpen && typeof renderCurrentTab === 'function') renderCurrentTab();
         if (typeof updateTestStripScore === 'function') updateTestStripScore();
       }
     } catch (e) {
@@ -1241,8 +1204,31 @@ function init() {
         } catch (e) {}
       }
 
+      const cloneInitialDataLight = (initData) => {
+        if (!initData || typeof initData !== 'object') return {};
+        const cloneCa = (catObj) => {
+          if (!catObj || typeof catObj !== 'object') return { linked: true, dates: {} };
+          return {
+            ...catObj,
+            dates: catObj.dates ? { ...catObj.dates } : {}
+          };
+        };
+        const out = {
+          ...initData,
+          config: initData.config ? { ...initData.config } : {},
+          national_ca: cloneCa(initData.national_ca),
+          rajasthan_ca: cloneCa(initData.rajasthan_ca),
+          rajasthan_gk: initData.rajasthan_gk ? { ...initData.rajasthan_gk } : {},
+          lsa_subjects: initData.lsa_subjects ? { ...initData.lsa_subjects } : {}
+        };
+        if (out.rajasthan_gk && out.rajasthan_gk.science) {
+          out.science = out.rajasthan_gk.science;
+        }
+        return out;
+      };
+
       if (window.INITIAL_DATA) {
-        const fresh = JSON.parse(JSON.stringify(window.INITIAL_DATA));
+        const fresh = cloneInitialDataLight(window.INITIAL_DATA);
         if (!fresh.config) fresh.config = {};
         fresh.config.version = APP_VERSION;
         fresh.config.build_number = APP_BUILD_CODE;
@@ -1266,15 +1252,6 @@ function init() {
         AppState.db = {};
       }
 
-      if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.computer) {
-        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
-        AppState.db.rajasthan_gk.computer = window.INITIAL_DATA.rajasthan_gk.computer;
-      }
-      if (window.INITIAL_DATA && window.INITIAL_DATA.rajasthan_gk && window.INITIAL_DATA.rajasthan_gk.science) {
-        if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
-        AppState.db.rajasthan_gk.science = window.INITIAL_DATA.rajasthan_gk.science;
-        AppState.db.science = window.INITIAL_DATA.rajasthan_gk.science;
-      }
       if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.computer) {
         delete AppState.db.lsa_subjects.computer;
       }
@@ -1284,29 +1261,17 @@ function init() {
       if (AppState.db.lsa_subjects && AppState.db.lsa_subjects.pashu_sharir_rachna) {
         delete AppState.db.lsa_subjects.pashu_sharir_rachna;
       }
-      if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.anatomy) {
-        if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-        AppState.db.lsa_subjects.anatomy = window.INITIAL_DATA.lsa_subjects.anatomy;
-      }
-      if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.management) {
-        if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-        AppState.db.lsa_subjects.management = window.INITIAL_DATA.lsa_subjects.management;
-      }
-      if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.breeding) {
-        if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
-        AppState.db.lsa_subjects.breeding = window.INITIAL_DATA.lsa_subjects.breeding;
-      }
 
-      // Heal any stale wrongVault / bookmarks question snapshots against the audited v6.1.0 DB
-      refreshCachedSavedQuestionsFromDb();
-
-      saveDatabase();
-      // Re-save progress now that localStorage quota is completely free
-      MT_ProgressStore.saveSnapshot();
+      // Defer non-critical saved-question healing & overlay persistence off the critical startup frame
+      setTimeout(() => {
+        try {
+          refreshCachedSavedQuestionsFromDb();
+          saveDatabase();
+        } catch (_) {}
+      }, 900);
     } catch (e) {
       console.warn("Error loading stored DB, falling back to INITIAL_DATA:", e);
-      AppState.db = window.INITIAL_DATA ? JSON.parse(JSON.stringify(window.INITIAL_DATA)) : {};
-      refreshCachedSavedQuestionsFromDb();
+      AppState.db = window.INITIAL_DATA ? { ...window.INITIAL_DATA } : {};
     }
   }
 
@@ -2548,16 +2513,7 @@ async function downloadAllSelectedBundles() {
       });
     }
 
-    // Navigation Tabs (direct click handler)
-    DOM.navTabs.forEach(tab => {
-      tab.addEventListener('click', function (e) {
-        e.preventDefault();
-        const targetTab = this.getAttribute('data-tab');
-        if (targetTab) switchTab(targetTab);
-      });
-    });
-
-    // Delegated click handling (guarantees tabs & actions respond across whole screen)
+    // Delegated click handling (single clean listener — guarantees tabs & actions respond instantly without double-firing)
     document.addEventListener('click', function (e) {
       // 1. Navigation tab click
       const navBtn = e.target.closest('.nav-tab-btn');
@@ -2698,6 +2654,7 @@ async function downloadAllSelectedBundles() {
       return;
     }
     closeSettingsDrawer();
+    document.body.classList.remove('modal-open', 'drawer-open');
     const isReturningFromSubView = Boolean(
       (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) ||
       (DOM.viewCustomTest && DOM.viewCustomTest.classList.contains('active')) ||
@@ -2710,6 +2667,17 @@ async function downloadAllSelectedBundles() {
       document.getElementById('view-special-info-hub')?.classList.contains('active') ||
       document.getElementById('view-special-info-reader')?.classList.contains('active')
     );
+    const isInsideSameTabDetail =
+      (tabId === 'tab-ca' && AppState.isInsideCaDetail) ||
+      (tabId === 'tab-gk' && AppState.isInsideGkDetail) ||
+      (tabId === 'tab-lsa' && AppState.isInsideSubjectDetail);
+    if (isInsideSameTabDetail && AppState.currentTab === tabId && !isReturningFromSubView) {
+      if (tabId === 'tab-ca') backToCaHub();
+      else if (tabId === 'tab-gk') { AppState.isInsideGkDetail = false; renderRajasthanGkTab(); }
+      else if (tabId === 'tab-lsa') { AppState.isInsideSubjectDetail = false; AppState.activeSubjectId = null; renderLsaTab(); }
+      window.scrollTo(0, 0);
+      return;
+    }
     if (!isReturningFromSubView && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
       return;
     }
@@ -3504,9 +3472,13 @@ async function downloadAllSelectedBundles() {
       if (typeof updateVaultBadge === 'function') updateVaultBadge();
       if (typeof updateBookmarksBadge === 'function') updateBookmarksBadge();
       if (typeof updateTestStripScore === 'function') updateTestStripScore();
-      if (typeof updateDashboardStats === 'function') updateDashboardStats();
+      const dashActive = document.getElementById('view-student-dashboard')?.classList.contains('active');
+      if (dashActive && typeof updateDashboardStats === 'function') updateDashboardStats();
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
-      renderCurrentTab();
+      const isSubPageOpen = Boolean(
+        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+      );
+      if (!isSubPageOpen) renderCurrentTab();
     }
   }
 
@@ -4753,7 +4725,7 @@ async function downloadAllSelectedBundles() {
       return out;
     };
     try {
-      // CA
+      // Only sanitize dynamic Current Affairs at startup; static 15k+ GK/LSA/Science questions are pre-audited and validated lazily on render
       ['national_ca', 'rajasthan_ca'].forEach(cat => {
         if (db[cat] && db[cat].dates) {
           Object.values(db[cat].dates).forEach(d => {
@@ -4763,40 +4735,6 @@ async function downloadAllSelectedBundles() {
           });
         }
       });
-      // GK
-      if (db.rajasthan_gk) {
-        Object.values(db.rajasthan_gk).forEach(sub => {
-          if (sub && Array.isArray(sub.chapters)) {
-            sub.chapters.forEach(ch => {
-              if (ch && Array.isArray(ch.questions)) {
-                ch.questions = cleanList(ch.questions);
-              }
-            });
-          }
-        });
-      }
-      // Science & Computer
-      ['science', 'computer'].forEach(cat => {
-        if (db[cat] && Array.isArray(db[cat].chapters)) {
-          db[cat].chapters.forEach(ch => {
-            if (ch && Array.isArray(ch.questions)) {
-              ch.questions = cleanList(ch.questions);
-            }
-          });
-        }
-      });
-      // LSA
-      if (db.lsa_subjects) {
-        Object.values(db.lsa_subjects).forEach(sub => {
-          if (sub && Array.isArray(sub.chapters)) {
-            sub.chapters.forEach(ch => {
-              if (ch && Array.isArray(ch.questions)) {
-                ch.questions = cleanList(ch.questions);
-              }
-            });
-          }
-        });
-      }
     } catch (e) {
       console.warn("DB sanitize notice:", e);
     }
@@ -7544,6 +7482,13 @@ async function downloadAllSelectedBundles() {
     container.innerHTML = html;
   }
 
+  function getQuestionOneLinerText(q) {
+    if (!q) return '';
+    if (q.one_liner) return q.one_liner;
+    const ans = Array.isArray(q.options) ? (q.options[getSafeCorrectIndex(q)] || '') : '';
+    return ans ? `${q.question || ''} ➔ **${ans}**` : (q.question || '');
+  }
+
   function renderOneLiners(container) {
     const questions = AppState.activeContext.questions;
     let html = '';
@@ -7552,7 +7497,7 @@ async function downloadAllSelectedBundles() {
       html += `
         <div class="oneliner-card">
           <span class="oneliner-badge">रिवीज़न बिंदु #${idx + 1}</span>
-          <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
+          <div class="oneliner-text">${formatMarkdown(getQuestionOneLinerText(q))}</div>
           ${noteText ? `
             <div class="note-box note-box-compact">
               ${formatNoteBoxInnerHtml(noteText)}
@@ -8753,7 +8698,7 @@ async function downloadAllSelectedBundles() {
         html += `
           <div class="oneliner-card">
             <span class="oneliner-badge">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
-            <div class="oneliner-text">${formatMarkdown(q.one_liner || q.question)}</div>
+            <div class="oneliner-text">${formatMarkdown(getQuestionOneLinerText(q))}</div>
             ${noteText ? `
               <div class="note-box note-box-compact">
                 ${formatNoteBoxInnerHtml(noteText)}

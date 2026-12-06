@@ -321,9 +321,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 1005;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.98);
   border-bottom: 1px solid var(--glass-border-subtle);
   box-shadow: var(--glass-shadow-sm);
   padding: 12px 18px;
@@ -1500,9 +1498,7 @@ body.modal-open .workspace-container {
   bottom: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(10, 15, 29, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(10, 15, 29, 0.72);
   z-index: 10000;
   align-items: center;
   justify-content: center;
@@ -1675,9 +1671,7 @@ body.drawer-open {
   position: fixed;
   inset: 0;
   z-index: 1190;
-  background: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.52);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2474,10 +2468,8 @@ body.drawer-open {
 
 .bottom-nav-bar {
   background: var(--nav-bg) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   border-top: 1px solid var(--nav-border) !important;
-  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06) !important;
 }
 
 [data-theme="dark"] .bottom-nav-bar {
@@ -3737,9 +3729,7 @@ body {
   position: sticky !important;
   top: calc(var(--app-header-height, 68px) + 4px) !important;
   z-index: 999 !important;
-  background: var(--glass-card-solid, rgba(255, 255, 255, 0.96)) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
+  background: var(--glass-card-solid, rgba(255, 255, 255, 0.98)) !important;
   border: 1.5px solid var(--primary-border) !important;
   border-radius: var(--radius-md) !important;
   padding: 6px 8px !important;
@@ -4747,16 +4737,12 @@ body.audio-tab-active {
 }
 
 body.audio-tab-active .app-header {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: rgba(255, 255, 255, 0.98);
   border-bottom: 1px solid rgba(226, 232, 240, 0.85);
 }
 
 body.audio-tab-active .bottom-nav-bar {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(255, 255, 255, 0.98);
   border-top: 1px solid rgba(226, 232, 240, 0.9);
 }
 
@@ -4768,9 +4754,7 @@ body.audio-tab-active .bottom-nav-bar {
 
 [data-theme="dark"] body.audio-tab-active .app-header,
 [data-theme="oled"] body.audio-tab-active .app-header {
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(0, 0, 0, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -4786,11 +4770,9 @@ body.audio-tab-active .bottom-nav-bar {
 
 [data-theme="dark"] body.audio-tab-active .bottom-nav-bar,
 [data-theme="oled"] body.audio-tab-active .bottom-nav-bar {
-  background: rgba(0, 0, 0, 0.94) !important;
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  background: rgba(0, 0, 0, 0.98) !important;
   border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.75);
 }
 
 [data-theme="dark"] body.audio-tab-active .bottom-nav-bar .nav-tab-btn,

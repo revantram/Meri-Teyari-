@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=20261205f">
+  <link rel="stylesheet" href="/app.css?v=20261205i">
 
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -951,20 +951,9 @@
       <!-- 5. Saved Audio Episodes Portal (Rendered by React SettingsSavedAudioSection) -->
       <div id="mt-settings-audio-root"></div>
 
-      <!-- 6. सामान्य सेटिंग्स व एडमिन विकल्प -->
-      <div class="drawer-section-label">ऐप व एडमिन विकल्प</div>
+      <!-- 6. ऐप विकल्प -->
+      <div class="drawer-section-label">ऐप विकल्प</div>
       <div class="settings-menu-group">
-        <div class="settings-menu-item" data-action="open-modal-theme">
-          <div class="settings-item-left">
-            <div class="settings-item-icon">🎨</div>
-            <div>
-              <div class="settings-item-title">सभी थीम एवं डिस्प्ले</div>
-              <div class="settings-item-sub">लाइट, वार्म क्रीम, True OLED ब्लैक व अन्य</div>
-            </div>
-          </div>
-          <div class="settings-item-arrow">→</div>
-        </div>
-
         <div class="settings-menu-item settings-sound-row" id="settings-sound-row" data-action="toggle-quiz-sound">
           <div class="settings-item-left">
             <div class="settings-item-icon" id="quiz-sound-icon">🔊</div>
@@ -977,28 +966,6 @@
             <input type="checkbox" id="toggle-quiz-sound" checked>
             <span class="ios-slider"></span>
           </label>
-        </div>
-
-        <div class="settings-menu-item" data-action="open-profile-page">
-          <div class="settings-item-left">
-            <div class="settings-item-icon" style="background: rgba(99, 102, 241, 0.14); color: var(--primary);">🔐</div>
-            <div>
-              <div class="settings-item-title">एडमिन मोड एवं प्रोफ़ाइल नियंत्रण</div>
-              <div class="settings-item-sub">व्यवस्थापक प्रवेश, डॉक्यूमेंट मैनेज व अकाउंट</div>
-            </div>
-          </div>
-          <div class="settings-item-arrow">→</div>
-        </div>
-
-        <div class="settings-menu-item" data-action="open-storage-page">
-          <div class="settings-item-left">
-            <div class="settings-item-icon">💾</div>
-            <div>
-              <div class="settings-item-title">ऑफलाइन स्टोरेज एवं बैकअप</div>
-              <div class="settings-item-sub">कैश स्थिति, डेटा बैकअप व रीसेट</div>
-            </div>
-          </div>
-          <div class="settings-item-arrow">→</div>
         </div>
       </div>
 
@@ -1698,9 +1665,9 @@
   <script type="module" src="/src/main.tsx"></script>
 
   <!-- Scripts: Initial Data -> Parser Engine -> App Controller -->
-  <script src="/initial_data.js?v=20261205h"></script>
+  <script src="/initial_data.js?v=20261205i"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/app.js?v=20261205h"></script>
+  <script src="/app.js?v=20261205i"></script>
 </body>
 </html>
