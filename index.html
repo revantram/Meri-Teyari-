@@ -393,7 +393,7 @@
     <!-- ================= TAB 2: राजस्थान सामान्य ज्ञान (Rajasthan GK) ================= -->
     <section id="tab-gk" class="view-section">
       
-      <!-- GK Main Screen: Rapid-Fire Box + Custom Test + 6 Main GK Subject Cards -->
+      <!-- GK Main Screen: Rapid-Fire Box + 6 Main GK Subject Cards -->
       <div id="gk-main-subjects-view">
         <!-- दैनिक रैपिड-फायर रिवीजन बॉक्स (केवल 6 मुख्य GK विषय — सीधे लाइव टेस्ट) -->
         <div class="rapid-fire-card">
@@ -402,7 +402,6 @@
               <span>⚡</span>
               <span>दैनिक रैपिड-फायर रिवीजन</span>
             </div>
-            <span class="rapid-badge">6 मुख्य GK विषय</span>
           </div>
           <p class="rapid-desc">
             राजस्थान भूगोल, कला एवं संस्कृति, इतिहास, राजव्यवस्था, कंप्यूटर व दैनिक विज्ञान से सीधे टेस्ट शुरू करें:
@@ -415,13 +414,6 @@
               🔥 50 प्रश्न (25 मिनट)
             </button>
           </div>
-        </div>
-
-        <div style="margin-bottom: 14px;">
-          <button type="button" class="btn btn-primary btn-full" data-action="open-custom-test-setup" style="padding: 14px 18px; font-size: 16px; font-weight: 800; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);">
-            <span>📝</span>
-            <span>कस्टम टेस्ट सेटअप (विषय चुनें)</span>
-          </button>
         </div>
 
         <div id="gk-subjects-container">
@@ -466,13 +458,34 @@
       
       <!-- Subject Main View -->
       <div id="subject-main-view">
+        <!-- दैनिक रैपिड-फायर रिवीजन बॉक्स (केवल LSA डिप्लोमा विषय — सीधे लाइव टेस्ट) -->
+        <div class="rapid-fire-card">
+          <div class="rapid-header">
+            <div class="rapid-title">
+              <span>⚡</span>
+              <span>दैनिक रैपिड-फायर रिवीजन</span>
+            </div>
+          </div>
+          <p class="rapid-desc">
+            पशुधन सहायक (LSA) डिप्लोमा के सभी 10 वेटरनरी विषयों से सीधे लाइव टेस्ट शुरू करें:
+          </p>
+          <div class="rapid-actions">
+            <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="20">
+              ⚡ 20 प्रश्न (10 मिनट)
+            </button>
+            <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="50">
+              🔥 50 प्रश्न (25 मिनट)
+            </button>
+          </div>
+        </div>
+
         <div style="margin-bottom: 14px;">
           <h2 style="font-size: 16px; font-weight: 800; color: var(--text-main);">🐄 पशुधन सहायक (LSA) डिप्लोमा विषय</h2>
           <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">सभी 10 वेटरनरी विषय • अध्याय-वार अभ्यास (शून्य डमी प्रश्न नियम)</p>
         </div>
 
         <div id="lsa-subjects-container">
-          <!-- Populated dynamically (Computer card at top, followed by 10 LSA subjects) -->
+          <!-- Populated dynamically (10 LSA subjects) -->
         </div>
       </div>
 
@@ -1717,6 +1730,6 @@
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
   <script src="/notes_module.js?v=20261206k"></script>
-  <script src="/app.js?v=20261206k"></script>
+  <script src="/app.js?v=20261206l"></script>
 </body>
 </html>

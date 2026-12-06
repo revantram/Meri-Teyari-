@@ -3133,7 +3133,7 @@ async function downloadAllSelectedBundles() {
             <div style="display: flex; align-items: center; gap: 10px;">
               <span class="subject-index-circle">${subj.number}</span>
               <div>
-                <h3 class="card-title" style="font-size: 15px; font-weight: 800; margin: 0;">${subj.icon} ${subj.title}</h3>
+                <h3 class="card-title" style="font-size: 15px; font-weight: 800; margin: 0;">${subj.title}</h3>
                 <span style="font-size: 11px; color: var(--text-muted);">${subj.subTitle}</span>
               </div>
             </div>
@@ -6437,6 +6437,69 @@ async function downloadAllSelectedBundles() {
     });
   }
 
+  const LSA_CORE_SUBJECT_KEYS = [
+    'anatomy',
+    'physiology',
+    'management',
+    'breeding',
+    'nutrition',
+    'pharmacology',
+    'extension',
+    'medicine',
+    'surgery',
+    'gynaecology'
+  ];
+
+  function startLsaRapidFire(questionCount = 20) {
+    const safeCount = questionCount === 50 ? 50 : 20;
+    const db = AppState.db || {};
+    const lsaSubjects = db.lsa_subjects || {};
+    const pool = [];
+
+    // Pull questions STRICTLY from the 10 LSA Diploma Veterinary subjects (no GK, no CA)
+    LSA_CORE_SUBJECT_KEYS.forEach(key => {
+      const sub = lsaSubjects[key];
+      if (sub && Array.isArray(sub.chapters)) {
+        sub.chapters.forEach(ch => {
+          if (Array.isArray(ch.questions)) pool.push(...ch.questions);
+        });
+      }
+    });
+
+    if (pool.length === 0) {
+      showToast('⚠️ LSA डिप्लोमा विषयों में प्रश्न उपलब्ध नहीं हैं।');
+      return;
+    }
+
+    const sanitizedPool = [];
+    for (let i = 0; i < pool.length; i++) {
+      const rep = validateAndRepairQuestion(pool[i]);
+      if (rep) sanitizedPool.push(rep);
+    }
+
+    if (sanitizedPool.length === 0) {
+      showToast('⚠️ LSA डिप्लोमा विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
+      return;
+    }
+
+    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
+    const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
+    // Proportional time limit: 20 questions -> 10 min, 50 questions -> 25 min (0.5 min/question)
+    const durationMinutes = Math.max(5, Math.round(selected.length * 0.5));
+
+    openQuizWorkspace({
+      type: 'rapid_fire',
+      isSession: true,
+      subCategory: 'lsa_rapid_fire',
+      dateKey: null,
+      title: `⚡ LSA रैपिड-फायर (${selected.length} प्रश्न • ${durationMinutes} मिनट)`,
+      subjectsLabel: 'पशुधन सहायक (LSA) डिप्लोमा विषय',
+      questions: selected,
+      durationMinutes: durationMinutes,
+      autoStartTimer: true
+    });
+  }
+
   function getActualSubjectPerformance() {
     const db = AppState.db || window.INITIAL_DATA || {};
     const answers = AppState.practiceAnswers || {};
@@ -8649,6 +8712,11 @@ async function downloadAllSelectedBundles() {
       case 'start-gk-rapid-fire': {
         const count = parseInt(el.getAttribute('data-count') || '20', 10);
         startGkRapidFire(count);
+        break;
+      }
+      case 'start-lsa-rapid-fire': {
+        const count = parseInt(el.getAttribute('data-count') || '20', 10);
+        startLsaRapidFire(count);
         break;
       }
       case 'toggle-focus-mode': {
