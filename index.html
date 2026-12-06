@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=20261205i">
+  <link rel="stylesheet" href="/app.css?v=20261206b">
 
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -741,61 +741,82 @@
 
     <!-- ================= STUDENT RESULT & PERFORMANCE DASHBOARD (FULL-SCREEN PAGE) ================= -->
     <section id="view-student-dashboard" class="view-section">
-      <!-- Dashboard Tab Switcher -->
-      <div class="dash-tab-switch" style="margin-bottom: 14px;">
-        <button class="dash-tab-btn active" data-dash-tab="my-stats">📈 मेरा प्रदर्शन (My Stats)</button>
-        <button class="dash-tab-btn" data-dash-tab="members-overview">👥 सदस्य सूची व प्रोग्रेस</button>
+      <!-- Segmented Dashboard Tab Switcher -->
+      <div class="dash-tab-switch" role="tablist" aria-label="डैशबोर्ड व्यू">
+        <button type="button" class="dash-tab-btn active" data-dash-tab="my-stats" role="tab" aria-selected="true">मेरा प्रदर्शन</button>
+        <button type="button" class="dash-tab-btn" data-dash-tab="members-overview" role="tab" aria-selected="false">सदस्य सूची व रैंक</button>
       </div>
 
       <!-- Tab 1: My Stats View -->
       <div id="dash-view-my-stats" class="dash-tab-content active">
-        <!-- Student Identity Badge -->
-        <div class="dash-user-card glass-panel">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="dash-user-avatar" id="dash-avatar-initials">छा</div>
-            <div>
-              <div class="dash-user-name" id="dash-display-name">विद्यार्थी</div>
-              <div class="dash-user-email" id="dash-display-email">अतिथि (Guest)</div>
+        <!-- Unified Hero Performance Card -->
+        <div class="dash-hero-card">
+          <div class="dash-hero-top">
+            <div class="dash-hero-identity">
+              <div class="dash-user-avatar" id="dash-avatar-initials">छा</div>
+              <div class="dash-hero-text">
+                <div class="dash-user-name" id="dash-display-name">विद्यार्थी</div>
+                <div class="dash-user-email" id="dash-display-email">अतिथि (Guest)</div>
+                <div class="dash-level-meta" id="dash-study-level-badge">प्रारंभिक स्तर · तैयारी जारी</div>
+              </div>
+            </div>
+
+            <!-- Live SVG Circular Accuracy Ring -->
+            <div class="dash-ring-wrap" aria-label="कुल सटीकता दर">
+              <svg class="dash-ring-svg" viewBox="0 0 80 80" width="76" height="76">
+                <circle class="dash-ring-track" cx="40" cy="40" r="32"></circle>
+                <circle class="dash-ring-fill" id="dash-accuracy-ring-fill" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+              </svg>
+              <div class="dash-ring-center">
+                <span class="dash-ring-pct" id="dash-stat-accuracy">0%</span>
+                <span class="dash-ring-sub">सटीकता</span>
+              </div>
             </div>
           </div>
-          <div class="dash-level-badge" id="dash-study-level-badge">🌱 प्रारंभिक स्तर</div>
+
+          <!-- 3-Column Tabular KPI Strip -->
+          <div class="dash-kpi-strip">
+            <div class="dash-kpi-cell">
+              <span class="dash-kpi-num" id="dash-stat-attempted">0</span>
+              <span class="dash-kpi-label">कुल हल प्रश्न</span>
+            </div>
+            <div class="dash-kpi-cell dash-kpi-divider">
+              <span class="dash-kpi-num dash-num-correct" id="dash-stat-correct">0</span>
+              <span class="dash-kpi-label">सही उत्तर</span>
+            </div>
+            <div class="dash-kpi-cell dash-kpi-divider">
+              <span class="dash-kpi-num dash-num-wrong" id="dash-stat-wrong">0</span>
+              <span class="dash-kpi-label">गलत उत्तर</span>
+            </div>
+          </div>
+
+          <!-- Proportional Correct vs Wrong Split Bar -->
+          <div class="dash-split-bar-wrap" aria-hidden="true">
+            <div class="dash-split-track">
+              <div class="dash-split-correct" id="dash-split-correct-bar" style="width: 0%;"></div>
+              <div class="dash-split-wrong" id="dash-split-wrong-bar" style="width: 0%;"></div>
+            </div>
+          </div>
         </div>
 
-        <!-- Metrics 4-Grid -->
-        <div class="dash-metrics-grid">
-          <div class="dash-metric-card">
-            <span class="dash-metric-num" id="dash-stat-attempted">0</span>
-            <span class="dash-metric-label">कुल हल प्रश्न</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-success" id="dash-stat-correct">0</span>
-            <span class="dash-metric-label">सही उत्तर</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-danger" id="dash-stat-wrong">0</span>
-            <span class="dash-metric-label">गलत उत्तर</span>
-          </div>
-          <div class="dash-metric-card">
-            <span class="dash-metric-num text-primary" id="dash-stat-accuracy">0%</span>
-            <span class="dash-metric-label">सटीकता दर</span>
-          </div>
-        </div>
-
-        <!-- Dainik Rapid Fire & Custom Test History -->
+        <!-- Section 1: Recent Rapid-Fire & Custom Test History -->
         <div class="dash-section-wrap">
-          <div class="dash-sec-title" style="display: flex; align-items: center; justify-content: space-between;">
-            <span>⚡ दैनिक रैपिड-फायर एवं कस्टम टेस्ट इतिहास</span>
-            <span style="font-size: 11px; color: var(--primary); font-weight: 700;">विवरण हेतु टैप करें ➔</span>
+          <div class="dash-sec-header">
+            <h3 class="dash-sec-title">रैपिड-फायर एवं कस्टम टेस्ट इतिहास</h3>
+            <span class="dash-sec-meta" id="dash-rf-count-meta">विवरण हेतु टैप करें</span>
           </div>
-          <div id="dash-rf-history-container" class="dash-rf-history-list">
+          <div id="dash-rf-history-container" class="dash-surface-list">
             <div class="dash-empty-state">अभी तक कोई टेस्ट नहीं दिया गया है। होम स्क्रीन या जीके 'टेस्ट दें' से टेस्ट शुरू करें!</div>
           </div>
         </div>
 
-        <!-- Subject-Wise Accuracy Breakdown -->
+        <!-- Section 2: Subject-Wise Accuracy Breakdown -->
         <div class="dash-section-wrap">
-          <div class="dash-sec-title">📚 विषय-वार तैयारी स्थिति (Subject Accuracy)</div>
-          <div id="dash-subject-breakdown-container" class="dash-subject-bars">
+          <div class="dash-sec-header">
+            <h3 class="dash-sec-title">विषय-वार तैयारी स्थिति</h3>
+            <span class="dash-sec-meta" id="dash-subject-count-meta">सटीकता विश्लेषण</span>
+          </div>
+          <div id="dash-subject-breakdown-container" class="dash-surface-list">
             <!-- Dynamically populated -->
           </div>
         </div>
@@ -803,12 +824,12 @@
 
       <!-- Tab 2: Registered Members Overview (Firestore Cloud) -->
       <div id="dash-view-members" class="dash-tab-content" style="display: none;">
-        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">पंजीकृत सदस्य एवं अध्ययन स्तर:</span>
-          <button class="btn btn-secondary btn-sm" data-action="refresh-members-list" style="padding: 4px 10px; font-size: 11px;">🔄 रीफ्रेश करें</button>
+        <div class="dash-sec-header" style="margin-bottom: 12px;">
+          <h3 class="dash-sec-title">पंजीकृत सदस्य एवं रैंकिंग</h3>
+          <button type="button" class="dash-refresh-btn" data-action="refresh-members-list">रीफ्रेश करें</button>
         </div>
-        <div id="dash-members-list-container" class="dash-members-list">
-          <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>
+        <div id="dash-members-list-container" class="dash-surface-list">
+          <div class="dash-empty-state">सदस्य डेटा लोड हो रहा है...</div>
         </div>
       </div>
     </section>
@@ -1631,9 +1652,9 @@
   <script type="module" src="/src/main.tsx"></script>
 
   <!-- Scripts: Initial Data -> Parser Engine -> App Controller -->
-  <script src="/initial_data.js?v=20261205i"></script>
+  <script src="/initial_data.js?v=20261206g"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/app.js?v=20261205i"></script>
+  <script src="/app.js?v=20261206g"></script>
 </body>
 </html>

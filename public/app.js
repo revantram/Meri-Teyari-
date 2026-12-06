@@ -2364,6 +2364,26 @@ function init() {
             if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
             AppState.db.lsa_subjects.breeding = window.INITIAL_DATA.lsa_subjects.breeding;
           }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.nutrition) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.nutrition = window.INITIAL_DATA.lsa_subjects.nutrition;
+          }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.pharmacology) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.pharmacology = window.INITIAL_DATA.lsa_subjects.pharmacology;
+          }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.extension) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.extension = window.INITIAL_DATA.lsa_subjects.extension;
+          }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.medicine) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.medicine = window.INITIAL_DATA.lsa_subjects.medicine;
+          }
+          if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.surgery) {
+            if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+            AppState.db.lsa_subjects.surgery = window.INITIAL_DATA.lsa_subjects.surgery;
+          }
         } else {
           if (!AppState.db.rajasthan_gk) AppState.db.rajasthan_gk = {};
           if (!AppState.db.rajasthan_gk[bundleId]) {
@@ -2423,6 +2443,26 @@ function init() {
         if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.breeding) {
           if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
           AppState.db.lsa_subjects.breeding = window.INITIAL_DATA.lsa_subjects.breeding;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.nutrition) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.nutrition = window.INITIAL_DATA.lsa_subjects.nutrition;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.pharmacology) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.pharmacology = window.INITIAL_DATA.lsa_subjects.pharmacology;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.extension) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.extension = window.INITIAL_DATA.lsa_subjects.extension;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.medicine) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.medicine = window.INITIAL_DATA.lsa_subjects.medicine;
+        }
+        if (window.INITIAL_DATA && window.INITIAL_DATA.lsa_subjects && window.INITIAL_DATA.lsa_subjects.surgery) {
+          if (!AppState.db.lsa_subjects) AppState.db.lsa_subjects = {};
+          AppState.db.lsa_subjects.surgery = window.INITIAL_DATA.lsa_subjects.surgery;
         }
         saveDatabase();
       } else {
@@ -5860,10 +5900,11 @@ async function downloadAllSelectedBundles() {
     }
     window.scrollTo(0, 0);
 
-    // 1. User Header
+    // 1. User Header (with real Google profile photo fallback to crisp initials)
     const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
     const dName = prof.displayName || currentFirebaseUser?.displayName || 'विद्यार्थी';
     const dEmail = prof.email || currentFirebaseUser?.email || 'अतिथि (Guest)';
+    const dPhoto = String(prof.photoURL || currentFirebaseUser?.photoURL || '').trim();
     const avatarText = dName.slice(0, 2).toUpperCase();
 
     const nameEl = document.getElementById('dash-display-name');
@@ -5871,7 +5912,13 @@ async function downloadAllSelectedBundles() {
     const avEl = document.getElementById('dash-avatar-initials');
     if (nameEl) nameEl.textContent = dName;
     if (emailEl) emailEl.textContent = dEmail;
-    if (avEl) avEl.textContent = avatarText;
+    if (avEl) {
+      if (dPhoto && /^https?:\/\//i.test(dPhoto)) {
+        avEl.innerHTML = `<img src="${escapeHtml(dPhoto)}" alt="${escapeHtml(dName)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.parentElement.textContent='${escapeHtml(avatarText)}'">`;
+      } else {
+        avEl.textContent = avatarText;
+      }
+    }
 
     // 2. Compute metrics dynamically from actual questions answered
     const breakdown = getActualSubjectPerformance();
@@ -5905,28 +5952,40 @@ async function downloadAllSelectedBundles() {
     const elWrong = document.getElementById('dash-stat-wrong');
     const elAcc = document.getElementById('dash-stat-accuracy');
     const badgeEl = document.getElementById('dash-study-level-badge');
+    const ringFillEl = document.getElementById('dash-accuracy-ring-fill');
+    const splitCorrEl = document.getElementById('dash-split-correct-bar');
+    const splitWrongEl = document.getElementById('dash-split-wrong-bar');
 
     if (elAtt) elAtt.textContent = totalAttempted;
     if (elCorr) elCorr.textContent = totalCorrect;
     if (elWrong) elWrong.textContent = totalWrong;
     if (elAcc) elAcc.textContent = `${accuracy}%`;
 
+    // Drive SVG Accuracy Ring & Proportional Split Bar
+    const ringCircumference = 201.06;
+    const ringColor = accuracy >= 75 ? '#10b981' : (accuracy >= 50 ? '#2563eb' : (accuracy >= 30 ? '#d97706' : '#ef4444'));
+    if (ringFillEl) {
+      const offset = ringCircumference - (ringCircumference * Math.min(100, Math.max(0, accuracy)) / 100);
+      ringFillEl.style.strokeDashoffset = offset.toFixed(2);
+      ringFillEl.style.stroke = totalAttempted > 0 ? ringColor : 'var(--dash-track-bg, #cbd5e1)';
+    }
+    if (splitCorrEl && splitWrongEl) {
+      const corrPct = totalAttempted > 0 ? (totalCorrect / totalAttempted) * 100 : 0;
+      const wrongPct = totalAttempted > 0 ? (totalWrong / totalAttempted) * 100 : 0;
+      splitCorrEl.style.width = `${corrPct.toFixed(1)}%`;
+      splitWrongEl.style.width = `${wrongPct.toFixed(1)}%`;
+    }
+
     if (badgeEl) {
       if (accuracy >= 80 && totalAttempted >= 20) {
-        badgeEl.textContent = '🏆 उत्कृष्ट स्तर (Top Tier)';
-        badgeEl.style.color = '#10b981';
-        badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
-        badgeEl.style.background = 'rgba(16, 185, 129, 0.15)';
+        badgeEl.textContent = 'उत्कृष्ट स्तर · Top Tier';
+        badgeEl.style.color = '#059669';
       } else if (accuracy >= 50 && totalAttempted >= 10) {
-        badgeEl.textContent = '⚡ मध्यम स्तर (Consistent)';
-        badgeEl.style.color = '#3b82f6';
-        badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.4)';
-        badgeEl.style.background = 'rgba(59, 130, 246, 0.15)';
+        badgeEl.textContent = 'मध्यम स्तर · Consistent';
+        badgeEl.style.color = 'var(--primary)';
       } else {
-        badgeEl.textContent = '🌱 प्रारंभिक स्तर (Beginner)';
-        badgeEl.style.color = '#a855f7';
-        badgeEl.style.borderColor = 'rgba(168, 85, 247, 0.4)';
-        badgeEl.style.background = 'rgba(168, 85, 247, 0.15)';
+        badgeEl.textContent = 'प्रारंभिक स्तर · Beginner';
+        badgeEl.style.color = 'var(--text-muted)';
       }
     }
 
@@ -5935,8 +5994,12 @@ async function downloadAllSelectedBundles() {
 
     document.querySelectorAll('.dash-tab-btn').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('.dash-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.dash-tab-btn').forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         const tab = btn.getAttribute('data-dash-tab');
         const myStatsView = document.getElementById('dash-view-my-stats');
         const membersView = document.getElementById('dash-view-members');
@@ -5958,45 +6021,45 @@ async function downloadAllSelectedBundles() {
 
   function renderRapidFireHistoryUI() {
     const listEl = document.getElementById('dash-rf-history-container');
+    const countMeta = document.getElementById('dash-rf-count-meta');
     if (!listEl) return;
     const history = AppState.rapidFireHistory || [];
 
+    if (countMeta) {
+      countMeta.textContent = history.length > 0 ? `${history.length} टेस्ट · विवरण हेतु टैप करें` : 'विवरण हेतु टैप करें';
+    }
+
     if (history.length === 0) {
-      listEl.innerHTML = `<div class="dash-empty-state">अभी तक कोई टेस्ट नहीं दिया गया है। होम स्क्रीन से 'दैनिक रैपिड-फायर' या जीके में 'टेस्ट दें' शुरू करें!</div>`;
+      listEl.innerHTML = `<div class="dash-empty-state">अभी तक कोई टेस्ट नहीं दिया गया है। होम स्क्रीन से 'दैनिक रैपिड-फायर' या जीके में 'टेस्ट दें' शुरू करें।</div>`;
       return;
     }
 
     let html = '';
     history.slice(0, 25).forEach((item) => {
-      const isGood = (item.accuracy || 0) >= 60;
-      const badgeBg = isGood ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
-      const badgeColor = isGood ? '#10b981' : '#ef4444';
+      const acc = item.accuracy || 0;
+      const pctColor = acc >= 75 ? '#059669' : (acc >= 50 ? 'var(--primary)' : '#dc2626');
       const skipped = typeof item.skipped === 'number' ? item.skipped : Math.max(0, (item.total || 0) - (item.correct || 0) - (item.wrong || 0));
       const hasDetails = Array.isArray(item.questionDetails) && item.questionDetails.length > 0;
-      const itemTitle = item.title || `${item.total} प्रश्न टेस्ट`;
+      const itemTitle = String(item.title || `${item.total} प्रश्न टेस्ट`).replace(/^[📝⚡🎯🔥✅]+\s*/, '');
 
       html += `
-        <div class="dash-rf-item" data-action="open-test-history-detail" data-test-id="${item.id || ''}" style="cursor: pointer; transition: transform 0.15s ease;">
-          <div style="min-width: 0; flex: 1; padding-right: 8px;">
-            <div style="font-weight: 800; font-size: 13.5px; color: var(--text-main); margin-bottom: 3px; line-height: 1.3;">
-              ${itemTitle}
+        <div class="dash-rf-item" data-action="open-test-history-detail" data-test-id="${item.id || ''}">
+          <div class="dash-rf-main">
+            <div class="dash-rf-title">${escapeHtml(itemTitle)}</div>
+            <div class="dash-rf-sub">
+              ${escapeHtml(item.subjects || 'मिश्रित विषय')} · ${escapeHtml(item.date || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}
             </div>
-            <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px;">
-              ${item.subjects || 'मिश्रित विषय'} • ${item.date || ''} ${item.time ? '• ' + item.time : ''}
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 700;">
-              <span style="color: #059669;">✅ ${item.correct || 0} सही</span>
-              <span style="color: #dc2626;">❌ ${item.wrong || 0} गलत</span>
-              <span style="color: #b45309;">⏭️ ${skipped} रह गए</span>
+            <div class="dash-rf-counts">
+              <span class="dash-num-correct">${item.correct || 0} सही</span>
+              <span style="color: var(--text-muted);">·</span>
+              <span class="dash-num-wrong">${item.wrong || 0} गलत</span>
+              <span style="color: var(--text-muted);">·</span>
+              <span style="color: var(--text-muted);">${skipped} छोड़े</span>
             </div>
           </div>
-          <div style="text-align: right; flex-shrink: 0;">
-            <span class="dash-rf-badge" style="background: ${badgeBg}; color: ${badgeColor}; display: inline-block;">
-              ${item.accuracy || 0}% सटीकता
-            </span>
-            <div style="font-size: 11px; font-weight: 800; color: var(--primary); margin-top: 6px;">
-              ${hasDetails ? 'प्रश्न देखें ➔' : 'सारांश ➔'}
-            </div>
+          <div class="dash-rf-right">
+            <span class="dash-rf-pct" style="color: ${pctColor};">${acc}%</span>
+            <span class="dash-rf-cta">${hasDetails ? 'समीक्षा →' : 'सारांश →'}</span>
           </div>
         </div>
       `;
@@ -6449,19 +6512,21 @@ async function downloadAllSelectedBundles() {
 
   function renderSubjectAccuracyUI() {
     const container = document.getElementById('dash-subject-breakdown-container');
+    const countMeta = document.getElementById('dash-subject-count-meta');
     if (!container) return;
 
     const breakdown = getActualSubjectPerformance();
-    const activeSubjects = breakdown.active;
+    const activeSubjects = [...breakdown.active].sort((a, b) => b.attempted - a.attempted);
+
+    if (countMeta) {
+      countMeta.textContent = activeSubjects.length > 0 ? `${activeSubjects.length} सक्रिय विषय` : 'सटीकता विश्लेषण';
+    }
 
     if (activeSubjects.length === 0) {
       container.innerHTML = `
-        <div class="dash-empty-state" style="padding: 24px 16px; text-align: center; background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: 12px;">
-          <span style="font-size: 32px; display: block; margin-bottom: 8px;">🎯</span>
-          <div style="font-weight: 800; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी विषय में प्रश्न हल नहीं किए गए हैं</div>
-          <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; max-width: 420px; margin: 0 auto;">
-            आप जिन-जिन विषयों (करंट अफेयर, राजस्थान जीके या वेटरनरी) के प्रश्नों को हल करेंगे, केवल उन्हीं विषयों का लाइन-बार और सही-गलत विश्लेषण यहाँ दिखाई देगा।
-          </div>
+        <div class="dash-empty-state">
+          <div style="font-weight: 800; font-size: 13.5px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी विषय में प्रश्न हल नहीं किए गए हैं</div>
+          <div>आप जिन विषयों (करंट अफेयर, राजस्थान जीके या वेटरनरी) के प्रश्न हल करेंगे, उनकी सटीकता और प्रगति यहाँ दिखाई देगी।</div>
         </div>
       `;
       return;
@@ -6470,24 +6535,23 @@ async function downloadAllSelectedBundles() {
     let html = '';
     activeSubjects.forEach(sub => {
       const acc = sub.attempted > 0 ? Math.round((sub.correct / sub.attempted) * 100) : 0;
-      let barColor = '#10b981'; // Green (>=75%)
+      const wrong = Math.max(0, sub.attempted - sub.correct);
+      let barColor = '#10b981';
       if (acc < 50) {
-        barColor = '#ef4444'; // Red (<50%)
+        barColor = '#ef4444';
       } else if (acc < 75) {
-        barColor = '#3b82f6'; // Blue (50-74%)
+        barColor = '#2563eb';
       }
 
       html += `
-        <div class="dash-sub-row" style="margin-bottom: 12px; padding: 10px 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 12px;">
-          <div class="dash-sub-meta" style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">${sub.icon} ${sub.name}</span>
-              <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">• ${sub.attempted} हल किए (${sub.correct} सही)</span>
-            </div>
-            <span style="font-weight: 800; font-size: 14px; color: ${barColor}; margin-left: 8px;">${acc}%</span>
+        <div class="dash-sub-row">
+          <div class="dash-sub-top">
+            <span class="dash-sub-name">${escapeHtml(sub.name)}</span>
+            <span class="dash-sub-pct" style="color: ${barColor};">${acc}%</span>
           </div>
-          <div class="dash-sub-bar-bg" style="height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 6px; overflow: hidden;">
-            <div class="dash-sub-bar-fill" style="width: ${acc}%; height: 100%; background: ${barColor}; border-radius: 6px; transition: width 0.4s ease;"></div>
+          <div class="dash-sub-detail">${sub.attempted} हल किए · ${sub.correct} सही · ${wrong} गलत</div>
+          <div class="dash-sub-bar-bg">
+            <div class="dash-sub-bar-fill" style="width: ${acc}%; background: ${barColor};"></div>
           </div>
         </div>
       `;
@@ -6580,55 +6644,47 @@ async function downloadAllSelectedBundles() {
 
     if (activeMembers.length === 0) {
       listEl.innerHTML = `
-        <div class="dash-empty-state" style="padding: 26px 16px; text-align: center; background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: 12px;">
-          <span style="font-size: 32px; display: block; margin-bottom: 8px;">👥</span>
-          <div style="font-weight: 800; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी सदस्य ने प्रश्न हल नहीं किए हैं</div>
-          <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; max-width: 400px; margin: 0 auto;">
-            जैसे ही आप अथवा अन्य पंजीकृत सदस्य प्रश्नों को हल करेंगे, उनके द्वारा हल किए गए वास्तविक प्रश्नों की संख्या, सटीकता और रैंक यहाँ स्वतः दिखाई देगी।
-          </div>
+        <div class="dash-empty-state">
+          <div style="font-weight: 800; font-size: 13.5px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी सदस्य ने प्रश्न हल नहीं किए हैं</div>
+          <div>जैसे ही आप अथवा अन्य सदस्य प्रश्न हल करेंगे, वास्तविक संख्या, सटीकता और रैंक यहाँ स्वतः दिखाई देगी।</div>
         </div>
       `;
       return;
     }
 
     // Sort by correct desc, then accuracy desc
-    activeMembers.sort((a,b) => (b.correct - a.correct) || (b.accuracy - a.accuracy));
+    activeMembers.sort((a, b) => (b.correct - a.correct) || (b.accuracy - a.accuracy));
 
     let html = '';
     activeMembers.forEach((m, idx) => {
-      const medal = idx === 0 ? '🥇 ' : (idx === 1 ? '🥈 ' : (idx === 2 ? '🥉 ' : ''));
-      let levelBadge = 'प्रारंभिक';
+      const rankNum = idx + 1;
+      const rankCls = rankNum === 1 ? 'top-1' : (rankNum === 2 ? 'top-2' : (rankNum === 3 ? 'top-3' : ''));
+      let levelLabel = 'प्रारंभिक';
       if (m.accuracy >= 80 && m.attempted >= 20) {
-        levelBadge = 'उत्कृष्ट';
+        levelLabel = 'उत्कृष्ट';
       } else if (m.accuracy >= 50 && m.attempted >= 10) {
-        levelBadge = 'मध्यम';
+        levelLabel = 'मध्यम';
       }
 
-      const youTag = m.isCurrentUser ? ` <span style="font-size: 10px; background: rgba(14, 165, 233, 0.2); color: var(--primary); padding: 1px 6px; border-radius: 4px; font-weight: 700;">(आप)</span>` : '';
+      const youTag = m.isCurrentUser ? ` <span style="font-size: 11px; color: var(--primary); font-weight: 700;">· आप</span>` : '';
 
       html += `
-        <div class="dash-member-card" style="margin-bottom: 10px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <div class="dash-member-info" style="display: flex; align-items: center; gap: 10px;">
-            <div class="dash-member-avatar" style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #059669); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px;">
-              ${(m.name || 'वि').slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <div class="dash-member-name" style="font-weight: 800; font-size: 13.5px; color: var(--text-main);">
-                ${medal}${m.name}${youTag}
-              </div>
-              <div class="dash-member-meta" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
-                ${m.attempted} प्रश्न हल • स्तर: ${levelBadge}
-              </div>
+        <div class="dash-member-card${m.isCurrentUser ? ' is-me' : ''}">
+          <div class="dash-member-info">
+            <div class="dash-member-rank ${rankCls}">#${rankNum}</div>
+            <div class="dash-member-avatar">${escapeHtml((m.name || 'वि').slice(0, 2).toUpperCase())}</div>
+            <div style="min-width: 0; flex: 1;">
+              <div class="dash-member-name">${escapeHtml(m.name)}${youTag}</div>
+              <div class="dash-member-meta">${m.attempted} प्रश्न हल · ${levelLabel} स्तर</div>
             </div>
           </div>
-          <div style="text-align: right;">
-            <div style="font-weight: 800; font-size: 14px; color: #10b981;">${m.accuracy}%</div>
-            <div style="font-size: 11px; color: var(--text-muted);">${m.correct} सही</div>
+          <div class="dash-member-score">
+            <div class="dash-member-acc">${m.accuracy}%</div>
+            <div class="dash-member-sub">${m.correct} सही</div>
           </div>
         </div>
       `;
     });
-
     listEl.innerHTML = html;
   }
 
