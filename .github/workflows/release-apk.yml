@@ -48,11 +48,12 @@ jobs:
           npm install --legacy-peer-deps
           npx vite build --base=./
           # Ensure root-relative asset paths work under file:///android_asset/
-          sed -i 's|href="/app.css"|href="./app.css"|g' dist/index.html
-          sed -i 's|href="/manifest.json"|href="./manifest.json"|g' dist/index.html
-          sed -i 's|src="/initial_data.js"|src="./initial_data.js"|g' dist/index.html
-          sed -i 's|src="/parser.js"|src="./parser.js"|g' dist/index.html
-          sed -i 's|src="/app.js"|src="./app.js"|g' dist/index.html
+          sed -i 's|href="/app.css|href="./app.css|g' dist/index.html
+          sed -i 's|href="/manifest.json|href="./manifest.json|g' dist/index.html
+          sed -i 's|src="/initial_data.js|src="./initial_data.js|g' dist/index.html
+          sed -i 's|src="/parser.js|src="./parser.js|g' dist/index.html
+          sed -i 's|src="/special_info_seed.js|src="./special_info_seed.js|g' dist/index.html
+          sed -i 's|src="/app.js|src="./app.js|g' dist/index.html
 
       - name: Verify Firebase google-services.json
         env:
@@ -72,7 +73,7 @@ jobs:
             printf '%s' "${GS_JSON_RAW}" > "${GS_TARGET}"
           else
             FOUND_GS=""
-            for cand in android/google-services.json google-services.json public/assets/aistudio/google-services*.json; do
+            for cand in android/app/firebase-android-config.json android/google-services.json google-services.json public/assets/aistudio/google-services*.json; do
               if [ -f "${cand}" ]; then
                 FOUND_GS="${cand}"
                 break
