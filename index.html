@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=20261206n">
+  <link rel="stylesheet" href="/app.css?v=20261206p">
 
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -143,6 +143,10 @@
       <div id="header-timer-pill" class="header-timer-pill" style="display: none;" title="शेष समय (टैप करें)">
         <span class="timer-pill-icon">⏱️</span>
         <span id="header-timer-text" class="timer-pill-text">05:00</span>
+      </div>
+      <div class="header-font-controls" role="group" aria-label="फ़ॉन्ट साइज़ बदलें">
+        <button type="button" class="header-font-btn" id="header-font-dec" data-action="font-size-dec" title="फ़ॉन्ट छोटा करें" aria-label="फ़ॉन्ट छोटा करें">A-</button>
+        <button type="button" class="header-font-btn" id="header-font-inc" data-action="font-size-inc" title="फ़ॉन्ट बड़ा करें" aria-label="फ़ॉन्ट बड़ा करें">A+</button>
       </div>
       <button class="theme-quick-toggle-btn" id="header-theme-toggle" data-action="quick-toggle-theme" title="लाइट / क्रीम / OLED ब्लैक थीम स्विच करें">
         ☀️
@@ -479,11 +483,6 @@
           </div>
         </div>
 
-        <div style="margin-bottom: 14px;">
-          <h2 style="font-size: 16px; font-weight: 800; color: var(--text-main);">🐄 पशुधन सहायक (LSA) डिप्लोमा विषय</h2>
-          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">सभी 10 वेटरनरी विषय • अध्याय-वार अभ्यास (शून्य डमी प्रश्न नियम)</p>
-        </div>
-
         <div id="lsa-subjects-container">
           <!-- Populated dynamically (10 LSA subjects) -->
         </div>
@@ -524,53 +523,20 @@
     <!-- ================= TAB 4: नोट्स (Structured Google Docs Study Notes) ================= -->
     <section id="tab-notes" class="view-section">
       <div id="notes-hub-view" class="mt-notes-hub">
-        <div class="mt-notes-hero">
-          <div class="mt-notes-hero-top">
-            <div>
-              <h2 class="mt-notes-title">अध्ययन नोट्स</h2>
-              <p class="mt-notes-subtitle" id="notes-hub-meta">सभी विषयों के व्यवस्थित अध्याय-वार नोट्स</p>
-            </div>
-          </div>
-          <div class="mt-notes-search-wrap">
-            <svg class="mt-notes-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input type="search" id="notes-hub-search" class="mt-notes-search-input" placeholder="विषय या अध्याय का नाम खोजें..." autocomplete="off">
-          </div>
-        </div>
-
         <div id="notes-subjects-root" class="mt-notes-groups">
           <div class="mt-notes-loading">नोट्स सूची लोड हो रही है...</div>
         </div>
       </div>
 
+      <div id="notes-chapters-view" class="mt-notes-chapters-view" style="display: none;">
+        <div class="mt-notes-chapters-head">
+          <h2 id="notes-chapters-subject-title" class="mt-notes-chapters-title">-</h2>
+          <div id="notes-chapters-subject-meta" class="mt-notes-chapters-meta">-</div>
+        </div>
+        <div id="notes-chapters-list" class="mt-notes-chapters-list" role="list" aria-label="अध्याय सूची"></div>
+      </div>
+
       <div id="notes-reader-view" class="mt-notes-reader" style="display: none;">
-        <div class="mt-notes-reader-bar">
-          <button type="button" id="btn-notes-back" class="mt-notes-back-btn" aria-label="सभी विषयों पर वापस जाएं">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            <span>सभी विषय</span>
-          </button>
-          <div class="mt-notes-reader-heading">
-            <h2 id="notes-reader-subject-title" class="mt-notes-reader-subject">-</h2>
-            <div id="notes-reader-subject-meta" class="mt-notes-reader-meta">-</div>
-          </div>
-          <div class="mt-notes-font-controls" role="group" aria-label="फ़ॉन्ट आकार">
-            <button type="button" id="btn-notes-font-dec" class="mt-notes-font-btn" title="अक्षर छोटे करें">अ-</button>
-            <button type="button" id="btn-notes-font-inc" class="mt-notes-font-btn" title="अक्षर बड़े करें">अ+</button>
-          </div>
-        </div>
-
-        <div class="mt-notes-controls-row">
-          <div class="mt-notes-chapter-select-wrap">
-            <label for="notes-chapter-select" class="mt-notes-sr-only">अध्याय चुनें</label>
-            <select id="notes-chapter-select" class="mt-notes-chapter-select"></select>
-          </div>
-          <div class="mt-notes-reader-search-wrap">
-            <svg class="mt-notes-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input type="search" id="notes-reader-search" class="mt-notes-search-input" placeholder="इस विषय के नोट्स में खोजें..." autocomplete="off">
-          </div>
-        </div>
-
-        <div id="notes-chapter-chips" class="mt-notes-chapter-strip" role="tablist" aria-label="अध्याय सूची"></div>
-
         <article id="notes-reader-content" class="mt-notes-article" data-font-scale="md">
           <div class="mt-notes-loading">नोट्स लोड हो रहे हैं...</div>
         </article>
@@ -1726,10 +1692,10 @@
   <script type="module" src="/src/main.tsx"></script>
 
   <!-- Scripts: Initial Data -> Parser Engine -> Notes Module -> App Controller -->
-  <script src="/initial_data.js?v=20261206h"></script>
+  <script src="/initial_data.js?v=20261206p"></script>
   <script src="/parser.js?v=20261205d"></script>
   <script src="/special_info_seed.js"></script>
-  <script src="/notes_module.js?v=20261206k"></script>
-  <script src="/app.js?v=20261206l"></script>
+  <script src="/notes_module.js?v=20261206p"></script>
+  <script src="/app.js?v=20261206p"></script>
 </body>
 </html>

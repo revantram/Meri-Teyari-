@@ -574,10 +574,57 @@
 
 
   // =========================================================================
-  // TIMER BAR ENGINE (IN-PAGE LIVE COUNTDOWN & TEST SCORE TRACKER)
+  // TIMER BAR ENGINE (FOREGROUND-ONLY LIVE TIMER & TEST SCORE TRACKER)
   // =========================================================================
   let elapsedPracticeTimerId = null;
   let elapsedPracticeSeconds = 0;
+  let activeTimerMode = null; // null | 'elapsed' | 'countdown' | 'legacy_exam'
+  let timerPausedByBg = false;
+  const PAUSED_TIMER_STORAGE_KEY = 'mt_paused_timer_snapshot_v1';
+
+  function getActiveTimerSessionKey() {
+    const ctx = AppState.activeContext;
+    if (!ctx) return '';
+    return [
+      ctx.type || '',
+      ctx.subjectKey || ctx.category || '',
+      ctx.chapterId || ctx.chapterIndex || ctx.date || ctx.title || '',
+      AppState.quizMode || 'practice'
+    ].join('|');
+  }
+
+  function savePausedTimerSnapshot() {
+    if (!activeTimerMode) return;
+    try {
+      const payload = {
+        key: getActiveTimerSessionKey(),
+        mode: activeTimerMode,
+        elapsed: elapsedPracticeSeconds,
+        remaining: AppState.examTimeRemaining || 0,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(PAUSED_TIMER_STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function clearPausedTimerSnapshot() {
+    try {
+      localStorage.removeItem(PAUSED_TIMER_STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  function getRestoredElapsedSeconds() {
+    try {
+      const raw = localStorage.getItem(PAUSED_TIMER_STORAGE_KEY);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      const curKey = getActiveTimerSessionKey();
+      if (parsed && parsed.mode === 'elapsed' && curKey && parsed.key === curKey && Number.isFinite(parsed.elapsed) && parsed.elapsed > 0) {
+        return Math.floor(parsed.elapsed);
+      }
+    } catch (e) {}
+    return 0;
+  }
 
   function isSessionWorkspace() {
     const type = AppState.activeContext?.type;
@@ -645,39 +692,151 @@
     if (dateAttemptedEl) dateAttemptedEl.textContent = `${attempted}/${questions.length}`;
   }
 
+  function updateElapsedTimerUI() {
+    const mins = Math.floor(elapsedPracticeSeconds / 60);
+    const secs = elapsedPracticeSeconds % 60;
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    const timerText = document.getElementById('exam-timer-text');
+    const headerTimerText = document.getElementById('header-timer-text');
+    const dateTimerText = document.getElementById('date-exam-timer-text');
+    if (timerText) timerText.textContent = timeStr;
+    if (headerTimerText) headerTimerText.textContent = timeStr;
+    if (dateTimerText) dateTimerText.textContent = timeStr;
+  }
+
+  function startElapsedInterval() {
+    clearInterval(elapsedPracticeTimerId);
+    elapsedPracticeTimerId = null;
+    if (document.hidden) {
+      timerPausedByBg = true;
+      return;
+    }
+    timerPausedByBg = false;
+    elapsedPracticeTimerId = setInterval(() => {
+      if (document.hidden) {
+        pauseAppTimers();
+        return;
+      }
+      elapsedPracticeSeconds++;
+      updateElapsedTimerUI();
+      if (elapsedPracticeSeconds % 5 === 0) {
+        savePausedTimerSnapshot();
+      }
+    }, 1000);
+  }
+
+  function startCountdownInterval() {
+    clearInterval(AppState.examTimerId);
+    AppState.examTimerId = null;
+    if (document.hidden) {
+      timerPausedByBg = true;
+      return;
+    }
+    timerPausedByBg = false;
+    AppState.examTimerId = setInterval(() => {
+      if (document.hidden) {
+        pauseAppTimers();
+        return;
+      }
+      AppState.examTimeRemaining--;
+      updateTimerBarDisplay();
+
+      if (AppState.examTimeRemaining <= 0) {
+        clearInterval(AppState.examTimerId);
+        AppState.examTimerId = null;
+        activeTimerMode = null;
+        timerPausedByBg = false;
+        clearPausedTimerSnapshot();
+        onExamTimerFinished();
+      }
+    }, 1000);
+  }
+
+  function startLegacyExamInterval() {
+    clearInterval(AppState.examTimerId);
+    AppState.examTimerId = null;
+    if (document.hidden) {
+      timerPausedByBg = true;
+      return;
+    }
+    timerPausedByBg = false;
+    AppState.examTimerId = setInterval(() => {
+      if (document.hidden) {
+        pauseAppTimers();
+        return;
+      }
+      AppState.examTimeRemaining--;
+      updateTimerDisplay();
+      if (AppState.examTimeRemaining <= 0) {
+        clearInterval(AppState.examTimerId);
+        AppState.examTimerId = null;
+        activeTimerMode = null;
+        timerPausedByBg = false;
+        clearPausedTimerSnapshot();
+        submitExam();
+      }
+    }, 1000);
+  }
+
+  function pauseAppTimers() {
+    if (!activeTimerMode) return;
+    if (elapsedPracticeTimerId) {
+      clearInterval(elapsedPracticeTimerId);
+      elapsedPracticeTimerId = null;
+    }
+    if (AppState.examTimerId) {
+      clearInterval(AppState.examTimerId);
+      AppState.examTimerId = null;
+    }
+    timerPausedByBg = true;
+    savePausedTimerSnapshot();
+  }
+
+  function resumeAppTimers() {
+    if (!activeTimerMode || !timerPausedByBg || document.hidden) return;
+    if (activeTimerMode === 'elapsed') {
+      updateElapsedTimerUI();
+      startElapsedInterval();
+    } else if (activeTimerMode === 'countdown') {
+      updateTimerBarDisplay();
+      if (AppState.examTimeRemaining > 0) {
+        startCountdownInterval();
+      }
+    } else if (activeTimerMode === 'legacy_exam') {
+      updateTimerDisplay();
+      if (AppState.examTimeRemaining > 0) {
+        startLegacyExamInterval();
+      }
+    }
+  }
+
+  window.pauseAppTimers = pauseAppTimers;
+  window.resumeAppTimers = resumeAppTimers;
+
   function startElapsedPracticeTimer() {
     clearInterval(AppState.examTimerId);
     clearInterval(elapsedPracticeTimerId);
     AppState.examTimerId = null;
-    elapsedPracticeSeconds = 0;
+    elapsedPracticeTimerId = null;
+    elapsedPracticeSeconds = getRestoredElapsedSeconds();
+    activeTimerMode = 'elapsed';
+    timerPausedByBg = false;
 
-    const timerText = document.getElementById('exam-timer-text');
-    const headerTimerText = document.getElementById('header-timer-text');
-    const dateTimerText = document.getElementById('date-exam-timer-text');
     const stripTimer = document.getElementById('test-strip-timer');
     if (stripTimer) stripTimer.classList.remove('warning-amber', 'warning-red');
-    if (timerText) timerText.textContent = '00:00';
-    if (headerTimerText) headerTimerText.textContent = '00:00';
-    if (dateTimerText) dateTimerText.textContent = '00:00';
-
-    elapsedPracticeTimerId = setInterval(() => {
-      elapsedPracticeSeconds++;
-      const mins = Math.floor(elapsedPracticeSeconds / 60);
-      const secs = elapsedPracticeSeconds % 60;
-      const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      if (timerText) timerText.textContent = timeStr;
-      if (headerTimerText) headerTimerText.textContent = timeStr;
-      const dTimer = document.getElementById('date-exam-timer-text');
-      if (dTimer) dTimer.textContent = timeStr;
-    }, 1000);
+    updateElapsedTimerUI();
+    startElapsedInterval();
   }
 
   function startTimerBar(durationSeconds, labelText) {
     clearInterval(AppState.examTimerId);
     clearInterval(elapsedPracticeTimerId);
+    AppState.examTimerId = null;
     elapsedPracticeTimerId = null;
     AppState.examTotalDuration = durationSeconds;
     AppState.examTimeRemaining = durationSeconds;
+    activeTimerMode = 'countdown';
+    timerPausedByBg = false;
 
     const timerBar = document.getElementById('exam-timer-bar');
     const headerPill = document.getElementById('header-timer-pill');
@@ -700,16 +859,7 @@
     }
 
     updateTimerBarDisplay();
-
-    AppState.examTimerId = setInterval(() => {
-      AppState.examTimeRemaining--;
-      updateTimerBarDisplay();
-
-      if (AppState.examTimeRemaining <= 0) {
-        clearInterval(AppState.examTimerId);
-        onExamTimerFinished();
-      }
-    }, 1000);
+    startCountdownInterval();
   }
 
   function updateTimerBarDisplay() {
@@ -751,7 +901,10 @@
     clearInterval(elapsedPracticeTimerId);
     AppState.examTimerId = null;
     elapsedPracticeTimerId = null;
+    activeTimerMode = null;
+    timerPausedByBg = false;
     elapsedPracticeSeconds = 0;
+    clearPausedTimerSnapshot();
     const timerBar = document.getElementById('exam-timer-bar');
     const headerPill = document.getElementById('header-timer-pill');
     const stripTimer = document.getElementById('test-strip-timer');
@@ -783,10 +936,50 @@
   const updateFloatingTimerUI = updateTimerBarDisplay;
   function initFloatingTimerDrag() {}
 
+  const FONT_SCALE_STEPS = [0.85, 0.92, 1, 1.1, 1.22, 1.34];
+  const FONT_SCALE_STORAGE_KEY = 'mt_global_font_scale_v1';
+  let currentFontScaleIdx = 2; // Default 1.0 (100%)
+
+  function applyGlobalFontScale(idx, showNotice = false) {
+    const safeIdx = Math.max(0, Math.min(FONT_SCALE_STEPS.length - 1, Number(idx)));
+    currentFontScaleIdx = safeIdx;
+    const scale = FONT_SCALE_STEPS[safeIdx];
+    document.documentElement.style.setProperty('--app-font-scale', String(scale));
+    try {
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(safeIdx));
+    } catch (e) {}
+    const decBtn = document.getElementById('header-font-dec');
+    const incBtn = document.getElementById('header-font-inc');
+    if (decBtn) decBtn.disabled = safeIdx <= 0;
+    if (incBtn) incBtn.disabled = safeIdx >= FONT_SCALE_STEPS.length - 1;
+    if (showNotice) {
+      showToast(`फ़ॉन्ट साइज़: ${Math.round(scale * 100)}%`);
+    }
+  }
+
+  function changeGlobalFontScale(delta) {
+    applyGlobalFontScale(currentFontScaleIdx + delta, true);
+  }
+
+  function initGlobalFontScale() {
+    let savedIdx = 2;
+    try {
+      const raw = localStorage.getItem(FONT_SCALE_STORAGE_KEY);
+      if (raw !== null && raw !== '') {
+        const parsed = parseInt(raw, 10);
+        if (Number.isInteger(parsed) && parsed >= 0 && parsed < FONT_SCALE_STEPS.length) {
+          savedIdx = parsed;
+        }
+      }
+    } catch (e) {}
+    applyGlobalFontScale(savedIdx, false);
+  }
+
 function init() {
     cacheDomElements();
     loadPersistedData();
     applyTheme(AppState.theme);
+    initGlobalFontScale();
     syncQuizSoundUI();
     bindEvents();
     checkNetworkStatus();
@@ -832,8 +1025,10 @@ function init() {
     };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        pauseAppTimers();
         flushNow();
       } else {
+        resumeAppTimers();
         // Auto-refresh Current Affairs in background when returning to the app
         autoSyncCurrentAffairsInBackground(false);
       }
@@ -841,7 +1036,19 @@ function init() {
     window.addEventListener('online', () => {
       autoSyncCurrentAffairsInBackground(true);
     });
-    window.addEventListener('pagehide', flushNow);
+    window.addEventListener('pagehide', () => {
+      pauseAppTimers();
+      flushNow();
+    });
+    window.addEventListener('pageshow', () => {
+      resumeAppTimers();
+    });
+    window.addEventListener('blur', () => {
+      pauseAppTimers();
+    });
+    window.addEventListener('focus', () => {
+      resumeAppTimers();
+    });
   }
 
   async function hydrateAsyncLocalStores() {
@@ -3134,7 +3341,6 @@ async function downloadAllSelectedBundles() {
               <span class="subject-index-circle">${subj.number}</span>
               <div>
                 <h3 class="card-title" style="font-size: 15px; font-weight: 800; margin: 0;">${subj.title}</h3>
-                <span style="font-size: 11px; color: var(--text-muted);">${subj.subTitle}</span>
               </div>
             </div>
             ${isLinked 
@@ -3295,20 +3501,18 @@ async function downloadAllSelectedBundles() {
               : `<span class="badge-unlinked">0 प्रश्न • डॉक्यूमेंट लिंक नहीं है</span>`
             }
           </div>
-          ${subj.subtitle ? `<p style="font-size: 11.5px; color: var(--text-muted); margin: 4px 0 6px 0;">${subj.subtitle}</p>` : ''}
-          <div class="subject-card-meta">
+          <div class="subject-card-meta" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px;">
             ${isLinked 
-              ? `<span>अध्याय संख्या: ${subj.chapters.length}</span> • <span>${attemptedQ === totalQ && totalQ > 0 ? '✓ पूर्ण अभ्यास' : 'मास्टरी मीटर सक्रिय'}</span>`
+              ? `<span>अध्याय संख्या: ${subj.chapters.length}</span>${attemptedQ === totalQ && totalQ > 0 ? ' • <span>✓ पूर्ण अभ्यास</span>' : ''}
+                 <div class="mastery-meter-container" style="margin-top: 0;">
+                   <div class="meter-bar-bg">
+                     <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+                   </div>
+                   <span class="meter-text">${percent}%</span>
+                 </div>`
               : `<span>डॉक्यूमेंट लिंक करने पर तुरंत अध्याय व MCQ तैयार होंगे</span>`
             }
           </div>
-          ${isLinked ? `
-          <div class="mastery-meter-container" style="margin-top: 8px;">
-            <div class="meter-bar-bg">
-              <div class="meter-bar-fill" style="width: ${percent}%;"></div>
-            </div>
-            <span class="meter-text">${percent}%</span>
-          </div>` : ''}
         </div>
       `;
     });
@@ -7349,19 +7553,16 @@ async function downloadAllSelectedBundles() {
 
   function startExamTimer() {
     clearInterval(AppState.examTimerId);
+    clearInterval(elapsedPracticeTimerId);
+    AppState.examTimerId = null;
+    elapsedPracticeTimerId = null;
     const totalQ = AppState.activeContext.questions.length;
     // 60 seconds per question
     AppState.examTimeRemaining = totalQ * 60;
+    activeTimerMode = 'legacy_exam';
+    timerPausedByBg = false;
     updateTimerDisplay();
-
-    AppState.examTimerId = setInterval(() => {
-      AppState.examTimeRemaining--;
-      updateTimerDisplay();
-      if (AppState.examTimeRemaining <= 0) {
-        clearInterval(AppState.examTimerId);
-        submitExam();
-      }
-    }, 1000);
+    startLegacyExamInterval();
   }
 
   function updateTimerDisplay() {
@@ -7470,7 +7671,7 @@ async function downloadAllSelectedBundles() {
   const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
   const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*$/;
   const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*([\s\S]+)$/;
-  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,48}&quot;|“[^”\n]{2,48}”|‘[^’\n]{2,48}’|'[^'\n]{2,48}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d+(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़|लाख|हजार|अरब|रुपये))?|\d+(?:\.\d+)?\s*(?:%|प्रतिशत|वर्ष|साल|किमी|किलोमीटर|मीटर|मेगावाट|गीगावाट|करोड़|लाख|देशों|जिलों)|\d{1,3}°\d{1,2}['′]?|NH-\d+[A-Z]?)/g;
+  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,48}&quot;|“[^”\n]{2,48}”|‘[^’\n]{2,48}’|'[^'\n]{2,48}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़|लाख|हजार|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्ष|साल|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़|लाख|हजार|देशों|जिलों|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
 
   function formatNoteRichText(rawStr, maxHighlights = 3) {
     if (!rawStr) return '';
@@ -7511,6 +7712,9 @@ async function downloadAllSelectedBundles() {
           return `<span class="viv-hl viv-hl-mint">${mintPhrase}</span>`;
         }
         if (amberMetric) {
+          // Never split inside an existing number (e.g., after digit, comma, or decimal point)
+          const prevChar = offset > 0 ? fullStr[offset - 1] : '';
+          if (prevChar && /[\d,.]/.test(prevChar)) return match;
           highlightCount++;
           return `<span class="viv-hl viv-hl-amber">${amberMetric}</span>`;
         }
@@ -8653,6 +8857,14 @@ async function downloadAllSelectedBundles() {
       case 'trigger-print': {
         const layout = el.getAttribute('data-layout'); // '1-col' or '2-col'
         triggerPrint(layout);
+        break;
+      }
+      case 'font-size-dec': {
+        changeGlobalFontScale(-1);
+        break;
+      }
+      case 'font-size-inc': {
+        changeGlobalFontScale(1);
         break;
       }
       case 'quick-toggle-theme': {

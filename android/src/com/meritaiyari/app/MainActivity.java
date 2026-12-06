@@ -1155,6 +1155,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (mWebView != null) {
+            evalJsOnUi("window.resumeAppTimers && window.resumeAppTimers()");
             evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(false)");
         }
     }
@@ -1162,6 +1163,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (mWebView != null) {
+            evalJsOnUi("window.pauseAppTimers && window.pauseAppTimers()");
+        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 CookieManager.getInstance().flush();

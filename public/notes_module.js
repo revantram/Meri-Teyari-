@@ -13,6 +13,7 @@
   const NOTES_DATA_VERSION = '20261206k';
 
   const state = {
+    view: 'hub', // 'hub' | 'chapters' | 'reader'
     indexData: null,
     indexError: null,
     subjectCache: new Map(),
@@ -161,6 +162,21 @@
       });
     }
 
+    const chaptersList = getEl('notes-chapters-list');
+    if (chaptersList) {
+      chaptersList.addEventListener('click', function (e) {
+        const retryBtn = e.target.closest('[data-notes-retry="chapters"]');
+        if (retryBtn && state.activeSubjectId) {
+          openSubject(state.activeSubjectId, null);
+          return;
+        }
+        const chBtn = e.target.closest('[data-open-ch-idx]');
+        if (!chBtn) return;
+        const idx = parseInt(chBtn.getAttribute('data-open-ch-idx'), 10);
+        if (!Number.isNaN(idx)) openChapter(idx);
+      });
+    }
+
     const strip = getEl('notes-chapter-chips');
     if (strip) {
       strip.addEventListener('click', function (e) {
@@ -295,11 +311,18 @@
     }
   }
 
-  function renderHub() {
+  function showNotesView(viewName) {
+    state.view = viewName;
     const hubView = getEl('notes-hub-view');
+    const chaptersView = getEl('notes-chapters-view');
     const readerView = getEl('notes-reader-view');
-    if (hubView) hubView.style.display = '';
-    if (readerView) readerView.style.display = 'none';
+    if (hubView) hubView.style.display = viewName === 'hub' ? '' : 'none';
+    if (chaptersView) chaptersView.style.display = viewName === 'chapters' ? '' : 'none';
+    if (readerView) readerView.style.display = viewName === 'reader' ? '' : 'none';
+  }
+
+  function renderHub() {
+    showNotesView('hub');
 
     const root = getEl('notes-subjects-root');
     if (!root) return;
@@ -410,89 +433,138 @@
     `;
   }
 
+  function getSubjectMetaFromIndex(subjectId) {
+    if (!state.indexData || !Array.isArray(state.indexData.subjects)) return null;
+    return state.indexData.subjects.find(s => s.id === subjectId) || null;
+  }
+
+  function renderChaptersList(subjectId, subData) {
+    const meta = subData || getSubjectMetaFromIndex(subjectId);
+    const titleEl = getEl('notes-chapters-subject-title');
+    const metaEl = getEl('notes-chapters-subject-meta');
+    const listEl = getEl('notes-chapters-list');
+    if (!listEl) return;
+
+    if (!meta || !Array.isArray(meta.chapters) || meta.chapters.length === 0) {
+      if (titleEl) titleEl.textContent = 'अध्याय सूची';
+      if (metaEl) metaEl.textContent = '';
+      listEl.innerHTML = '<div class="mt-notes-loading">अध्याय सूची लोड हो रही है...</div>';
+      return;
+    }
+
+    const toneClass = meta.group === 'gk' ? 'tone-teal' : 'tone-blue';
+    if (titleEl) titleEl.textContent = meta.title;
+    if (metaEl) metaEl.textContent = `${meta.chapterCount || meta.chapters.length} अध्याय · ${(meta.blockCount || 0).toLocaleString('en-IN')} मुख्य बिंदु`;
+
+    listEl.innerHTML = meta.chapters
+      .map((ch, idx) => {
+        const numLabel = String(idx + 1).padStart(2, '0');
+        const cleanTitle = String(ch.title || '').replace(/^अध्याय\s*[-–—:]?\s*\d+\s*[:\-–—.]?\s*/i, '').trim() || ch.title;
+        const pts = ch.blockCount != null ? ch.blockCount : (Array.isArray(ch.blocks) ? ch.blocks.length : 0);
+        return `
+          <button type="button" class="mt-notes-chapter-row ${toneClass}" data-open-ch-idx="${idx}" role="listitem">
+            <span class="mt-notes-chapter-num ${toneClass}">${numLabel}</span>
+            <span class="mt-notes-chapter-row-body">
+              <span class="mt-notes-chapter-row-title">${escHtml(cleanTitle)}</span>
+              <span class="mt-notes-chapter-row-meta">अध्याय ${idx + 1} · ${pts} अध्ययन बिंदु</span>
+            </span>
+            <span class="mt-notes-card-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  async function ensureSubjectLoaded(subjectId) {
+    let sub = state.subjectCache.get(subjectId);
+    if (sub) return sub;
+    sub = await loadNotesJson(`${subjectId}.json`);
+    state.subjectCache.set(subjectId, sub);
+    return sub;
+  }
+
   async function openSubject(subjectId, explicitChIdx) {
     wireEvents();
     state.activeSubjectId = subjectId;
     state.readerQuery = '';
 
-    const readerSearch = getEl('notes-reader-search');
-    if (readerSearch) readerSearch.value = '';
+    // Direct jump into a specific chapter (e.g. from Hub chapter search)
+    if (typeof explicitChIdx === 'number' && explicitChIdx >= 0) {
+      await openChapter(explicitChIdx);
+      return;
+    }
 
-    const hubView = getEl('notes-hub-view');
-    const readerView = getEl('notes-reader-view');
-    if (hubView) hubView.style.display = 'none';
-    if (readerView) readerView.style.display = '';
+    // Show numbered vertical chapters list first
+    showNotesView('chapters');
+    const cached = state.subjectCache.get(subjectId);
+    renderChaptersList(subjectId, cached);
+    window.scrollTo(0, 0);
 
+    try {
+      history.pushState({ screen: 'notes-chapters', subjectId }, '');
+    } catch (e) {}
+
+    // Preload subject JSON in background so tapping any chapter opens instantly
+    if (!cached) {
+      try {
+        const sub = await ensureSubjectLoaded(subjectId);
+        if (state.activeSubjectId === subjectId && state.view === 'chapters') {
+          renderChaptersList(subjectId, sub);
+        }
+      } catch (err) {
+        if (!getSubjectMetaFromIndex(subjectId) && state.view === 'chapters') {
+          const listEl = getEl('notes-chapters-list');
+          if (listEl) {
+            listEl.innerHTML =
+              '<div class="mt-notes-empty">अध्याय सूची लोड नहीं हो सकी।<div style="margin-top:12px;"><button type="button" class="mt-notes-filter-btn active" data-notes-retry="chapters">पुनः प्रयास करें</button></div></div>';
+          }
+        }
+      }
+    }
+  }
+
+  async function openChapter(chIdx) {
+    wireEvents();
+    const subjectId = state.activeSubjectId;
+    if (!subjectId) return;
+
+    state.activeChapterIdx = chIdx;
+    state.readerQuery = '';
+
+    showNotesView('reader');
     const article = getEl('notes-reader-content');
     const pager = getEl('notes-chapter-pager');
     if (pager) pager.style.display = 'none';
-    if (article) article.innerHTML = '<div class="mt-notes-loading">विषय के नोट्स लोड हो रहे हैं...</div>';
-
-    try {
-      history.pushState({ screen: 'notes-reader', subjectId }, '');
-    } catch (e) {}
 
     let sub = state.subjectCache.get(subjectId);
     if (!sub) {
+      if (article) article.innerHTML = '<div class="mt-notes-loading">अध्याय के नोट्स लोड हो रहे हैं...</div>';
       try {
-        sub = await loadNotesJson(`${subjectId}.json`);
-        state.subjectCache.set(subjectId, sub);
+        sub = await ensureSubjectLoaded(subjectId);
       } catch (err) {
         if (article) {
           article.innerHTML =
-            '<div class="mt-notes-empty">इस विषय के नोट्स लोड नहीं हो सके।<div style="margin-top:12px;"><button type="button" class="mt-notes-filter-btn active" data-notes-retry="subject">पुनः प्रयास करें</button></div></div>';
+            '<div class="mt-notes-empty">इस अध्याय के नोट्स लोड नहीं हो सके।<div style="margin-top:12px;"><button type="button" class="mt-notes-filter-btn active" data-notes-retry="subject">पुनः प्रयास करें</button></div></div>';
         }
         return;
       }
     }
 
-    const titleEl = getEl('notes-reader-subject-title');
-    const metaEl = getEl('notes-reader-subject-meta');
-    if (titleEl) titleEl.textContent = sub.title;
-    if (metaEl) metaEl.textContent = `${sub.chapterCount} अध्याय · ${sub.blockCount.toLocaleString('en-IN')} बिंदु`;
+    const safeIdx = chIdx >= 0 && chIdx < sub.chapters.length ? chIdx : 0;
+    state.activeChapterIdx = safeIdx;
 
-    let startIdx = 0;
-    if (typeof explicitChIdx === 'number' && explicitChIdx >= 0 && explicitChIdx < sub.chapters.length) {
-      startIdx = explicitChIdx;
-    } else {
-      try {
-        const saved = parseInt(localStorage.getItem(STORAGE_LAST_CH_PREFIX + subjectId), 10);
-        if (!Number.isNaN(saved) && saved >= 0 && saved < sub.chapters.length) {
-          startIdx = saved;
-        }
-      } catch (e) {}
-    }
-    state.activeChapterIdx = startIdx;
+    try {
+      localStorage.setItem(STORAGE_LAST_CH_PREFIX + subjectId, String(safeIdx));
+    } catch (e) {}
 
-    const chSelect = getEl('notes-chapter-select');
-    if (chSelect) {
-      chSelect.innerHTML = sub.chapters
-        .map((c, idx) => `<option value="${idx}">${escHtml(c.title)}</option>`)
-        .join('');
-      chSelect.value = String(startIdx);
-    }
+    try {
+      history.pushState({ screen: 'notes-reader', subjectId, chIdx: safeIdx }, '');
+    } catch (e) {}
 
-    renderChapterStrip(sub);
     renderActiveChapter();
     window.scrollTo(0, 0);
-  }
-
-  function renderChapterStrip(sub) {
-    const strip = getEl('notes-chapter-chips');
-    if (!strip || !sub) return;
-    strip.innerHTML = sub.chapters
-      .map((c, idx) => {
-        const shortLabel = c.title.length > 34 ? c.title.slice(0, 33) + '…' : c.title;
-        return `<button type="button" role="tab" aria-selected="${idx === state.activeChapterIdx ? 'true' : 'false'}" class="mt-notes-ch-tab ${idx === state.activeChapterIdx ? 'active' : ''}" data-ch-idx="${idx}">${escHtml(shortLabel)}</button>`;
-      })
-      .join('');
-
-    const activeBtn = strip.querySelector('.mt-notes-ch-tab.active');
-    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-      try {
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      } catch (e) {}
-    }
   }
 
   function selectChapter(idx) {
@@ -500,16 +572,11 @@
     if (!sub || idx < 0 || idx >= sub.chapters.length) return;
     state.activeChapterIdx = idx;
     state.readerQuery = '';
-    const readerSearch = getEl('notes-reader-search');
-    if (readerSearch) readerSearch.value = '';
 
     try {
       localStorage.setItem(STORAGE_LAST_CH_PREFIX + state.activeSubjectId, String(idx));
     } catch (e) {}
 
-    const chSelect = getEl('notes-chapter-select');
-    if (chSelect) chSelect.value = String(idx);
-    renderChapterStrip(sub);
     renderActiveChapter();
     window.scrollTo(0, 0);
   }
@@ -844,17 +911,21 @@
   }
 
   function backToHub() {
+    if (state.view === 'reader' && state.activeSubjectId) {
+      // Step back from detailed chapter notes -> numbered chapters list
+      showNotesView('chapters');
+      renderChaptersList(state.activeSubjectId, state.subjectCache.get(state.activeSubjectId));
+      window.scrollTo(0, 0);
+      return;
+    }
     state.activeSubjectId = null;
     state.readerQuery = '';
-    const readerSearch = getEl('notes-reader-search');
-    if (readerSearch) readerSearch.value = '';
     renderHub();
     window.scrollTo(0, 0);
   }
 
   function isInsideReader() {
-    const readerView = getEl('notes-reader-view');
-    return Boolean(state.activeSubjectId && readerView && readerView.style.display !== 'none');
+    return Boolean(state.activeSubjectId && (state.view === 'reader' || state.view === 'chapters'));
   }
 
   async function init() {
@@ -862,11 +933,11 @@
     if (!state.indexData) {
       await ensureIndexLoaded();
     }
-    if (state.activeSubjectId) {
-      const readerView = getEl('notes-reader-view');
-      const hubView = getEl('notes-hub-view');
-      if (hubView) hubView.style.display = 'none';
-      if (readerView) readerView.style.display = '';
+    if (state.activeSubjectId && state.view === 'reader') {
+      showNotesView('reader');
+    } else if (state.activeSubjectId && state.view === 'chapters') {
+      showNotesView('chapters');
+      renderChaptersList(state.activeSubjectId, state.subjectCache.get(state.activeSubjectId));
     } else {
       renderHub();
     }
@@ -875,6 +946,7 @@
   window.MTNotes = {
     init,
     openSubject,
+    openChapter,
     backToHub,
     isInsideReader
   };
