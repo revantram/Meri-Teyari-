@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.2.0)
+name: Build & Release Android APK (v6.3.0)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.2.0)'
+        description: 'Release tag name (e.g., v6.3.0)'
         required: false
-        default: 'v6.2.0'
+        default: 'v6.3.0'
 
 permissions:
   contents: write
@@ -178,12 +178,28 @@ jobs:
           fi
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
+          # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.3.0' }}"
+          APK_VERSION_NAME="${RAW_TAG#v}"
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          APK_VERSION_CODE="$(node -e "
+            const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
+            const base = (parts[0] || 6) * 10000 + (parts[1] || 3) * 100 + (parts[2] || 0);
+            const runOffset = Math.max(0, parseInt('${RUN_NUM}', 10) || 0);
+            console.log(base + runOffset);
+          ")"
+          echo "RELEASE_TAG=${RAW_TAG}" >> "${GITHUB_ENV}"
+          echo "APK_VERSION_NAME=${APK_VERSION_NAME}" >> "${GITHUB_ENV}"
+          echo "APK_VERSION_CODE=${APK_VERSION_CODE}" >> "${GITHUB_ENV}"
+          echo "📦 Resolved permanent package build: com.meritaiyari.app | v${APK_VERSION_NAME} (versionCode: ${APK_VERSION_CODE})"
+
           {
             echo "### 🔐 Android Release Signing Certificate (\`com.meritaiyari.app\`)"
             echo "- **Firebase Project**: \`gen-lang-client-0999923385\`"
             echo "- **Mobile SDK App ID**: \`1:54425302172:android:b89fffca1543cbfa0aa959\`"
-            echo "- **Version**: \`v6.2.0\` (\`versionCode: 62000\`)"
-            echo "- **Keystore**: ✅ Persistent \`${KS_FILE}\` (GitHub Secrets)"
+            echo "- **Package Name (Fixed)**: \`com.meritaiyari.app\`"
+            echo "- **Version**: \`v${APK_VERSION_NAME}\` (\`versionCode: ${APK_VERSION_CODE}\`)"
+            echo "- **Keystore**: ✅ Permanent \`${KS_FILE}\` (GitHub Secrets)"
             echo "- **SHA-1 Fingerprint**: \`${SHA1_FP}\`"
             echo "- **SHA-256 Fingerprint**: \`${SHA256_FP}\`"
             echo "- **google-services.json SHA-1 Match**: ✅ \`MATCH\`"
@@ -193,8 +209,13 @@ jobs:
           export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD}"
           export KEY_ALIAS="${KEY_ALIAS}"
           export KEY_PASSWORD="${KS_KEY_PASS}"
+          export APP_VERSION_NAME="${APK_VERSION_NAME}"
+          export APP_VERSION_CODE="${APK_VERSION_CODE}"
 
-          gradle -p android assembleRelease --no-daemon --stacktrace
+          gradle -p android assembleRelease \
+            -PAPP_VERSION_NAME="${APK_VERSION_NAME}" \
+            -PAPP_VERSION_CODE="${APK_VERSION_CODE}" \
+            --no-daemon --stacktrace
 
           RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "${RELEASE_APK}" ]; then
@@ -225,14 +246,14 @@ jobs:
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.2.0' }}
-          name: "मेरी तैयारी • MCQ Prep (${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.2.0' }})"
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (v6.2.0)
-            - ⚡ **तेज़ व लैग-फ्री प्रदर्शन**: स्टार्टअप क्लोनिंग, टैप-फ्रीज़ और भारी ब्लर इफ़ेक्ट्स हटाकर APK को स्मूथ बनाया गया
-            - 🧭 **क्लीन सेटिंग्स ड्रॉअर व 4-सर्कल बॉटम बार**: त्वरित थीम स्विचर, सिंगल-बॉक्स हल्का नीला विवरण और विशेष संग्रह कार्ड
-            - 🔄 **इन-ऐप अपडेट जांच सुधार**: सही GitHub रिलीज़ रिपॉज़िटरी से डायरेक्ट 1-क्लिक APK अपडेट जांच व डाउनलोड
-            - 📦 **नवीनतम बिल्ड (`versionCode: 62000`)**
+            ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
+            - 🚀 **ऑटो अपडेट पॉपअप एवं 1-क्लिक अपडेट**: नया अपडेट आने पर ऐप खुलते ही सीधा पॉपअप दिखेगा और एक क्लिक में तुरंत अपडेट होगा
+            - ⏱️ **रैपिड-फायर रिवीज़न समय में वृद्धि**: अब हर प्रश्न के लिए पूरा 1 मिनट (10 प्रश्न = 10 मिनट, 20 प्रश्न = 20 मिनट, 50 प्रश्न = 50 मिनट)
+            - 🧹 **डुप्लीकेट व रिपीट प्रश्न हटाए गए**: सभी विषयों से 296 रिपीट और एक ही नोट से बने दोहरे प्रश्न हटाए गए
+            - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: स्थायी रिलीज़ कीस्टोर एवं बढ़ता वर्ज़न कोड (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

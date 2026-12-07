@@ -7,17 +7,21 @@ android {
     namespace 'com.meritaiyari.app'
     compileSdk 34
 
+    def resolvedVersionCode = (project.findProperty("APP_VERSION_CODE") ?: System.getenv("APP_VERSION_CODE") ?: "63000").toString().trim().toInteger()
+    def resolvedVersionName = (project.findProperty("APP_VERSION_NAME") ?: System.getenv("APP_VERSION_NAME") ?: "6.3.0").toString().trim().replaceFirst(/^v/i, "")
+
     defaultConfig {
+        // Permanent fixed applicationId (NEVER change so Android & Play Protect recognize seamless updates)
         applicationId "com.meritaiyari.app"
         minSdk 24
         targetSdk 34
-        versionCode 62000
-        versionName "6.2.0"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
         resourceConfigurations += ["en", "hi"]
 
         buildConfigField "String", "FIRESTORE_DATABASE_ID", "\"ai-studio-meritaiyari-6f732dbf-4a5e-46fa-9bd7-338343edfd8d\""
         buildConfigField "String", "FALLBACK_WEB_CLIENT_ID", "\"54425302172-qbh6i8di4dhsrtq4ncggth62id61u3o8.apps.googleusercontent.com\""
-        buildConfigField "String", "APP_VERSION_NAME", "\"6.2.0\""
+        buildConfigField "String", "APP_VERSION_NAME", "\"${resolvedVersionName}\""
         buildConfigField "String", "BOOTSTRAP_ADMIN_EMAIL", "\"revantrambhati@gmail.com\""
     }
 

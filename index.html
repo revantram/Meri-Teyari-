@@ -142,7 +142,7 @@
     <div class="header-badges">
       <div id="header-timer-pill" class="header-timer-pill" style="display: none;" title="शेष समय (टैप करें)">
         <span class="timer-pill-icon">⏱️</span>
-        <span id="header-timer-text" class="timer-pill-text">05:00</span>
+        <span id="header-timer-text" class="timer-pill-text">10:00</span>
       </div>
       <div class="header-font-controls" role="group" aria-label="फ़ॉन्ट साइज़ बदलें">
         <button type="button" class="header-font-btn" id="header-font-dec" data-action="font-size-dec" title="फ़ॉन्ट छोटा करें" aria-label="फ़ॉन्ट छोटा करें">A-</button>
@@ -158,11 +158,11 @@
     <div class="update-banner-content">
       <span class="update-banner-icon">🚀</span>
       <div class="update-banner-text">
-        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v6.1.0</span>)</strong>
-        <span>नवीनतम सामग्री व सुधार तुरंत प्राप्त करें</span>
+        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v6.3.0</span>)</strong>
+        <span>एक क्लिक में नवीनतम संस्करण अपडेट करें</span>
       </div>
     </div>
-    <button class="btn btn-sm btn-primary update-banner-btn" data-action="check-in-app-update">अभी अपडेट करें</button>
+    <button class="btn btn-sm btn-primary update-banner-btn" data-action="open-latest-update-modal">अभी अपडेट करें</button>
   </div>
 
 
@@ -189,10 +189,10 @@
           </p>
           <div class="rapid-actions">
             <button class="btn-rapid" data-action="start-rapid-mix" data-count="10">
-              ⚡ 10 प्रश्न (5 मिनट)
+              ⚡ 10 प्रश्न (10 मिनट)
             </button>
             <button class="btn-rapid" data-action="start-rapid-mix" data-count="20">
-              🔥 20 प्रश्न (10 मिनट)
+              🔥 20 प्रश्न (20 मिनट)
             </button>
           </div>
         </div>
@@ -412,10 +412,10 @@
           </p>
           <div class="rapid-actions">
             <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="20">
-              ⚡ 20 प्रश्न (10 मिनट)
+              ⚡ 20 प्रश्न (20 मिनट)
             </button>
             <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="50">
-              🔥 50 प्रश्न (25 मिनट)
+              🔥 50 प्रश्न (50 मिनट)
             </button>
           </div>
         </div>
@@ -475,10 +475,10 @@
           </p>
           <div class="rapid-actions">
             <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="20">
-              ⚡ 20 प्रश्न (10 मिनट)
+              ⚡ 20 प्रश्न (20 मिनट)
             </button>
             <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="50">
-              🔥 50 प्रश्न (25 मिनट)
+              🔥 50 प्रश्न (50 मिनट)
             </button>
           </div>
         </div>
@@ -1002,7 +1002,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.2.0</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.3.0</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1333,55 +1333,51 @@
     </div>
   </section>
 
-  <!-- Modal: इन-ऐप ऑटो अपडेट एवं 1-क्लिक डाउनलोड/इंस्टॉल -->
+  <!-- Modal: ऑटो इन-ऐप अपडेट पॉपअप एवं 1-क्लिक डायरेक्ट अपडेट -->
   <div class="modal-overlay" id="modal-app-update">
-    <div class="modal-sheet" style="text-align: center; max-width: 440px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h3 class="modal-title" style="margin-bottom: 0;"><span>🚀</span> नया अपडेट उपलब्ध है</h3>
-        <button class="btn btn-secondary btn-sm" data-action="close-modal-update">✕</button>
+    <div class="modal-sheet" style="text-align: center; max-width: 420px; padding: 20px 18px 18px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px; text-align: left;">
+          <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex-shrink: 0; box-shadow: 0 4px 12px rgba(37,99,235,0.28);">🚀</div>
+          <div>
+            <h3 class="modal-title" style="margin: 0; font-size: 16.5px; font-weight: 800;">नया अपडेट उपलब्ध है!</h3>
+            <div id="update-release-title" style="font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px;">मेरी तैयारी • नया संस्करण तैयार है</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" data-action="dismiss-update-modal" aria-label="बंद करें" style="width: 32px; height: 32px; padding: 0; border-radius: 10px;">✕</button>
       </div>
 
-      <!-- View 1: Update Prompt View (Notice & Changelog) -->
+      <!-- View 1: Clean Auto-Popup Prompt with Single Direct Update Button -->
       <div id="update-prompt-view">
-        <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px;">
-          <span class="badge" style="background: rgba(0,0,0,0.06); color: var(--text-muted); font-size: 12px; padding: 4px 10px; border-radius: 8px;">
-            वर्तमान: <strong id="update-current-ver">v6.1.0</strong>
+        <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+          <span class="badge" style="background: rgba(100,116,139,0.12); color: var(--text-secondary); font-size: 12px; padding: 4px 10px; border-radius: 8px; font-weight: 700;">
+            वर्तमान: <strong id="update-current-ver">v6.3.0</strong>
           </span>
           <span style="font-weight: 800; color: var(--primary);">➔</span>
-          <span class="badge" style="background: rgba(16,185,129,0.15); color: #059669; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 8px;">
-            नवीनतम: <strong id="update-new-ver">v6.1.0</strong>
+          <span class="badge" style="background: rgba(16,185,129,0.14); color: #059669; font-size: 12.5px; font-weight: 800; padding: 4px 11px; border-radius: 8px;">
+            नया: <strong id="update-new-ver">v6.4.0</strong>
           </span>
+          <span id="update-apk-size-badge" style="display: none; background: rgba(37,99,235,0.10); color: var(--primary); font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 8px;"></span>
         </div>
-
-        <h4 id="update-release-title" style="font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">
-          नया संस्करण तैयार है
-        </h4>
 
         <div style="text-align: left; margin-bottom: 6px;">
-          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">क्या नया है (Changelog):</span>
+          <span style="font-size: 11.5px; font-weight: 800; color: var(--text-muted);">इस अपडेट में नया क्या है:</span>
         </div>
-        <div id="update-release-notes" style="text-align: left; max-height: 140px; overflow-y: auto; background: var(--bg-card, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 14px; white-space: pre-wrap;">
+        <div id="update-release-notes" style="text-align: left; max-height: 155px; overflow-y: auto; background: var(--bg-card, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 10px 13px; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); margin-bottom: 16px;">
           नवीनतम सुधार एवं नए प्रश्न शामिल किए गए हैं।
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <button class="btn btn-primary btn-full" id="btn-install-device-apk" data-action="trigger-install-apk" style="padding: 12px; font-size: 14.5px; font-weight: 800; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
-            📲 फोन में मौजूद APK तुरंत इंस्टॉल करें
-          </button>
+        <button type="button" class="btn btn-primary btn-full" id="btn-direct-update-now" data-action="start-update-download" style="width: 100%; padding: 13px 16px; font-size: 15px; font-weight: 800; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; border: none; box-shadow: 0 6px 16px rgba(37,99,235,0.32); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;">
+          <span>⬇️ अभी अपडेट करें</span>
+        </button>
 
-          <button class="btn btn-secondary btn-full" id="btn-start-update-download" data-action="start-update-download" style="padding: 11px; font-size: 13.5px; font-weight: 700; border-radius: 12px;">
-            ⚡ सर्वर से नया डाउनलोड करें
-          </button>
-        </div>
-
-        <button class="btn btn-secondary btn-full" data-action="close-modal-update" style="margin-top: 8px; font-size: 13px;">
-          बाद में याद दिलाएं
+        <button type="button" class="btn btn-secondary btn-full" data-action="dismiss-update-modal" style="margin-top: 9px; font-size: 13px; font-weight: 700; padding: 10px; border-radius: 11px;">
+          बाद में करें
         </button>
       </div>
 
-      <!-- View 2: Live Download Progress View -->
+      <!-- View 2: Live 1-Click Download & Auto-Install Progress View -->
       <div id="update-download-view" style="display: none;">
-        <!-- Circular Progress Ring Container -->
         <div class="update-circular-container">
           <svg class="circular-progress-svg" viewBox="0 0 120 120">
             <circle class="circle-bg" cx="60" cy="60" r="50"></circle>
@@ -1389,34 +1385,27 @@
           </svg>
           <div class="circular-progress-text">
             <span class="progress-percent" id="update-percent-text">0%</span>
-            <span class="progress-speed" id="update-size-text">0 / 2.8 MB</span>
+            <span class="progress-speed" id="update-size-text">कनेक्ट हो रहा है...</span>
           </div>
         </div>
 
-        <div class="update-status-msg" id="update-live-status">सर्वर से नया APK डाउनलोड प्रारंभ हो रहा है...</div>
+        <div class="update-status-msg" id="update-live-status" style="margin-bottom: 10px;">नया अपडेट डाउनलोड हो रहा है...</div>
 
-        <!-- Download location & actions -->
         <div id="update-success-box" style="display: none; margin-top: 10px;">
           <div class="update-saved-file-card">
-            <div style="font-size: 13px; font-weight: 700; color: #059669; margin-bottom: 4px;">✅ डाउनलोड पूर्ण! फाइल सुरक्षित सहेजी गई:</div>
-            <div style="font-size: 12px; font-family: monospace; background: rgba(0,0,0,0.06); padding: 7px 10px; border-radius: 6px; word-break: break-all; color: var(--text-main);">
+            <div style="font-size: 13px; font-weight: 700; color: #059669; margin-bottom: 4px;">✅ डाउनलोड पूर्ण! इंस्टॉलर खुल रहा है...</div>
+            <div style="font-size: 11.5px; font-family: monospace; background: rgba(0,0,0,0.06); padding: 6px 10px; border-radius: 6px; word-break: break-all; color: var(--text-main);">
               📁 /sdcard/Download/MeriTaiyari_MCQ_Prep.apk
             </div>
           </div>
 
-          <button class="btn btn-primary btn-full" id="btn-install-apk-now" data-action="trigger-install-apk" style="margin-top: 12px; padding: 12px; font-size: 15px; font-weight: 700;">
-            📲 अभी इंस्टॉल करें (Install Now)
+          <button type="button" class="btn btn-primary btn-full" id="btn-install-apk-now" data-action="trigger-install-apk" style="margin-top: 12px; padding: 12px; font-size: 14.5px; font-weight: 800; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none;">
+            📲 अभी इंस्टॉल करें
           </button>
         </div>
-      </div>
 
-      <!-- Fallback / Warning instruction card -->
-      <div class="update-fallback-warning" style="margin-top: 14px; text-align: left; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius-md); padding: 12px 14px;">
-        <div style="display: flex; align-items: center; gap: 6px; color: #b45309; font-weight: 700; font-size: 13px; margin-bottom: 4px;">
-          <span>💡</span> 1-क्लिक ऑटो अपडेट सहायता:
-        </div>
-        <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0;">
-          डाउनलोड पूरा होते ही फोन की स्क्रीन पर इंस्टॉलेशन स्वतः खुल जाएगा। यदि फोन 'Unknown Apps' की अनुमति मांगे तो 'Allow' पर टिक करें।
+        <p style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin: 12px 0 0;">
+          डाउनलोड पूरा होते ही इंस्टॉलेशन स्वतः खुल जाएगा। यदि अनुमति मांगे तो 'Allow' चुनें।
         </p>
       </div>
     </div>
@@ -1702,10 +1691,10 @@
   </div>
 
   <!-- Scripts: Initial Data -> Parser Engine -> Notes Module -> App Controller -->
-  <script src="/initial_data.js?v=20261207b"></script>
-  <script src="/parser.js?v=20261207b"></script>
+  <script src="/initial_data.js?v=20261207j"></script>
+  <script src="/parser.js?v=20261207j"></script>
   <script src="/special_info_seed.js"></script>
   <script src="/notes_module.js?v=20261207i"></script>
-  <script src="/app.js?v=20261207a"></script>
+  <script src="/app.js?v=20261207j"></script>
 </body>
 </html>

@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.2.0';
-  const APP_BUILD_CODE = 61100;
+  const APP_VERSION = '6.3.0';
+  const APP_BUILD_CODE = 63000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -1165,10 +1165,10 @@ function init() {
       autoSyncCurrentAffairsInBackground(true);
     }, 50);
 
-    // Single unified automatic in-app update check on launch (top banner only if newer than v6.0.1)
+    // Automatic background update check on app open — shows direct 1-click update popup if a newer release is available
     setTimeout(() => {
       checkForAppUpdates(false);
-    }, 1500);
+    }, 900);
   }
 
   function bindPersistenceLifecycleFlush() {
@@ -6789,8 +6789,8 @@ async function downloadAllSelectedBundles() {
 
     const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
     const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
-    // Proportional time limit: 20 questions -> 10 min, 50 questions -> 25 min (0.5 min/question)
-    const durationMinutes = Math.max(5, Math.round(selected.length * 0.5));
+    // Generous revision time limit: 1 minute per question (20 questions -> 20 min, 50 questions -> 50 min)
+    const durationMinutes = Math.max(10, selected.length);
 
     openQuizWorkspace({
       type: 'rapid_fire',
@@ -6852,8 +6852,8 @@ async function downloadAllSelectedBundles() {
 
     const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
     const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
-    // Proportional time limit: 20 questions -> 10 min, 50 questions -> 25 min (0.5 min/question)
-    const durationMinutes = Math.max(5, Math.round(selected.length * 0.5));
+    // Generous revision time limit: 1 minute per question (20 questions -> 20 min, 50 questions -> 50 min)
+    const durationMinutes = Math.max(10, selected.length);
 
     openQuizWorkspace({
       type: 'rapid_fire',
@@ -7222,7 +7222,8 @@ async function downloadAllSelectedBundles() {
     const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
     const selected = shuffled.slice(0, questionCount);
 
-    const durationMinutes = (questionCount === 10 ? 5 : 10);
+    // Generous revision time limit: 1 minute per question (10 questions -> 10 min, 20 questions -> 20 min)
+    const durationMinutes = Math.max(10, selected.length);
     const activeSubNames = getActiveSelectedSubjectNames().slice(0, 3).join(', ');
 
     openQuizWorkspace({
@@ -7434,13 +7435,15 @@ async function downloadAllSelectedBundles() {
   }
 
   function updateDeveloperCardVersion() {
-    const curVer = APP_VERSION;
+    const installed = getInstalledAppVersionInfo();
+    const curVer = installed.versionName;
+    const curCode = installed.versionCode;
     const topBadge = document.getElementById('dev-apk-top-badge');
     if (topBadge) topBadge.textContent = `APK v${curVer}`;
     const verFull = document.getElementById('dev-apk-version-full');
-    if (verFull) verFull.textContent = `v${curVer} (बिल्ड कोड: ${APP_BUILD_CODE})`;
+    if (verFull) verFull.textContent = `v${curVer} (बिल्ड कोड: ${curCode})`;
     const verBadge = document.getElementById('dev-apk-version-badge');
-    if (verBadge) verBadge.textContent = `v${curVer} (बिल्ड कोड: ${APP_BUILD_CODE})`;
+    if (verBadge) verBadge.textContent = `v${curVer} (बिल्ड कोड: ${curCode})`;
   }
 
   function updateVaultBadge() {
@@ -9075,7 +9078,13 @@ async function downloadAllSelectedBundles() {
         openSubPage('view-profile', 'profile_page');
         break;
       }
-      case 'close-modal-update': {
+      case 'close-modal-update':
+      case 'dismiss-update-modal': {
+        if (latestUpdateRelease && latestUpdateRelease.tag_name) {
+          try {
+            sessionStorage.setItem('mt_dismissed_update_key', getReleaseIdentityKey(latestUpdateRelease));
+          } catch (e) {}
+        }
         closeModal('modal-app-update');
         break;
       }
@@ -9118,13 +9127,10 @@ async function downloadAllSelectedBundles() {
       }
       case 'open-latest-update-modal': {
         if (latestUpdateRelease) {
-          openAppUpdateModal(latestUpdateRelease, APP_VERSION);
+          const installed = getInstalledAppVersionInfo();
+          openAppUpdateModal(latestUpdateRelease, installed.versionName);
         } else {
-          openAppUpdateModal({
-            tag_name: `v${APP_VERSION}`,
-            name: `मेरी तैयारी • नवीनतम APK (v${APP_VERSION})`,
-            body: 'सीधे GitHub रिलीज़ से नवीनतम APK पैकेज डाउनलोड और इंस्टॉल करें।'
-          }, APP_VERSION);
+          checkForAppUpdates(true);
         }
         break;
       }
@@ -10120,11 +10126,84 @@ async function downloadAllSelectedBundles() {
     return { ok: false, status: latestRes.status };
   }
 
+  function getInstalledAppVersionInfo() {
+    let versionName = APP_VERSION;
+    let versionCode = APP_BUILD_CODE;
+    try {
+      const bridge = getNativeAndroidBridge();
+      if (bridge && typeof bridge.getInstalledVersionName === 'function') {
+        const nativeName = String(bridge.getInstalledVersionName() || '').trim().replace(/^v/i, '');
+        if (nativeName) versionName = nativeName;
+      }
+      if (bridge && typeof bridge.getInstalledVersionCode === 'function') {
+        const nativeCode = Number(bridge.getInstalledVersionCode());
+        if (Number.isFinite(nativeCode) && nativeCode > 0) versionCode = nativeCode;
+      }
+    } catch (e) {}
+    return { versionName, versionCode };
+  }
+
+  function extractReleaseBuildCode(release) {
+    if (!release) return 0;
+    const body = String(release.body || '');
+    const m = body.match(/versionCode\s*[:=]\s*(\d{3,8})/i);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function getReleaseIdentityKey(release) {
+    if (!release) return '';
+    const tag = String(release.tag_name || '').trim();
+    const code = extractReleaseBuildCode(release);
+    return `${tag}#${code || release.id || ''}`;
+  }
+
+  function isReleaseNewerThanInstalled(release, installed) {
+    if (!release || !release.tag_name) return false;
+    const cleanLatest = String(release.tag_name).trim().replace(/^v/i, '');
+    const cleanCurrent = String(installed.versionName || APP_VERSION).trim().replace(/^v/i, '');
+    const cmp = compareSemver(cleanLatest, cleanCurrent);
+    if (cmp > 0) return true;
+    if (cmp < 0) return false;
+    // Same semver tag: check if a strictly newer monotonic versionCode was published
+    const remoteCode = extractReleaseBuildCode(release);
+    return remoteCode > 0 && remoteCode > Number(installed.versionCode || APP_BUILD_CODE);
+  }
+
+  function formatReleaseNotesHtml(rawBody) {
+    const safeEscape = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const lines = String(rawBody || '')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      return '<div style="padding:2px 0;">नवीनतम प्रश्न, सुधार एवं बेहतर प्रदर्शन शामिल किए गए हैं।</div>';
+    }
+    const items = [];
+    for (const line of lines) {
+      // Skip raw markdown heading lines like "### ✨ इस रिलीज़ में नया क्या है"
+      if (/^#{1,4}\s*/.test(line)) continue;
+      let cleaned = line.replace(/^[-*•]\s+/, '').trim();
+      cleaned = safeEscape(cleaned)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong style="color: var(--text-main);">$1</strong>')
+        .replace(/`([^`]+)`/g, '<span style="font-family:monospace; font-size:11.5px; opacity:0.85;">$1</span>');
+      if (cleaned) {
+        items.push(`<div style="display:flex; gap:7px; align-items:flex-start; margin-bottom:6px;"><span style="color:var(--primary); font-weight:800; line-height:1.45;">•</span><span>${cleaned}</span></div>`);
+      }
+    }
+    return items.length > 0
+      ? items.join('')
+      : '<div style="padding:2px 0;">नवीनतम प्रश्न, सुधार एवं बेहतर प्रदर्शन शामिल किए गए हैं।</div>';
+  }
+
   async function checkForAppUpdates(isManual = false) {
     if (isCheckingAppUpdate) return;
     isCheckingAppUpdate = true;
 
-    const currentVersion = APP_VERSION;
+    const installed = getInstalledAppVersionInfo();
+    const currentVersion = installed.versionName;
     const repo = getActiveGithubRepo();
     const banner = document.getElementById('app-update-top-banner');
     const bannerVer = document.getElementById('banner-update-version');
@@ -10136,14 +10215,13 @@ async function downloadAllSelectedBundles() {
         checkBtn.style.opacity = '0.78';
         checkBtn.innerHTML = '<span>⏳ अपडेट की जांच हो रही है...</span>';
       }
-      setDevUpdateStatusBox('info', '🔍 GitHub सर्वर से नवीनतम संस्करण की जांच की जा रही है...');
-      showToast('नवीनतम अपडेट की जांच की जा रही है...');
+      setDevUpdateStatusBox('info', '🔍 नए अपडेट की जांच की जा रही है...');
     }
 
     try {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         if (isManual) {
-          setDevUpdateStatusBox('warn', '📶 इंटरनेट कनेक्शन उपलब्ध नहीं है। कृपया मोबाइल डेटा या Wi-Fi चालू करके पुनः प्रयास करें।');
+          setDevUpdateStatusBox('warn', '📶 इंटरनेट कनेक्शन उपलब्ध नहीं है। कृपया डेटा या Wi-Fi चालू करके पुनः प्रयास करें।');
           showToast('इंटरनेट कनेक्शन उपलब्ध नहीं है।');
         }
         return;
@@ -10155,14 +10233,11 @@ async function downloadAllSelectedBundles() {
         if (banner) banner.style.display = 'none';
         if (isManual) {
           const reason = result.status === 403
-            ? 'सर्वर अनुरोध सीमा (Rate Limit) पूरी हो गई है। कुछ मिनट बाद पुनः प्रयास करें।'
+            ? 'सर्वर अनुरोध सीमा पूरी हो गई है। कुछ मिनट बाद पुनः प्रयास करें।'
             : (result.status === 404
-              ? 'अभी कोई नया पब्लिश्ड रिलीज़ नहीं मिला।'
+              ? 'अभी कोई नया अपडेट उपलब्ध नहीं है।'
               : 'अपडेट सर्वर से कनेक्ट नहीं हो सका।');
-          setDevUpdateStatusBox(
-            'warn',
-            `⚠️ ${reason}<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ सीधे नवीनतम APK डाउनलोड करें</button>`
-          );
+          setDevUpdateStatusBox('warn', `⚠️ ${reason}`);
           showToast(reason);
         }
         return;
@@ -10170,9 +10245,7 @@ async function downloadAllSelectedBundles() {
 
       const release = result.release;
       const latestTag = String(release.tag_name || '').trim();
-      const cleanLatest = latestTag.replace(/^v/i, '');
-      const cleanCurrent = currentVersion.replace(/^v/i, '');
-      const isNewer = compareSemver(cleanLatest, cleanCurrent) > 0;
+      const isNewer = isReleaseNewerThanInstalled(release, installed);
       latestUpdateRelease = release;
 
       const apkAsset = (release.assets || []).find(a => a && a.name && a.name.endsWith('.apk'));
@@ -10185,14 +10258,24 @@ async function downloadAllSelectedBundles() {
         if (bannerVer) bannerVer.textContent = latestTag;
 
         if (window.AndroidNative && typeof window.AndroidNative.showUpdateAvailableNotification === 'function') {
-          window.AndroidNative.showUpdateAvailableNotification(latestTag, release.name || 'नया संस्करण उपलब्ध है! 1-क्लिक में डाउनलोड व इंस्टॉल करें।');
+          window.AndroidNative.showUpdateAvailableNotification(latestTag, 'नया अपडेट उपलब्ध है! ऐप खोलकर एक क्लिक में अपडेट करें।');
         } else if (window.AndroidInterface && typeof window.AndroidInterface.showUpdateAvailableNotification === 'function') {
-          window.AndroidInterface.showUpdateAvailableNotification(latestTag, release.name || 'नया संस्करण उपलब्ध है! 1-क्लिक में डाउनलोड व इंस्टॉल करें।');
+          window.AndroidInterface.showUpdateAvailableNotification(latestTag, 'नया अपडेट उपलब्ध है! ऐप खोलकर एक क्लिक में अपडेट करें।');
         }
 
         if (isManual) {
-          setDevUpdateStatusBox('success', `🚀 नया अपडेट उपलब्ध है: <strong>${latestTag}</strong>`);
+          setDevUpdateStatusBox(
+            'success',
+            `🚀 नया अपडेट उपलब्ध है: <strong>${latestTag}</strong><br><button type="button" class="btn btn-primary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12.5px; font-weight:800;">⬇️ अभी अपडेट करें (${latestTag})</button>`
+          );
           openAppUpdateModal(release, currentVersion);
+        } else {
+          // Automatic popup right on app open whenever a newer version is available
+          let dismissedKey = '';
+          try { dismissedKey = sessionStorage.getItem('mt_dismissed_update_key') || ''; } catch (e) {}
+          if (dismissedKey !== getReleaseIdentityKey(release)) {
+            openAppUpdateModal(release, currentVersion);
+          }
         }
       } else {
         if (banner) banner.style.display = 'none';
@@ -10200,18 +10283,15 @@ async function downloadAllSelectedBundles() {
           const datePart = updatedDateStr ? ` • रिलीज़ दिनांक: ${updatedDateStr}` : '';
           setDevUpdateStatusBox(
             'success',
-            `✅ आपका ऐप नवीनतम संस्करण (<strong>v${currentVersion}</strong>) पर है${datePart}<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ नवीनतम बिल्ड APK डाउनलोड करें (${latestTag})</button>`
+            `✅ आपका ऐप नवीनतम संस्करण (<strong>v${currentVersion}</strong>) पर है${datePart}`
           );
-          showToast(`✅ आप पहले से नवीनतम संस्करण (v${currentVersion}) का उपयोग कर रहे हैं।`);
+          showToast(`✅ आपका ऐप पहले से नवीनतम संस्करण (v${currentVersion}) पर है।`);
         }
       }
     } catch (e) {
       console.warn("App update check failed:", e);
       if (isManual) {
-        setDevUpdateStatusBox(
-          'error',
-          `⚠️ अपडेट जांच पूरी नहीं हो सकी। इंटरनेट कनेक्शन जांचें या सीधे APK डाउनलोड करें।<br><button type="button" class="btn btn-secondary btn-sm" data-action="open-latest-update-modal" style="margin-top:8px; width:100%; font-size:12px; font-weight:700;">⬇️ सीधे नवीनतम APK डाउनलोड करें</button>`
-        );
+        setDevUpdateStatusBox('error', '⚠️ अपडेट की जांच पूरी नहीं हो सकी। कृपया इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।');
         showToast('इंटरनेट कनेक्शन जांचें या थोड़ी देर बाद प्रयास करें।');
       }
     } finally {
@@ -10239,23 +10319,42 @@ async function downloadAllSelectedBundles() {
 
   function openAppUpdateModal(release, currentVer) {
     const modal = document.getElementById('modal-app-update');
-    if (!modal) return;
+    if (!modal || !release) return;
 
     const promptView = document.getElementById('update-prompt-view');
     const downloadView = document.getElementById('update-download-view');
     const currentVerEl = document.getElementById('update-current-ver');
     const newVerEl = document.getElementById('update-new-ver');
+    const sizeBadgeEl = document.getElementById('update-apk-size-badge');
     const titleEl = document.getElementById('update-release-title');
     const notesEl = document.getElementById('update-release-notes');
 
     if (promptView) promptView.style.display = 'block';
     if (downloadView) downloadView.style.display = 'none';
 
-    if (currentVerEl) currentVerEl.textContent = `v${currentVer}`;
-    if (newVerEl) newVerEl.textContent = release.tag_name;
-    if (titleEl) titleEl.textContent = release.name || `नया संस्करण ${release.tag_name}`;
+    const cleanCur = String(currentVer || APP_VERSION).replace(/^v/i, '');
+    const latestTag = String(release.tag_name || `v${APP_VERSION}`);
+    if (currentVerEl) currentVerEl.textContent = `v${cleanCur}`;
+    if (newVerEl) newVerEl.textContent = latestTag;
+    if (titleEl) titleEl.textContent = `मेरी तैयारी ${latestTag} तैयार है`;
+
+    const apkAsset = (release.assets || []).find(a => a && a.name && a.name.endsWith('.apk'));
+    if (sizeBadgeEl) {
+      if (apkAsset && apkAsset.size > 0) {
+        sizeBadgeEl.textContent = `${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB`;
+        sizeBadgeEl.style.display = 'inline-block';
+      } else {
+        sizeBadgeEl.style.display = 'none';
+      }
+    }
+
     if (notesEl) {
-      notesEl.textContent = release.body || 'नवीनतम प्रश्न, नए फीचर्स एवं प्रदर्शन में सुधार शामिल किए गए हैं।';
+      notesEl.innerHTML = formatReleaseNotesHtml(release.body);
+    }
+
+    // Close settings drawer cleanly if open so popup is centered and unobstructed
+    if (typeof closeSettingsDrawer === 'function') {
+      try { closeSettingsDrawer(); } catch (e) {}
     }
 
     openModal(modal);
@@ -10280,7 +10379,7 @@ async function downloadAllSelectedBundles() {
     }
     if (percentText) percentText.textContent = '0%';
     if (sizeText) sizeText.textContent = 'कनेक्ट हो रहा है...';
-    if (statusMsg) statusMsg.textContent = 'सर्वर से नया APK डाउनलोड प्रारंभ हो रहा है...';
+    if (statusMsg) statusMsg.textContent = 'नया अपडेट डाउनलोड हो रहा है...';
     if (successBox) successBox.style.display = 'none';
 
     const repo = getActiveGithubRepo();
@@ -10297,7 +10396,7 @@ async function downloadAllSelectedBundles() {
     } else if (window.AndroidInterface && typeof window.AndroidInterface.downloadAndInstallApk === 'function') {
       window.AndroidInterface.downloadAndInstallApk(downloadUrl, targetVer);
     } else {
-      // Browser 1-click direct download via anchor element (no window.open)
+      // Browser 1-click direct download via anchor element
       const a = document.createElement('a');
       a.href = downloadUrl;
       a.setAttribute('download', 'MeriTaiyari_MCQ_Prep.apk');
@@ -10305,7 +10404,13 @@ async function downloadAllSelectedBundles() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      if (statusMsg) statusMsg.textContent = 'APK डाउनलोड प्रारंभ हो गया है।';
+      if (circleBar) {
+        circleBar.style.strokeDashoffset = 0;
+        circleBar.style.stroke = '#10b981';
+      }
+      if (percentText) percentText.textContent = '100%';
+      if (sizeText) sizeText.textContent = 'डाउनलोड प्रारंभ';
+      if (statusMsg) statusMsg.textContent = '✅ अपडेट APK डाउनलोड शुरू हो गया है। डाउनलोड पूरा होने पर फाइल खोलकर अपडेट करें।';
     }
   }
 
@@ -10324,16 +10429,16 @@ async function downloadAllSelectedBundles() {
     if (percentText) percentText.textContent = `${percent}%`;
 
     const dlMb = (downloadedBytes / (1024 * 1024)).toFixed(1);
-    const totMb = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : '2.8';
+    const totMb = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : '10.5';
     if (sizeText) sizeText.textContent = `${dlMb} / ${totMb} MB`;
 
     if (statusMsg) {
       if (percent < 20) {
         statusMsg.textContent = 'डाउनलोड प्रारंभ हो रहा है...';
-      } else if (percent < 90) {
-        statusMsg.textContent = `MeriTaiyari_MCQ_Prep.apk डाउनलोड हो रही है (${percent}%)...`;
-      } else if (percent < 100) {
-        statusMsg.textContent = 'पैकेज सत्यापित किया जा रहा है...';
+      } else if (percent < 95) {
+        statusMsg.textContent = `नया अपडेट डाउनलोड हो रहा है (${percent}%)...`;
+      } else {
+        statusMsg.textContent = 'अपडेट पैकेज तैयार किया जा रहा है...';
       }
     }
   };
@@ -10349,7 +10454,7 @@ async function downloadAllSelectedBundles() {
       circleBar.style.stroke = '#10b981';
     }
     if (percentText) percentText.textContent = '100%';
-    if (statusMsg) statusMsg.textContent = '✅ नया संस्करण सफलतापूर्वक डाउनलोड हुआ! इंस्टॉल प्रारंभ हो रहा है...';
+    if (statusMsg) statusMsg.textContent = '✅ डाउनलोड पूर्ण! अपडेट इंस्टॉलेशन प्रारंभ हो रहा है...';
     if (successBox) successBox.style.display = 'block';
 
     const pathBox = successBox.querySelector('.update-saved-file-card div:last-child');
@@ -10361,7 +10466,7 @@ async function downloadAllSelectedBundles() {
   window.onUpdateDownloadError = function(errMsg) {
     const statusMsg = document.getElementById('update-live-status');
     if (statusMsg) {
-      statusMsg.innerHTML = `<span style="color: #ef4444; font-weight: 700;">❌ डाउनलोड विफल: ${errMsg}</span><br><button class="btn btn-secondary btn-sm" data-action="start-update-download" style="margin-top: 8px;">🔄 पुनः प्रयास करें</button>`;
+      statusMsg.innerHTML = `<span style="color: #ef4444; font-weight: 700;">❌ डाउनलोड विफल: ${errMsg}</span><br><button class="btn btn-primary btn-sm" data-action="start-update-download" style="margin-top: 10px; padding: 8px 16px; border-radius: 10px;">🔄 पुनः प्रयास करें</button>`;
     }
   };
 

@@ -4711,18 +4711,32 @@
         newlyAddedCount++;
       }
 
-      if (parsedQuestions.length > 0) {
+      const dedupedParsed = deduplicateQuestions(parsedQuestions);
+      if (dedupedParsed.length > 0) {
         parsedDates[dateKey] = {
           date: dateKey,
           display_date: displayDate,
           month: monthHindi,
-          questions: parsedQuestions,
-          total_questions: parsedQuestions.length
+          questions: dedupedParsed,
+          total_questions: dedupedParsed.length
         };
       }
     }
 
-    return { parsedDates, newlyAddedCount, totalDates: Object.keys(parsedDates).length };
+    // Cross-date deduplication so the same note or question is never repeated across dates
+    const allAcrossDates = [];
+    Object.keys(parsedDates).forEach(dk => {
+      (parsedDates[dk].questions || []).forEach(q => allAcrossDates.push(q));
+    });
+    const keptSet = new Set(deduplicateQuestions(allAcrossDates));
+    let finalAddedCount = 0;
+    Object.keys(parsedDates).forEach(dk => {
+      parsedDates[dk].questions = (parsedDates[dk].questions || []).filter(q => keptSet.has(q));
+      parsedDates[dk].total_questions = parsedDates[dk].questions.length;
+      finalAddedCount += parsedDates[dk].questions.length;
+    });
+
+    return { parsedDates, newlyAddedCount: Math.min(newlyAddedCount, finalAddedCount), totalDates: Object.keys(parsedDates).length };
   }
   function parseChapterOrTextbookNotes(rawText, fallbackChapterTitle = "अध्याय 1") {
     const text = cleanRawText(rawText);
@@ -4770,6 +4784,14 @@
         total_questions: qList.length
       });
     }
+
+    // Cross-chapter deduplication so one note/fact never produces repeat questions across chapters
+    const allChapterQs = chapters.flatMap(ch => ch.questions || []);
+    const keptChapterSet = new Set(deduplicateQuestions(allChapterQs));
+    chapters.forEach(ch => {
+      ch.questions = (ch.questions || []).filter(q => keptChapterSet.has(q));
+      ch.total_questions = ch.questions.length;
+    });
 
     return chapters;
   }
@@ -4972,7 +4994,7 @@
       i++;
     }
 
-    return questions;
+    return deduplicateQuestions(questions);
   }
 
   function validateAndRepairQuestion(q) {
@@ -5024,7 +5046,7 @@
         "नोट: मोहम्मद जीशान अली (पाकिस्तान) - चीन के तियांगोंग स्पेस स्टेशन जाने वाले पहले गैर-चीनी अंतरिक्ष यात्री बने (लॉन्ग मार्च 2F रॉकेट व सेंझऊ 24 अंतरिक्ष यान)।"
       );
     }
-    if (qLower.includes("इंटरनेशनल क्रिमिनल कोर्ट") || qLower.includes("icc") || ans.includes("ताजिकिस्तान")) {
+    if (qLower.includes("इंटरनेशनल क्रिमिनल कोर्ट") || (qLower.includes("icc") && !qLower.includes("क्रिकेट") && !qLower.includes("प्लेयर") && !qLower.includes("चेयरमैन")) || ans.includes("ताजिकिस्तान")) {
       return buildSafeDomainRepair(
         ["ताजिकिस्तान", "कजाकिस्तान", "उज्बेकिस्तान", "किर्गिस्तान"],
         "ताजिकिस्तान",
@@ -5201,7 +5223,144 @@
         repaired.push(rep);
       }
     });
-    return repaired;
+    return deduplicateQuestions(repaired);
+  }
+
+  // Runtime Deduplication Guard: prevents exact repeats, same-note duplicate questions, and near-duplicate rephrases
+  const _DEDUP_STOP = new Set([
+    'का','के','की','को','में','से','पर','है','हैं','था','थे','थी','होता','होती','होते',
+    'कि','जो','यह','वह','एक','और','या','एवं','तथा','क्या','कौन','किस','कहाँ','कब',
+    'क्यों','कैसे','कितना','कितनी','कितने','निम्न','निम्नलिखित','सही','कथन','विकल्प',
+    'उत्तर','प्रश्न','नहीं','जाता','जाती','जाते','दिया','किया','गया','हुआ','हुई','हुए',
+    'द्वारा','लिए','साथ','रूप','कहा','जाने','वाले','वाला','वाली','किसके','किसकी',
+    'किसका','किसने','किसमें','किससे','किसको','जिसे','जिसका','जिसकी','जिसके','तहत',
+    'अनुसार','संबंध','संबंधित','नाम','प्रमुख','मुख्य','सबसे','लगभग','होने','बना',
+    'रहा','रही','रहे','भी','ही','तो','कर','करने','करता','करती','अपना','अपने','अपनी',
+    'दृष्टि','मामले','आधार','हो','गई','गए','थीं','इनमें','सा','सी','अंतर्गत','बारे',
+    'बीच','बाद','पहले','उल्लेख','मिलता','स्थित','प्रसिद्ध','माना','जाना','संदर्भ',
+    'उपनाम','व','तौर','अलावा','स्थान','वर्ष','हाल','चर्चा','भारत','राजस्थान','भारतीय'
+  ]);
+
+  function _dedupNorm(s) {
+    return String(s || '')
+      .replace(/\*\*|__|`/g, '')
+      .replace(/["""'‘’«»?!।.,:;()\[\]{}\-\/\\]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function _dedupTokens(s) {
+    return _dedupNorm(s).split(' ').filter(w => w.length > 1 && !_DEDUP_STOP.has(w));
+  }
+
+  function _dedupSubstantiveNote(note, ansRaw) {
+    let s = String(note || '').trim();
+    if (!s) return '';
+    const m = s.match(/^\s*(?:सही\s*)?उत्तर\s*[:：]\s*\*\*[^*]+\*\*[।.]?\s*(.*)$/s);
+    if (m) {
+      const rest = (m[1] || '').trim();
+      if (!rest) return '';
+      if (rest.startsWith('(') && rest.endsWith(')')) {
+        let depth = 0, wrapsAll = true;
+        for (let i = 0; i < rest.length; i++) {
+          if (rest[i] === '(') depth++;
+          else if (rest[i] === ')') {
+            depth--;
+            if (depth === 0 && i < rest.length - 1) { wrapsAll = false; break; }
+          }
+        }
+        if (wrapsAll && depth === 0) return '';
+      }
+      s = rest;
+    }
+    s = s.replace(/^\s*(?:नोट|व्याख्या|स्पष्टीकरण|तथ्य|विशेष|विवरण|Note)\s*[:：\-]\s*/i, '').trim();
+    const n = _dedupNorm(s);
+    if (n.length < 22) return '';
+    const ansToks = new Set(_dedupTokens(ansRaw));
+    const extraToks = _dedupTokens(s).filter(t => !ansToks.has(t));
+    if (ansRaw && extraToks.length <= 2) return '';
+    return n;
+  }
+
+  function deduplicateQuestions(list, existingList = []) {
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const seenExactQ = new Set();
+    const seenNote = new Set();
+    const keptByAns = new Map();
+
+    const extractEntry = (q) => {
+      const ansIdx = typeof q.correct_index === 'number' ? q.correct_index : (typeof q.correctIndex === 'number' ? q.correctIndex : -1);
+      const ansRaw = (Array.isArray(q.options) && ansIdx >= 0 && q.options[ansIdx] != null) ? String(q.options[ansIdx]) : '';
+      const nq = _dedupNorm(q.question || q.text || '');
+      const ansText = _dedupNorm(ansRaw);
+      const sn = _dedupSubstantiveNote(q.note || q.explanation || '', ansRaw);
+      const coreQ = String(q.question || q.text || '').replace(/[—\-–]\s*यह\s+[^?]*किससे\s+संबंधित\s+है\??\s*$/i, '').trim();
+      const tokFreq = new Map();
+      let tokTotal = 0;
+      for (const w of _dedupTokens(coreQ)) {
+        tokFreq.set(w, (tokFreq.get(w) || 0) + 1);
+        tokTotal++;
+      }
+      const nums = (coreQ.match(/\d+(?:\.\d+)?/g) || []).sort().join(',');
+      return { nq, ansText, sn, tokFreq, tokTotal, nums };
+    };
+
+    const register = (e) => {
+      if (e.nq) seenExactQ.add(e.nq);
+      if (e.sn) seenNote.add(e.sn);
+      if (e.ansText) {
+        if (!keptByAns.has(e.ansText)) keptByAns.set(e.ansText, []);
+        keptByAns.get(e.ansText).push(e);
+      }
+    };
+
+    if (Array.isArray(existingList)) {
+      for (const ex of existingList) {
+        if (ex && typeof ex === 'object') register(extractEntry(ex));
+      }
+    }
+
+    const result = [];
+    for (const q of list) {
+      if (!q || typeof q !== 'object') continue;
+      const e = extractEntry(q);
+      if (!e.nq) continue;
+      if (seenExactQ.has(e.nq)) continue;
+      if (e.sn && seenNote.has(e.sn)) continue;
+
+      let isNear = false;
+      if (e.ansText && e.tokTotal >= 3) {
+        const prevs = keptByAns.get(e.ansText) || [];
+        for (const p of prevs) {
+          if (p.nums !== e.nums) continue;
+          let inter = 0;
+          const onlyA = [], onlyB = [];
+          for (const [w, ca] of e.tokFreq.entries()) {
+            const cb = p.tokFreq.get(w) || 0;
+            inter += Math.min(ca, cb);
+            if (ca > cb) onlyA.push(w);
+          }
+          for (const [w, cb] of p.tokFreq.entries()) {
+            if (cb > (e.tokFreq.get(w) || 0)) onlyB.push(w);
+          }
+          if (inter < 3) continue;
+          const union = e.tokTotal + p.tokTotal - inter;
+          const jaccard = union ? inter / union : 0;
+          const minLen = Math.min(e.tokTotal, p.tokTotal);
+          const containment = minLen ? inter / minLen : 0;
+          const hasDistinctSwap = onlyA.length >= 1 && onlyB.length >= 1 && onlyA.every(a => !onlyB.some(b => a.slice(0, 3) === b.slice(0, 3)));
+          if (!hasDistinctSwap && (jaccard >= 0.72 || (minLen >= 4 && containment >= 0.85))) {
+            isNear = true;
+            break;
+          }
+        }
+      }
+      if (isNear) continue;
+      register(e);
+      result.push(q);
+    }
+    return result;
   }
 
   function extractDocId(url) {
@@ -5441,6 +5600,7 @@
     classifySemanticCategory,
     pickDistractors,
     cleanOptionText,
+    deduplicateQuestions,
     generateMCQsWithGeminiAPI
   };
 

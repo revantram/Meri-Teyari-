@@ -83,6 +83,32 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getInstalledVersionName() {
+            try {
+                android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pInfo != null && pInfo.versionName != null && !pInfo.versionName.isEmpty()) {
+                    return pInfo.versionName;
+                }
+            } catch (Exception ignored) {}
+            return BuildConfig.APP_VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public long getInstalledVersionCode() {
+            try {
+                android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pInfo != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        return pInfo.getLongVersionCode();
+                    } else {
+                        return pInfo.versionCode;
+                    }
+                }
+            } catch (Exception ignored) {}
+            return BuildConfig.VERSION_CODE;
+        }
+
+        @JavascriptInterface
         public void showUpdateAvailableNotification(final String versionName, final String message) {
             runOnUiThread(new Runnable() {
                 @Override
