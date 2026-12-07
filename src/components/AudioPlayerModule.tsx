@@ -2325,16 +2325,16 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
          ================================================================= */}
       {currentTrack && !isExpanded && (
         <div
-          className="fixed left-2.5 right-2.5 z-[950] mx-auto max-w-[704px] overflow-hidden rounded-2xl border border-slate-200/95 bg-white/95 text-slate-900 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl transition-colors dark:border-white/15 dark:bg-zinc-950/95 dark:text-white dark:shadow-[0_14px_42px_rgba(0,0,0,0.82)]"
+          className="mt-audio-mini-player fixed left-2.5 right-2.5 z-[950] mx-auto max-w-[704px] overflow-hidden rounded-2xl transition-colors"
           style={{ bottom: `${miniPlayerBottomPx}px` }}
           role="region"
           aria-label="ऑडियो मिनी प्लेयर"
         >
           {/* Slim Top Edge Progress Track */}
-          <div className="h-[3px] w-full bg-slate-200/80 dark:bg-white/10">
+          <div className="mt-audio-mini-track h-[3px] w-full">
             <div
-              className={`h-full transition-all duration-200 ${
-                isBuffering ? 'animate-pulse bg-blue-400' : 'bg-blue-600 dark:bg-blue-500'
+              className={`mt-audio-mini-progress h-full transition-all duration-200 ${
+                isBuffering ? 'animate-pulse opacity-75' : ''
               }`}
               style={{ width: `${seekPercent}%` }}
             />
@@ -2360,10 +2360,10 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                <p className="mt-audio-mini-sub truncate text-[11px] font-semibold">
                   {currentTrack.subjectName} · {currentTrack.chapterTitle}
                 </p>
-                <p className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
+                <p className="mt-audio-mini-title mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug">
                   Ep {String(currentTrack.episodeNumber).padStart(2, '0')}: {currentTrack.title}
                 </p>
               </div>
@@ -2374,7 +2374,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
               <button
                 type="button"
                 onClick={togglePlayPause}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm shadow-blue-600/30 active:scale-95 dark:bg-blue-500"
+                className="mt-audio-mini-play-btn flex h-10 w-10 items-center justify-center rounded-full active:scale-95"
                 aria-label={isPlaying ? 'पॉज़ करें' : 'चलाएं'}
               >
                 {isBuffering ? (
@@ -2390,7 +2390,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 <button
                   type="button"
                   onClick={playNextTrack}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
+                  className="mt-audio-mini-circle-btn flex h-10 w-10 items-center justify-center rounded-full active:scale-95"
                   aria-label="अगला एपिसोड"
                   title="अगला एपिसोड"
                 >
@@ -2400,7 +2400,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 <button
                   type="button"
                   onClick={() => skipBy(10)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:scale-95 dark:border-white/12 dark:bg-white/[0.08] dark:text-zinc-100"
+                  className="mt-audio-mini-circle-btn flex h-10 w-10 items-center justify-center rounded-full active:scale-95"
                   aria-label="10 सेकंड आगे"
                   title="+10s"
                 >
@@ -2411,7 +2411,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
               <button
                 type="button"
                 onClick={closePlayer}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
+                className="mt-audio-mini-close-btn flex h-9 w-9 items-center justify-center rounded-full active:scale-95"
                 aria-label="प्लेयर बंद करें"
               >
                 <X className="h-4 w-4" />
