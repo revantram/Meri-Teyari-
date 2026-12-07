@@ -96,10 +96,27 @@ export type SleepTimerMode = 'off' | '15' | '30' | '45' | 'end_of_episode';
 declare global {
   interface Window {
     handleAudioBackPressed?: () => boolean;
+    onNativeAudioEvent?: (payloadJson: string) => void;
     onNativeDriveFolderFetched?: (callbackId: string, ok: boolean, payload: string) => void;
     onNativeDocFetched?: (callbackId: string, ok: boolean, payload: string) => void;
     AndroidNative?: {
       notifyAudioPlaybackState?: (playing: boolean, title: string, subtitle: string) => void;
+      nativeAudioPlay?: (
+        trackId: string,
+        audioUrl: string,
+        driveId: string,
+        title: string,
+        subtitle: string,
+        resumeMs: number,
+        speed: number,
+        preCacheFirst: boolean
+      ) => void;
+      nativeAudioPause?: () => void;
+      nativeAudioResume?: () => void;
+      nativeAudioSeek?: (positionMs: number) => void;
+      nativeAudioSetSpeed?: (speed: number) => void;
+      nativeAudioStop?: () => void;
+      nativeAudioGetState?: () => string;
       chooseGoogleAccount?: () => void;
       signInWithGoogleNative?: () => void;
       fetchDriveFolderHtmlNative?: (folderId: string, callbackId: string) => void;
@@ -107,12 +124,35 @@ declare global {
     };
     AndroidInterface?: {
       notifyAudioPlaybackState?: (playing: boolean, title: string, subtitle: string) => void;
+      nativeAudioPlay?: (
+        trackId: string,
+        audioUrl: string,
+        driveId: string,
+        title: string,
+        subtitle: string,
+        resumeMs: number,
+        speed: number,
+        preCacheFirst: boolean
+      ) => void;
+      nativeAudioPause?: () => void;
+      nativeAudioResume?: () => void;
+      nativeAudioSeek?: (positionMs: number) => void;
+      nativeAudioSetSpeed?: (speed: number) => void;
+      nativeAudioStop?: () => void;
+      nativeAudioGetState?: () => string;
       chooseGoogleAccount?: () => void;
       signInWithGoogleNative?: () => void;
       fetchDriveFolderHtmlNative?: (folderId: string, callbackId: string) => void;
       fetchGoogleDocNative?: (url: string, callbackId: string) => void;
     };
   }
+}
+
+function hasNativeAudioBridge(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.AndroidNative?.nativeAudioPlay === 'function'
+  );
 }
 
 // ==========================================
@@ -1090,7 +1130,7 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
           मेरी तैयारी ऑडियो
         </span>
         {episodeNumber !== undefined && (
-          <span className="rounded-lg bg-black/50 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-200 backdrop-blur-md">
+          <span className="rounded-lg bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-200">
             EP {String(episodeNumber).padStart(2, '0')}
           </span>
         )}
@@ -1098,8 +1138,8 @@ const PodcastCoverArtwork: React.FC<PodcastCoverArtworkProps> = ({
 
       {/* Center Loading Overlay when buffering */}
       {isBuffering && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 backdrop-blur-[2px]">
-          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/85 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-950/45">
+          <div className="flex items-center gap-2 rounded-2xl bg-slate-950/90 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
             <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
             <span>ऑडियो लोड हो रहा है...</span>
           </div>
@@ -1198,6 +1238,9 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const loadTokenRef = useRef<number>(0);
   const pendingResumeRef = useRef<number>(0);
   const lastSavedSecRef = useRef<number>(0);
+  const lastRenderedSecRef = useRef<number>(-1);
+  const lastMediaPosSyncRef = useRef<number>(0);
+  const webRetryCountRef = useRef<number>(0);
   const tabBackHandlerRef = useRef<(() => boolean) | null>(null);
 
   const [driveSubjects, setDriveSubjects] = useState<AudioSubject[]>(() => {
@@ -1248,6 +1291,15 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const [sleepTimer, setSleepTimerState] = useState<SleepTimerMode>('off');
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
+  const [preCacheMode, setPreCacheModeState] = useState<boolean>(() =>
+    readJson<boolean>('mt_audio_precache_mode_v1', false)
+  );
+  const [isTrackCached, setIsTrackCached] = useState<boolean>(false);
+  const [cacheProgressPct, setCacheProgressPct] = useState<number>(0);
+  const preCacheModeRef = useRef<boolean>(preCacheMode);
+  useEffect(() => {
+    preCacheModeRef.current = preCacheMode;
+  }, [preCacheMode]);
 
   // Refs for stable single-mount <audio> event listeners
   const currentTrackRef = useRef<ActiveTrack | null>(null);
@@ -1356,8 +1408,8 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [subjects, getEpisodeMeta, updateEpisodeMeta]);
 
-  // Measure live bottom navigation bar height so Mini Player always floats cleanly above it without overlap
-  const [miniPlayerBottomPx, setMiniPlayerBottomPx] = useState<number>(86);
+  // Measure live floating rounded bottom nav bar top edge so Mini Player always floats cleanly 8px above it
+  const [miniPlayerBottomPx, setMiniPlayerBottomPx] = useState<number>(88);
 
   // Sync body class so app layout adds safe bottom spacing when Mini Player is visible
   useEffect(() => {
@@ -1372,15 +1424,17 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const updateBottomOffset = () => {
       const navEl = document.querySelector('.bottom-nav-bar') as HTMLElement | null;
       if (!navEl) {
-        setMiniPlayerBottomPx(86);
+        setMiniPlayerBottomPx(88);
         return;
       }
       const rect = navEl.getBoundingClientRect();
       const computed = window.getComputedStyle(navEl);
       if (computed.display === 'none' || rect.height <= 0) {
-        setMiniPlayerBottomPx(12);
+        setMiniPlayerBottomPx(14);
       } else {
-        setMiniPlayerBottomPx(Math.ceil(rect.height) + 8);
+        // Compute exact distance from viewport bottom to the top edge of the floating rounded dock + 8px gap
+        const fromViewportBottom = Math.max(rect.height, window.innerHeight - rect.top);
+        setMiniPlayerBottomPx(Math.ceil(fromViewportBottom) + 8);
       }
     };
 
@@ -1483,18 +1537,17 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   useEffect(() => {
-    void syncFromGoogleDrive(true);
+    // Delay initial Drive sync slightly so app startup UI renders instantaneously with 0 jank
+    const bootTimer = window.setTimeout(() => {
+      void syncFromGoogleDrive(false);
+    }, 1500);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        void syncFromGoogleDrive(true);
+        void syncFromGoogleDrive(false);
       }
     };
-    const onFocus = () => {
-      void syncFromGoogleDrive(false);
-    };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', onFocus);
 
     // Re-sync live whenever user switches to the "ऑडियो" tab
     const audioTabEl = document.getElementById('tab-audio');
@@ -1502,22 +1555,22 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (audioTabEl) {
       tabObserver = new MutationObserver(() => {
         if (audioTabEl.classList.contains('active')) {
-          void syncFromGoogleDrive(true);
+          void syncFromGoogleDrive(false);
         }
       });
       tabObserver.observe(audioTabEl, { attributes: true, attributeFilter: ['class'] });
     }
 
-    // Periodic live check every 45s while app is in foreground so newly uploaded Drive files appear automatically
+    // Light periodic check every 5 minutes while app is in foreground (prevents WebView CPU spikes)
     const pollTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void syncFromGoogleDrive(false);
       }
-    }, 45_000);
+    }, 300_000);
 
     return () => {
+      window.clearTimeout(bootTimer);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', onFocus);
       window.clearInterval(pollTimer);
       if (tabObserver) tabObserver.disconnect();
     };
@@ -1758,11 +1811,15 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
-  // Sleep timer countdown
+  // Sleep timer countdown (supports both Native Android Service & Web <audio>)
   useEffect(() => {
     if (sleepRemainingSec === null || !isPlaying) return;
     if (sleepRemainingSec <= 0) {
-      audioRef.current?.pause();
+      if (hasNativeAudioBridge()) {
+        window.AndroidNative?.nativeAudioPause?.();
+      } else {
+        audioRef.current?.pause();
+      }
       setSleepTimerState('off');
       setSleepRemainingSec(null);
       return;
@@ -1771,7 +1828,11 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setSleepRemainingSec((prev) => {
         if (prev === null) return null;
         if (prev <= 1) {
-          audioRef.current?.pause();
+          if (hasNativeAudioBridge()) {
+            window.AndroidNative?.nativeAudioPause?.();
+          } else {
+            audioRef.current?.pause();
+          }
           setSleepTimerState('off');
           return null;
         }
@@ -1855,25 +1916,51 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const playEpisode = useCallback(
     (track: ActiveTrack, nextQueue?: ActiveTrack[]) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-
       if (nextQueue && nextQueue.length > 0) {
         setQueue(nextQueue);
         queueRef.current = nextQueue;
       }
 
+      const useNative = hasNativeAudioBridge();
+
       if (currentTrackRef.current?.id === track.id) {
         if (audioError) {
-          sourcesRef.current = buildStreamingSources(track.audioUrl);
-          loadSourceAtIndex(audio, 0, progressMapRef.current[track.id] || 0);
+          const savedPos = progressMapRef.current[track.id] || 0;
+          setAudioError(null);
+          if (useNative) {
+            const directUrl = toDirectDriveAudioUrl(track.audioUrl);
+            const driveId = extractDriveFileId(directUrl) || '';
+            setIsBuffering(true);
+            window.AndroidNative?.nativeAudioPlay?.(
+              track.id,
+              directUrl,
+              driveId,
+              `Ep ${String(track.episodeNumber).padStart(2, '0')}: ${track.title}`,
+              `${track.subjectName} · ${track.chapterTitle}`,
+              Math.floor(savedPos * 1000),
+              speedRef.current,
+              preCacheModeRef.current
+            );
+          } else if (audioRef.current) {
+            webRetryCountRef.current = 0;
+            sourcesRef.current = buildStreamingSources(track.audioUrl);
+            loadSourceAtIndex(audioRef.current, 0, savedPos);
+          }
           return;
         }
-        if (!audio.paused) {
-          audio.pause();
-        } else {
-          setAudioError(null);
-          audio.play().catch(() => setIsPlaying(false));
+        if (useNative) {
+          if (isPlaying) {
+            window.AndroidNative?.nativeAudioPause?.();
+          } else {
+            window.AndroidNative?.nativeAudioResume?.();
+          }
+        } else if (audioRef.current) {
+          if (!audioRef.current.paused) {
+            audioRef.current.pause();
+          } else {
+            setAudioError(null);
+            audioRef.current.play().catch(() => setIsPlaying(false));
+          }
         }
         return;
       }
@@ -1882,9 +1969,8 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const savedPos = progressMapRef.current[track.id] || 0;
       const knownMeta = getEpisodeMeta(track);
       lastSavedSecRef.current = savedPos;
-
-      sourcesRef.current = buildStreamingSources(directUrl);
-      sourceIdxRef.current = 0;
+      lastRenderedSecRef.current = Math.floor(savedPos);
+      webRetryCountRef.current = 0;
 
       const activeObj: ActiveTrack = { ...track, audioUrl: directUrl };
       currentTrackRef.current = activeObj;
@@ -1892,10 +1978,30 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setCurrentTime(savedPos);
       setDuration(knownMeta.durationSec || 0);
       setAudioError(null);
+      setIsTrackCached(false);
+      setCacheProgressPct(0);
 
-      loadSourceAtIndex(audio, 0, savedPos);
+      if (useNative) {
+        const driveId = extractDriveFileId(directUrl) || '';
+        setIsBuffering(true);
+        setIsPlaying(false);
+        window.AndroidNative?.nativeAudioPlay?.(
+          activeObj.id,
+          directUrl,
+          driveId,
+          `Ep ${String(activeObj.episodeNumber).padStart(2, '0')}: ${activeObj.title}`,
+          `${activeObj.subjectName} · ${activeObj.chapterTitle}`,
+          Math.floor(savedPos * 1000),
+          speedRef.current,
+          preCacheModeRef.current
+        );
+      } else if (audioRef.current) {
+        sourcesRef.current = buildStreamingSources(directUrl);
+        sourceIdxRef.current = 0;
+        loadSourceAtIndex(audioRef.current, 0, savedPos);
+      }
     },
-    [audioError, getEpisodeMeta, loadSourceAtIndex]
+    [audioError, getEpisodeMeta, isPlaying, loadSourceAtIndex]
   );
 
   const playEpisodeRef = useRef(playEpisode);
@@ -1904,12 +2010,32 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [playEpisode]);
 
   const retryPlayback = useCallback(() => {
-    const audio = audioRef.current;
     const track = currentTrackRef.current;
-    if (!audio || !track) return;
+    if (!track) return;
+    const resumePos = currentTime || progressMapRef.current[track.id] || 0;
+    setAudioError(null);
+    if (hasNativeAudioBridge()) {
+      const directUrl = toDirectDriveAudioUrl(track.audioUrl);
+      const driveId = extractDriveFileId(directUrl) || '';
+      setIsBuffering(true);
+      window.AndroidNative?.nativeAudioPlay?.(
+        track.id,
+        directUrl,
+        driveId,
+        `Ep ${String(track.episodeNumber).padStart(2, '0')}: ${track.title}`,
+        `${track.subjectName} · ${track.chapterTitle}`,
+        Math.floor(resumePos * 1000),
+        speedRef.current,
+        true // On manual retry, pre-cache resiliently so weak network plays smoothly without dropping!
+      );
+      return;
+    }
+    const audio = audioRef.current;
+    if (!audio) return;
+    webRetryCountRef.current = 0;
     sourcesRef.current = buildStreamingSources(track.audioUrl);
-    loadSourceAtIndex(audio, 0, audio.currentTime || progressMapRef.current[track.id] || 0);
-  }, [loadSourceAtIndex]);
+    loadSourceAtIndex(audio, 0, audio.currentTime || resumePos);
+  }, [currentTime, loadSourceAtIndex]);
 
   const playNextTrack = useCallback(() => {
     const track = currentTrackRef.current;
@@ -1925,26 +2051,40 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const track = currentTrackRef.current;
     const q = queueRef.current;
     if (!track || q.length === 0) return;
-    const audio = audioRef.current;
-    if (audio && audio.currentTime > 5) {
-      audio.currentTime = 0;
+    if (currentTime > 5) {
+      if (hasNativeAudioBridge()) {
+        window.AndroidNative?.nativeAudioSeek?.(0);
+      } else if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+      }
       setCurrentTime(0);
+      lastRenderedSecRef.current = 0;
       return;
     }
     const idx = q.findIndex((item) => item.id === track.id);
     if (idx > 0) {
       playEpisodeRef.current(q[idx - 1], q);
     }
-  }, []);
+  }, [currentTime]);
 
   const togglePlayPause = useCallback(() => {
-    const audio = audioRef.current;
     const track = currentTrackRef.current;
-    if (!audio || !track) return;
+    if (!track) return;
     if (audioError) {
       retryPlayback();
       return;
     }
+    if (hasNativeAudioBridge()) {
+      if (isPlaying) {
+        window.AndroidNative?.nativeAudioPause?.();
+      } else {
+        setAudioError(null);
+        window.AndroidNative?.nativeAudioResume?.();
+      }
+      return;
+    }
+    const audio = audioRef.current;
+    if (!audio) return;
     if (!audio.paused) {
       audio.pause();
     } else {
@@ -1955,22 +2095,28 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setIsBuffering(false);
       });
     }
-  }, [audioError, retryPlayback]);
+  }, [audioError, isPlaying, retryPlayback]);
 
   const seekTo = useCallback(
     (sec: number) => {
       const audio = audioRef.current;
-      if (!audio) return;
       const knownDur =
-        Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : duration;
+        !hasNativeAudioBridge() && audio && Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : duration;
       const clamped = Math.max(0, knownDur > 0 ? Math.min(sec, knownDur) : sec);
-      try {
-        if (audio.readyState >= 1) {
-          audio.currentTime = clamped;
+      if (hasNativeAudioBridge()) {
+        window.AndroidNative?.nativeAudioSeek?.(Math.floor(clamped * 1000));
+      } else if (audio) {
+        try {
+          if (audio.readyState >= 1) {
+            audio.currentTime = clamped;
+          }
+        } catch {
+          // Ignore seek before metadata ready
         }
-      } catch {
-        // Ignore seek before metadata ready
       }
+      lastRenderedSecRef.current = Math.floor(clamped);
       setCurrentTime(clamped);
       const track = currentTrackRef.current;
       if (track) {
@@ -1984,10 +2130,13 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const skipBy = useCallback(
     (delta: number) => {
       const audio = audioRef.current;
-      if (!audio) return;
+      const useNative = hasNativeAudioBridge();
       const maxDur =
-        Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : duration;
-      const baseTime = Number.isFinite(audio.currentTime) ? audio.currentTime : currentTime;
+        !useNative && audio && Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : duration;
+      const baseTime =
+        !useNative && audio && Number.isFinite(audio.currentTime) ? audio.currentTime : currentTime;
       const next = Math.min(Math.max(0, baseTime + delta), maxDur || baseTime + Math.max(0, delta));
       seekTo(next);
     },
@@ -1999,22 +2148,42 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setSpeed(next);
     speedRef.current = next;
     writeJson(STORAGE_KEYS.SPEED, next);
-    if (audioRef.current) {
+    if (hasNativeAudioBridge()) {
+      window.AndroidNative?.nativeAudioSetSpeed?.(next);
+    } else if (audioRef.current) {
       audioRef.current.playbackRate = next;
     }
   }, [speed]);
 
+  const togglePreCacheMode = useCallback(() => {
+    setPreCacheModeState((prev) => {
+      const next = !prev;
+      preCacheModeRef.current = next;
+      writeJson('mt_audio_precache_mode_v1', next);
+      return next;
+    });
+  }, []);
+
   const closePlayer = useCallback(() => {
     loadTokenRef.current += 1;
-    const audio = audioRef.current;
     const track = currentTrackRef.current;
-    if (audio) {
-      if (track && audio.currentTime > 0) {
-        persistProgress(track.id, audio.currentTime);
+    if (track && currentTime > 0) {
+      persistProgress(track.id, currentTime);
+    }
+    if (hasNativeAudioBridge()) {
+      window.AndroidNative?.nativeAudioStop?.();
+    } else {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
       }
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
+      try {
+        window.AndroidNative?.notifyAudioPlaybackState?.(false, '', '');
+      } catch {
+        // Ignore outside Android WebView
+      }
     }
     currentTrackRef.current = null;
     setIsPlaying(false);
@@ -2022,14 +2191,135 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setAudioError(null);
     setIsExpanded(false);
     setCurrentTrack(null);
+    setIsTrackCached(false);
+    setCacheProgressPct(0);
     setSleepTimerState('off');
     setSleepRemainingSec(null);
-    try {
-      window.AndroidNative?.notifyAudioPlaybackState?.(false, '', '');
-    } catch {
-      // Ignore outside Android WebView
-    }
-  }, [persistProgress]);
+  }, [currentTime, persistProgress]);
+
+  // Native Android Background Audio Service Event Receiver
+  useEffect(() => {
+    if (!hasNativeAudioBridge()) return;
+
+    window.onNativeAudioEvent = (payloadJson: string) => {
+      try {
+        const evt = JSON.parse(payloadJson) as {
+          type?: string;
+          trackId?: string;
+          playing?: boolean;
+          buffering?: boolean;
+          currentTime?: number;
+          duration?: number;
+          cached?: boolean;
+          cacheProgress?: number;
+          message?: string;
+        };
+        const type = evt.type || '';
+        const track = currentTrackRef.current;
+
+        if (typeof evt.cached === 'boolean') {
+          setIsTrackCached(evt.cached);
+        }
+        if (typeof evt.cacheProgress === 'number') {
+          setCacheProgressPct(evt.cacheProgress);
+        }
+        if (typeof evt.duration === 'number' && evt.duration > 0) {
+          setDuration(evt.duration);
+          if (track) {
+            updateEpisodeMeta(track.id, { durationSec: Math.round(evt.duration) });
+          }
+        }
+        if (typeof evt.currentTime === 'number' && evt.currentTime >= 0) {
+          const wholeSec = Math.floor(evt.currentTime);
+          if (wholeSec !== lastRenderedSecRef.current) {
+            lastRenderedSecRef.current = wholeSec;
+            setCurrentTime(evt.currentTime);
+          }
+          if (track && evt.currentTime > 0) {
+            if (Math.abs(evt.currentTime - lastSavedSecRef.current) >= 5) {
+              lastSavedSecRef.current = evt.currentTime;
+              persistProgress(track.id, evt.currentTime);
+            }
+            if (evt.duration && evt.duration > 0 && evt.currentTime / evt.duration >= 0.9) {
+              markCompletedAuto(track.id);
+            }
+          }
+        }
+
+        if (type === 'playing') {
+          setIsPlaying(true);
+          setIsBuffering(false);
+          setAudioError(null);
+        } else if (type === 'buffering' || type === 'cache_progress') {
+          setIsBuffering(true);
+          setAudioError(null);
+        } else if (type === 'paused') {
+          setIsPlaying(false);
+          setIsBuffering(false);
+          if (track && typeof evt.currentTime === 'number' && evt.currentTime > 0) {
+            persistProgress(track.id, evt.currentTime);
+          }
+        } else if (type === 'ended') {
+          setIsPlaying(false);
+          setIsBuffering(false);
+          if (track) {
+            markCompletedAuto(track.id);
+            persistProgress(track.id, 0);
+          }
+          if (sleepTimerRef.current === 'end_of_episode') {
+            setSleepTimerState('off');
+            setSleepRemainingSec(null);
+            return;
+          }
+          const q = queueRef.current;
+          if (autoPlayNextRef.current && track && q.length > 0) {
+            const idx = q.findIndex((item) => item.id === track.id);
+            if (idx >= 0 && idx + 1 < q.length) {
+              playEpisodeRef.current(q[idx + 1], q);
+            }
+          }
+        } else if (type === 'next') {
+          const q = queueRef.current;
+          if (track && q.length > 0) {
+            const idx = q.findIndex((item) => item.id === track.id);
+            if (idx >= 0 && idx + 1 < q.length) {
+              playEpisodeRef.current(q[idx + 1], q);
+            }
+          }
+        } else if (type === 'prev') {
+          const q = queueRef.current;
+          if (track && q.length > 0) {
+            const idx = q.findIndex((item) => item.id === track.id);
+            if (idx > 0) {
+              playEpisodeRef.current(q[idx - 1], q);
+            }
+          }
+        } else if (type === 'closed') {
+          currentTrackRef.current = null;
+          setIsPlaying(false);
+          setIsBuffering(false);
+          setIsExpanded(false);
+          setCurrentTrack(null);
+        } else if (type === 'error') {
+          setIsPlaying(false);
+          setIsBuffering(false);
+          setAudioError(
+            evt.message ||
+              'ऑडियो स्ट्रीम लोड नहीं हो सका। कृपया इंटरनेट कनेक्शन जांचें या "पुनः प्रयास" दबाएं।'
+          );
+        } else if (type === 'state') {
+          if (typeof evt.playing === 'boolean') setIsPlaying(evt.playing);
+          if (typeof evt.buffering === 'boolean') setIsBuffering(evt.buffering);
+        }
+      } catch {
+        // Ignore malformed native payload
+      }
+    };
+
+    return () => {
+      delete window.onNativeAudioEvent;
+    };
+  }, [markCompletedAuto, persistProgress, updateEpisodeMeta]);
 
   // Single-mount <audio> Event Listeners (never torn down during timeupdate!)
   useEffect(() => {
@@ -2104,12 +2394,19 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const onTimeUpdate = () => {
       const time = audio.currentTime || 0;
       const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
-      setCurrentTime(time);
-      if (dur > 0) setDuration(dur);
+      const wholeSec = Math.floor(time);
+      // Throttle React context updates to 1x/sec (eliminates 4-10x/sec WebView re-render lag!)
+      if (wholeSec !== lastRenderedSecRef.current) {
+        lastRenderedSecRef.current = wholeSec;
+        setCurrentTime(time);
+      }
+      if (dur > 0 && Math.abs(dur - duration) > 1) {
+        setDuration(dur);
+      }
 
       const track = currentTrackRef.current;
       if (track && time > 0) {
-        if (Math.abs(time - lastSavedSecRef.current) >= 1.5) {
+        if (Math.abs(time - lastSavedSecRef.current) >= 5) {
           lastSavedSecRef.current = time;
           persistProgress(track.id, time);
         }
@@ -2122,13 +2419,20 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const onError = () => {
       const track = currentTrackRef.current;
       if (!track || !audio.getAttribute('src')) return;
+      const resumePos = audio.currentTime || progressMapRef.current[track.id] || 0;
       const nextIdx = sourceIdxRef.current + 1;
       if (nextIdx < sourcesRef.current.length) {
-        loadSourceAtIndex(
-          audio,
-          nextIdx,
-          audio.currentTime || progressMapRef.current[track.id] || 0
-        );
+        loadSourceAtIndex(audio, nextIdx, resumePos);
+      } else if (webRetryCountRef.current < 3) {
+        // Automatic silent reconnect on mid-stream Google Drive TCP drop
+        webRetryCountRef.current += 1;
+        setIsBuffering(true);
+        window.setTimeout(() => {
+          if (currentTrackRef.current?.id === track.id) {
+            sourcesRef.current = buildStreamingSources(track.audioUrl);
+            loadSourceAtIndex(audio, 0, resumePos);
+          }
+        }, 900 * webRetryCountRef.current);
       } else {
         setIsPlaying(false);
         setIsBuffering(false);
@@ -2189,9 +2493,9 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [loadSourceAtIndex, markCompletedAuto, persistProgress, updateEpisodeMeta]);
 
-  // Background / Lock Screen MediaSession Controls + Android Foreground Service Bridge
+  // Background / Lock Screen MediaSession Controls (Web fallback when Native Android Service isn't handling it)
   useEffect(() => {
-    if (!currentTrack) return;
+    if (!currentTrack || hasNativeAudioBridge()) return;
 
     try {
       window.AndroidNative?.notifyAudioPlaybackState?.(
@@ -2246,9 +2550,18 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [currentTrack, isPlaying, playNextTrack, playPreviousTrack, seekTo, skipBy]);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !currentTrack || !duration || !Number.isFinite(duration)) {
+    if (
+      hasNativeAudioBridge() ||
+      !('mediaSession' in navigator) ||
+      !currentTrack ||
+      !duration ||
+      !Number.isFinite(duration)
+    ) {
       return;
     }
+    const now = Date.now();
+    if (now - lastMediaPosSyncRef.current < 4000) return;
+    lastMediaPosSyncRef.current = now;
     try {
       if (typeof navigator.mediaSession.setPositionState === 'function') {
         navigator.mediaSession.setPositionState({
@@ -2321,11 +2634,11 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       <audio ref={audioRef} preload="metadata" playsInline />
 
       {/* =================================================================
-          DECLUTTERED STICKY BOTTOM MINI PLAYER (Essential Controls Only)
+          FLOATING ROUNDED iOS LIQUID GLASS MINI PLAYER (Matched to Bottom Dock)
          ================================================================= */}
       {currentTrack && !isExpanded && (
         <div
-          className="mt-audio-mini-player fixed left-2.5 right-2.5 z-[950] mx-auto max-w-[704px] overflow-hidden rounded-2xl transition-colors"
+          className="mt-audio-mini-player fixed left-3 right-3 z-[950] mx-auto max-w-[520px] overflow-hidden rounded-[24px]"
           style={{ bottom: `${miniPlayerBottomPx}px` }}
           role="region"
           aria-label="ऑडियो मिनी प्लेयर"
@@ -2333,14 +2646,14 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
           {/* Slim Top Edge Progress Track */}
           <div className="mt-audio-mini-track h-[3px] w-full">
             <div
-              className={`mt-audio-mini-progress h-full transition-all duration-200 ${
+              className={`mt-audio-mini-progress h-full transition-[width] duration-200 ${
                 isBuffering ? 'animate-pulse opacity-75' : ''
               }`}
               style={{ width: `${seekPercent}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <button
               type="button"
               onClick={() => setIsExpanded(true)}
@@ -2422,12 +2735,13 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       )}
 
       {/* =================================================================
-          FULL-SCREEN AUDIO PLAYER (Balanced Proportions · Dual Theme)
+          FULL-SCREEN AUDIO PLAYER (iOS Liquid Glass · Background Ready)
          ================================================================= */}
       {currentTrack && isExpanded && (
         <div
-          className="fixed inset-0 z-[1300] flex flex-col overflow-y-auto bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-black dark:text-white"
+          className="fixed inset-0 z-[1300] flex flex-col overflow-y-auto text-[var(--text-main)]"
           style={{
+            background: 'var(--bg-gradient)',
             paddingTop: 'max(14px, env(safe-area-inset-top, 14px))',
             paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))',
           }}
@@ -2435,26 +2749,25 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
           aria-modal="true"
           aria-label="ऑडियो प्लेयर"
         >
-          {/* Subtle Ambient Radial Glow */}
-          <div
-            className="pointer-events-none fixed inset-x-0 top-0 h-64 opacity-55 dark:opacity-35"
-            style={{
-              background: isDarkTheme
-                ? 'radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.28) 0%, rgba(0,0,0,0) 70%)'
-                : 'radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.12) 0%, rgba(248,250,252,0) 72%)',
-            }}
-          />
-
           <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col justify-between gap-4 px-5 py-1">
-            {/* Clean Top Bar: Save Button Aligned Right Only */}
-            <div className="flex items-center justify-end">
+            {/* Clean Top Bar: Minimize left + Save right */}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                className="mt-audio-glass-surface inline-flex h-10 w-10 items-center justify-center rounded-full active:scale-95"
+                aria-label="मिनी प्लेयर में जाएं"
+              >
+                <ChevronDown className="h-5 w-5" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => toggleBookmark(currentTrack.id)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition active:scale-95 ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-transform active:scale-95 ${
                   bookmarkedIds.includes(currentTrack.id)
-                    ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-300'
-                    : 'border-slate-200 bg-white text-slate-700 shadow-xs dark:border-white/15 dark:bg-white/[0.08] dark:text-zinc-200 dark:shadow-none'
+                    ? 'border-amber-300 bg-amber-50/90 text-amber-700 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-300'
+                    : 'mt-audio-glass-surface'
                 }`}
               >
                 <Bookmark
@@ -2547,10 +2860,16 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     className="relative z-10 h-5 w-full cursor-pointer appearance-none bg-transparent accent-blue-600 dark:accent-blue-500"
                   />
                 </div>
-                <div className="mt-1 flex items-center justify-between text-xs font-semibold tabular-nums text-slate-500 dark:text-zinc-400">
+                <div className="mt-1 flex items-center justify-between text-xs font-semibold tabular-nums text-[var(--text-muted)]">
                   <span>{formatTime(currentTime)}</span>
-                  <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
-                    {isBuffering ? 'बफ़रिंग...' : `${seekPercent}%`}
+                  <span className="text-[11px] font-semibold text-[var(--primary)]">
+                    {isBuffering
+                      ? cacheProgressPct > 0 && cacheProgressPct < 100
+                        ? `स्मार्ट बफ़र ${cacheProgressPct}%...`
+                        : 'बफ़रिंग...'
+                      : isTrackCached
+                        ? `${seekPercent}% · कैश तैयार`
+                        : `${seekPercent}%`}
                   </span>
                   <span>{formatTime(effectiveDuration)}</span>
                 </div>
@@ -2618,59 +2937,77 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 </div>
               </div>
 
-              {/* Bottom Pill Container: Playback Speed & Sleep Timer */}
-              <div>
-                <div className="flex items-center justify-between gap-1.5 rounded-full border border-slate-200 bg-white p-1.5 shadow-xs dark:border-white/12 dark:bg-white/[0.06] dark:shadow-none">
+              {/* Bottom Liquid Glass Pill: Speed, Smooth Buffer (Low-Network), & Sleep Timer */}
+              <div className="space-y-2">
+                <div className="mt-audio-glass-surface flex items-center justify-between gap-1 rounded-full p-1.5">
                   <button
                     type="button"
                     onClick={cycleSpeed}
-                    className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold tabular-nums transition active:scale-95 ${
+                    className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums transition-transform active:scale-95 ${
                       speed !== 1
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
-                        : 'text-slate-700 hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-white/[0.05]'
+                        ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                        : 'text-[var(--text-secondary)]'
                     }`}
                     aria-label="प्लेबैक स्पीड बदलें"
                   >
-                    <Gauge className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-zinc-400" />
-                    <span className="whitespace-nowrap">स्पीड: {speed}x</span>
+                    <Gauge className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    <span className="whitespace-nowrap">{speed}x</span>
                   </button>
 
-                  <div className="h-5 w-[1px] shrink-0 bg-slate-200 dark:bg-white/12" aria-hidden="true" />
+                  <div className="h-5 w-[1px] shrink-0 bg-slate-300/60 dark:bg-white/15" aria-hidden="true" />
 
-                  <label className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs text-slate-700 dark:text-zinc-200">
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-zinc-400" />
+                  <button
+                    type="button"
+                    onClick={togglePreCacheMode}
+                    className={`inline-flex min-h-[40px] flex-[1.35] items-center justify-center gap-1 rounded-full px-2.5 text-[11.5px] font-semibold transition-transform active:scale-95 ${
+                      preCacheMode
+                        ? 'bg-emerald-500/18 text-emerald-700 dark:text-emerald-300'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                    aria-label="कम नेटवर्क स्मार्ट बफ़र मोड"
+                    title="कमज़ोर नेटवर्क पर बिना रुके ऑडियो चलाने के लिए पहले स्मार्ट कैश करें"
+                  >
+                    <span className="whitespace-nowrap">
+                      {preCacheMode ? 'स्मार्ट बफ़र: ON' : 'स्मार्ट स्ट्रीम'}
+                    </span>
+                  </button>
+
+                  <div className="h-5 w-[1px] shrink-0 bg-slate-300/60 dark:bg-white/15" aria-hidden="true" />
+
+                  <label className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-2 text-xs text-[var(--text-secondary)]">
+                    <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" />
                     <select
                       value={sleepTimer}
                       onChange={(e) => setSleepTimer(e.target.value as SleepTimerMode)}
                       aria-label="स्लीप टाइमर"
-                      className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none dark:text-zinc-100"
+                      className="bg-transparent text-xs font-semibold text-[var(--text-main)] focus:outline-none"
                     >
                       <option value="off" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        Sleep: Off
+                        Sleep
                       </option>
                       <option value="15" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        15 min
+                        15m
                       </option>
                       <option value="30" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        30 min
+                        30m
                       </option>
                       <option value="45" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        45 min
+                        45m
                       </option>
                       <option value="end_of_episode" className="bg-white text-slate-900 dark:bg-zinc-900 dark:text-white">
-                        End of Ep
+                        End Ep
                       </option>
                     </select>
                   </label>
                 </div>
 
                 {sleepRemainingSec !== null && (
-                  <p className="mt-2 text-center text-[11px] font-semibold tabular-nums text-amber-600 dark:text-amber-300">
+                  <p className="text-center text-[11px] font-semibold tabular-nums text-amber-600 dark:text-amber-300">
                     Sleep Timer शेष: {formatTime(sleepRemainingSec)}
                   </p>
                 )}
                 {sleepTimer === 'end_of_episode' && (
-                  <p className="mt-2 text-center text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                  <p className="text-center text-[11px] font-semibold text-amber-600 dark:text-amber-300">
                     यह एपिसोड पूरा होते ही प्लेयर रुक जाएगा
                   </p>
                 )}
@@ -3253,10 +3590,8 @@ const EpisodeRowCard: React.FC<EpisodeRowProps> = ({
         playEpisode(track, trackQueue);
         openFullPlayer();
       }}
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl p-4 transition-all duration-150 active:scale-[0.99] ${
-        active
-          ? 'border-2 border-blue-500 bg-blue-50/90 shadow-[0_8px_24px_rgba(37,99,235,0.14)] dark:border-blue-400 dark:bg-blue-500/16 dark:shadow-none'
-          : 'border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:border-slate-300 dark:border-white/10 dark:bg-zinc-950/90 dark:shadow-none dark:hover:border-white/20'
+      className={`group relative cursor-pointer overflow-hidden rounded-[22px] p-4 transition-transform duration-150 active:scale-[0.99] ${
+        active ? 'mt-audio-glass-surface-active' : 'mt-audio-glass-surface'
       }`}
     >
       <div className="flex items-center gap-3.5">
@@ -3585,7 +3920,7 @@ export const AudioTabScreen: React.FC = () => {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="min-h-[calc(100vh-120px)] bg-[#F8FAFC] px-1 pt-2 pb-40 text-slate-900 transition-colors dark:bg-black dark:text-white"
+      className="min-h-[calc(100vh-120px)] bg-transparent px-1 pt-2 pb-44 text-[var(--text-main)]"
     >
       {/* Pull-to-Refresh Circular Spinner Indicator */}
       {(pullDistance > 8 || isRefreshing) && (
@@ -3626,7 +3961,7 @@ export const AudioTabScreen: React.FC = () => {
 
       {/* Instant Search Bar — Only on Level 1 (Subjects screen) */}
       {!selectedSubject && !selectedChapter && (
-        <div className="mb-4 flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 shadow-xs transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:focus-within:border-blue-400">
+        <div className="mt-audio-glass-surface mb-4 flex min-h-[48px] items-center gap-2.5 rounded-2xl px-3.5 focus-within:border-[var(--primary)]">
           <Search className="h-[18px] w-[18px] shrink-0 text-slate-400 dark:text-zinc-400" aria-hidden="true" />
           <input
             type="text"
@@ -3652,7 +3987,7 @@ export const AudioTabScreen: React.FC = () => {
       {isFiltering && (
         <div className="space-y-3">
           {filteredTracks.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-xs dark:border-white/10 dark:bg-zinc-950/80 dark:shadow-none">
+            <div className="mt-audio-glass-surface rounded-[22px] px-6 py-12 text-center">
               <Headphones className="mx-auto mb-3 h-9 w-9 text-slate-300 dark:text-zinc-600" />
               <p className="text-sm font-bold text-slate-800 dark:text-zinc-200">
                 कोई एपिसोड नहीं मिला
@@ -3695,7 +4030,7 @@ export const AudioTabScreen: React.FC = () => {
                 key={subj.id}
                 type="button"
                 onClick={() => setSelectedSubjectId(subj.id)}
-                className="flex w-full items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-all duration-150 hover:border-blue-300 active:scale-[0.99] dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:hover:border-white/25"
+                className="mt-audio-glass-surface flex w-full items-center justify-between gap-4 rounded-[22px] p-4 text-left transition-transform duration-150 active:scale-[0.99]"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <PodcastCoverArtwork subjectName={subj.name} variant="thumb" />
@@ -3760,7 +4095,7 @@ export const AudioTabScreen: React.FC = () => {
                 key={chap.id}
                 type="button"
                 onClick={() => setSelectedChapterId(chap.id)}
-                className="flex w-full items-center justify-between gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-all duration-150 hover:border-blue-300 active:scale-[0.99] dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none dark:hover:border-white/25"
+                className="mt-audio-glass-surface flex w-full items-center justify-between gap-3.5 rounded-[22px] p-4 text-left transition-transform duration-150 active:scale-[0.99]"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
@@ -3844,7 +4179,7 @@ export const AudioTabScreen: React.FC = () => {
             const pct = totalEps > 0 ? Math.round((doneCount / totalEps) * 100) : 0;
 
             return (
-              <div className="mb-4 flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.05)] dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none">
+              <div className="mt-audio-glass-surface mb-4 flex items-center gap-3.5 rounded-[22px] p-4">
                 <PodcastCoverArtwork subjectName={selectedSubject.name} variant="thumb" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-blue-600 dark:text-blue-400">
@@ -3927,7 +4262,7 @@ export const SettingsSavedAudioSection: React.FC = () => {
 
   return (
     <div className="mb-3.5 space-y-2.5 text-slate-900 dark:text-white">
-      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_16px_rgba(15,23,42,0.04)] transition-colors dark:border-white/12 dark:bg-zinc-950/90 dark:shadow-none">
+      <div className="mt-audio-glass-surface overflow-hidden rounded-[22px]">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

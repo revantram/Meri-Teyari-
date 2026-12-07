@@ -33,6 +33,7 @@
         <service
             android:name=".AudioPlaybackService"
             android:exported="false"
+            android:stopWithTask="true"
             android:foregroundServiceType="mediaPlayback" />
 
         <provider

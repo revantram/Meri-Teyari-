@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private WebView mWebView;
     private NativeFirebaseBridge mFirebaseBridge;
     private long mLastBackPress = 0;
+    private volatile boolean mIsActivityForeground = false;
 
     private String jsQuote(String value) {
         return JSONObject.quote(value != null ? value : "")
@@ -841,6 +842,113 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void nativeAudioPlay(final String trackId, final String audioUrl, final String driveId, final String title, final String subtitle, final int resumeMs, final float speed, final boolean preCacheFirst) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_PLAY_TRACK);
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_TRACK_ID, trackId != null ? trackId : "");
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_AUDIO_URL, audioUrl != null ? audioUrl : "");
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_DRIVE_ID, driveId != null ? driveId : "");
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_TITLE, title != null ? title : "");
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_SUBTITLE, subtitle != null ? subtitle : "");
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_RESUME_MS, Math.max(0, resumeMs));
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_SPEED, speed > 0f ? speed : 1.0f);
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_PRECACHE_FIRST, preCacheFirst);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(svcIntent);
+                        } else {
+                            startService(svcIntent);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioPause() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_PAUSE);
+                        startService(svcIntent);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioResume() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_RESUME);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(svcIntent);
+                        } else {
+                            startService(svcIntent);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioSeek(final int positionMs) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_SEEK);
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_RESUME_MS, Math.max(0, positionMs));
+                        startService(svcIntent);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioSetSpeed(final float speed) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_SET_SPEED);
+                        svcIntent.putExtra(AudioPlaybackService.EXTRA_SPEED, speed > 0f ? speed : 1.0f);
+                        startService(svcIntent);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioStop() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
+                        svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
+                        startService(svcIntent);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String nativeAudioGetState() {
+            return AudioPlaybackService.getCurrentStateJson();
+        }
+
+        @JavascriptInterface
         public void fetchDriveFolderHtmlNative(final String folderId, final String callbackId) {
             new Thread(new Runnable() {
                 @Override
@@ -1008,9 +1116,28 @@ public class MainActivity extends Activity {
         mFirebaseBridge = new NativeFirebaseBridge(this);
 
         mWebView = new WebView(this);
-        mWebView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        // Hardware acceleration is already enabled at Activity level in AndroidManifest.xml.
+        // Avoid LAYER_TYPE_HARDWARE on WebView itself to prevent extra offscreen GPU texture copies & scroll lag.
         mWebView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         setContentView(mWebView);
+
+        AudioPlaybackService.setPlaybackListener(new AudioPlaybackService.PlaybackListener() {
+            @Override
+            public void onAudioEvent(final String eventJson) {
+                // Always forward critical track transition/stop events even while screen is locked (next/prev/ended/closed),
+                // and skip high-frequency UI ticks while activity is backgrounded to keep battery & CPU low.
+                boolean isCritical = eventJson != null && (
+                    eventJson.contains("\"ended\"") ||
+                    eventJson.contains("\"next\"") ||
+                    eventJson.contains("\"prev\"") ||
+                    eventJson.contains("\"closed\"") ||
+                    eventJson.contains("\"error\"")
+                );
+                if (mIsActivityForeground || isCritical) {
+                    evalJsOnUi("window.onNativeAudioEvent && window.onNativeAudioEvent(" + jsQuote(eventJson) + ")");
+                }
+            }
+        });
 
         WebSettings settings = mWebView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -1180,14 +1307,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        mIsActivityForeground = true;
         if (mWebView != null) {
             evalJsOnUi("window.resumeAppTimers && window.resumeAppTimers()");
             evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(false)");
+            String audioState = AudioPlaybackService.getCurrentStateJson();
+            if (audioState != null && audioState.contains("\"active\":true")) {
+                evalJsOnUi("window.onNativeAudioEvent && window.onNativeAudioEvent(" + jsQuote(audioState) + ")");
+            }
         }
     }
 
     @Override
     protected void onPause() {
+        mIsActivityForeground = false;
         super.onPause();
         if (mWebView != null) {
             evalJsOnUi("window.pauseAppTimers && window.pauseAppTimers()");
@@ -1197,6 +1330,19 @@ public class MainActivity extends Activity {
                 CookieManager.getInstance().flush();
             }
         } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onDestroy() {
+        AudioPlaybackService.setPlaybackListener(null);
+        if (isFinishing()) {
+            try {
+                Intent svcIntent = new Intent(this, AudioPlaybackService.class);
+                svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
+                startService(svcIntent);
+            } catch (Exception ignored) {}
+        }
+        super.onDestroy();
     }
 
     @Override
