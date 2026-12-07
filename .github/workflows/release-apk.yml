@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.4.0)
+name: Build & Release Android APK (v6.4.2)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.4.0)'
+        description: 'Release tag name (e.g., v6.4.2)'
         required: false
-        default: 'v6.4.0'
+        default: 'v6.4.2'
 
 permissions:
   contents: write
@@ -179,21 +179,21 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.3.2 = 63200+ -> v6.4.0 = 64000 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.0' }}"
+          # Matches prior scheme: v6.4.1 = 64100+ -> v6.4.2 = 64200 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.2' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
             const major = parts[0] || 6;
             const minor = parts[1] || 4;
-            const patch = parts[2] || 0;
+            const patch = parts[2] || 2;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(64000 + runOffset, base + runOffset));
+            console.log(Math.max(64200 + runOffset, base + runOffset));
           ")"
-          if [ "${APK_VERSION_CODE}" -le 63200 ]; then
-            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 63200 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.3.2)!"
+          if [ "${APK_VERSION_CODE}" -le 64100 ]; then
+            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64100 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.1)!"
             exit 1
           fi
           echo "RELEASE_TAG=${RAW_TAG}" >> "${GITHUB_ENV}"
@@ -258,9 +258,9 @@ jobs:
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
             ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
-            - 🧊 **संपूर्ण iOS Liquid Glass रीडिज़ाइन व राउंडेड फ्लोटिंग नेविगेशन बार**: पूरी ऐप (हेडर, फ्लोटिंग राउंडेड बॉटम डॉक, मिनी-प्लेयर, ड्रॉअर, कार्ड्स व सभी 7 थीम्स) अब प्रीमियम ट्रांसपेरेंट iOS Liquid Glass स्टाइल में
-            - 🎧 **नेटिव बैकग्राउंड व स्क्रीन-ऑफ ऑडियो इंजन + स्मार्ट कैशिंग**: स्क्रीन बंद होने या बैकग्राउंड में जाने पर ऑडियो बिना रुके चलता रहेगा, बार-बार आने वाली स्ट्रीम लोड एरर खत्म, कम नेटवर्क के लिए "स्मार्ट बफ़र" मोड, और ऐप को रिसेंट्स से हटाते ही ऑडियो अपने आप बंद हो जाएगा
-            - ⚡ **लैग-फ्री स्मूथ APK परफॉर्मेंस**: WebView रेंडरिंग, स्क्रॉल और ऑडियो अपडेट ऑप्टिमाइज़ कर ऐप को बेहद तेज़ व स्मूथ बनाया गया
+            - 🤍 **क्लीन व्हाइट पेज बैकग्राउंड + लिक्विड ग्लास कार्ड्स**: ऐप का मुख्य बैकग्राउंड फिर से साफ सफेद (व्हाइट पेज) रखा गया है और सभी 5 टैब के बॉक्स को ऊपर के 'दैनिक रैपिड-फायर' कार्ड जैसी पारदर्शी फ्रॉस्टेड लिक्विड ग्लास थीम दी गई है
+            - ✅ **500+ MCQ प्रश्नों की जाँच एवं सुधार**: फार्माकोलॉजी, सर्जरी, गायनेकोलॉजी, मेडिसिन व अन्य विषयों के अधूरे/त्रुटिपूर्ण प्रश्नों में दवा/रोग का पूरा नाम, सही विकल्प और शुद्ध व्याख्या जोड़ी गई है
+            - 🎧 **नेटिव बैकग्राउंड व स्क्रीन-ऑफ ऑडियो इंजन + स्मार्ट बफ़र**: स्क्रीन बंद होने पर बिना रुके ऑडियो और ऐप हटाने पर ऑटो-स्टॉप
             - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk

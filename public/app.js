@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.0';
-  const APP_BUILD_CODE = 64000;
+  const APP_VERSION = '6.4.2';
+  const APP_BUILD_CODE = 64200;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -1605,6 +1605,7 @@ function init() {
         fresh.config.ca_curated_v601 = true;
         fresh.config.ca_curated_v605 = true;
         fresh.config.options_audited_v610 = true;
+        fresh.config.mcq_quality_v642 = true;
 
         // Preserve custom user doc_url links from legacy localStorage while NEVER overwriting clean v6.1.0 GK/LSA/CA banks
         if (legacyParsed && typeof legacyParsed === 'object') {

@@ -2882,7 +2882,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     type="button"
                     onClick={playPreviousTrack}
                     disabled={!hasPrev && currentTime <= 5}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
+                    className="mt-audio-glass-surface flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-35 active:scale-95"
                     aria-label="पिछला एपिसोड"
                   >
                     <SkipBack className="h-[18px] w-[18px]" />
@@ -2891,7 +2891,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   <button
                     type="button"
                     onClick={() => skipBy(-10)}
-                    className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                    className="mt-audio-glass-surface flex h-11 w-11 flex-col items-center justify-center rounded-full active:scale-95"
                     aria-label="10 सेकंड पीछे"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -2918,7 +2918,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   <button
                     type="button"
                     onClick={() => skipBy(10)}
-                    className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95 dark:border-white/15 dark:bg-white/[0.08] dark:text-white dark:shadow-none"
+                    className="mt-audio-glass-surface flex h-11 w-11 flex-col items-center justify-center rounded-full active:scale-95"
                     aria-label="10 सेकंड आगे"
                   >
                     <RotateCw className="h-3.5 w-3.5" />
@@ -2929,7 +2929,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     type="button"
                     onClick={playNextTrack}
                     disabled={!hasNext}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs disabled:opacity-35 active:scale-95 dark:border-white/12 dark:bg-white/[0.07] dark:text-white dark:shadow-none"
+                    className="mt-audio-glass-surface flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-35 active:scale-95"
                     aria-label="अगला एपिसोड"
                   >
                     <SkipForward className="h-[18px] w-[18px]" />
