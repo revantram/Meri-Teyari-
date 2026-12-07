@@ -6718,7 +6718,7 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 }
 
 /* =========================================================================
-   ENCLOSED COLORED TOPIC BOXES (हर मुख्य टॉपिक = एक अलग हल्के रंग का बंद बॉक्स)
+   FIXED 4-LEVEL COLOR HIERARCHY (अध्याय=ब्लैक → मुख्य=ब्लू → सब=ग्रीन → उप-सब=येलो)
    ========================================================================= */
 .mt-notes-topic-box {
   border-radius: 16px;
@@ -6736,90 +6736,37 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 }
 
 .mt-notes-topic-head-text {
-  font-size: 1.05em;
+  font-size: 1.07em;
   font-weight: 800;
   margin: 0;
   line-height: 1.36;
 }
 
 .mt-notes-topic-body {
-  padding: 12px 13px 14px;
+  padding: 12px 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* Topic Box Tone 1: Soft Sapphire Blue */
+/* LEVEL 1 — MAIN HEADING UNDER CHAPTER: SOLID BLUE BAR + SOFT BLUE BOX */
+.mt-notes-topic-box.level-blue,
 .mt-notes-topic-box.tone-blue {
   background: #f3f8ff;
   border-color: #93c5fd;
 }
+.mt-notes-topic-box.level-blue > .mt-notes-topic-head,
 .mt-notes-topic-box.tone-blue > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
-  border-bottom-color: #bfdbfe;
-  color: #1e3a8a;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  border-bottom-color: #1e40af;
+  color: #ffffff;
 }
-.mt-notes-topic-box.tone-blue > .mt-notes-topic-head .mt-notes-subhead-badge { background: #1d4ed8; }
-
-/* Topic Box Tone 2: Soft Emerald Teal */
-.mt-notes-topic-box.tone-teal {
-  background: #f0fdf7;
-  border-color: #6ee7b7;
+.mt-notes-topic-box.level-blue > .mt-notes-topic-head .mt-notes-subhead-badge,
+.mt-notes-topic-box.tone-blue > .mt-notes-topic-head .mt-notes-subhead-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
-.mt-notes-topic-box.tone-teal > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%);
-  border-bottom-color: #a7f3d0;
-  color: #065f46;
-}
-.mt-notes-topic-box.tone-teal > .mt-notes-topic-head .mt-notes-subhead-badge { background: #059669; }
-
-/* Topic Box Tone 3: Soft Warm Amber */
-.mt-notes-topic-box.tone-amber {
-  background: #fffdf0;
-  border-color: #fcd34d;
-}
-.mt-notes-topic-box.tone-amber > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
-  border-bottom-color: #fde68a;
-  color: #92400e;
-}
-.mt-notes-topic-box.tone-amber > .mt-notes-topic-head .mt-notes-subhead-badge { background: #d97706; }
-
-/* Topic Box Tone 4: Soft Royal Indigo */
-.mt-notes-topic-box.tone-indigo {
-  background: #f5f6ff;
-  border-color: #a5b4fc;
-}
-.mt-notes-topic-box.tone-indigo > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #e0e7ff 0%, #eef2ff 100%);
-  border-bottom-color: #c7d2fe;
-  color: #3730a3;
-}
-.mt-notes-topic-box.tone-indigo > .mt-notes-topic-head .mt-notes-subhead-badge { background: #4f46e5; }
-
-/* Topic Box Tone 5: Soft Crimson Rose */
-.mt-notes-topic-box.tone-rose {
-  background: #fff5f6;
-  border-color: #fda4af;
-}
-.mt-notes-topic-box.tone-rose > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #ffe4e6 0%, #fff1f2 100%);
-  border-bottom-color: #fecdd3;
-  color: #9f1239;
-}
-.mt-notes-topic-box.tone-rose > .mt-notes-topic-head .mt-notes-subhead-badge { background: #e11d48; }
-
-/* Topic Box Tone 6: Soft Plum Violet */
-.mt-notes-topic-box.tone-violet {
-  background: #f9f5ff;
-  border-color: #c4b5fd;
-}
-.mt-notes-topic-box.tone-violet > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #ede9fe 0%, #f5f3ff 100%);
-  border-bottom-color: #ddd6fe;
-  color: #5b21b6;
-}
-.mt-notes-topic-box.tone-violet > .mt-notes-topic-head .mt-notes-subhead-badge { background: #7c3aed; }
 
 /* Intro / Neutral Topic Box (for chapter intro lines before first heading) */
 .mt-notes-topic-box.tone-neutral {
@@ -6828,13 +6775,13 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 }
 
 /* =========================================================================
-   SUB-TOPICS INSIDE A TOPIC BOX (सब-टॉपिक हेडिंग = अलग कलर, जानकारी एक साथ अंदर)
+   LEVEL 2 — SUB-HEADING INSIDE BLUE MAIN TOPIC: SOLID GREEN BAR + SOFT GREEN BOX
    ========================================================================= */
 .mt-notes-subtopic-block {
-  border-radius: 12px;
+  border-radius: 13px;
   overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(255, 255, 255, 0.84);
+  border: 1.5px solid #6ee7b7;
+  background: #f0fdf7;
 }
 
 .mt-notes-subtopic-head {
@@ -6846,54 +6793,88 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   scroll-margin-top: 76px;
 }
 
+.mt-notes-subtopic-head.level-green,
+.mt-notes-subtopic-head.tone-teal {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  border-bottom-color: #065f46;
+  color: #ffffff;
+}
+.mt-notes-subtopic-head.level-green .mt-notes-subhead-badge,
+.mt-notes-subtopic-head.tone-teal .mt-notes-subhead-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
 .mt-notes-subtopic-body {
-  padding: 10px 12px;
+  padding: 10px 11px 12px;
   display: flex;
   flex-direction: column;
+  gap: 9px;
+}
+
+.mt-notes-subtopic-block.level-green .mt-notes-kv-key {
+  color: #047857;
+}
+.mt-notes-subtopic-block.level-green .mt-notes-bullet-dot,
+.mt-notes-subtopic-block.level-green .mt-notes-explain-dot {
+  background: #059669;
+}
+
+/* =========================================================================
+   LEVEL 3 — SUB-SUB-HEADING INSIDE GREEN SUB-TOPIC: SOLID YELLOW BAR + SOFT YELLOW BOX
+   ========================================================================= */
+.mt-notes-subsub-block {
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid #facc15;
+  background: #fefce8;
+}
+
+.mt-notes-subsub-head {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #eab308;
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  color: #1c1917;
+  scroll-margin-top: 76px;
 }
 
-.mt-notes-subtopic-head.tone-blue {
-  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
-  border-bottom-color: #bfdbfe;
-  color: #1e3a8a;
+.mt-notes-subsub-head .mt-notes-subhead-badge {
+  background: #1c1917;
+  color: #fef08a;
 }
-.mt-notes-subtopic-head.tone-blue .mt-notes-subhead-badge { background: #1d4ed8; }
 
-.mt-notes-subtopic-head.tone-teal {
-  background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%);
-  border-bottom-color: #a7f3d0;
-  color: #065f46;
+.mt-notes-subsub-text {
+  font-size: 0.92em;
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.35;
 }
-.mt-notes-subtopic-head.tone-teal .mt-notes-subhead-badge { background: #059669; }
 
-.mt-notes-subtopic-head.tone-amber {
-  background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
-  border-bottom-color: #fde68a;
-  color: #92400e;
+.mt-notes-subsub-body {
+  padding: 9px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
-.mt-notes-subtopic-head.tone-amber .mt-notes-subhead-badge { background: #d97706; }
 
-.mt-notes-subtopic-head.tone-indigo {
-  background: linear-gradient(135deg, #e0e7ff 0%, #eef2ff 100%);
-  border-bottom-color: #c7d2fe;
-  color: #3730a3;
+.mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
+.mt-notes-subsub-block.level-yellow .mt-notes-bullet-list {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(202, 138, 4, 0.18);
+  border-radius: 9px;
 }
-.mt-notes-subtopic-head.tone-indigo .mt-notes-subhead-badge { background: #4f46e5; }
 
-.mt-notes-subtopic-head.tone-rose {
-  background: linear-gradient(135deg, #ffe4e6 0%, #fff1f2 100%);
-  border-bottom-color: #fecdd3;
-  color: #9f1239;
+.mt-notes-subsub-block.level-yellow .mt-notes-kv-key {
+  color: #a16207;
 }
-.mt-notes-subtopic-head.tone-rose .mt-notes-subhead-badge { background: #e11d48; }
-
-.mt-notes-subtopic-head.tone-violet {
-  background: linear-gradient(135deg, #ede9fe 0%, #f5f3ff 100%);
-  border-bottom-color: #ddd6fe;
-  color: #5b21b6;
+.mt-notes-subsub-block.level-yellow .mt-notes-bullet-dot,
+.mt-notes-subsub-block.level-yellow .mt-notes-explain-dot {
+  background: #ca8a04;
 }
-.mt-notes-subtopic-head.tone-violet .mt-notes-subhead-badge { background: #7c3aed; }
 
 .mt-notes-subhead-badge {
   min-width: 28px;
@@ -6918,26 +6899,45 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   font-size: 11.5px;
 }
 
+.mt-notes-subhead-badge-subsub {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
 .mt-notes-subhead-text {
-  font-size: 0.99em;
+  font-size: 0.98em;
   font-weight: 800;
   margin: 0;
   line-height: 1.36;
 }
 
-/* Mini Sub-Headlines inside a Topic Box (e.g. 'हृदय में प्रवेश', 'अर्द्धचन्द्राकार कपाट') */
+/* Inline Sub-Headlines: GREEN directly inside Blue Main Topic, YELLOW inside Green Sub-Topic */
 .mt-notes-mini-subhead {
   display: flex;
   align-items: center;
   padding: 8px 13px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #eef2ff 0%, #f5f7ff 100%);
-  border: 1px solid #c7d2fe;
-  color: #1e3a8a;
-  font-size: 0.97em;
   font-weight: 800;
   line-height: 1.38;
-  margin: 2px 0;
+  margin: 3px 0 1px;
+}
+
+.mt-notes-mini-subhead.level-green {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  border: 1px solid #065f46;
+  color: #ffffff;
+  font-size: 0.97em;
+}
+
+.mt-notes-mini-subhead.level-yellow {
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  border: 1px solid #ca8a04;
+  color: #1c1917;
+  font-size: 0.91em;
+  padding: 7px 12px;
 }
 
 /* Unified Key-Value Fact Rows inside Topic Box (clean hairline rows, no visual noise) */
@@ -7207,98 +7207,56 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   color: #6ee7b7;
 }
 
-/* Dark & OLED Enclosed Topic Boxes (6 Tones) */
+/* Dark & OLED 4-Level Color Hierarchy (Black -> Blue -> Green -> Yellow) */
+[data-theme="dark"] .mt-notes-topic-box.level-blue,
+[data-theme="oled"] .mt-notes-topic-box.level-blue,
 [data-theme="dark"] .mt-notes-topic-box.tone-blue,
 [data-theme="oled"] .mt-notes-topic-box.tone-blue {
-  background: rgba(37, 99, 235, 0.08);
-  border-color: rgba(96, 165, 250, 0.32);
+  background: rgba(37, 99, 235, 0.09);
+  border-color: rgba(96, 165, 250, 0.42);
 }
+[data-theme="dark"] .mt-notes-topic-box.level-blue > .mt-notes-topic-head,
+[data-theme="oled"] .mt-notes-topic-box.level-blue > .mt-notes-topic-head,
 [data-theme="dark"] .mt-notes-topic-box.tone-blue > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-blue > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-blue,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-blue {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.26) 0%, rgba(30, 64, 175, 0.16) 100%);
-  border-bottom-color: rgba(96, 165, 250, 0.28);
-  color: #bfdbfe;
+[data-theme="oled"] .mt-notes-topic-box.tone-blue > .mt-notes-topic-head {
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  border-bottom-color: rgba(147, 197, 253, 0.3);
+  color: #ffffff;
 }
 
-[data-theme="dark"] .mt-notes-topic-box.tone-teal,
-[data-theme="oled"] .mt-notes-topic-box.tone-teal {
-  background: rgba(16, 185, 129, 0.08);
-  border-color: rgba(52, 211, 153, 0.3);
+[data-theme="dark"] .mt-notes-subtopic-block.level-green,
+[data-theme="oled"] .mt-notes-subtopic-block.level-green {
+  background: rgba(16, 185, 129, 0.09);
+  border-color: rgba(52, 211, 153, 0.38);
 }
-[data-theme="dark"] .mt-notes-topic-box.tone-teal > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-teal > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-teal,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-teal {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 95, 70, 0.16) 100%);
-  border-bottom-color: rgba(52, 211, 153, 0.28);
-  color: #a7f3d0;
-}
-
-[data-theme="dark"] .mt-notes-topic-box.tone-amber,
-[data-theme="oled"] .mt-notes-topic-box.tone-amber {
-  background: rgba(245, 158, 11, 0.08);
-  border-color: rgba(251, 191, 36, 0.3);
-}
-[data-theme="dark"] .mt-notes-topic-box.tone-amber > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-amber > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-amber,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-amber {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(146, 64, 14, 0.16) 100%);
-  border-bottom-color: rgba(251, 191, 36, 0.28);
-  color: #fde68a;
+[data-theme="dark"] .mt-notes-subtopic-head.level-green,
+[data-theme="oled"] .mt-notes-subtopic-head.level-green,
+[data-theme="dark"] .mt-notes-mini-subhead.level-green,
+[data-theme="oled"] .mt-notes-mini-subhead.level-green {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  border-color: rgba(110, 231, 183, 0.3);
+  color: #ffffff;
 }
 
-[data-theme="dark"] .mt-notes-topic-box.tone-indigo,
-[data-theme="oled"] .mt-notes-topic-box.tone-indigo {
-  background: rgba(99, 102, 241, 0.08);
-  border-color: rgba(129, 140, 248, 0.32);
+[data-theme="dark"] .mt-notes-subsub-block.level-yellow,
+[data-theme="oled"] .mt-notes-subsub-block.level-yellow {
+  background: rgba(234, 179, 8, 0.10);
+  border-color: rgba(250, 204, 21, 0.42);
 }
-[data-theme="dark"] .mt-notes-topic-box.tone-indigo > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-indigo > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-indigo,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-indigo {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.26) 0%, rgba(55, 48, 163, 0.16) 100%);
-  border-bottom-color: rgba(129, 140, 248, 0.28);
-  color: #c7d2fe;
-}
-
-[data-theme="dark"] .mt-notes-topic-box.tone-rose,
-[data-theme="oled"] .mt-notes-topic-box.tone-rose {
-  background: rgba(225, 29, 72, 0.08);
-  border-color: rgba(251, 113, 133, 0.32);
-}
-[data-theme="dark"] .mt-notes-topic-box.tone-rose > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-rose > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-rose,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-rose {
-  background: linear-gradient(135deg, rgba(225, 29, 72, 0.24) 0%, rgba(159, 18, 57, 0.16) 100%);
-  border-bottom-color: rgba(251, 113, 133, 0.28);
-  color: #fecdd3;
+[data-theme="dark"] .mt-notes-subsub-head.level-yellow,
+[data-theme="oled"] .mt-notes-subsub-head.level-yellow,
+[data-theme="dark"] .mt-notes-mini-subhead.level-yellow,
+[data-theme="oled"] .mt-notes-mini-subhead.level-yellow {
+  background: linear-gradient(135deg, #eab308 0%, #facc15 100%);
+  border-color: rgba(254, 240, 138, 0.45);
+  color: #0f172a;
 }
 
-[data-theme="dark"] .mt-notes-topic-box.tone-violet,
-[data-theme="oled"] .mt-notes-topic-box.tone-violet {
-  background: rgba(124, 58, 237, 0.08);
-  border-color: rgba(167, 139, 250, 0.32);
-}
-[data-theme="dark"] .mt-notes-topic-box.tone-violet > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-violet > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-subtopic-head.tone-violet,
-[data-theme="oled"] .mt-notes-subtopic-head.tone-violet {
-  background: linear-gradient(135deg, rgba(124, 58, 237, 0.26) 0%, rgba(91, 33, 182, 0.16) 100%);
-  border-bottom-color: rgba(167, 139, 250, 0.28);
-  color: #ddd6fe;
-}
-
-[data-theme="dark"] .mt-notes-subtopic-block,
-[data-theme="oled"] .mt-notes-subtopic-block,
 [data-theme="dark"] .mt-notes-kv-group,
 [data-theme="oled"] .mt-notes-kv-group,
 [data-theme="dark"] .mt-notes-bullet-list,
 [data-theme="oled"] .mt-notes-bullet-list {
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 23, 42, 0.48);
   border-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -7310,6 +7268,14 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   border-color: transparent;
 }
 
+[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
+[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
+[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-bullet-list,
+[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-bullet-list {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(250, 204, 21, 0.18);
+}
+
 [data-theme="dark"] .mt-notes-kv-row,
 [data-theme="oled"] .mt-notes-kv-row,
 [data-theme="dark"] .mt-notes-bullet-item,
@@ -7317,16 +7283,17 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
-[data-theme="dark"] .mt-notes-mini-subhead,
-[data-theme="oled"] .mt-notes-mini-subhead {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(55, 48, 163, 0.14) 100%);
-  border-color: rgba(129, 140, 248, 0.34);
-  color: #e0e7ff;
-}
-
 [data-theme="dark"] .mt-notes-kv-key,
 [data-theme="oled"] .mt-notes-kv-key {
   color: #93c5fd;
+}
+[data-theme="dark"] .mt-notes-subtopic-block.level-green .mt-notes-kv-key,
+[data-theme="oled"] .mt-notes-subtopic-block.level-green .mt-notes-kv-key {
+  color: #6ee7b7;
+}
+[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-key,
+[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-key {
+  color: #fde047;
 }
 
 [data-theme="dark"] .mt-notes-table th,

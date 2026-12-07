@@ -584,7 +584,11 @@
     window.scrollTo(0, 0);
   }
 
-  const HEADING_TONES = ['tone-blue', 'tone-teal', 'tone-amber', 'tone-indigo', 'tone-rose', 'tone-violet'];
+  // Fixed 4-tier textbook color hierarchy:
+  // Level 0 (Chapter Banner) = Black
+  // Level 1 (Main Heading)   = Blue
+  // Level 2 (Sub-Heading)    = Green (inside Blue)
+  // Level 3 (Sub-Sub-Heading)= Yellow (inside Green)
 
   // Preserve the document's exact native numbering & hierarchy without mixing auto-numbers
   function parseHeadingMeta(rawText) {
@@ -593,37 +597,39 @@
     // 1. Sub-headings: lowercase Roman (i), (ii), (iii)... / lowercase alpha (a), (b)... / Hindi (क), (ख), (अ), (ब)
     let m = text.match(/^\(([ivxlcdm]{1,5})\)\s*[:.\-–]?\s*(.+)$/i);
     if (m && m[1] === m[1].toLowerCase()) {
-      return { level: 'sub', badge: m[1], title: m[2].trim() };
+      return { kind: 'sub', badge: m[1], title: m[2].trim() };
     }
     m = text.match(/^([ivxlcdm]{1,4})[.)]\s+(.+)$/);
     if (m && m[1] === m[1].toLowerCase() && /^(i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)$/.test(m[1])) {
-      return { level: 'sub', badge: m[1], title: m[2].trim() };
+      return { kind: 'sub', badge: m[1], title: m[2].trim() };
     }
     m = text.match(/^\(([a-z]|[क-हअ-औ])\)\s*[:.\-–]?\s*(.+)$/);
     if (m) {
-      return { level: 'sub', badge: m[1], title: m[2].trim() };
+      return { kind: 'sub', badge: m[1], title: m[2].trim() };
     }
     m = text.match(/^([a-z]|[क-हअ-औ])[.)]\s+(.+)$/);
     if (m) {
-      return { level: 'sub', badge: m[1], title: m[2].trim() };
+      return { kind: 'sub', badge: m[1], title: m[2].trim() };
     }
 
-    // 2. Main numbered headings: (A), (B), A., B., (I), (II), 1., 2., (1), (2)
+    // 2. Uppercase letter / Roman headings: (A), (B), A., B., (I), (II)
     m = text.match(/^\(([A-Z]|I|II|III|IV|V|VI|VII|VIII|IX|X)\)\s*[:.\-–]?\s*(.+)$/);
     if (m) {
-      return { level: 'main', badge: m[1], title: m[2].trim() };
+      return { kind: 'upper', badge: m[1], title: m[2].trim() };
     }
     m = text.match(/^([A-Z])[.)]\s+(.+)$/);
     if (m) {
-      return { level: 'main', badge: m[1], title: m[2].trim() };
-    }
-    m = text.match(/^\(?(\d{1,3})\)?[.)]\s*(.+)$/);
-    if (m && m[2].trim().length >= 2) {
-      return { level: 'main', badge: m[1], title: m[2].trim() };
+      return { kind: 'upper', badge: m[1], title: m[2].trim() };
     }
 
-    // 3. Unnumbered main topic heading (never invent fake sequential numbers)
-    return { level: 'main', badge: '', title: text };
+    // 3. Numbered headings: 1., 2., (1), (2)
+    m = text.match(/^\(?(\d{1,3})\)?[.)]\s*(.+)$/);
+    if (m && m[2].trim().length >= 2) {
+      return { kind: 'num', badge: m[1], title: m[2].trim() };
+    }
+
+    // 4. Unnumbered main topic heading (never invent fake sequential numbers)
+    return { kind: 'unnum', badge: '', title: text };
   }
 
   function isInlineSubHeadline(blk) {
@@ -635,7 +641,9 @@
     return true;
   }
 
-  function renderBodyBlocks(blocks, query) {
+  function renderBodyBlocks(blocks, query, depth) {
+    const levelDepth = depth || 1;
+    const miniLevelClass = levelDepth >= 2 ? 'level-yellow' : 'level-green';
     const htmlParts = [];
     let i = 0;
     while (i < blocks.length) {
@@ -646,7 +654,7 @@
       }
       if (isInlineSubHeadline(blk)) {
         const cleanSubHead = String(blk.v || '').trim().replace(/\s*[:：]\s*-?$/, '').trim();
-        htmlParts.push(`<div class="mt-notes-mini-subhead">${highlightText(cleanSubHead, query)}</div>`);
+        htmlParts.push(`<div class="mt-notes-mini-subhead ${miniLevelClass}">${highlightText(cleanSubHead, query)}</div>`);
         i++;
         continue;
       }
@@ -687,18 +695,21 @@
     return htmlParts.join('');
   }
 
-  // Enclose each main topic (and all its content + nested sub-topics) inside one self-contained
-  // soft-tinted colored box so every topic's exact boundary is immediately clear while reading.
+  // Enclose each Level-1 Main Topic in a consistent Blue box,
+  // Level-2 Sub-Topics inside it in a consistent Green box,
+  // and Level-3 Sub-Sub-Topics inside Green in a consistent Yellow box.
   function renderStructuredBlocks(blocks, query) {
     const sections = [];
     let currentTopic = null;
     let currentSub = null;
+    let currentSubSub = null;
     let allHeadingIdx = 0;
 
     function ensureTopic() {
       if (!currentTopic) {
         currentTopic = {
           isIntro: true,
+          kind: 'intro',
           secId: null,
           badge: '',
           title: '',
@@ -716,18 +727,12 @@
       if (blk.t === 'h') {
         const info = parseHeadingMeta(blk.v);
         const secId = `notes-sec-${allHeadingIdx++}`;
-        if (info.level === 'sub') {
-          ensureTopic();
-          currentSub = {
-            secId,
-            badge: info.badge,
-            title: info.title,
-            blocks: []
-          };
-          currentTopic.subTopics.push(currentSub);
-        } else {
+        const hasUnnumParent = Boolean(currentTopic && !currentTopic.isIntro && currentTopic.kind === 'unnum');
+
+        if (info.kind === 'unnum') {
           currentTopic = {
             isIntro: false,
+            kind: 'unnum',
             secId,
             badge: info.badge,
             title: info.title,
@@ -735,12 +740,100 @@
             subTopics: []
           };
           currentSub = null;
+          currentSubSub = null;
           sections.push(currentTopic);
+        } else if (info.kind === 'upper') {
+          if (hasUnnumParent) {
+            currentSub = {
+              kind: 'upper',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              blocks: [],
+              subSubTopics: []
+            };
+            currentSubSub = null;
+            currentTopic.subTopics.push(currentSub);
+          } else {
+            currentTopic = {
+              isIntro: false,
+              kind: 'upper',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              leadBlocks: [],
+              subTopics: []
+            };
+            currentSub = null;
+            currentSubSub = null;
+            sections.push(currentTopic);
+          }
+        } else if (info.kind === 'num') {
+          if (currentSub && currentSub.kind === 'upper') {
+            currentSubSub = {
+              kind: 'num',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              blocks: []
+            };
+            currentSub.subSubTopics.push(currentSubSub);
+          } else if (hasUnnumParent) {
+            currentSub = {
+              kind: 'num',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              blocks: [],
+              subSubTopics: []
+            };
+            currentSubSub = null;
+            currentTopic.subTopics.push(currentSub);
+          } else {
+            currentTopic = {
+              isIntro: false,
+              kind: 'num',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              leadBlocks: [],
+              subTopics: []
+            };
+            currentSub = null;
+            currentSubSub = null;
+            sections.push(currentTopic);
+          }
+        } else {
+          // info.kind === 'sub': (i), (ii), (a), (b), (अ), (ब), (क), (ख)
+          if (currentSub && (currentSub.kind === 'upper' || currentSub.kind === 'num')) {
+            currentSubSub = {
+              kind: 'sub',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              blocks: []
+            };
+            currentSub.subSubTopics.push(currentSubSub);
+          } else {
+            ensureTopic();
+            currentSub = {
+              kind: 'sub',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              blocks: [],
+              subSubTopics: []
+            };
+            currentSubSub = null;
+            currentTopic.subTopics.push(currentSub);
+          }
         }
         continue;
       }
 
-      if (currentSub) {
+      if (currentSubSub) {
+        currentSubSub.blocks.push(blk);
+      } else if (currentSub) {
         currentSub.blocks.push(blk);
       } else {
         ensureTopic();
@@ -748,49 +841,46 @@
       }
     }
 
-    let mainColorIdx = 0;
-    return sections.map(sec => {
-      if (sec.isIntro && !sec.title) {
-        const introBody = renderBodyBlocks(sec.leadBlocks, query);
-        const subHtml = sec.subTopics.map((st, si) => {
-          const stTone = HEADING_TONES[(si + 1) % HEADING_TONES.length];
-          const badgeHtml = st.badge
-            ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-sub">${escHtml(st.badge)}</span>`
-            : '';
-          return `
-            <div class="mt-notes-subtopic-block">
-              <div id="${st.secId}" class="mt-notes-subtopic-head ${stTone}">${badgeHtml}<h5 class="mt-notes-subhead-text">${highlightText(st.title, query)}</h5></div>
-              ${st.blocks.length ? `<div class="mt-notes-subtopic-body">${renderBodyBlocks(st.blocks, query)}</div>` : ''}
-            </div>
-          `;
-        }).join('');
-        return `<section class="mt-notes-topic-box tone-neutral"><div class="mt-notes-topic-body">${introBody}${subHtml}</div></section>`;
-      }
-
-      const toneIdx = mainColorIdx++;
-      const topicTone = HEADING_TONES[toneIdx % HEADING_TONES.length];
-      const mainBadgeHtml = sec.badge
-        ? `<span class="mt-notes-subhead-badge">${escHtml(sec.badge)}</span>`
+    function renderSubTopicBlock(st) {
+      const subBadgeHtml = st.badge
+        ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-sub">${escHtml(st.badge)}</span>`
         : '';
-
-      const leadHtml = sec.leadBlocks.length ? renderBodyBlocks(sec.leadBlocks, query) : '';
-
-      const subTopicsHtml = sec.subTopics.map((st, si) => {
-        // Pick a contrasting distinct color box for each sub-topic heading inside the parent topic box
-        const subTone = HEADING_TONES[(toneIdx + si + 1) % HEADING_TONES.length];
-        const subBadgeHtml = st.badge
-          ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-sub">${escHtml(st.badge)}</span>`
+      const subLeadHtml = st.blocks.length ? renderBodyBlocks(st.blocks, query, 2) : '';
+      const subSubHtml = (st.subSubTopics || []).map(sst => {
+        const sstBadgeHtml = sst.badge
+          ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-subsub">${escHtml(sst.badge)}</span>`
           : '';
         return `
-          <div class="mt-notes-subtopic-block">
-            <div id="${st.secId}" class="mt-notes-subtopic-head ${subTone}">${subBadgeHtml}<h5 class="mt-notes-subhead-text">${highlightText(st.title, query)}</h5></div>
-            ${st.blocks.length ? `<div class="mt-notes-subtopic-body">${renderBodyBlocks(st.blocks, query)}</div>` : ''}
+          <div class="mt-notes-subsub-block level-yellow">
+            <div id="${sst.secId}" class="mt-notes-subsub-head level-yellow">${sstBadgeHtml}<h6 class="mt-notes-subsub-text">${highlightText(sst.title, query)}</h6></div>
+            ${sst.blocks.length ? `<div class="mt-notes-subsub-body">${renderBodyBlocks(sst.blocks, query, 3)}</div>` : ''}
           </div>
         `;
       }).join('');
+      const hasBody = Boolean(subLeadHtml || subSubHtml);
+      return `
+        <div class="mt-notes-subtopic-block level-green">
+          <div id="${st.secId}" class="mt-notes-subtopic-head level-green">${subBadgeHtml}<h5 class="mt-notes-subhead-text">${highlightText(st.title, query)}</h5></div>
+          ${hasBody ? `<div class="mt-notes-subtopic-body">${subLeadHtml}${subSubHtml}</div>` : ''}
+        </div>
+      `;
+    }
+
+    return sections.map(sec => {
+      if (sec.isIntro && !sec.title) {
+        const introBody = renderBodyBlocks(sec.leadBlocks, query, 1);
+        const subHtml = sec.subTopics.map(renderSubTopicBlock).join('');
+        return `<section class="mt-notes-topic-box tone-neutral"><div class="mt-notes-topic-body">${introBody}${subHtml}</div></section>`;
+      }
+
+      const mainBadgeHtml = sec.badge
+        ? `<span class="mt-notes-subhead-badge">${escHtml(sec.badge)}</span>`
+        : '';
+      const leadHtml = sec.leadBlocks.length ? renderBodyBlocks(sec.leadBlocks, query, 1) : '';
+      const subTopicsHtml = sec.subTopics.map(renderSubTopicBlock).join('');
 
       return `
-        <section id="${sec.secId}" class="mt-notes-topic-box ${topicTone}">
+        <section id="${sec.secId}" class="mt-notes-topic-box level-blue">
           <div class="mt-notes-topic-head">${mainBadgeHtml}<h4 class="mt-notes-topic-head-text">${highlightText(sec.title, query)}</h4></div>
           <div class="mt-notes-topic-body">${leadHtml}${subTopicsHtml}</div>
         </section>
@@ -823,11 +913,12 @@
         const matched = ch.blocks.filter(b => blockMatchesQuery(b, ql));
         if (matched.length) {
           totalHits += matched.length;
+          const cleanSearchChTitle = String(ch.title || '').replace(/^अध्याय\s*[-–—:]?\s*\d+\s*[:\-–—.]?\s*/i, '').trim() || ch.title;
           hitsHtml.push(`
             <div class="mt-notes-search-chapter-block">
               <div class="mt-notes-ch-banner mt-notes-ch-banner-compact">
-                <div class="mt-notes-ch-kicker">अध्याय ${String(ci + 1).padStart(2, '0')} · ${matched.length} परिणाम</div>
-                <div class="mt-notes-ch-title">${escHtml(ch.title)}</div>
+                <div class="mt-notes-ch-num-label">अध्याय ${ci + 1} · ${matched.length} परिणाम</div>
+                <div class="mt-notes-ch-title">${escHtml(cleanSearchChTitle)}</div>
               </div>
               ${renderStructuredBlocks(matched.slice(0, 60), state.readerQuery)}
             </div>
