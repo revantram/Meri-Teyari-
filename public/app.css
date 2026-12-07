@@ -6574,15 +6574,15 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 .mt-notes-article[data-font-scale="lg"] { font-size: 16.5px; }
 .mt-notes-article[data-font-scale="xl"] { font-size: 18px; }
 
-/* UNMISTAKABLE OBSIDIAN BLACK CHAPTER BOX (अध्याय = ब्लैक बॉक्स) */
+/* CLEAN UNCOLORED BORDERED CHAPTER BOX WITH LARGE BLACK TEXT (NO DARK FILL) */
 .mt-notes-ch-banner {
-  background: linear-gradient(135deg, #09090b 0%, #18181b 60%, #111827 100%);
-  border: 1.5px solid #27272a;
-  border-radius: 16px;
+  background: var(--bg-card);
+  border: 2px solid #0f172a;
+  border-radius: 14px;
   padding: 20px 18px;
-  margin-bottom: 18px;
-  color: #ffffff;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  margin-bottom: 22px;
+  color: #09090b;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6593,32 +6593,33 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 
 .mt-notes-ch-banner-compact {
   padding: 14px 16px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .mt-notes-ch-num-label {
-  font-size: 0.92em;
+  font-size: 1.04em;
   font-weight: 800;
-  color: #93c5fd;
-  letter-spacing: 0.03em;
-  line-height: 1.25;
+  color: #09090b;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 .mt-notes-ch-kicker {
   font-size: 12px;
   font-weight: 700;
-  color: #e4e4e7;
-  margin-bottom: 6px;
+  color: #3f3f46;
+  margin-bottom: 4px;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
 .mt-notes-ch-title {
-  font-size: 1.3em;
-  font-weight: 800;
-  color: #ffffff;
+  font-size: 1.42em;
+  font-weight: 900;
+  color: #000000;
   margin: 0;
-  line-height: 1.36;
+  line-height: 1.35;
   text-align: center;
   text-wrap: balance;
 }
@@ -6710,361 +6711,154 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   text-overflow: ellipsis;
 }
 
-/* Main Content Flow */
+/* Main Content Flow — Continuous Clean Google Docs Paper Layout (Zero Box-Inside-Box) */
 .mt-notes-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* =========================================================================
-   FIXED 4-LEVEL COLOR HIERARCHY (अध्याय=ब्लैक → मुख्य=ब्लू → सब=ग्रीन → उप-सब=येलो)
-   ========================================================================= */
-.mt-notes-topic-box {
-  border-radius: 16px;
-  border: 1.5px solid var(--glass-border-subtle);
-  overflow: hidden;
-  scroll-margin-top: 76px;
-}
-
-.mt-notes-topic-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 15px;
-  border-bottom: 1px solid transparent;
-}
-
-.mt-notes-topic-head-text {
-  font-size: 1.07em;
-  font-weight: 800;
-  margin: 0;
-  line-height: 1.36;
-}
-
-.mt-notes-topic-body {
-  padding: 12px 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* LEVEL 1 — MAIN HEADING UNDER CHAPTER: SOLID BLUE BAR + SOFT BLUE BOX */
-.mt-notes-topic-box.level-blue,
-.mt-notes-topic-box.tone-blue {
-  background: #f3f8ff;
-  border-color: #93c5fd;
-}
-.mt-notes-topic-box.level-blue > .mt-notes-topic-head,
-.mt-notes-topic-box.tone-blue > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-  border-bottom-color: #1e40af;
-  color: #ffffff;
-}
-.mt-notes-topic-box.level-blue > .mt-notes-topic-head .mt-notes-subhead-badge,
-.mt-notes-topic-box.tone-blue > .mt-notes-topic-head .mt-notes-subhead-badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-/* Intro / Neutral Topic Box (for chapter intro lines before first heading) */
-.mt-notes-topic-box.tone-neutral {
-  background: rgba(148, 163, 184, 0.06);
-  border-color: var(--glass-border-subtle);
-}
-
-/* =========================================================================
-   LEVEL 2 — SUB-HEADING INSIDE BLUE MAIN TOPIC: SOLID GREEN BAR + SOFT GREEN BOX
-   ========================================================================= */
-.mt-notes-subtopic-block {
-  border-radius: 13px;
-  overflow: hidden;
-  border: 1.5px solid #6ee7b7;
-  background: #f0fdf7;
-}
-
-.mt-notes-subtopic-head {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 13px;
-  border-bottom: 1px solid transparent;
-  scroll-margin-top: 76px;
-}
-
-.mt-notes-subtopic-head.level-green,
-.mt-notes-subtopic-head.tone-teal {
-  background: linear-gradient(135deg, #047857 0%, #059669 100%);
-  border-bottom-color: #065f46;
-  color: #ffffff;
-}
-.mt-notes-subtopic-head.level-green .mt-notes-subhead-badge,
-.mt-notes-subtopic-head.tone-teal .mt-notes-subhead-badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.mt-notes-subtopic-body {
-  padding: 10px 11px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.mt-notes-subtopic-block.level-green .mt-notes-kv-key {
-  color: #047857;
-}
-.mt-notes-subtopic-block.level-green .mt-notes-bullet-dot,
-.mt-notes-subtopic-block.level-green .mt-notes-explain-dot {
-  background: #059669;
-}
-
-/* =========================================================================
-   LEVEL 3 — SUB-SUB-HEADING INSIDE GREEN SUB-TOPIC: SOLID YELLOW BAR + SOFT YELLOW BOX
-   ========================================================================= */
-.mt-notes-subsub-block {
-  border-radius: 11px;
-  overflow: hidden;
-  border: 1.5px solid #facc15;
-  background: #fefce8;
-}
-
-.mt-notes-subsub-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-bottom: 1px solid #eab308;
-  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
-  color: #1c1917;
-  scroll-margin-top: 76px;
-}
-
-.mt-notes-subsub-head .mt-notes-subhead-badge {
-  background: #1c1917;
-  color: #fef08a;
-}
-
-.mt-notes-subsub-text {
-  font-size: 0.92em;
-  font-weight: 800;
-  margin: 0;
-  line-height: 1.35;
-}
-
-.mt-notes-subsub-body {
-  padding: 9px 10px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
-.mt-notes-subsub-block.level-yellow .mt-notes-bullet-list {
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(202, 138, 4, 0.18);
-  border-radius: 9px;
-}
-
-.mt-notes-subsub-block.level-yellow .mt-notes-kv-key {
-  color: #a16207;
-}
-.mt-notes-subsub-block.level-yellow .mt-notes-bullet-dot,
-.mt-notes-subsub-block.level-yellow .mt-notes-explain-dot {
-  background: #ca8a04;
-}
-
-.mt-notes-subhead-badge {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #ffffff;
-}
-
-.mt-notes-subhead-badge-sub {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 7px;
-  font-size: 11.5px;
-}
-
-.mt-notes-subhead-badge-subsub {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 6px;
-  font-size: 11px;
-}
-
-.mt-notes-subhead-text {
-  font-size: 0.98em;
-  font-weight: 800;
-  margin: 0;
-  line-height: 1.36;
-}
-
-/* Inline Sub-Headlines: GREEN directly inside Blue Main Topic, YELLOW inside Green Sub-Topic */
-.mt-notes-mini-subhead {
-  display: flex;
-  align-items: center;
-  padding: 8px 13px;
-  border-radius: 10px;
-  font-weight: 800;
-  line-height: 1.38;
-  margin: 3px 0 1px;
-}
-
-.mt-notes-mini-subhead.level-green {
-  background: linear-gradient(135deg, #047857 0%, #059669 100%);
-  border: 1px solid #065f46;
-  color: #ffffff;
-  font-size: 0.97em;
-}
-
-.mt-notes-mini-subhead.level-yellow {
-  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
-  border: 1px solid #ca8a04;
-  color: #1c1917;
-  font-size: 0.91em;
-  padding: 7px 12px;
-}
-
-/* Unified Key-Value Fact Rows inside Topic Box (clean hairline rows, no visual noise) */
-.mt-notes-kv-group {
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  overflow: hidden;
-}
-
-.mt-notes-subtopic-body .mt-notes-kv-group {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-}
-
-.mt-notes-kv-row {
-  padding: 12px 13px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.mt-notes-subtopic-body .mt-notes-kv-row {
-  padding: 10px 4px;
-}
-
-.mt-notes-kv-row:first-child {
-  padding-top: 12px;
-}
-
-.mt-notes-subtopic-body .mt-notes-kv-row:first-child {
-  padding-top: 6px;
-}
-
-.mt-notes-kv-row:last-child {
-  border-bottom: none;
-  padding-bottom: 12px;
-}
-
-.mt-notes-subtopic-body .mt-notes-kv-row:last-child {
-  padding-bottom: 6px;
-}
-
-.mt-notes-kv-key {
-  font-size: 0.97em;
-  font-weight: 800;
-  color: #1d4ed8;
-  line-height: 1.42;
-}
-
-.mt-notes-kv-val {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: var(--text-main);
-  line-height: 1.7;
-  margin-left: 16px;
-  margin-right: 4px;
-  padding: 1px 2px;
-}
-
-.mt-notes-explain-dot {
-  width: 6.5px;
-  height: 6.5px;
-  border-radius: 9999px;
-  background: var(--primary);
-  flex-shrink: 0;
-  margin-top: 9.5px;
-}
-
-/* Grouped Bullet List Container inside Topic Box */
-.mt-notes-bullet-list {
-  list-style: none;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-.mt-notes-subtopic-body .mt-notes-bullet-list {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
+/* LEVEL 1 — MAIN HEADING: CENTERED ROUNDED BLACK CAPSULE WITH WHITE BOLD TEXT */
+.mt-doc-h1-wrap {
+  text-align: center;
+  margin: 22px 0 12px;
+  scroll-margin-top: 76px;
 }
 
-.mt-notes-bullet-item {
+.mt-notes-flow > .mt-doc-h1-wrap:first-child {
+  margin-top: 4px;
+}
+
+.mt-doc-h1 {
+  display: inline-block;
+  max-width: 100%;
+  background: #000000;
+  color: #ffffff;
+  font-size: 1.07em;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 5px 16px;
+  border-radius: 20px;
+  text-align: center;
+  text-wrap: balance;
+  margin: 0;
+}
+
+/* LEVEL 2 — SUB-HEADING: LEFT-ALIGNED ROUNDED BLUE CAPSULE WITH WHITE BOLD TEXT */
+.mt-doc-h2-wrap {
+  text-align: left;
+  margin: 18px 0 9px;
+  scroll-margin-top: 76px;
+}
+
+.mt-doc-h2 {
+  display: inline-block;
+  max-width: 100%;
+  background: #0b46e5;
+  color: #ffffff;
+  font-size: 1.02em;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 4.5px 14px;
+  border-radius: 18px;
+  text-align: left;
+  margin: 0;
+}
+
+/* LEVEL 3 — INNER SUB-SUB-HEADING: LEFT-ALIGNED BOLD BLUE TEXT ONLY (NO BOX) */
+.mt-doc-h3 {
+  text-align: left;
+  color: #0b46e5;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 13px 0 6px;
+  font-size: 1.00em;
+  font-weight: 800;
+  line-height: 1.45;
+  scroll-margin-top: 76px;
+}
+
+/* BOLD INLINE TEXT (MATCHING GOOGLE DOCS) */
+.mt-notes-strong {
+  font-weight: 800;
+  color: inherit;
+}
+
+/* CLEAN GOOGLE DOCS PARAGRAPHS (E.G. "1. कार्बनिक पदार्थ: 50%") */
+.mt-doc-para {
+  margin: 9px 0 6px;
+  padding: 0;
+  color: var(--text-main);
+  line-height: 1.7;
+  text-align: left;
+}
+
+/* CLEAN GOOGLE DOCS BULLET & ORDERED LISTS WITH EXACT NESTED DEPTH */
+.mt-doc-list,
+.mt-doc-ol {
+  list-style: none;
+  margin: 4px 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mt-doc-li {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 8px 6px 8px 8px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  gap: 10px;
+  color: var(--text-main);
+  line-height: 1.68;
+  text-align: left;
+}
+
+.mt-doc-depth-0 {
+  padding-left: 10px;
+}
+
+.mt-doc-depth-1 {
+  padding-left: 34px;
+}
+
+.mt-doc-depth-2 {
+  padding-left: 56px;
+}
+
+.mt-doc-bullet {
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  color: #09090b;
+  font-weight: 900;
+  font-size: 1.05em;
+  line-height: 1.62;
+  user-select: none;
+}
+
+.mt-doc-depth-1 > .mt-doc-bullet {
+  font-size: 0.92em;
+  font-weight: 700;
+}
+
+.mt-doc-depth-2 > .mt-doc-bullet {
+  font-size: 0.84em;
+}
+
+.mt-doc-ol-num {
+  flex-shrink: 0;
+  min-width: 22px;
+  color: var(--text-main);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   line-height: 1.68;
 }
 
-.mt-notes-bullet-item:last-child {
-  border-bottom: none;
-  padding-bottom: 4px;
-}
-
-.mt-notes-bullet-item:first-child {
-  padding-top: 4px;
-}
-
-.mt-notes-bullet-dot {
-  width: 6.5px;
-  height: 6.5px;
-  border-radius: 9999px;
-  background: var(--primary);
-  flex-shrink: 0;
-  margin-top: 9.5px;
-}
-
-.mt-notes-para {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 2px 4px 2px 14px;
-  padding: 2px 4px;
-  color: var(--text-main);
-  line-height: 1.74;
+.mt-doc-li-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
 }
 
 /* Clean Scrollable Textbook Tables */
@@ -7174,9 +6968,17 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 /* Dark & OLED Optical Theme Calibration */
 [data-theme="dark"] .mt-notes-ch-banner,
 [data-theme="oled"] .mt-notes-ch-banner {
-  background: linear-gradient(135deg, #000000 0%, #09090b 65%, #18181b 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  background: var(--bg-card);
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  color: #f8fafc;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .mt-notes-ch-num-label,
+[data-theme="oled"] .mt-notes-ch-num-label,
+[data-theme="dark"] .mt-notes-ch-title,
+[data-theme="oled"] .mt-notes-ch-title {
+  color: #f8fafc;
 }
 
 [data-theme="dark"] .mt-notes-ch-tab,
@@ -7207,93 +7009,28 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   color: #6ee7b7;
 }
 
-/* Dark & OLED 4-Level Color Hierarchy (Black -> Blue -> Green -> Yellow) */
-[data-theme="dark"] .mt-notes-topic-box.level-blue,
-[data-theme="oled"] .mt-notes-topic-box.level-blue,
-[data-theme="dark"] .mt-notes-topic-box.tone-blue,
-[data-theme="oled"] .mt-notes-topic-box.tone-blue {
-  background: rgba(37, 99, 235, 0.09);
-  border-color: rgba(96, 165, 250, 0.42);
+/* Dark & OLED Google Docs Heading Calibration */
+[data-theme="dark"] .mt-doc-h1,
+[data-theme="oled"] .mt-doc-h1 {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 }
-[data-theme="dark"] .mt-notes-topic-box.level-blue > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.level-blue > .mt-notes-topic-head,
-[data-theme="dark"] .mt-notes-topic-box.tone-blue > .mt-notes-topic-head,
-[data-theme="oled"] .mt-notes-topic-box.tone-blue > .mt-notes-topic-head {
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
-  border-bottom-color: rgba(147, 197, 253, 0.3);
+
+[data-theme="dark"] .mt-doc-h2,
+[data-theme="oled"] .mt-doc-h2 {
+  background: #1d4ed8;
   color: #ffffff;
 }
 
-[data-theme="dark"] .mt-notes-subtopic-block.level-green,
-[data-theme="oled"] .mt-notes-subtopic-block.level-green {
-  background: rgba(16, 185, 129, 0.09);
-  border-color: rgba(52, 211, 153, 0.38);
-}
-[data-theme="dark"] .mt-notes-subtopic-head.level-green,
-[data-theme="oled"] .mt-notes-subtopic-head.level-green,
-[data-theme="dark"] .mt-notes-mini-subhead.level-green,
-[data-theme="oled"] .mt-notes-mini-subhead.level-green {
-  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
-  border-color: rgba(110, 231, 183, 0.3);
-  color: #ffffff;
+[data-theme="dark"] .mt-doc-h3,
+[data-theme="oled"] .mt-doc-h3 {
+  color: #60a5fa;
 }
 
-[data-theme="dark"] .mt-notes-subsub-block.level-yellow,
-[data-theme="oled"] .mt-notes-subsub-block.level-yellow {
-  background: rgba(234, 179, 8, 0.10);
-  border-color: rgba(250, 204, 21, 0.42);
-}
-[data-theme="dark"] .mt-notes-subsub-head.level-yellow,
-[data-theme="oled"] .mt-notes-subsub-head.level-yellow,
-[data-theme="dark"] .mt-notes-mini-subhead.level-yellow,
-[data-theme="oled"] .mt-notes-mini-subhead.level-yellow {
-  background: linear-gradient(135deg, #eab308 0%, #facc15 100%);
-  border-color: rgba(254, 240, 138, 0.45);
-  color: #0f172a;
-}
-
-[data-theme="dark"] .mt-notes-kv-group,
-[data-theme="oled"] .mt-notes-kv-group,
-[data-theme="dark"] .mt-notes-bullet-list,
-[data-theme="oled"] .mt-notes-bullet-list {
-  background: rgba(15, 23, 42, 0.48);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="dark"] .mt-notes-subtopic-body .mt-notes-kv-group,
-[data-theme="oled"] .mt-notes-subtopic-body .mt-notes-kv-group,
-[data-theme="dark"] .mt-notes-subtopic-body .mt-notes-bullet-list,
-[data-theme="oled"] .mt-notes-subtopic-body .mt-notes-bullet-list {
-  background: transparent;
-  border-color: transparent;
-}
-
-[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
-[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-group,
-[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-bullet-list,
-[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-bullet-list {
-  background: rgba(15, 23, 42, 0.45);
-  border-color: rgba(250, 204, 21, 0.18);
-}
-
-[data-theme="dark"] .mt-notes-kv-row,
-[data-theme="oled"] .mt-notes-kv-row,
-[data-theme="dark"] .mt-notes-bullet-item,
-[data-theme="oled"] .mt-notes-bullet-item {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="dark"] .mt-notes-kv-key,
-[data-theme="oled"] .mt-notes-kv-key {
-  color: #93c5fd;
-}
-[data-theme="dark"] .mt-notes-subtopic-block.level-green .mt-notes-kv-key,
-[data-theme="oled"] .mt-notes-subtopic-block.level-green .mt-notes-kv-key {
-  color: #6ee7b7;
-}
-[data-theme="dark"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-key,
-[data-theme="oled"] .mt-notes-subsub-block.level-yellow .mt-notes-kv-key {
-  color: #fde047;
+[data-theme="dark"] .mt-doc-bullet,
+[data-theme="oled"] .mt-doc-bullet {
+  color: #e2e8f0;
 }
 
 [data-theme="dark"] .mt-notes-table th,
@@ -7314,13 +7051,10 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 }
 
 /* Cream / Parchment Theme Polish */
-[data-theme="cream"] .mt-notes-subtopic-block,
-[data-theme="parchment"] .mt-notes-subtopic-block,
-[data-theme="cream"] .mt-notes-kv-group,
-[data-theme="parchment"] .mt-notes-kv-group,
-[data-theme="cream"] .mt-notes-bullet-list,
-[data-theme="parchment"] .mt-notes-bullet-list {
-  background: rgba(255, 252, 245, 0.85);
+[data-theme="cream"] .mt-notes-ch-banner,
+[data-theme="parchment"] .mt-notes-ch-banner {
+  background: rgba(255, 252, 245, 0.92);
+  border-color: #1c1917;
 }
 
 /* =========================================================================

@@ -10,7 +10,7 @@
   const FONT_SCALES = ['sm', 'md', 'lg', 'xl'];
   const STORAGE_FONT_KEY = 'mt_notes_font_scale';
   const STORAGE_LAST_CH_PREFIX = 'mt_notes_last_ch_';
-  const NOTES_DATA_VERSION = '20261206k';
+  const NOTES_DATA_VERSION = '20261207f';
 
   const state = {
     view: 'hub', // 'hub' | 'chapters' | 'reader'
@@ -42,6 +42,10 @@
       .replace(/'/g, '&#39;');
   }
 
+  function stripBoldMd(text) {
+    return String(text == null ? '' : text).replace(/\*\*/g, '');
+  }
+
   function highlightText(text, query) {
     const safe = escHtml(text);
     if (!query || query.length < 2) return safe;
@@ -51,6 +55,26 @@
     } catch (e) {
       return safe;
     }
+  }
+
+  // Safely render Google Docs inline **bold** segments + search query highlights
+  function renderRichText(text, query) {
+    const raw = String(text == null ? '' : text);
+    if (!raw.includes('**')) {
+      return highlightText(raw, query);
+    }
+    const parts = raw.split(/\*\*([\s\S]+?)\*\*/g);
+    let out = '';
+    for (let i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      const chunk = highlightText(parts[i], query);
+      if (i % 2 === 1) {
+        out += `<strong class="mt-notes-strong">${chunk}</strong>`;
+      } else {
+        out += chunk;
+      }
+    }
+    return out;
   }
 
   function getEl(id) {
@@ -584,332 +608,158 @@
     window.scrollTo(0, 0);
   }
 
-  // Fixed 4-tier textbook color hierarchy:
-  // Level 0 (Chapter Banner) = Black
-  // Level 1 (Main Heading)   = Blue
-  // Level 2 (Sub-Heading)    = Green (inside Blue)
-  // Level 3 (Sub-Sub-Heading)= Yellow (inside Green)
+  // Clean Google-Docs-faithful 3-level heading hierarchy (zero nested card boxes):
+  // Chapter Banner           = Large clean uncolored box with bold Black text
+  // Level 1 (Main Heading)   = Centered Black highlight bar with white bold text
+  // Level 2 (Sub-Heading)    = Left-aligned Blue highlight bar with white bold text
+  // Level 3 (Inner Heading)  = Left-aligned bold Blue text ONLY (no box)
 
-  // Preserve the document's exact native numbering & hierarchy without mixing auto-numbers
-  function parseHeadingMeta(rawText) {
-    const text = String(rawText || '').trim();
-
-    // 1. Sub-headings: lowercase Roman (i), (ii), (iii)... / lowercase alpha (a), (b)... / Hindi (क), (ख), (अ), (ब)
-    let m = text.match(/^\(([ivxlcdm]{1,5})\)\s*[:.\-–]?\s*(.+)$/i);
-    if (m && m[1] === m[1].toLowerCase()) {
-      return { kind: 'sub', badge: m[1], title: m[2].trim() };
+  function detectFallbackHeadingLevel(rawText, hasSeenMain, hasSeenSub) {
+    const text = stripBoldMd(rawText).trim();
+    // Lowercase Roman (i), (ii)... or (a), (b)... or Hindi (क), (ख)
+    if (/^\(([ivxlcdm]{1,5}|[a-z]|[क-हअ-औ])\)\s*/.test(text) || /^([a-z]|[क-हअ-औ])[.)]\s+/.test(text)) {
+      return hasSeenSub ? 3 : (hasSeenMain ? 2 : 2);
     }
-    m = text.match(/^([ivxlcdm]{1,4})[.)]\s+(.+)$/);
-    if (m && m[1] === m[1].toLowerCase() && /^(i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)$/.test(m[1])) {
-      return { kind: 'sub', badge: m[1], title: m[2].trim() };
+    // Uppercase letter / Roman (A), (B), I., II.
+    if (/^\(([A-Z]|I|II|III|IV|V|VI|VII|VIII|IX|X)\)\s*/.test(text) || /^([A-Z]|I|II|III|IV|V)[.)]\s+/.test(text)) {
+      return hasSeenSub ? 3 : 2;
     }
-    m = text.match(/^\(([a-z]|[क-हअ-औ])\)\s*[:.\-–]?\s*(.+)$/);
-    if (m) {
-      return { kind: 'sub', badge: m[1], title: m[2].trim() };
+    // Numbered heading 1., 2., (1), (2)
+    if (/^\(?\d{1,3}\)?[.)]\s+\S/.test(text)) {
+      return hasSeenMain ? 2 : 1;
     }
-    m = text.match(/^([a-z]|[क-हअ-औ])[.)]\s+(.+)$/);
-    if (m) {
-      return { kind: 'sub', badge: m[1], title: m[2].trim() };
-    }
-
-    // 2. Uppercase letter / Roman headings: (A), (B), A., B., (I), (II), I., II., III., IV.
-    m = text.match(/^\(([A-Z]|I|II|III|IV|V|VI|VII|VIII|IX|X)\)\s*[:.\-–]?\s*(.+)$/);
-    if (m) {
-      return { kind: 'upper', badge: m[1], title: m[2].trim() };
-    }
-    m = text.match(/^(I|II|III|IV|V|VI|VII|VIII|IX|X)[.)]\s+(.+)$/);
-    if (m) {
-      return { kind: 'upper', badge: m[1], title: m[2].trim() };
-    }
-    m = text.match(/^([A-Z])[.)]\s+(.+)$/);
-    if (m) {
-      return { kind: 'upper', badge: m[1], title: m[2].trim() };
-    }
-
-    // 3. Numbered headings: 1., 2., (1), (2)
-    m = text.match(/^\(?(\d{1,3})\)?[.)]\s*(.+)$/);
-    if (m && m[2].trim().length >= 2) {
-      return { kind: 'num', badge: m[1], title: m[2].trim() };
-    }
-
-    // 4. Unnumbered main topic heading (never invent fake sequential numbers)
-    return { kind: 'unnum', badge: '', title: text };
+    // Unnumbered topic heading -> Level 1 Main Heading (Black highlight)
+    return 1;
   }
 
-  function isInlineSubHeadline(blk) {
-    if (!blk || (blk.t !== 'b' && blk.t !== 'p')) return false;
-    const raw = String(blk.v || '').trim();
-    if (!raw || raw.length > 90) return false;
-    if (!/[:：]\s*-?$/.test(raw)) return false;
-    if (/[।?!]/.test(raw)) return false;
-    return true;
-  }
-
-  function renderBodyBlocks(blocks, query, depth) {
-    const levelDepth = depth || 1;
-    const miniLevelClass = levelDepth >= 2 ? 'level-yellow' : 'level-green';
+  // Render chapter blocks in their EXACT verbatim Google Docs order with zero artificial card boxes.
+  function renderStructuredBlocks(blocks, query) {
     const htmlParts = [];
+    let headingIdx = 0;
+    let hasSeenMain = false;
+    let hasSeenSub = false;
     let i = 0;
+
     while (i < blocks.length) {
       const blk = blocks[i];
       if (!blk || blk.t === 'qa') {
         i++;
         continue;
       }
-      if (isInlineSubHeadline(blk)) {
-        const cleanSubHead = String(blk.v || '').trim().replace(/\s*[:：]\s*-?$/, '').trim();
-        htmlParts.push(`<div class="mt-notes-mini-subhead ${miniLevelClass}">${highlightText(cleanSubHead, query)}</div>`);
+
+      // 1. HEADINGS (Exact Google Docs visual hierarchy)
+      if (blk.t === 'h') {
+        const cleanTitle = stripBoldMd(blk.v).trim();
+        if (!cleanTitle) {
+          i++;
+          continue;
+        }
+        const lvl = (blk.lvl === 1 || blk.lvl === 2 || blk.lvl === 3)
+          ? blk.lvl
+          : detectFallbackHeadingLevel(cleanTitle, hasSeenMain, hasSeenSub);
+        const secId = `notes-sec-${headingIdx++}`;
+
+        if (lvl === 1) {
+          hasSeenMain = true;
+          hasSeenSub = false;
+          htmlParts.push(
+            `<div id="${secId}" class="mt-doc-h1-wrap"><h4 class="mt-doc-h1">${highlightText(cleanTitle, query)}</h4></div>`
+          );
+        } else if (lvl === 2) {
+          hasSeenSub = true;
+          htmlParts.push(
+            `<div id="${secId}" class="mt-doc-h2-wrap"><h5 class="mt-doc-h2">${highlightText(cleanTitle, query)}</h5></div>`
+          );
+        } else {
+          htmlParts.push(
+            `<h6 id="${secId}" class="mt-doc-h3">${highlightText(cleanTitle, query)}</h6>`
+          );
+        }
         i++;
         continue;
       }
-      if (blk.t === 'b') {
-        const items = [];
-        while (i < blocks.length && blocks[i].t === 'b' && !isInlineSubHeadline(blocks[i])) {
-          items.push(`<li class="mt-notes-bullet-item"><span class="mt-notes-bullet-dot" aria-hidden="true"></span><span>${highlightText(blocks[i].v, query)}</span></li>`);
-          i++;
-        }
-        if (items.length) {
-          htmlParts.push(`<ul class="mt-notes-bullet-list">${items.join('')}</ul>`);
-        }
-        continue;
-      }
-      if (blk.t === 'kv') {
-        const rows = [];
-        while (i < blocks.length && blocks[i].t === 'kv') {
-          rows.push(`<div class="mt-notes-kv-row"><div class="mt-notes-kv-key">${highlightText(blocks[i].k, query)}</div><div class="mt-notes-kv-val"><span class="mt-notes-explain-dot" aria-hidden="true"></span><span>${highlightText(blocks[i].v, query)}</span></div></div>`);
-          i++;
-        }
-        htmlParts.push(`<div class="mt-notes-kv-group">${rows.join('')}</div>`);
-        continue;
-      }
+
+      // 2. TABLES (Exact full tables with multi-line cells)
       if (blk.t === 'tbl') {
         if (Array.isArray(blk.rows) && blk.rows.length) {
           const head = blk.rows[0];
           const body = blk.rows.slice(1);
-          const headHtml = `<thead><tr>${head.map(c => `<th>${highlightText(c, query)}</th>`).join('')}</tr></thead>`;
-          const bodyHtml = `<tbody>${body.map(r => `<tr>${r.map(c => `<td>${highlightText(c, query)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+          const fmtCell = (c) => renderRichText(c, query).replace(/\n/g, '<br>');
+          const headHtml = `<thead><tr>${head.map(c => `<th>${fmtCell(c)}</th>`).join('')}</tr></thead>`;
+          const bodyHtml = `<tbody>${body.map(r => `<tr>${r.map(c => `<td>${fmtCell(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
           htmlParts.push(`<div class="mt-notes-table-wrap"><table class="mt-notes-table">${headHtml}${bodyHtml}</table></div>`);
         }
         i++;
         continue;
       }
-      htmlParts.push(`<p class="mt-notes-para"><span class="mt-notes-explain-dot" aria-hidden="true"></span><span>${highlightText(blk.v || '', query)}</span></p>`);
-      i++;
-    }
-    return htmlParts.join('');
-  }
 
-  // Enclose each Level-1 Main Topic in a consistent Blue box,
-  // Level-2 Sub-Topics inside it in a consistent Green box,
-  // and Level-3 Sub-Sub-Topics inside Green in a consistent Yellow box.
-  function renderStructuredBlocks(blocks, query) {
-    const sections = [];
-    let currentTopic = null;
-    let currentSub = null;
-    let currentSubSub = null;
-    let allHeadingIdx = 0;
-
-    function ensureTopic() {
-      if (!currentTopic) {
-        currentTopic = {
-          isIntro: true,
-          kind: 'intro',
-          secId: null,
-          badge: '',
-          title: '',
-          leadBlocks: [],
-          subTopics: []
-        };
-        sections.push(currentTopic);
-      }
-    }
-
-    for (let i = 0; i < blocks.length; i++) {
-      const blk = blocks[i];
-      if (!blk || blk.t === 'qa') continue;
-
-      if (blk.t === 'h') {
-        const info = parseHeadingMeta(blk.v);
-        const secId = `notes-sec-${allHeadingIdx++}`;
-        const hasUnnumParent = Boolean(currentTopic && !currentTopic.isIntro && currentTopic.kind === 'unnum');
-
-        if (info.kind === 'unnum') {
-          currentTopic = {
-            isIntro: false,
-            kind: 'unnum',
-            secId,
-            badge: info.badge,
-            title: info.title,
-            leadBlocks: [],
-            subTopics: []
-          };
-          currentSub = null;
-          currentSubSub = null;
-          sections.push(currentTopic);
-        } else if (info.kind === 'upper') {
-          if (hasUnnumParent) {
-            currentSub = {
-              kind: 'upper',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              blocks: [],
-              subSubTopics: []
-            };
-            currentSubSub = null;
-            currentTopic.subTopics.push(currentSub);
+      // 3. BULLET LIST ITEMS (t === 'b' OR legacy t === 'kv' rendered inline like Google Docs!)
+      if (blk.t === 'b' || (blk.t === 'kv' && !blk.p && !/^\d+[.)]\s+/.test(String(blk.k || '').trim()))) {
+        const items = [];
+        while (
+          i < blocks.length &&
+          blocks[i] &&
+          (blocks[i].t === 'b' || (blocks[i].t === 'kv' && !blocks[i].p && !/^\d+[.)]\s+/.test(String(blocks[i].k || '').trim())))
+        ) {
+          const cur = blocks[i];
+          const depth = Math.max(0, Math.min(2, Number(cur.d) || 0));
+          const markerChar = depth === 0 ? '•' : (depth === 1 ? '○' : '▪');
+          let contentHtml;
+          if (cur.t === 'kv') {
+            contentHtml = `<strong class="mt-notes-strong">${highlightText(cur.k, query)}:</strong> ${renderRichText(cur.v, query)}`;
           } else {
-            currentTopic = {
-              isIntro: false,
-              kind: 'upper',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              leadBlocks: [],
-              subTopics: []
-            };
-            currentSub = null;
-            currentSubSub = null;
-            sections.push(currentTopic);
+            contentHtml = renderRichText(cur.v, query);
           }
-        } else if (info.kind === 'num') {
-          if (currentSub && currentSub.kind === 'upper') {
-            currentSubSub = {
-              kind: 'num',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              blocks: []
-            };
-            currentSub.subSubTopics.push(currentSubSub);
-          } else if (hasUnnumParent) {
-            currentSub = {
-              kind: 'num',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              blocks: [],
-              subSubTopics: []
-            };
-            currentSubSub = null;
-            currentTopic.subTopics.push(currentSub);
-          } else {
-            currentTopic = {
-              isIntro: false,
-              kind: 'num',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              leadBlocks: [],
-              subTopics: []
-            };
-            currentSub = null;
-            currentSubSub = null;
-            sections.push(currentTopic);
-          }
-        } else {
-          // info.kind === 'sub': (i), (ii), (a), (b), (अ), (ब), (क), (ख)
-          if (currentSub && (currentSub.kind === 'upper' || currentSub.kind === 'num')) {
-            currentSubSub = {
-              kind: 'sub',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              blocks: []
-            };
-            currentSub.subSubTopics.push(currentSubSub);
-          } else if (currentTopic && !currentTopic.isIntro) {
-            currentSub = {
-              kind: 'sub',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              blocks: [],
-              subSubTopics: []
-            };
-            currentSubSub = null;
-            currentTopic.subTopics.push(currentSub);
-          } else {
-            // No Level-1 Blue parent exists yet in this chapter -> promote to Level-1 Blue so no Green sub-heading is orphaned
-            currentTopic = {
-              isIntro: false,
-              kind: 'sub',
-              secId,
-              badge: info.badge,
-              title: info.title,
-              leadBlocks: [],
-              subTopics: []
-            };
-            currentSub = null;
-            currentSubSub = null;
-            sections.push(currentTopic);
-          }
+          items.push(
+            `<li class="mt-doc-li mt-doc-depth-${depth}"><span class="mt-doc-bullet" aria-hidden="true">${markerChar}</span><span class="mt-doc-li-text">${contentHtml}</span></li>`
+          );
+          i++;
+        }
+        if (items.length) {
+          htmlParts.push(`<ul class="mt-doc-list">${items.join('')}</ul>`);
         }
         continue;
       }
 
-      if (currentSubSub) {
-        currentSubSub.blocks.push(blk);
-      } else if (currentSub) {
-        currentSub.blocks.push(blk);
-      } else {
-        ensureTopic();
-        currentTopic.leadBlocks.push(blk);
-      }
-    }
-
-    function renderSubTopicBlock(st) {
-      const subBadgeHtml = st.badge
-        ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-sub">${escHtml(st.badge)}</span>`
-        : '';
-      const subLeadHtml = st.blocks.length ? renderBodyBlocks(st.blocks, query, 2) : '';
-      const subSubHtml = (st.subSubTopics || []).map(sst => {
-        const sstBadgeHtml = sst.badge
-          ? `<span class="mt-notes-subhead-badge mt-notes-subhead-badge-subsub">${escHtml(sst.badge)}</span>`
-          : '';
-        return `
-          <div class="mt-notes-subsub-block level-yellow">
-            <div id="${sst.secId}" class="mt-notes-subsub-head level-yellow">${sstBadgeHtml}<h6 class="mt-notes-subsub-text">${highlightText(sst.title, query)}</h6></div>
-            ${sst.blocks.length ? `<div class="mt-notes-subsub-body">${renderBodyBlocks(sst.blocks, query, 3)}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-      const hasBody = Boolean(subLeadHtml || subSubHtml);
-      return `
-        <div class="mt-notes-subtopic-block level-green">
-          <div id="${st.secId}" class="mt-notes-subtopic-head level-green">${subBadgeHtml}<h5 class="mt-notes-subhead-text">${highlightText(st.title, query)}</h5></div>
-          ${hasBody ? `<div class="mt-notes-subtopic-body">${subLeadHtml}${subSubHtml}</div>` : ''}
-        </div>
-      `;
-    }
-
-    return sections.map(sec => {
-      if (sec.isIntro && !sec.title) {
-        const introBody = renderBodyBlocks(sec.leadBlocks, query, 1);
-        const subHtml = sec.subTopics.map(renderSubTopicBlock).join('');
-        return `<section class="mt-notes-topic-box tone-neutral"><div class="mt-notes-topic-body">${introBody}${subHtml}</div></section>`;
+      // 4. ORDERED LIST ITEMS (t === 'ol')
+      if (blk.t === 'ol') {
+        const items = [];
+        while (i < blocks.length && blocks[i] && blocks[i].t === 'ol') {
+          const cur = blocks[i];
+          const depth = Math.max(0, Math.min(2, Number(cur.d) || 0));
+          const numLabel = cur.n != null ? `${cur.n}.` : '•';
+          items.push(
+            `<li class="mt-doc-li mt-doc-ol-li mt-doc-depth-${depth}"><span class="mt-doc-ol-num">${escHtml(numLabel)}</span><span class="mt-doc-li-text">${renderRichText(cur.v, query)}</span></li>`
+          );
+          i++;
+        }
+        if (items.length) {
+          htmlParts.push(`<ol class="mt-doc-ol">${items.join('')}</ol>`);
+        }
+        continue;
       }
 
-      const mainBadgeHtml = sec.badge
-        ? `<span class="mt-notes-subhead-badge">${escHtml(sec.badge)}</span>`
-        : '';
-      const leadHtml = sec.leadBlocks.length ? renderBodyBlocks(sec.leadBlocks, query, 1) : '';
-      const subTopicsHtml = sec.subTopics.map(renderSubTopicBlock).join('');
+      // 5. NUMBERED LEGACY KV OR PLAIN PARAGRAPH (t === 'p' or numbered kv, e.g. "1. कार्बनिक पदार्थ: 50%")
+      if (blk.t === 'kv') {
+        htmlParts.push(
+          `<p class="mt-doc-para"><strong class="mt-notes-strong">${highlightText(blk.k, query)}:</strong> ${renderRichText(blk.v, query)}</p>`
+        );
+        i++;
+        continue;
+      }
 
-      return `
-        <section id="${sec.secId}" class="mt-notes-topic-box level-blue">
-          <div class="mt-notes-topic-head">${mainBadgeHtml}<h4 class="mt-notes-topic-head-text">${highlightText(sec.title, query)}</h4></div>
-          <div class="mt-notes-topic-body">${leadHtml}${subTopicsHtml}</div>
-        </section>
-      `;
-    }).join('');
+      htmlParts.push(`<p class="mt-doc-para">${renderRichText(blk.v || '', query)}</p>`);
+      i++;
+    }
+
+    return htmlParts.join('');
   }
 
   function blockMatchesQuery(blk, ql) {
-    if (blk.t === 'qa') return false;
-    if (blk.t === 'kv') return (blk.k + ' ' + blk.v).toLowerCase().includes(ql);
-    if (blk.t === 'tbl') return (blk.rows || []).some(r => r.some(c => String(c).toLowerCase().includes(ql)));
-    return String(blk.v || '').toLowerCase().includes(ql);
+    if (!blk || blk.t === 'qa') return false;
+    if (blk.t === 'kv') return stripBoldMd(blk.k + ' ' + blk.v).toLowerCase().includes(ql);
+    if (blk.t === 'tbl') return (blk.rows || []).some(r => r.some(c => stripBoldMd(c).toLowerCase().includes(ql)));
+    return stripBoldMd(blk.v || '').toLowerCase().includes(ql);
   }
 
   function renderActiveChapter() {
