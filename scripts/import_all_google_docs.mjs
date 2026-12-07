@@ -304,6 +304,75 @@ function extractTableRows(tableInnerHtml) {
   return rows;
 }
 
+// Extract rich **bold**-marked multi-line text + background color from a 1x1 Google Docs callout/banner box
+function extractSingleCellBoxInfo(tableInnerHtml, styleMap) {
+  const tdM = tableInnerHtml.match(/<(?:td|th)([^>]*)>([\s\S]*?)<\/(?:td|th)>/i);
+  if (!tdM) return null;
+  const tdCls = (tdM[1].match(/class="([^"]*)"/i) || ['', ''])[1];
+  const tdStyle = getMergedStyle(tdCls, styleMap);
+  const cellHtml = tdM[2];
+
+  const markedLines = [];
+  let innerBg = tdStyle.bg;
+  let allCenter = true;
+  let allBold = true;
+
+  const pRe = /<(?:p|li|h[1-6])([^>]*)>([\s\S]*?)<\/(?:p|li|h[1-6])>/gi;
+  let pm;
+  while ((pm = pRe.exec(cellHtml)) !== null) {
+    const pCls = (pm[1].match(/class="([^"]*)"/i) || ['', ''])[1];
+    const pStyle = getMergedStyle(pCls, styleMap);
+    const runs = parseSpans(pm[2], { ...tdStyle, ...pStyle, bold: tdStyle.bold || pStyle.bold }, styleMap);
+    const nonEmpty = runs.filter(r => r.text.trim().length > 0);
+    if (!nonEmpty.length) continue;
+    if (!pStyle.center && !tdStyle.center) allCenter = false;
+    if (!nonEmpty.every(r => r.style.bold)) allBold = false;
+    if (!innerBg) {
+      const spanBg = nonEmpty.find(r => r.style.bg)?.style.bg || null;
+      if (spanBg) innerBg = spanBg;
+    }
+    const lineMarked = runsToMarkedText(runs);
+    if (lineMarked) markedLines.push(lineMarked);
+  }
+
+  if (!markedLines.length) {
+    const runs = parseSpans(cellHtml, tdStyle, styleMap);
+    const lineMarked = runsToMarkedText(runs);
+    if (lineMarked) markedLines.push(lineMarked);
+    allCenter = Boolean(tdStyle.center);
+    allBold = Boolean(tdStyle.bold);
+  }
+
+  const plainJoined = stripBoldMarkers(markedLines.join(' ')).replace(/\s+/g, ' ').trim();
+  return {
+    bgLvl: classifyBgLevel(innerBg),
+    allCenter,
+    allBold,
+    lineCount: markedLines.length,
+    markedText: markedLines.join('\n'),
+    plainText: plainJoined
+  };
+}
+
+// Guard: returns true when text is clearly normal information / prose / note / example rather than a heading
+function isProseOrNoteText(rawText) {
+  const t = stripBoldMarkers(rawText).trim();
+  if (!t) return true;
+  // Contains sentence-ending punctuation (Devanagari danda, ?, !)
+  if (/[।?!]/.test(t)) return true;
+  // Explicit note / fact / example / bullet / arrow prefix
+  if (/^(?:नोट|Note|विशेष(?:\s*नोट|\s*तथ्य)?|उदाहरण|अपवाद|महत्वपूर्ण\s*तथ्य|तत्वों\s*की\s*संख्या|ध्यान\s*दें|याद\s*रखें|ट्रिक|सूत्र|•|☛|↪|⭑|✎|★|➤|❖|\*)\s*[:：\-→]?/i.test(t)) {
+    return true;
+  }
+  // Contains "Key: explanation" prose inside the text (e.g. "PTH: कैल्शियम बढ़ाता है")
+  if (/[:：]\s+\S/.test(t) && t.length > 38) return true;
+  // Trailing colon only (e.g. "महत्वपूर्ण तथ्य:") -> lead-in line, not a capsule heading
+  if (/[:：]\s*-?$/.test(t)) return true;
+  // Multi-clause long sentence
+  if (t.length > 92) return true;
+  return false;
+}
+
 function detectListDepth(listClassAttr, liStyle) {
   const m = String(listClassAttr || '').match(/lst-kix_[a-z0-9_]+-(\d+)/i);
   if (m) return Math.min(2, parseInt(m[1], 10));
@@ -371,10 +440,11 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
         continue;
       }
 
-      // Single-cell 1x1 banner table
+      // Single-cell 1x1 table: distinguish Chapter Title vs Colored Banner Heading vs Bordered Info/Note Box!
       if (rows.length === 1 && rows[0].length === 1) {
+        const boxInfo = extractSingleCellBoxInfo(node.innerHtml, styleMap);
         const bannerText = rows[0][0].replace(/\s*\n\s*/g, ' ').trim();
-        if (bannerText && bannerText.length <= 160) {
+        if (bannerText) {
           const chM = bannerText.match(/^अध्याय[\s\-–—:]*(\d+)\s*[:\-–—.]?\s*(.*)$/);
           if (chM && (!singleChapterMode || !curCh || curCh.blocks.length === 0)) {
             const num = parseInt(chM[1], 10);
@@ -389,9 +459,28 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
             awaitingChapterTitle = false;
             continue;
           }
+
           ensureChapter();
-          curCh.hasSeenLevel1 = true;
-          curCh.blocks.push({ t: 'h', v: bannerText, lvl: 1 });
+          awaitingChapterTitle = false;
+
+          // Only treat a 1x1 table as a Heading if it actually has a dark/colored banner fill
+          // AND is a concise non-prose title (single line, no full stops, no note/fact prefix).
+          const isTrueBannerHeading = Boolean(
+            boxInfo &&
+            boxInfo.bgLvl > 0 &&
+            boxInfo.lineCount === 1 &&
+            bannerText.length <= 75 &&
+            !isProseOrNoteText(bannerText)
+          );
+
+          if (isTrueBannerHeading) {
+            if (boxInfo.bgLvl === 1) curCh.hasSeenLevel1 = true;
+            if (boxInfo.bgLvl === 2) curCh.hasSeenLevel2 = true;
+            curCh.blocks.push({ t: 'h', v: bannerText, lvl: boxInfo.bgLvl });
+          } else {
+            // Normal bordered info/note box from Google Docs (e.g. "तत्वों की संख्या: ...", "नोट: ...")
+            curCh.blocks.push({ t: 'note', v: (boxInfo && boxInfo.markedText) || bannerText });
+          }
           continue;
         }
       }
@@ -430,7 +519,7 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
         const nonEmpty = runs.filter(r => r.text.trim().length > 0);
         const firstBg = nonEmpty.find(r => r.style.bg)?.style.bg || null;
         const bgLvl = classifyBgLevel(firstBg);
-        if (bgLvl > 0 && fullText.length <= 145) {
+        if (bgLvl > 0 && fullText.length <= 90 && !isProseOrNoteText(fullText)) {
           if (bgLvl === 1) curCh.hasSeenLevel1 = true;
           if (bgLvl === 2) curCh.hasSeenLevel2 = true;
           curCh.blocks.push({ t: 'h', v: fullText, lvl: bgLvl });
@@ -504,10 +593,12 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
     const firstBg = nonEmptyRuns.find(r => r.style.bg)?.style.bg || null;
     const bgLvl = classifyBgLevel(firstBg);
     const isCentered = pStyle.center || nonEmptyRuns.some(r => r.style.center);
-    const firstColorKind = classifyTextColor(nonEmptyRuns[0]?.style.color);
+    const marked = runsToMarkedText(runs);
+    const looksLikeProse = isProseOrNoteText(fullText);
 
     // A. Highlighted background heading (EXACT match to Google Docs black / blue highlights!)
-    if (bgLvl > 0 && fullText.length <= 165) {
+    // Guard: if a highlighted line is actually a prose note (e.g. "नोट: पारितंत्र छोटा भी..."), keep as normal note/paragraph!
+    if (bgLvl > 0 && fullText.length <= 120 && !looksLikeProse) {
       if (bgLvl === 1) curCh.hasSeenLevel1 = true;
       if (bgLvl === 2) curCh.hasSeenLevel2 = true;
       curCh.blocks.push({ t: 'h', v: fullText, lvl: bgLvl });
@@ -515,7 +606,7 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
     }
 
     // B. Explicit <h1..h6> tag without background highlight
-    if (/^h[1-6]$/.test(node.tag)) {
+    if (/^h[1-6]$/.test(node.tag) && !looksLikeProse) {
       const hNum = parseInt(node.tag[1], 10);
       let lvl;
       if (hNum === 1) {
@@ -523,8 +614,8 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
       } else if (hNum === 2) {
         lvl = isCentered ? 1 : 2;
       } else {
-        // h3..h6 without black/blue bg -> Inner Sub-Sub-Heading (Blue bold text, no box!)
-        lvl = curCh.hasSeenLevel2 || curCh.hasSeenLevel1 ? 3 : 2;
+        // Uncolored h3..h6 ALWAYS gets Level 3 (Blue bold text, NO box) so identical siblings stay 100% consistent!
+        lvl = 3;
       }
       if (lvl === 1) curCh.hasSeenLevel1 = true;
       if (lvl === 2) curCh.hasSeenLevel2 = true;
@@ -532,30 +623,16 @@ function parseTabHtmlToChapters(tabHtml, fallbackTitle, singleChapterMode) {
       continue;
     }
 
-    // C. Standalone all-bold short paragraph heading (not a sentence, not a "Key: Value" line, not numbered data line)
-    if (allBold && fullText.length <= 130 && !/[।?!]$/.test(fullText) && !/[:：]\s*\S/.test(fullText) && !/[:：]\s*$/.test(fullText)) {
-      if (!/^[•❖➤▪▸►*]/.test(fullText)) {
-        let lvl = 3;
-        if (isCentered && !curCh.hasSeenLevel1) {
-          lvl = 1;
-          curCh.hasSeenLevel1 = true;
-        } else if (isCentered) {
-          lvl = 1;
-          curCh.hasSeenLevel1 = true;
-        } else if (firstColorKind === 'blue' || firstColorKind === 'green') {
-          lvl = 3;
-        } else {
-          lvl = curCh.hasSeenLevel2 ? 3 : (curCh.hasSeenLevel1 ? 2 : 1);
-        }
-        if (lvl === 1) curCh.hasSeenLevel1 = true;
-        if (lvl === 2) curCh.hasSeenLevel2 = true;
-        curCh.blocks.push({ t: 'h', v: fullText, lvl });
-        continue;
-      }
+    // C. Standalone all-bold short paragraph heading (never prose, never colon lead-in, never bullet)
+    if (allBold && fullText.length <= 95 && !looksLikeProse && !/^[•❖➤▪▸►*]/.test(fullText)) {
+      // Centered standalone bold heading -> Level 1; left-aligned uncolored bold heading (e.g. धातु, अधातु, उपधातु) -> ALWAYS Level 3 (Blue bold text, NO box!)
+      const lvl = isCentered ? 1 : 3;
+      if (lvl === 1) curCh.hasSeenLevel1 = true;
+      curCh.blocks.push({ t: 'h', v: fullText, lvl });
+      continue;
     }
 
     // D. Explicit bullet-prefixed paragraph
-    const marked = runsToMarkedText(runs);
     if (/^(?:\*\*)?[•❖➤▪▸►]\s*/.test(marked)) {
       const cleanedBullet = marked
         .replace(/^\*\*([•❖➤▪▸►]\s*)/, '**')
@@ -665,8 +742,11 @@ async function importSubject(subMeta) {
     if (!item || !item.result || item.result.isIndexTab) continue;
     for (const ch of item.result.chapters) {
       if (!ch.blocks || ch.blocks.length === 0) continue;
-      // Drop pure TOC / index leftovers (<= 3 blocks with TOC table)
+      // Drop pure TOC / index leftovers (<= 3 blocks with TOC table or generic "Tab 23" index)
       if (ch.blocks.length <= 3 && ch.blocks.some(b => b.t === 'tbl' && isIndexTable(b.rows))) {
+        continue;
+      }
+      if (/^tab\s*23$/i.test(String(item.tab.title || '').trim()) && ch.blocks.length <= 3) {
         continue;
       }
 
@@ -689,14 +769,15 @@ async function importSubject(subMeta) {
   }
 
   const totalBlocks = chapters.reduce((a, c) => a + c.blocks.length, 0);
-  const stats = { h1: 0, h2: 0, h3: 0, b: 0, bNested: 0, ol: 0, p: 0, tbl: 0 };
+  const stats = { h1: 0, h2: 0, h3: 0, note: 0, b: 0, bNested: 0, ol: 0, p: 0, tbl: 0 };
   for (const c of chapters) {
     for (const blk of c.blocks) {
       if (blk.t === 'h') {
         if (blk.lvl === 1) stats.h1++;
         else if (blk.lvl === 2) stats.h2++;
         else stats.h3++;
-      } else if (blk.t === 'b') {
+      } else if (blk.t === 'note') stats.note++;
+      else if (blk.t === 'b') {
         stats.b++;
         if (blk.d) stats.bNested++;
       } else if (blk.t === 'ol') stats.ol++;
@@ -753,8 +834,8 @@ async function importSubject(subMeta) {
     }
   }
 
-  indexData.version = '20261207f';
+  indexData.version = '20261207i';
   indexData.subjects = updatedSubjects;
   fs.writeFileSync(indexPath, JSON.stringify(indexData, null, 2) + '\n', 'utf8');
-  console.log('\nDONE! Updated public/notes/index.json to version 20261207f.');
+  console.log('\nDONE! Updated public/notes/index.json to version 20261207i.');
 })();

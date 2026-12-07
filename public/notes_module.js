@@ -10,7 +10,7 @@
   const FONT_SCALES = ['sm', 'md', 'lg', 'xl'];
   const STORAGE_FONT_KEY = 'mt_notes_font_scale';
   const STORAGE_LAST_CH_PREFIX = 'mt_notes_last_ch_';
-  const NOTES_DATA_VERSION = '20261207f';
+  const NOTES_DATA_VERSION = '20261207i';
 
   const state = {
     view: 'hub', // 'hub' | 'chapters' | 'reader'
@@ -679,7 +679,15 @@
         continue;
       }
 
-      // 2. TABLES (Exact full tables with multi-line cells)
+      // 2. BORDERED NOTE / CALLOUT BOXES (1x1 Google Docs bordered info box)
+      if (blk.t === 'note') {
+        const noteHtml = renderRichText(blk.v || '', query).replace(/\n/g, '<br>');
+        htmlParts.push(`<div class="mt-doc-note-box">${noteHtml}</div>`);
+        i++;
+        continue;
+      }
+
+      // 3. TABLES (Exact full tables with multi-line cells)
       if (blk.t === 'tbl') {
         if (Array.isArray(blk.rows) && blk.rows.length) {
           const head = blk.rows[0];

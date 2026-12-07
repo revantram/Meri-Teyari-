@@ -6794,6 +6794,19 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   text-align: left;
 }
 
+/* CLEAN BORDERED INFO / NOTE BOX (MATCHING GOOGLE DOCS 1x1 BORDERED BOX) */
+.mt-doc-note-box {
+  margin: 12px 0;
+  padding: 12px 15px;
+  background: var(--bg-card);
+  border: 1.5px solid #27272a;
+  border-radius: 10px;
+  color: var(--text-main);
+  line-height: 1.68;
+  text-align: left;
+  word-break: break-word;
+}
+
 /* CLEAN GOOGLE DOCS BULLET & ORDERED LISTS WITH EXACT NESTED DEPTH */
 .mt-doc-list,
 .mt-doc-ol {
@@ -7031,6 +7044,13 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 [data-theme="dark"] .mt-doc-bullet,
 [data-theme="oled"] .mt-doc-bullet {
   color: #e2e8f0;
+}
+
+[data-theme="dark"] .mt-doc-note-box,
+[data-theme="oled"] .mt-doc-note-box {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f1f5f9;
 }
 
 [data-theme="dark"] .mt-notes-table th,
