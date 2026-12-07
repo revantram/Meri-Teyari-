@@ -612,8 +612,12 @@
       return { kind: 'sub', badge: m[1], title: m[2].trim() };
     }
 
-    // 2. Uppercase letter / Roman headings: (A), (B), A., B., (I), (II)
+    // 2. Uppercase letter / Roman headings: (A), (B), A., B., (I), (II), I., II., III., IV.
     m = text.match(/^\(([A-Z]|I|II|III|IV|V|VI|VII|VIII|IX|X)\)\s*[:.\-–]?\s*(.+)$/);
+    if (m) {
+      return { kind: 'upper', badge: m[1], title: m[2].trim() };
+    }
+    m = text.match(/^(I|II|III|IV|V|VI|VII|VIII|IX|X)[.)]\s+(.+)$/);
     if (m) {
       return { kind: 'upper', badge: m[1], title: m[2].trim() };
     }
@@ -814,8 +818,7 @@
               blocks: []
             };
             currentSub.subSubTopics.push(currentSubSub);
-          } else {
-            ensureTopic();
+          } else if (currentTopic && !currentTopic.isIntro) {
             currentSub = {
               kind: 'sub',
               secId,
@@ -826,6 +829,20 @@
             };
             currentSubSub = null;
             currentTopic.subTopics.push(currentSub);
+          } else {
+            // No Level-1 Blue parent exists yet in this chapter -> promote to Level-1 Blue so no Green sub-heading is orphaned
+            currentTopic = {
+              isIntro: false,
+              kind: 'sub',
+              secId,
+              badge: info.badge,
+              title: info.title,
+              leadBlocks: [],
+              subTopics: []
+            };
+            currentSub = null;
+            currentSubSub = null;
+            sections.push(currentTopic);
           }
         }
         continue;
