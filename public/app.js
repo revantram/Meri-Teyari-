@@ -975,11 +975,172 @@
     applyGlobalFontScale(savedIdx, false);
   }
 
+  // =========================================================================
+  // FAST-SCROLL DRAGGABLE SIDE BAR (Auto-hide after 3s, reappears on scroll)
+  // =========================================================================
+  function initFastScrollBar() {
+    if (window._mtFastScrollBound) return;
+    const container = document.getElementById('mt-fast-scroll');
+    const track = document.getElementById('mt-fast-scroll-track');
+    const thumb = document.getElementById('mt-fast-scroll-thumb');
+    const bubble = document.getElementById('mt-fast-scroll-bubble');
+    if (!container || !track || !thumb) return;
+    window._mtFastScrollBound = true;
+
+    let hideTimeout = null;
+    let isDragging = false;
+    let rafId = null;
+
+    function getMaxScroll() {
+      const docEl = document.documentElement;
+      const body = document.body;
+      const scrollHeight = Math.max(docEl ? docEl.scrollHeight : 0, body ? body.scrollHeight : 0);
+      return Math.max(0, scrollHeight - window.innerHeight);
+    }
+
+    function getScrollY() {
+      return window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    }
+
+    function computeBubbleText(ratio) {
+      // If an MCQ list is active, show current question number (e.g., "प्र. 42/251")
+      const wsActive = document.getElementById('view-workspace')?.classList.contains('active');
+      const wsCards = wsActive ? document.querySelectorAll('#workspace-mcq-list .mcq-card') : null;
+      const dateWrap = document.getElementById('ca-date-quiz-view');
+      const dateVisible = dateWrap && dateWrap.style.display !== 'none' && document.getElementById('tab-ca')?.classList.contains('active');
+      const dateCards = dateVisible ? document.querySelectorAll('#date-mcq-list .mcq-card') : null;
+
+      const cards = (wsCards && wsCards.length > 0) ? wsCards : (dateCards && dateCards.length > 0 ? dateCards : null);
+      if (cards && cards.length > 0) {
+        const total = cards.length;
+        const approxIdx = Math.min(total, Math.max(1, Math.round(ratio * (total - 1)) + 1));
+        return `प्र. ${approxIdx}/${total}`;
+      }
+      return `${Math.round(ratio * 100)}%`;
+    }
+
+    function syncThumbPosition() {
+      const maxScroll = getMaxScroll();
+      if (maxScroll < 260) {
+        container.classList.remove('visible', 'dragging');
+        return false;
+      }
+      const ratio = Math.max(0, Math.min(1, getScrollY() / maxScroll));
+      const trackHeight = track.clientHeight || 200;
+      const thumbHeight = thumb.offsetHeight || 54;
+      const maxThumbY = Math.max(0, trackHeight - thumbHeight);
+      const y = ratio * maxThumbY;
+      thumb.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      if (bubble && isDragging) {
+        bubble.textContent = computeBubbleText(ratio);
+      }
+      return true;
+    }
+
+    function scheduleAutoHide() {
+      if (hideTimeout) clearTimeout(hideTimeout);
+      hideTimeout = setTimeout(() => {
+        if (!isDragging) {
+          container.classList.remove('visible');
+        }
+      }, 3000);
+    }
+
+    function revealBar() {
+      if (!syncThumbPosition()) return;
+      container.classList.add('visible');
+      if (!isDragging) {
+        scheduleAutoHide();
+      }
+    }
+
+    function scrollToClientY(clientY) {
+      const maxScroll = getMaxScroll();
+      if (maxScroll < 1) return;
+      const rect = track.getBoundingClientRect();
+      const thumbHeight = thumb.offsetHeight || 54;
+      const usableHeight = Math.max(1, rect.height - thumbHeight);
+      const localY = Math.max(0, Math.min(usableHeight, clientY - rect.top - thumbHeight / 2));
+      const ratio = localY / usableHeight;
+      thumb.style.transform = `translate3d(0, ${localY.toFixed(1)}px, 0)`;
+      thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      if (bubble) {
+        bubble.textContent = computeBubbleText(ratio);
+      }
+      window.scrollTo({ top: ratio * maxScroll, behavior: 'auto' });
+    }
+
+    function startDrag(clientY) {
+      if (getMaxScroll() < 260) return;
+      isDragging = true;
+      if (hideTimeout) {
+        clearTimeout(hideTimeout);
+        hideTimeout = null;
+      }
+      container.classList.add('visible', 'dragging');
+      scrollToClientY(clientY);
+    }
+
+    function moveDrag(clientY) {
+      if (!isDragging) return;
+      scrollToClientY(clientY);
+    }
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      container.classList.remove('dragging');
+      scheduleAutoHide();
+    }
+
+    // Scroll listener (passive & rAF-throttled for 60fps smoothness)
+    window.addEventListener('scroll', () => {
+      if (isDragging) return;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        revealBar();
+      });
+    }, { passive: true });
+
+    // Touch events (primary for Android WebView & mobile touch dragging)
+    container.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      e.preventDefault();
+      startDrag(e.touches[0].clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      moveDrag(e.touches[0].clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchend', endDrag, { passive: true });
+    window.addEventListener('touchcancel', endDrag, { passive: true });
+
+    // Mouse events (for desktop preview & mouse dragging)
+    container.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      startDrag(e.clientY);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      moveDrag(e.clientY);
+    });
+
+    window.addEventListener('mouseup', endDrag);
+  }
+
 function init() {
     cacheDomElements();
     loadPersistedData();
     applyTheme(AppState.theme);
     initGlobalFontScale();
+    initFastScrollBar();
     syncQuizSoundUI();
     bindEvents();
     checkNetworkStatus();
@@ -2943,6 +3104,8 @@ async function downloadAllSelectedBundles() {
     }
     AppState.currentTab = tabId;
     document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
+    const isReadingNotes = tabId === 'tab-notes' && Boolean(window.MTNotes && window.MTNotes.isReadingChapter && window.MTNotes.isReadingChapter());
+    document.body.classList.toggle('notes-reader-active', isReadingNotes);
     if (pushHistory && tabId !== 'tab-ca') {
       try { history.pushState({ screen: 'tab', tabId }, ''); } catch(e) {}
     }
@@ -5005,6 +5168,7 @@ async function downloadAllSelectedBundles() {
   function openSubPage(pageId, historyScreen) {
     const pageEl = document.getElementById(pageId);
     if (!pageEl) return;
+    document.body.classList.remove('notes-reader-active');
     closeAllModals();
     stopTimerBar();
     exitFocusStudyMode();

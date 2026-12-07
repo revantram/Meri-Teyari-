@@ -319,6 +319,9 @@
     if (hubView) hubView.style.display = viewName === 'hub' ? '' : 'none';
     if (chaptersView) chaptersView.style.display = viewName === 'chapters' ? '' : 'none';
     if (readerView) readerView.style.display = viewName === 'reader' ? '' : 'none';
+    const notesTab = document.getElementById('tab-notes');
+    const isNotesTabActive = !notesTab || notesTab.classList.contains('active');
+    document.body.classList.toggle('notes-reader-active', viewName === 'reader' && isNotesTabActive);
   }
 
   function renderHub() {
@@ -851,51 +854,13 @@
       return;
     }
 
-    // Build quick-jump topic outline using ONLY main headings (never mixing sub-headings or inventing fake numbers)
-    const mainTopics = [];
-    let scanAll = 0;
-    let scanMain = 0;
-    ch.blocks.forEach(b => {
-      if (b.t === 'h' && b.v) {
-        const info = parseHeadingMeta(b.v);
-        if (info.level === 'main') {
-          mainTopics.push({
-            secId: `notes-sec-${scanAll}`,
-            tone: HEADING_TONES[scanMain % HEADING_TONES.length],
-            badge: info.badge,
-            title: info.title
-          });
-          scanMain++;
-        }
-        scanAll++;
-      }
-    });
-
-    let tocHtml = '';
-    if (mainTopics.length >= 2 && mainTopics.length <= 28) {
-      tocHtml = `
-        <div class="mt-notes-toc-box">
-          <div class="mt-notes-toc-label">इस अध्याय के मुख्य विषय (${mainTopics.length})</div>
-          <div class="mt-notes-toc-grid">
-            ${mainTopics.map(item => `
-              <button type="button" class="mt-notes-toc-item" data-jump-sec="${item.secId}">
-                ${item.badge
-                  ? `<span class="mt-notes-toc-num ${item.tone}">${escHtml(item.badge)}</span>`
-                  : `<span class="mt-notes-toc-swatch ${item.tone}" aria-hidden="true"></span>`}
-                <span class="mt-notes-toc-text">${escHtml(item.title)}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
+    const chNumText = `अध्याय ${state.activeChapterIdx + 1}`;
+    const cleanChTitle = String(ch.title || '').replace(/^अध्याय\s*[-–—:]?\s*\d+\s*[:\-–—.]?\s*/i, '').trim() || ch.title;
     const headerHtml = `
       <header class="mt-notes-ch-banner">
-        <div class="mt-notes-ch-kicker">अध्याय ${String(state.activeChapterIdx + 1).padStart(2, '0')} / ${String(sub.chapters.length).padStart(2, '0')} · ${ch.blocks.length} अध्ययन बिंदु</div>
-        <h3 class="mt-notes-ch-title">${escHtml(ch.title)}</h3>
+        <div class="mt-notes-ch-num-label">${escHtml(chNumText)}</div>
+        <h3 class="mt-notes-ch-title">${escHtml(cleanChTitle)}</h3>
       </header>
-      ${tocHtml}
     `;
 
     const bodyHtml = renderStructuredBlocks(ch.blocks, '');
@@ -943,11 +908,16 @@
     }
   }
 
+  function isReadingChapter() {
+    return Boolean(state.activeSubjectId && state.view === 'reader');
+  }
+
   window.MTNotes = {
     init,
     openSubject,
     openChapter,
     backToHub,
-    isInsideReader
+    isInsideReader,
+    isReadingChapter
   };
 })();

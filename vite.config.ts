@@ -25,6 +25,15 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // Never bundle uploaded chat screenshots into production dist/ or APK assets
+          const aiStudioDir = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(aiStudioDir)) {
+            for (const entry of fs.readdirSync(aiStudioDir)) {
+              if (/^Screenshot_/i.test(entry)) {
+                fs.rmSync(path.join(aiStudioDir, entry), {force: true});
+              }
+            }
+          }
         },
       },
     ],
