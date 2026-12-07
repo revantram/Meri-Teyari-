@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.3.0)
+name: Build & Release Android APK (v6.3.1)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.3.0)'
+        description: 'Release tag name (e.g., v6.3.1)'
         required: false
-        default: 'v6.3.0'
+        default: 'v6.3.1'
 
 permissions:
   contents: write
@@ -179,15 +179,23 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.3.0' }}"
+          # Matches prior scheme: v6.2.0 = 62000 -> v6.3.0 = 63000+ -> v6.3.1 = 63100 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.3.1' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
-            const base = (parts[0] || 6) * 10000 + (parts[1] || 3) * 100 + (parts[2] || 0);
-            const runOffset = Math.max(0, parseInt('${RUN_NUM}', 10) || 0);
-            console.log(base + runOffset);
+            const major = parts[0] || 6;
+            const minor = parts[1] || 3;
+            const patch = parts[2] || 1;
+            const base = major * 10000 + minor * 1000 + patch * 100;
+            const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
+            console.log(Math.max(63100 + runOffset, base + runOffset));
           ")"
+          if [ "${APK_VERSION_CODE}" -le 63000 ]; then
+            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 63000 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.3.0)!"
+            exit 1
+          fi
           echo "RELEASE_TAG=${RAW_TAG}" >> "${GITHUB_ENV}"
           echo "APK_VERSION_NAME=${APK_VERSION_NAME}" >> "${GITHUB_ENV}"
           echo "APK_VERSION_CODE=${APK_VERSION_CODE}" >> "${GITHUB_ENV}"
@@ -250,9 +258,9 @@ jobs:
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
             ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
-            - 🚀 **ऑटो अपडेट पॉपअप एवं 1-क्लिक अपडेट**: नया अपडेट आने पर ऐप खुलते ही सीधा पॉपअप दिखेगा और एक क्लिक में तुरंत अपडेट होगा
-            - ⏱️ **रैपिड-फायर रिवीज़न समय में वृद्धि**: अब हर प्रश्न के लिए पूरा 1 मिनट (10 प्रश्न = 10 मिनट, 20 प्रश्न = 20 मिनट, 50 प्रश्न = 50 मिनट)
-            - 🧹 **डुप्लीकेट व रिपीट प्रश्न हटाए गए**: सभी विषयों से 296 रिपीट और एक ही नोट से बने दोहरे प्रश्न हटाए गए
+            - 🎧 **ऑडियो मिनी-प्लेयर ओवरलैप फिक्स**: मिनी-प्लेयर अब नीचे के नेविगेशन बार के ऊपर साफ़ 8px गैप के साथ फ्लोट करता है
+            - 🚀 **ऑटो अपडेट पॉपअप एवं 1-क्लिक अपडेट**: नया अपडेट आने पर ऐप खुलते ही सीधा पॉपअप और एक क्लिक में तुरंत अपडेट
+            - ⏱️ **रैपिड-फायर रिवीज़न समय में वृद्धि**: हर प्रश्न के लिए पूरा 1 मिनट (10 प्रश्न = 10 मिनट, 20 प्रश्न = 20 मिनट, 50 प्रश्न = 50 मिनट)
             - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: स्थायी रिलीज़ कीस्टोर एवं बढ़ता वर्ज़न कोड (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk

@@ -1356,11 +1356,49 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     };
   }, [subjects, getEpisodeMeta, updateEpisodeMeta]);
 
+  // Measure live bottom navigation bar height so Mini Player always floats cleanly above it without overlap
+  const [miniPlayerBottomPx, setMiniPlayerBottomPx] = useState<number>(86);
+
   // Sync body class so app layout adds safe bottom spacing when Mini Player is visible
   useEffect(() => {
     const miniVisible = Boolean(currentTrack && !isExpanded);
     document.body.classList.toggle('audio-mini-player-active', miniVisible);
+    if (!miniVisible) {
+      return () => {
+        document.body.classList.remove('audio-mini-player-active');
+      };
+    }
+
+    const updateBottomOffset = () => {
+      const navEl = document.querySelector('.bottom-nav-bar') as HTMLElement | null;
+      if (!navEl) {
+        setMiniPlayerBottomPx(86);
+        return;
+      }
+      const rect = navEl.getBoundingClientRect();
+      const computed = window.getComputedStyle(navEl);
+      if (computed.display === 'none' || rect.height <= 0) {
+        setMiniPlayerBottomPx(12);
+      } else {
+        setMiniPlayerBottomPx(Math.ceil(rect.height) + 8);
+      }
+    };
+
+    updateBottomOffset();
+    const rafId = window.requestAnimationFrame(updateBottomOffset);
+    window.addEventListener('resize', updateBottomOffset);
+
+    let ro: ResizeObserver | null = null;
+    const navEl = document.querySelector('.bottom-nav-bar') as HTMLElement | null;
+    if (navEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateBottomOffset);
+      ro.observe(navEl);
+    }
+
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updateBottomOffset);
+      if (ro) ro.disconnect();
       document.body.classList.remove('audio-mini-player-active');
     };
   }, [currentTrack, isExpanded]);
@@ -2288,7 +2326,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       {currentTrack && !isExpanded && (
         <div
           className="fixed left-2.5 right-2.5 z-[950] mx-auto max-w-[704px] overflow-hidden rounded-2xl border border-slate-200/95 bg-white/95 text-slate-900 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl transition-colors dark:border-white/15 dark:bg-zinc-950/95 dark:text-white dark:shadow-[0_14px_42px_rgba(0,0,0,0.82)]"
-          style={{ bottom: 'calc(66px + env(safe-area-inset-bottom, 0px))' }}
+          style={{ bottom: `${miniPlayerBottomPx}px` }}
           role="region"
           aria-label="ऑडियो मिनी प्लेयर"
         >
