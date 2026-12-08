@@ -2,13 +2,157 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    // Relative base ensures zero 404s on GitHub Pages subpaths (/Meri-Teyari-/),
+    // Vercel root domains, AI Studio preview, and Android WebView (file:///android_asset/).
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        injectRegister: false,
+        manifestFilename: 'manifest.json',
+        includeAssets: [
+          'apple-touch-icon.png',
+          'icon.svg',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
+        manifest: {
+          id: './',
+          name: 'मेरी तैयारी • MCQ Prep',
+          short_name: 'मेरी तैयारी',
+          description:
+            'राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए करंट अफेयर्स, राजस्थान जीके, नोट्स और MCQ अभ्यास वेब ऐप।',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#FDFBF7',
+          theme_color: '#1E40AF',
+          orientation: 'portrait-primary',
+          lang: 'hi',
+          icons: [
+            {
+              src: './pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: './pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: './pwa-maskable-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: [
+            '**/*.{html,css,ico,png,svg,woff,woff2}',
+            'assets/*.js',
+            'app.js',
+            'parser.js',
+            'notes_module.js',
+            'special_info_seed.js',
+          ],
+          globIgnores: ['**/initial_data.js', '**/notes/**', '**/bundles/**'],
+          navigateFallback: 'index.html',
+          navigateFallbackDenylist: [/^\/api\//],
+          runtimeCaching: [
+            {
+              urlPattern: /initial_data\.js(\?.*)?$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'mt-seed-data-cache',
+                expiration: {
+                  maxEntries: 2,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/(notes|bundles)\/.*\.json(\?.*)?$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'mt-study-notes-cache',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/docs\.google\.com\/document\/d\/.*\/export/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'mt-google-docs-cache',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+          ],
+        },
+        devOptions: {
+          enabled: true,
+          type: 'module',
+        },
+      }),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -23,14 +167,14 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
           // Never bundle uploaded chat screenshots into production dist/ or APK assets
           const aiStudioDir = path.resolve(distDir, 'assets/aistudio');
           if (fs.existsSync(aiStudioDir)) {
             for (const entry of fs.readdirSync(aiStudioDir)) {
               if (/^Screenshot_/i.test(entry)) {
-                fs.rmSync(path.join(aiStudioDir, entry), {force: true});
+                fs.rmSync(path.join(aiStudioDir, entry), { force: true });
               }
             }
           }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="mtGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#mtGrad)"/>
+  <path d="M12 20C12 17.79 13.79 16 16 16H30C31.1 16 32 16.9 32 18V42C32 40.9 31.1 40 30 40H16C13.79 40 12 38.21 12 36V20Z" fill="rgba(255,255,255,0.2)"/>
+  <path d="M52 20C52 17.79 50.21 16 48 16H34C32.9 16 32 16.9 32 18V42C32 40.9 32.9 40 34 40H48C50.21 40 52 38.21 52 36V20Z" fill="rgba(255,255,255,0.14)"/>
+  <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
+  <rect x="17" y="46" width="30" height="3.5" rx="1.75" fill="#fde047"/>
+</svg>

@@ -2,18 +2,23 @@
 <html lang="hi" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" id="mt-theme-color-meta" content="#1E40AF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="मेरी तैयारी">
+  <meta name="format-detection" content="telephone=no">
   <title>मेरी तैयारी • MCQ Prep</title>
   <meta name="description" content="राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक एवं Google Docs/Drive एकीकरण सहित MCQ अभ्यास ऐप।" />
   <meta property="og:title" content="मेरी तैयारी • MCQ Prep" />
   <meta property="og:description" content="राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक एवं Google Docs/Drive एकीकरण सहित MCQ अभ्यास ऐप।" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23ffffff' font-size='20' font-weight='900' font-family='sans-serif'%3E%E0%A4%A4%E0%A5%88%E0%A4%AF%E0%A4%BE%E0%A4%B0%E0%A5%80%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=20261208b">
-
-  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
+  <link rel="stylesheet" href="./app.css?v=20261208c">
 </head>
 <body class="auth-checking">
   
@@ -1007,6 +1012,9 @@
         </div>
       </div>
 
+      <!-- 4.5 होम स्क्रीन पर इंस्टॉल (iPhone Safari / Android / Desktop PWA) -->
+      <div id="mt-pwa-install-slot"></div>
+
       <!-- 5. डेवलपर ऑप्शन एवं अपडेट -->
       <div class="developer-card glass-panel" style="padding: 16px; border-radius: 16px; margin-top: 4px; margin-bottom: 14px;">
         <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px;">
@@ -1703,10 +1711,10 @@
   </div>
 
   <!-- Scripts: Initial Data -> Parser Engine -> Notes Module -> App Controller -->
-  <script src="/initial_data.js?v=20261208a"></script>
-  <script src="/parser.js?v=20261208a"></script>
-  <script src="/special_info_seed.js"></script>
-  <script src="/notes_module.js?v=20261207i"></script>
-  <script src="/app.js?v=20261208b"></script>
+  <script src="./initial_data.js?v=20261208a"></script>
+  <script src="./parser.js?v=20261208a"></script>
+  <script src="./special_info_seed.js"></script>
+  <script src="./notes_module.js?v=20261207i"></script>
+  <script src="./app.js?v=20261208c"></script>
 </body>
 </html>

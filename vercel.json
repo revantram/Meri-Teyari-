@@ -1,0 +1,39 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|bundles/|notes/|sw\\.js|workbox-.*|manifest\\.json|apple-touch-icon\\.png|pwa-.*\\.png|icon.*|app\\.css|app\\.js|parser\\.js|initial_data\\.js|notes_module\\.js|special_info_seed\\.js).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import {
   AudioTabScreen,
   SettingsSavedAudioSection,
 } from './components/AudioPlayerModule';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
 import {
   Cloud,
   CloudUpload,
@@ -1678,6 +1679,21 @@ function SettingsAudioPortal() {
   return createPortal(<SettingsSavedAudioSection />, target);
 }
 
+function PWAInstallPortal() {
+  const [target, setTarget] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('mt-pwa-install-slot') : null
+  );
+
+  useEffect(() => {
+    if (!target) {
+      setTarget(document.getElementById('mt-pwa-install-slot'));
+    }
+  }, [target]);
+
+  if (!target) return null;
+  return createPortal(<PWAInstallButton />, target);
+}
+
 export default function App() {
   return (
     <CloudErrorBoundary>
@@ -1685,6 +1701,8 @@ export default function App() {
         <CloudWorkspaceHub />
         <AudioTabPortal />
         <SettingsAudioPortal />
+        <PWAInstallPortal />
+        <OfflineIndicator />
       </AudioPlayerProvider>
     </CloudErrorBoundary>
   );

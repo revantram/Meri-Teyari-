@@ -301,10 +301,10 @@
       }
     }
 
-    // 3. Standard HTTP/HTTPS web fetch (root-relative first, then relative fallback)
+    // 3. Standard HTTP/HTTPS web fetch (relative ./ first for GitHub Pages subpath & Vercel compatibility)
     const webCandidates = [
-      `/notes/${fileName}?v=${NOTES_DATA_VERSION}`,
-      `./notes/${fileName}?v=${NOTES_DATA_VERSION}`
+      `./notes/${fileName}?v=${NOTES_DATA_VERSION}`,
+      `/notes/${fileName}?v=${NOTES_DATA_VERSION}`
     ];
     let lastErr = null;
     for (const url of webCandidates) {

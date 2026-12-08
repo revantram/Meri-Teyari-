@@ -1,21 +1,36 @@
 {
-  "name": "मेरी तैयारी (MCQ Prep)",
+  "id": "./",
+  "name": "मेरी तैयारी • MCQ Prep",
   "short_name": "मेरी तैयारी",
-  "start_url": "./index.html",
+  "description": "राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए करंट अफेयर्स, राजस्थान जीके, नोट्स और MCQ अभ्यास वेब ऐप।",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#FDFBF7",
+  "theme_color": "#1E40AF",
   "orientation": "portrait-primary",
+  "lang": "hi",
+  "dir": "ltr",
+  "categories": ["education", "books"],
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./pwa-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "./pwa-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

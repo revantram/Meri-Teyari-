@@ -2083,10 +2083,7 @@ function init() {
   function playWrongAnswerSound() {
     if (!AppState.quizSoundEnabled) return;
     try {
-      const isFileProto = window.location && window.location.protocol === 'file:';
-      const soundSrc = isFileProto
-        ? 'assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3'
-        : '/assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3';
+      const soundSrc = './assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3';
       if (!wrongAnswerAudioEl) {
         wrongAnswerAudioEl = new Audio(soundSrc);
         wrongAnswerAudioEl.preload = 'auto';
@@ -2259,6 +2256,21 @@ function init() {
     document.documentElement.setAttribute('data-theme', normalizedTheme);
     document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem(STORAGE_KEYS.THEME, normalizedTheme);
+
+    // Keep iOS Safari / Android PWA status-bar theme-color synced with active theme
+    const themeColorMeta = document.getElementById('mt-theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      const themeColorMap = {
+        oled: '#000000',
+        dark: '#0f172a',
+        parchment: '#F6F0E2',
+        sage: '#f0fdf4',
+        indigo: '#f5f3ff',
+        slate: '#f8fafc',
+        light: '#FDFBF7'
+      };
+      themeColorMeta.setAttribute('content', themeColorMap[normalizedTheme] || '#FDFBF7');
+    }
 
     try {
       window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme: normalizedTheme, isDark } }));

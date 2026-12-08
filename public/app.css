@@ -335,8 +335,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React portals (#mt-cloud-root, #mt-audio-tab-root, #mt-settings-audio-root) are never wiped out */
-:where(*:not(#mt-cloud-root):not(#mt-cloud-root *):not(#mt-audio-tab-root):not(#mt-audio-tab-root *):not(#mt-settings-audio-root):not(#mt-settings-audio-root *)) {
+/* Zero-specificity scoped reset so all app.css classes keep their margin/padding AND Tailwind v4 @layer utilities inside React portals (#mt-cloud-root, #mt-audio-tab-root, #mt-settings-audio-root, #mt-pwa-install-slot) are never wiped out */
+:where(*:not(#mt-cloud-root):not(#mt-cloud-root *):not(#mt-audio-tab-root):not(#mt-audio-tab-root *):not(#mt-settings-audio-root):not(#mt-settings-audio-root *):not(#mt-pwa-install-slot):not(#mt-pwa-install-slot *)) {
   margin: 0;
   padding: 0;
 }
@@ -370,7 +370,7 @@ body.auth-gate-active {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: 24px;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   background: var(--bg-gradient);
   text-align: center;
 }
@@ -393,16 +393,18 @@ body {
   background: var(--bg-gradient);
   color: var(--text-main);
   min-height: 100vh;
-  padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px)); /* clears floating rounded liquid glass dock */
+  min-height: 100dvh;
+  padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px)); /* clears floating rounded liquid glass dock & iPhone home bar */
   line-height: 1.5;
   user-select: none;
+  -webkit-touch-callout: none;
   overflow-x: hidden;
   overflow-x: clip;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
 
-/* iOS Liquid Glass Sticky App Header */
+/* iOS Liquid Glass Sticky App Header (Notch & Dynamic Island Safe Area Aware) */
 .app-header {
   position: sticky;
   top: 0;
@@ -412,7 +414,7 @@ body {
   -webkit-backdrop-filter: blur(16px) saturate(185%);
   border-bottom: 1px solid var(--glass-dock-border);
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06), inset 0 -1px 0 var(--glass-specular);
-  padding: 10px 16px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1866,11 +1868,11 @@ body.drawer-open {
 
 .settings-drawer {
   position: fixed;
-  top: 8px;
-  left: 8px;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(8px + env(safe-area-inset-left, 0px));
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   width: min(86vw, 372px);
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   z-index: 1200;
   background: var(--drawer-bg, rgba(255, 255, 255, 0.86));
   backdrop-filter: blur(18px) saturate(185%);
@@ -1884,7 +1886,6 @@ body.drawer-open {
   visibility: hidden;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
   will-change: transform;
-  padding-top: env(safe-area-inset-top, 0px);
   overflow: hidden;
 }
 
@@ -2042,8 +2043,8 @@ body.drawer-open {
 .bottom-nav-bar {
   position: fixed;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  left: 12px;
-  right: 12px;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
   z-index: 900;
   background: var(--glass-dock-bg);
   backdrop-filter: blur(18px) saturate(190%);
@@ -3859,7 +3860,7 @@ body {
    ========================================================================= */
 
 :root {
-  --app-header-height: 64px;
+  --app-header-height: calc(64px + env(safe-area-inset-top, 0px));
 }
 
 /* Allow sticky positioning inside workspace and CA detail without layout clipping */
@@ -7576,7 +7577,7 @@ body.startup-sync-blocking {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   background: rgba(253, 251, 247, 0.72);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
   backdrop-filter: blur(18px) saturate(165%);
