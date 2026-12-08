@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.3';
-  const APP_BUILD_CODE = 64300;
+  const APP_VERSION = '6.4.4';
+  const APP_BUILD_CODE = 64400;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -310,6 +310,7 @@
     },
 
     _saveTimer: null,
+    _idleId: null,
 
     saveSnapshot(immediate = false) {
       if (immediate) {
@@ -317,14 +318,27 @@
           clearTimeout(this._saveTimer);
           this._saveTimer = null;
         }
+        if (this._idleId && typeof cancelIdleCallback === 'function') {
+          try { cancelIdleCallback(this._idleId); } catch (_) {}
+          this._idleId = null;
+        }
         this.saveSnapshotNow();
         return;
       }
-      if (this._saveTimer) return;
+      if (this._saveTimer) clearTimeout(this._saveTimer);
+      // Coalesce rapid option clicks into a single idle write (~900ms) so tapping options has 0ms lag
       this._saveTimer = setTimeout(() => {
         this._saveTimer = null;
-        this.saveSnapshotNow();
-      }, 180);
+        const runWrite = () => {
+          this._idleId = null;
+          this.saveSnapshotNow();
+        };
+        if (typeof requestIdleCallback === 'function') {
+          this._idleId = requestIdleCallback(runWrite, { timeout: 1500 });
+        } else {
+          runWrite();
+        }
+      }, 900);
     },
 
     saveSnapshotNow() {
@@ -1135,9 +1149,64 @@
     window.addEventListener('mouseup', endDrag);
   }
 
+  function cleanupLegacyStorageBloat() {
+    try {
+      const activeKeys = new Set([
+        ...Object.values(STORAGE_KEYS),
+        'mt_special_info_cache_v1',
+        'mt_installed_bundles',
+        'mt_global_font_scale',
+        'mt_rapid_fire_prefs',
+        'mt_explicit_logout',
+        'mt_google_user_profile_v1',
+        'mt_admin_mode_v1',
+        'mt_audio_state_v1',
+        'mt_audio_playback_v1',
+        'mt_audio_drive_cache_v1',
+        'mt_audio_prefs_v1'
+      ]);
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || activeKeys.has(k)) continue;
+        // Purge legacy oversized DB snapshots / deprecated cache keys that slow WebView storage
+        if (/^(?:taiyari_db|mt_db_v|app_db_v|mcq_db_|cached_doc_|old_db_)/i.test(k)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+
+      // Compact any bloated wrongVault entries so JSON serialization stays tiny & instant
+      if (AppState.wrongVault && typeof AppState.wrongVault === 'object') {
+        const entries = Object.entries(AppState.wrongVault);
+        if (entries.length > 500) {
+          entries.sort((a, b) => ((b[1] && b[1].timestamp) || 0) - ((a[1] && a[1].timestamp) || 0));
+          const trimmed = {};
+          entries.slice(0, 500).forEach(([id, v]) => { trimmed[id] = v; });
+          AppState.wrongVault = trimmed;
+        }
+        for (const id of Object.keys(AppState.wrongVault)) {
+          const item = AppState.wrongVault[id];
+          if (item && item.questionObj && typeof item.questionObj === 'object') {
+            const q = item.questionObj;
+            item.questionObj = {
+              id: q.id || id,
+              question: q.question || '',
+              options: Array.isArray(q.options) ? q.options.slice(0, 4) : [],
+              correct_index: getSafeCorrectIndex(q),
+              note: q.note || q.explanation || '',
+              topic: q.topic || ''
+            };
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
 function init() {
     cacheDomElements();
     loadPersistedData();
+    cleanupLegacyStorageBloat();
     applyTheme(AppState.theme);
     initGlobalFontScale();
     initFastScrollBar();
@@ -1308,7 +1377,18 @@ function init() {
     if (loader) loader.style.display = 'none';
   }
 
-  // Minimal iOS Liquid Glass Blocking Startup Sync Overlay (Runs ONLY ONCE on Cold Start after auth resolves)
+  function showColdStartSyncOverlayImmediate() {
+    const overlay = document.getElementById('view-startup-sync-overlay');
+    const statusEl = document.getElementById('startup-sync-status-text');
+    if (statusEl) statusEl.textContent = 'ताज़ा प्रश्न और डेटा लोड हो रहा है...';
+    if (overlay) {
+      overlay.classList.remove('is-fading-out');
+      overlay.style.display = 'flex';
+      document.body.classList.add('startup-sync-blocking');
+    }
+  }
+
+  // Minimal iOS Liquid Glass Startup Sync Overlay (Fast 3s cap — any heavier doc scan continues 100% silently in background with zero popups)
   async function runColdStartBlockingSync() {
     if (_hasRunColdStartSyncOverlay) return;
     _hasRunColdStartSyncOverlay = true;
@@ -1316,41 +1396,36 @@ function init() {
     const overlay = document.getElementById('view-startup-sync-overlay');
     const statusEl = document.getElementById('startup-sync-status-text');
     const setStatusText = (txt) => {
-      if (!statusEl) return;
-      statusEl.textContent = txt;
+      if (statusEl) statusEl.textContent = txt;
     };
 
     const startTs = Date.now();
-    if (overlay) {
-      setStatusText('ताज़ा प्रश्न और डेटा लोड हो रहा है...');
-      overlay.classList.remove('is-fading-out');
-      overlay.style.display = 'flex';
-      document.body.classList.add('startup-sync-blocking');
-    }
+    showColdStartSyncOverlayImmediate();
 
     try {
-      // 1. Always finish local IndexedDB hydration first (fast & works offline)
+      // 1. Finish local IndexedDB hydration quickly (fast & works offline)
       if (_coldStartLocalHydratePromise) {
         await Promise.race([
           _coldStartLocalHydratePromise.catch(() => {}),
-          new Promise(resolve => setTimeout(resolve, 2500))
+          new Promise(resolve => setTimeout(resolve, 1200))
         ]);
       }
 
-      // 2. If online, sync fresh Google Docs (Current Affairs + Special Info) with a strict 12s safety timeout
+      // 2. If online, kick off fresh Google Docs sync in parallel and wait AT MOST 3000ms so startup stays snappy;
+      //    if a heavy doc is still downloading/parsing, it seamlessly finishes silently in the background with ZERO popups!
       const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
       if (isOnline) {
         const syncTasks = Promise.allSettled([
-          autoSyncCurrentAffairsInBackground(true),
+          autoSyncCurrentAffairsInBackground(true, { silent: true }),
           fetchAndSyncSpecialInfo(false)
         ]);
         await Promise.race([
           syncTasks,
-          new Promise(resolve => setTimeout(resolve, 12000))
+          new Promise(resolve => setTimeout(resolve, 3000))
         ]);
       }
 
-      // 3. Re-render active dashboard silently underneath the frosted glass so fresh data is ready on unlock
+      // 3. Re-render active dashboard silently underneath the frosted glass
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
       const isSubPageOpen = Boolean(
@@ -1361,8 +1436,7 @@ function init() {
       }
       if (typeof updateTestStripScore === 'function') updateTestStripScore();
 
-      // Ensure a calm minimum visibility (~450ms offline / ~650ms online) so the Liquid Glass overlay never flickers
-      const minCalmMs = isOnline ? 650 : 400;
+      const minCalmMs = isOnline ? 450 : 300;
       const elapsed = Date.now() - startTs;
       if (elapsed < minCalmMs) {
         await new Promise(resolve => setTimeout(resolve, minCalmMs - elapsed));
@@ -1372,9 +1446,9 @@ function init() {
     } finally {
       if (overlay) {
         setStatusText('लगभग तैयार...');
-        await new Promise(resolve => setTimeout(resolve, 350));
+        await new Promise(resolve => setTimeout(resolve, 260));
         overlay.classList.add('is-fading-out');
-        await new Promise(resolve => setTimeout(resolve, 450));
+        await new Promise(resolve => setTimeout(resolve, 380));
         overlay.style.display = 'none';
         overlay.classList.remove('is-fading-out');
         document.body.classList.remove('startup-sync-blocking');
@@ -1420,6 +1494,7 @@ function init() {
         loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
       };
       await MT_SessionStore.save(mergedNativeProfile);
+      showColdStartSyncOverlayImmediate();
       hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(mergedNativeProfile);
@@ -1466,6 +1541,7 @@ function init() {
         loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
       };
       await MT_SessionStore.save(mergedProfile);
+      showColdStartSyncOverlayImmediate();
       hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(mergedProfile);
@@ -1485,6 +1561,7 @@ function init() {
       restoredProfile.email = cleanEmail;
       restoredProfile.displayName = resolveGoogleDisplayName(restoredProfile.displayName, cleanEmail);
       await MT_SessionStore.save(restoredProfile);
+      showColdStartSyncOverlayImmediate();
       hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(restoredProfile);
@@ -1898,46 +1975,27 @@ function init() {
   }
 
   function saveVault() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(AppState.wrongVault));
-    } catch (e) {
-      console.warn("Error saving vault to localStorage:", e);
-    }
+    // Batched via debounced idle MT_ProgressStore.saveSnapshot() so option clicks NEVER stall on synchronous JSON.stringify/localStorage
     MT_ProgressStore.saveSnapshot();
     updateVaultBadge();
-    scheduleCloudSync(800);
+    scheduleCloudSync(1200);
   }
 
   function saveBookmarks() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(AppState.bookmarks));
-    } catch (e) {
-      console.warn("Error saving bookmarks to localStorage:", e);
-    }
     MT_ProgressStore.saveSnapshot();
     updateBookmarksBadge();
     scheduleCloudSync(1200);
   }
 
   function saveMastery() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(AppState.masteryStats));
-    } catch (e) {
-      console.warn("Error saving mastery to localStorage:", e);
-    }
     MT_ProgressStore.saveSnapshot();
     scheduleCloudSync(1500);
   }
 
   function savePracticeAnswers() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.PRACTICE_ANSWERS, JSON.stringify(AppState.practiceAnswers));
-    } catch (e) {
-      console.warn("Storage quota exceeded or error saving practice answers:", e);
-    }
     MT_ProgressStore.saveSnapshot();
     invalidateTabsCache();
-    scheduleCloudSync(800);
+    scheduleCloudSync(1200);
   }
 
   // ================= TELEGRAM-STYLE CONFETTI & QUIZ SOUND EFFECTS =================
@@ -2062,7 +2120,7 @@ function init() {
         return;
       }
       const canvas = ensureConfettiCanvas();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const vw = window.innerWidth || document.documentElement.clientWidth || 390;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
 
@@ -2076,11 +2134,11 @@ function init() {
         '#00c7be', '#007aff', '#af52de', '#ff2d55', '#ffd60a'
       ];
 
-      // Telegram Quiz style upward burst from bottom-center (x: 0.5, y: 0.88)
+      // Telegram Quiz style upward burst from bottom-center (lightweight 36 particles for 60fps Android WebView)
       const originX = vw * 0.5;
       const originY = vh * 0.88;
       const heightScale = Math.max(0.85, Math.min(1.3, vh / 780));
-      const count = 64;
+      const count = 36;
 
       for (let i = 0; i < count; i++) {
         // Fan spread upward (-90 deg +/- 38 deg)
@@ -2461,117 +2519,127 @@ function init() {
     return { changed, addedCount, removedDatesCount, totalDates: validKeys.length };
   }
 
-  async function autoSyncCurrentAffairsInBackground(force = false) {
+  let _activeCaSyncPromise = null;
+
+  async function autoSyncCurrentAffairsInBackground(force = false, options = {}) {
+    if (_activeCaSyncPromise) return _activeCaSyncPromise;
     const now = Date.now();
     if (isAutoSyncing) return;
     // Only throttle if a previous sync actually succeeded recently; failed attempts may retry immediately
     if (!force && hasCompletedLiveCaSync && (now - lastAutoSyncTimestamp < 30000)) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
+    const isManualSync = Boolean(options && options.isManual);
     isAutoSyncing = true;
     void fetchAndSyncSpecialInfo(false);
     const syncBtn = document.querySelector('[data-action="sync-current-affairs"]');
-    if (syncBtn) syncBtn.innerHTML = '🔄 ऑटो-लोड हो रहा है...';
+    if (isManualSync && syncBtn) syncBtn.innerHTML = '🔄 सिंक हो रहा है...';
 
-    try {
-      console.log('[CA Sync] Initiating automatic silent sync for Current Affairs...');
-      const parserObj = (typeof window !== 'undefined' && (window.TaiyariParser || window.DocParser));
-      if (!parserObj) return;
-      const parser = typeof parserObj === 'function' ? new parserObj() : parserObj;
-      const fetchFn = (parser.fetchFromGoogleDocs || parser.fetchGoogleDocText)?.bind(parser);
-      const parseFn = (parser.parseDatesFromDocument || parser.parseCurrentAffairsText)?.bind(parser);
-      if (!fetchFn || !parseFn) return;
+    const syncRunner = (async () => {
+      try {
+        console.log('[CA Sync] Initiating silent background sync for Current Affairs...');
+        const parserObj = (typeof window !== 'undefined' && (window.TaiyariParser || window.DocParser));
+        if (!parserObj) return;
+        const parser = typeof parserObj === 'function' ? new parserObj() : parserObj;
+        const fetchFn = (parser.fetchFromGoogleDocs || parser.fetchGoogleDocText)?.bind(parser);
+        const parseFn = (parser.parseDatesFromDocument || parser.parseCurrentAffairsText)?.bind(parser);
+        if (!fetchFn || !parseFn) return;
 
-      const categories = ['national_ca', 'rajasthan_ca'];
-      let totalNewQuestions = 0;
-      let dbUpdated = false;
-      let anySucceeded = false;
+        const categories = ['national_ca', 'rajasthan_ca'];
+        let totalNewQuestions = 0;
+        let dbUpdated = false;
+        let anySucceeded = false;
 
-      // Fetch both National & Rajasthan Current Affairs Google Docs in parallel for fast startup sync
-      const syncResults = await Promise.allSettled(categories.map(async (catKey) => {
-        const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
-        if (!docUrl) return null;
+        // Fetch both National & Rajasthan Current Affairs Google Docs in parallel
+        const syncResults = await Promise.allSettled(categories.map(async (catKey) => {
+          const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
+          if (!docUrl) return null;
 
-        const rawText = await fetchFn(docUrl);
-        if (!rawText || rawText.trim().length === 0) return null;
+          const rawText = await fetchFn(docUrl);
+          if (!rawText || rawText.trim().length === 0) return null;
 
-        const existingMap = {};
-        if (AppState.db[catKey] && AppState.db[catKey].dates) {
-          delete AppState.db[catKey].dates['parsedDates'];
-          delete AppState.db[catKey].dates['newlyAddedCount'];
-          delete AppState.db[catKey].dates['totalDates'];
-          Object.values(AppState.db[catKey].dates).forEach(d => {
-            (d.questions || []).forEach(q => { existingMap[q.id] = q; });
-          });
-        } else {
-          AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
-          AppState.db[catKey].dates = AppState.db[catKey].dates || {};
-        }
-
-        const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
-        const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
-        return { catKey, syncReport: reconcileCategoryDatesFromDoc(catKey, dateMap) };
-      }));
-
-      for (const res of syncResults) {
-        if (res.status === 'fulfilled' && res.value && res.value.syncReport) {
-          anySucceeded = true;
-          const { syncReport } = res.value;
-          if (syncReport.changed) {
-            dbUpdated = true;
-            totalNewQuestions += syncReport.addedCount;
+          const existingMap = {};
+          if (AppState.db[catKey] && AppState.db[catKey].dates) {
+            delete AppState.db[catKey].dates['parsedDates'];
+            delete AppState.db[catKey].dates['newlyAddedCount'];
+            delete AppState.db[catKey].dates['totalDates'];
+            Object.values(AppState.db[catKey].dates).forEach(d => {
+              (d.questions || []).forEach(q => { existingMap[q.id] = q; });
+            });
+          } else {
+            AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
+            AppState.db[catKey].dates = AppState.db[catKey].dates || {};
           }
-        } else if (res.status === 'rejected') {
-          console.log('[CA Sync] Auto-sync skipped for category:', res.reason && res.reason.message);
-        }
-      }
 
-      if (anySucceeded) {
-        hasCompletedLiveCaSync = true;
-        lastAutoSyncTimestamp = Date.now();
-        autoSyncRetryCount = 0;
-        if (autoSyncRetryTimer) {
-          clearTimeout(autoSyncRetryTimer);
-          autoSyncRetryTimer = null;
-        }
-        if (dbUpdated) {
-          saveDatabase();
-        }
-        if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
-        if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
-        renderCaSubjectCards();
-        if (AppState.currentTab === 'tab-ca') {
-          renderInteractiveCalendar();
-          if (AppState.isInsideCaDetail) {
-            const targetDateKey = AppState.activeCaDateKey || getTodayDateKey();
-            handleCalendarDateTap(targetDateKey);
+          const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
+          const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
+          return { catKey, syncReport: reconcileCategoryDatesFromDoc(catKey, dateMap) };
+        }));
+
+        for (const res of syncResults) {
+          if (res.status === 'fulfilled' && res.value && res.value.syncReport) {
+            anySucceeded = true;
+            const { syncReport } = res.value;
+            if (syncReport.changed) {
+              dbUpdated = true;
+              totalNewQuestions += syncReport.addedCount;
+            }
+          } else if (res.status === 'rejected') {
+            console.log('[CA Sync] Auto-sync skipped for category:', res.reason && res.reason.message);
           }
-        } else if (dbUpdated && typeof renderCurrentTab === 'function' && !AppState.examActive) {
-          renderCurrentTab();
         }
-        if (totalNewQuestions > 0) {
-          showToast(`✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न तारीख़ अनुसार स्वतः लोड हो गए!`);
+
+        if (anySucceeded) {
+          hasCompletedLiveCaSync = true;
+          lastAutoSyncTimestamp = Date.now();
+          autoSyncRetryCount = 0;
+          if (autoSyncRetryTimer) {
+            clearTimeout(autoSyncRetryTimer);
+            autoSyncRetryTimer = null;
+          }
+          if (dbUpdated) {
+            saveDatabase();
+          }
+          if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+          if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
+          renderCaSubjectCards();
+          if (AppState.currentTab === 'tab-ca') {
+            renderInteractiveCalendar();
+            if (AppState.isInsideCaDetail) {
+              const targetDateKey = AppState.activeCaDateKey || getTodayDateKey();
+              handleCalendarDateTap(targetDateKey);
+            }
+          }
+          // 100% SILENT background sync: ONLY show toast when user explicitly pressed manual Sync
+          if (isManualSync) {
+            showToast(totalNewQuestions > 0
+              ? `✨ ${totalNewQuestions} नए करंट अफेयर्स प्रश्न अपडेट हो गए!`
+              : '✅ सभी करंट अफेयर्स प्रश्न पहले से अद्यतन हैं!');
+          }
+        } else if (autoSyncRetryCount < 2) {
+          // Silent retry if cold network / WebView wasn't ready yet
+          autoSyncRetryCount++;
+          if (autoSyncRetryTimer) clearTimeout(autoSyncRetryTimer);
+          autoSyncRetryTimer = setTimeout(() => {
+            autoSyncCurrentAffairsInBackground(true, { silent: true });
+          }, 4000);
         }
-      } else if (autoSyncRetryCount < 3) {
-        // Silent retry if cold network / WebView wasn't ready yet on launch
-        autoSyncRetryCount++;
-        if (autoSyncRetryTimer) clearTimeout(autoSyncRetryTimer);
-        autoSyncRetryTimer = setTimeout(() => {
-          autoSyncCurrentAffairsInBackground(true);
-        }, 3500);
+      } catch (err) {
+        console.log('[CA Sync] Background sync skipped (offline or private doc):', err.message);
+      } finally {
+        isAutoSyncing = false;
+        _activeCaSyncPromise = null;
+        const doneBtn = document.querySelector('[data-action="sync-current-affairs"]');
+        if (doneBtn) doneBtn.innerHTML = '🔄 सिंक करें';
+        if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail && AppState.activeCaDateKey) {
+          const waitBox = document.getElementById('ca-auto-loading-notice');
+          if (waitBox) handleCalendarDateTap(AppState.activeCaDateKey);
+        }
       }
-    } catch (err) {
-      console.log('[CA Sync] Background sync skipped (offline or private doc):', err.message);
-    } finally {
-      isAutoSyncing = false;
-      const doneBtn = document.querySelector('[data-action="sync-current-affairs"]');
-      if (doneBtn) doneBtn.innerHTML = '🔄 सिंक करें';
-      // If user is currently viewing an empty loading state for today's date, refresh it cleanly
-      if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail && AppState.activeCaDateKey) {
-        const waitBox = document.getElementById('ca-auto-loading-notice');
-        if (waitBox) handleCalendarDateTap(AppState.activeCaDateKey);
-      }
-    }
+    })();
+
+    _activeCaSyncPromise = syncRunner;
+    return syncRunner;
   }
   if (typeof window !== 'undefined') {
     window.autoSyncCurrentAffairsInBackground = autoSyncCurrentAffairsInBackground;
@@ -3581,20 +3649,21 @@ async function downloadAllSelectedBundles() {
 
       html += `
         <div class="glass-card subject-card" data-action="open-gk-subject" data-subcat="${subj.id}" style="margin-bottom: 12px; cursor: pointer;">
-          <div class="glass-card-header" style="justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="glass-card-header subject-card-head-row">
+            <div class="subject-title-group">
               <span class="subject-index-circle">${subj.number}</span>
-              <div>
-                <h3 class="card-title" style="font-size: 15px; font-weight: 800; margin: 0;">${subj.title}</h3>
+              <div class="subject-title-block">
+                <h3 class="card-title subject-title-hi">${subj.title}</h3>
               </div>
             </div>
             ${isLinked 
-              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल किए (${correctQ} सही)` : `${totalQ} प्रश्न उपलब्ध`}</span>` 
-              : `<span class="badge-unlinked">0 प्रश्न • लिंक नहीं है</span>`
+              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल (${correctQ} सही)` : `${totalQ} प्रश्न`}</span>` 
+              : `<span class="badge-unlinked">0 प्रश्न</span>`
             }
           </div>
-          <div class="subject-card-meta" style="margin-top: 8px;">
-            <span>कुल अध्याय: <strong>${chCount}</strong></span> • 
+          <div class="subject-card-meta subject-meta-row">
+            <span>कुल अध्याय: <strong>${chCount}</strong></span>
+            <span class="subject-meta-dot">•</span>
             <span>${attemptedQ === totalQ && totalQ > 0 ? '✓ पूर्ण अभ्यास' : `${percent}% मास्टरी`}</span>
           </div>
         </div>
@@ -3717,7 +3786,7 @@ async function downloadAllSelectedBundles() {
     const subjects = AppState.db.lsa_subjects || {};
     let html = '';
 
-    Object.values(subjects).forEach(subj => {
+    Object.values(subjects).forEach((subj, idx) => {
       const isLinked = subj.linked && subj.chapters && subj.chapters.length > 0;
       let totalQ = 0;
       let attemptedQ = 0;
@@ -3737,19 +3806,34 @@ async function downloadAllSelectedBundles() {
       }
       const percent = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
 
+      // Split "1. वेटरनरी एनाटॉमी (Veterinary Anatomy)" into clean index circle + compact single-line Hindi title + subtle English subtitle
+      const rawTitle = String(subj.title || '').trim();
+      const numMatch = rawTitle.match(/^(\d+)\.\s*(.+)$/);
+      const subjNum = numMatch ? numMatch[1] : String(idx + 1);
+      const withoutNum = numMatch ? numMatch[2].trim() : rawTitle;
+      const engMatch = withoutNum.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+      const titleHi = engMatch ? engMatch[1].trim() : withoutNum;
+      const titleEn = engMatch ? engMatch[2].trim() : '';
+
       html += `
-        <div class="glass-card subject-card" data-action="open-subject-detail" data-subject-id="${subj.id}">
-          <div class="glass-card-header">
-            <h3 class="card-title">${subj.title}</h3>
+        <div class="glass-card subject-card lsa-subject-card" data-action="open-subject-detail" data-subject-id="${subj.id}">
+          <div class="glass-card-header subject-card-head-row">
+            <div class="subject-title-group">
+              <span class="subject-index-circle">${subjNum}</span>
+              <div class="subject-title-block">
+                <h3 class="card-title subject-title-hi">${titleHi}</h3>
+                ${titleEn ? `<div class="subject-title-en">${titleEn}</div>` : ''}
+              </div>
+            </div>
             ${isLinked 
-              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल किए (${correctQ} सही)` : `${totalQ} प्रश्न उपलब्ध`}</span>` 
-              : `<span class="badge-unlinked">0 प्रश्न • डॉक्यूमेंट लिंक नहीं है</span>`
+              ? `<span class="badge-count">${attemptedQ > 0 ? `${attemptedQ}/${totalQ} हल (${correctQ} सही)` : `${totalQ} प्रश्न`}</span>` 
+              : `<span class="badge-unlinked">0 प्रश्न</span>`
             }
           </div>
-          <div class="subject-card-meta" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px;">
+          <div class="subject-card-meta subject-meta-row lsa-meta-row">
             ${isLinked 
-              ? `<span>अध्याय संख्या: ${subj.chapters.length}</span>${attemptedQ === totalQ && totalQ > 0 ? ' • <span>✓ पूर्ण अभ्यास</span>' : ''}
-                 <div class="mastery-meter-container" style="margin-top: 0;">
+              ? `<span class="subject-chapter-count">अध्याय: <strong>${subj.chapters.length}</strong>${attemptedQ === totalQ && totalQ > 0 ? ' • ✓ पूर्ण' : ''}</span>
+                 <div class="mastery-meter-container lsa-meter-inline">
                    <div class="meter-bar-bg">
                      <div class="meter-bar-fill" style="width: ${percent}%;"></div>
                    </div>
@@ -4654,6 +4738,7 @@ async function downloadAllSelectedBundles() {
     await MT_SessionStore.save(userObj);
     pendingVerifiedGoogleAuth = null;
 
+    showColdStartSyncOverlayImmediate();
     hideAuthLoadingOverlay();
     hideAuthGate();
     closeModal('modal-user-name-onboarding');
@@ -4861,7 +4946,6 @@ async function downloadAllSelectedBundles() {
           });
           if (data) {
             applyCloudRecordToLocalState(data);
-            showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
             return true;
           }
           return false;
@@ -4872,7 +4956,6 @@ async function downloadAllSelectedBundles() {
         const data = await window.MTCloud.restoreProgress();
         if (data) {
           applyCloudRecordToLocalState(data);
-          showToast('☁️ क्लाउड से आपके द्वारा हल किए गए सभी प्रश्न व रिकॉर्ड लोड हो गए!');
           return true;
         }
         return false;
@@ -8265,14 +8348,22 @@ async function downloadAllSelectedBundles() {
   }
 
   function handleOptionSelection(qId, optIdx, qIdx) {
-    let q = AppState.activeContext && AppState.activeContext.questions && AppState.activeContext.questions.find(item => item.id === qId);
+    let q = null;
+    const activeQs = AppState.activeContext && AppState.activeContext.questions;
+    if (Array.isArray(activeQs)) {
+      if (Number.isInteger(qIdx) && activeQs[qIdx] && activeQs[qIdx].id === qId) {
+        q = activeQs[qIdx];
+      } else {
+        q = activeQs.find(item => item.id === qId) || null;
+      }
+    }
     if (!q && AppState.activeCaDateKey) {
       const catKey = AppState.currentCaCategory || 'national_ca';
       const targetObj = AppState.db[catKey] || {};
       const datesMap = targetObj.dates || {};
       const dayData = datesMap[AppState.activeCaDateKey];
       if (dayData && dayData.questions) {
-        q = dayData.questions.find(item => item.id === qId);
+        q = dayData.questions.find(item => item.id === qId) || null;
       }
     }
     if (!q || !Array.isArray(q.options) || q.options.length === 0) return;
@@ -8280,8 +8371,6 @@ async function downloadAllSelectedBundles() {
     const selectedIdx = Number(optIdx);
     if (!Number.isInteger(selectedIdx) || selectedIdx < 0 || selectedIdx >= q.options.length) return;
     const correctIdx = getSafeCorrectIndex(q);
-
-    markStreakActivity();
 
     if (AppState.quizMode === 'practice') {
       const isSession = isSessionWorkspace();
@@ -8291,44 +8380,41 @@ async function downloadAllSelectedBundles() {
       if (answersMap[qId] !== undefined) return;
       answersMap[qId] = selectedIdx;
 
-      // Only persist to long-term storage if it is regular chapter/CA practice
-      if (!isSession) {
-        savePracticeAnswers();
-      }
-
       const isCorrect = (selectedIdx === correctIdx);
 
-      // Wrong Vault logic: ONLY save to Wrong Questions Vault if wrong
+      // 1. PAINT VISUAL FEEDBACK IMMEDIATELY FIRST (0ms tactile response — zero blocking storage before paint!)
+      updateCardUI(q, qId, selectedIdx, true);
+
+      // 2. Update in-memory state cleanly (no synchronous localStorage/JSON.stringify here!)
       if (!isCorrect) {
         _sessionRemovedVaultIds.delete(q.id);
         AppState.wrongVault[q.id] = {
-          questionObj: q,
-          userWrongIdx: optIdx,
+          questionObj: {
+            id: q.id,
+            question: q.question || '',
+            options: Array.isArray(q.options) ? q.options.slice(0, 4) : [],
+            correct_index: correctIdx,
+            note: q.note || q.explanation || '',
+            topic: q.topic || ''
+          },
+          userWrongIdx: selectedIdx,
           timestamp: Date.now()
         };
-        saveVault();
-      } else {
-        // If answered correctly and was in wrong vault (retest in vault or regular practice), remove it!
-        if (AppState.wrongVault[q.id]) {
-          delete AppState.wrongVault[q.id];
-          _sessionRemovedVaultIds.add(q.id);
-          saveVault();
-          if (AppState.activeContext?.type === 'vault') {
-            showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
-          }
+      } else if (AppState.wrongVault[q.id]) {
+        delete AppState.wrongVault[q.id];
+        _sessionRemovedVaultIds.add(q.id);
+        if (AppState.activeContext?.type === 'vault') {
+          showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
         }
       }
 
-      // Update Mastery stats
       const masterKey = (AppState.activeContext && (AppState.activeContext.chapterId || AppState.activeContext.dateKey)) || AppState.activeCaDateKey || 'general';
       if (!AppState.masteryStats[masterKey]) {
         AppState.masteryStats[masterKey] = { total: 0, correct: 0 };
       }
       AppState.masteryStats[masterKey].total++;
       if (isCorrect) AppState.masteryStats[masterKey].correct++;
-      saveMastery();
 
-      // Update cumulative user stats in real time
       AppState.userStats = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
       AppState.userStats.attempted = (AppState.userStats.attempted || 0) + 1;
       if (isCorrect) {
@@ -8336,23 +8422,26 @@ async function downloadAllSelectedBundles() {
       } else {
         AppState.userStats.wrong = (AppState.userStats.wrong || 0) + 1;
       }
-      try {
-        localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
-      } catch(e) {}
-      MT_ProgressStore.saveSnapshot();
-      scheduleCloudSync(800);
 
-      // Instant visual feedback strictly on this question card
-      updateCardUI(q, qId, optIdx, true);
-      updateWorkspaceHeaderInfo();
-      updateTestStripScore();
+      if (!isSession) invalidateTabsCache();
 
-      // Telegram-style confetti + chime on first-time correct answer; wrong sound effect on wrong answer
-      if (isCorrect) {
-        celebrateCorrectAnswer(qId);
-      } else {
-        playWrongAnswerSound();
-      }
+      // 3. Defer secondary header counters, sound/confetti & batched idle persistence to next frame
+      requestAnimationFrame(() => {
+        markStreakActivity();
+        updateVaultBadge();
+        updateWorkspaceHeaderInfo();
+        updateTestStripScore();
+
+        if (isCorrect) {
+          celebrateCorrectAnswer(qId);
+        } else {
+          playWrongAnswerSound();
+        }
+
+        // Single coalesced idle snapshot + cloud sync (eliminates 4x synchronous localStorage freezes per tap!)
+        MT_ProgressStore.saveSnapshot();
+        scheduleCloudSync(1200);
+      });
 
       // In Rapid Fire Mix or Custom Test, check if all questions are completed
       if (AppState.activeContext?.type === 'rapid_fire' || AppState.activeContext?.type === 'custom_test') {
@@ -8368,12 +8457,15 @@ async function downloadAllSelectedBundles() {
       }
     } else {
       // Exam mode
-      AppState.examAnswers[qId] = optIdx;
-      updateCardUI(q, qId, optIdx, false);
-      updateTestStripScore();
-      if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
-        renderExamPalette();
-      }
+      AppState.examAnswers[qId] = selectedIdx;
+      updateCardUI(q, qId, selectedIdx, false);
+      requestAnimationFrame(() => {
+        markStreakActivity();
+        updateTestStripScore();
+        if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
+          renderExamPalette();
+        }
+      });
     }
   }
 

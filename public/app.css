@@ -739,18 +739,112 @@ body {
   background: var(--primary-light);
   color: var(--primary);
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: var(--radius-full);
   font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-unlinked {
   background: rgba(100, 116, 139, 0.12);
   color: var(--text-muted);
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: var(--radius-full);
   font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Crisp Organized Single-Line Subject Card Typography & Layout (LSA & GK) */
+.subject-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.subject-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.subject-title-block {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.subject-title-hi {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subject-title-en {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subject-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-wrap: nowrap;
+}
+
+.subject-meta-dot {
+  opacity: 0.55;
+}
+
+.lsa-meta-row {
+  justify-content: space-between;
+}
+
+.subject-chapter-count {
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lsa-meter-inline {
+  margin-top: 0 !important;
+  flex: 0 1 140px;
+  min-width: 96px;
+}
+
+@media (max-width: 380px) {
+  .subject-title-hi {
+    font-size: 13px !important;
+  }
+  .subject-title-en {
+    font-size: 10.5px;
+  }
+  .badge-count,
+  .badge-unlinked {
+    font-size: 10.5px;
+    padding: 3.5px 8px;
+  }
 }
 
 /* Interactive Calendar Styles */
