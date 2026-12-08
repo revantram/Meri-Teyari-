@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.4';
-  const APP_BUILD_CODE = 64400;
+  const APP_VERSION = '6.4.5';
+  const APP_BUILD_CODE = 64500;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -8001,10 +8001,16 @@ async function downloadAllSelectedBundles() {
 
   function cleanNoteText(text) {
     if (!text) return '';
-    let cleaned = String(text);
-    cleaned = cleaned.replace(/^नोट\s*[:：]\s*/gi, '');
-    cleaned = cleaned.replace(/^उत्तर\s*[:：]\s*/gi, '');
-    cleaned = cleaned.trim();
+    let cleaned = String(text).trim();
+    // Repeatedly strip redundant leading prefixes like "नोट:", "सही उत्तर:", "उत्तर:", "Note:", "Correct Answer:", "Ans:"
+    let prev = '';
+    while (cleaned && cleaned !== prev) {
+      prev = cleaned;
+      cleaned = cleaned
+        .replace(/^(?:[✅✓👉🔹🔸•\s]*)(?:\*{1,2}\s*(?:नोट|Note)\s*[:：\-–—]\s*\*{1,2}\s*|(?:नोट|Note)\s*[:：\-–—]\s*)/i, '')
+        .replace(/^(?:[✅✓👉🔹🔸•\s]*)(?:\*{1,2}\s*(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans)\s*[:：\-–—।]\s*\*{1,2}\s*|(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans)\s*[:：\-–—।]\s*)/i, '')
+        .trim();
+    }
     return cleaned;
   }
 
@@ -8012,6 +8018,7 @@ async function downloadAllSelectedBundles() {
     return String(str || '')
       .replace(/^नोट\s*[:：]\s*/i, '')
       .replace(/^Note\s*[:：]\s*/i, '')
+      .replace(/^(?:सही\s*)?उत्तर\s*[:：\-–—]\s*/i, '')
       .replace(/^[•▪➤→\-\*]+\s*/, '')
       .replace(/[।.,;:!?'"`()\[\]{}\-–—\s]+/g, '')
       .toLowerCase();
@@ -8139,7 +8146,7 @@ async function downloadAllSelectedBundles() {
       .replace(/\r\n/g, '\n')
       .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
       .split('\n')
-      .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+      .map(l => cleanNoteText(l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim()))
       .filter(Boolean);
 
     if (rawLines.length === 0) return '';
@@ -10411,11 +10418,9 @@ async function downloadAllSelectedBundles() {
     const cleanLatest = String(release.tag_name).trim().replace(/^v/i, '');
     const cleanCurrent = String(installed.versionName || APP_VERSION).trim().replace(/^v/i, '');
     const cmp = compareSemver(cleanLatest, cleanCurrent);
-    if (cmp > 0) return true;
-    if (cmp < 0) return false;
-    // Same semver tag: check if a strictly newer monotonic versionCode was published
-    const remoteCode = extractReleaseBuildCode(release);
-    return remoteCode > 0 && remoteCode > Number(installed.versionCode || APP_BUILD_CODE);
+    // Strictly require a higher semantic version (e.g. 6.4.6 > 6.4.5).
+    // Never re-prompt the same version tag (e.g. v6.4.4 -> v6.4.4) when CI run number differs.
+    return cmp > 0;
   }
 
   function formatReleaseNotesHtml(rawBody) {
@@ -10448,6 +10453,14 @@ async function downloadAllSelectedBundles() {
   }
 
   async function checkForAppUpdates(isManual = false) {
+    // Automatic APK update popups only apply to the installed Android APK, not web/iOS PWA browsers
+    const isAndroidApkEnv = Boolean(getNativeAndroidBridge()) || (window.location && window.location.protocol === 'file:');
+    if (!isManual && !isAndroidApkEnv) {
+      const b = document.getElementById('app-update-top-banner');
+      if (b) b.style.display = 'none';
+      return;
+    }
+
     if (isCheckingAppUpdate) return;
     isCheckingAppUpdate = true;
 

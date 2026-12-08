@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.4.4)
+name: Build & Release Android APK (v6.4.5)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.4.4)'
+        description: 'Release tag name (e.g., v6.4.5)'
         required: false
-        default: 'v6.4.4'
+        default: 'v6.4.5'
 
 permissions:
   contents: write
@@ -179,21 +179,21 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.4.3 = 64300+ -> v6.4.4 = 64400 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.4' }}"
+          # Matches prior scheme: v6.4.4 = 64400+ -> v6.4.5 = 64500 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.5' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
             const major = parts[0] || 6;
             const minor = parts[1] || 4;
-            const patch = parts[2] || 4;
+            const patch = parts[2] || 5;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(64400 + runOffset, base + runOffset));
+            console.log(Math.max(64500 + runOffset, base + runOffset));
           ")"
-          if [ "${APK_VERSION_CODE}" -le 64300 ]; then
-            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64300 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.3)!"
+          if [ "${APK_VERSION_CODE}" -le 64400 ]; then
+            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64400 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.4)!"
             exit 1
           fi
           echo "RELEASE_TAG=${RAW_TAG}" >> "${GITHUB_ENV}"
@@ -258,9 +258,9 @@ jobs:
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
             ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
-            - ⚡ **ज़ीरो-लैग ऑप्शन क्लिक व स्टोरेज क्लीनअप**: MCQ ऑप्शन पर टैप करते ही तुरंत रिस्पॉन्स (तुरंत UI अपडेट + बैकग्राउंड बैच सेव), और पुराने भारी/अनावश्यक लोकल स्टोरेज कैश की स्वतः सफाई
-            - 🤫 **तेज़ स्टार्टअप व 100% साइलेंट बैकग्राउंड सिंक**: ऐप खुलने पर कम-से-कम समय में लोड होता है और भारी डॉक्यूमेंट बिना किसी पॉपअप/नोटिफिकेशन के बैकग्राउंड में चुपचाप सिंक होकर प्रश्न स्वतः जोड़ते हैं
-            - 📐 **व्यवस्थित सिंगल-लाइन सब्जेक्ट कार्ड्स**: सब्जेक्ट व जीके टैब में विषय के नाम, अध्याय संख्या और प्रश्न बैज को छोटा व सलीके से एक पंक्ति में सेट किया गया है
+            - 🔕 **दोहराए जाने वाले अपडेट पॉपअप का स्थायी सुधार**: एक बार अपडेट होने के बाद उसी वर्ज़न का पॉपअप बार-बार नहीं दिखेगा — केवल नया वर्ज़न आने पर ही सूचना मिलेगी
+            - 📝 **साफ़-सुथरा नोट बॉक्स**: सभी प्रश्नों के नोट में से अनावश्यक `"सही उत्तर:"` शब्द हटाकर सीधे व्याख्या व जानकारी दिखाई जाएगी
+            - 📱 **iPhone Safari PWA व Safe Area सपोर्ट**: iOS मेटा टैग्स, 180×180 आइकन, ऑफ़लाइन Service Worker और iPhone नॉच/होम-बार Safe Area सपोर्ट
             - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk
