@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.2';
-  const APP_BUILD_CODE = 64200;
+  const APP_VERSION = '6.4.3';
+  const APP_BUILD_CODE = 64300;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -408,7 +408,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.2.0',
+        schemaVersion: '6.4.3',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1152,23 +1152,17 @@ function init() {
     initRapidFirePreferences();
     sanitizeAllDatabaseQuestions(AppState.db);
     bindPersistenceLifecycleFlush();
-    hydrateAsyncLocalStores();
+    _coldStartLocalHydratePromise = hydrateAsyncLocalStores();
 
     // Wait for persistent session hydration (Android SharedPreferences / localStorage / IndexedDB / Firebase Auth)
     // before deciding whether to show the Login Gate or land directly on the Main Home Dashboard
     hydrateSessionOnStartup();
     initSpecialInfoSection();
 
-    // Immediately kick off non-blocking Current Affairs auto-sync on app launch so all dates
-    // from linked Google Docs load in background automatically without needing manual scan/sync
-    setTimeout(() => {
-      autoSyncCurrentAffairsInBackground(true);
-    }, 50);
-
     // Automatic background update check on app open — shows direct 1-click update popup if a newer release is available
     setTimeout(() => {
       checkForAppUpdates(false);
-    }, 900);
+    }, 1800);
   }
 
   function bindPersistenceLifecycleFlush() {
@@ -1248,9 +1242,12 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.2.0');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.3' || idbOverlay.schemaVersion === '6.2.0');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.3');
+        let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
+          const isRajCat = (cat === 'rajasthan_ca');
           if (!ov || !AppState.db[cat]) return;
           if (ov.doc_url) AppState.db[cat].doc_url = ov.doc_url;
           if (!isCurrentOverlay || hasCompletedLiveCaSync) return; // Never overwrite fresh live-synced CA dates with cached IDB overlay
@@ -1268,11 +1265,18 @@ function init() {
               if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
               const dayObj = ov.extraDates[d];
               if (!dayObj || !Array.isArray(dayObj.questions) || dayObj.questions.length === 0) continue;
+              if (needsOverlayHeal) {
+                dayObj.questions = dayObj.questions.map(q => sanitizeSingleQuestionRuntime(q, isRajCat) || q);
+                healedOverlay = true;
+              }
               AppState.db[cat].dates[d] = dayObj;
               changed = true;
             }
           }
         });
+        if (healedOverlay) {
+          setTimeout(() => { try { MT_DbStore.saveOverlay(AppState.db); } catch (_) {} }, 350);
+        }
       }
 
       if (changed) {
@@ -1289,6 +1293,9 @@ function init() {
     }
   }
 
+  let _coldStartLocalHydratePromise = null;
+  let _hasRunColdStartSyncOverlay = false;
+
   function showAuthLoadingOverlay() {
     document.body.classList.add('auth-checking');
     const loader = document.getElementById('view-auth-loading');
@@ -1299,6 +1306,80 @@ function init() {
     document.body.classList.remove('auth-checking');
     const loader = document.getElementById('view-auth-loading');
     if (loader) loader.style.display = 'none';
+  }
+
+  // Minimal iOS Liquid Glass Blocking Startup Sync Overlay (Runs ONLY ONCE on Cold Start after auth resolves)
+  async function runColdStartBlockingSync() {
+    if (_hasRunColdStartSyncOverlay) return;
+    _hasRunColdStartSyncOverlay = true;
+
+    const overlay = document.getElementById('view-startup-sync-overlay');
+    const statusEl = document.getElementById('startup-sync-status-text');
+    const setStatusText = (txt) => {
+      if (!statusEl) return;
+      statusEl.textContent = txt;
+    };
+
+    const startTs = Date.now();
+    if (overlay) {
+      setStatusText('ताज़ा प्रश्न और डेटा लोड हो रहा है...');
+      overlay.classList.remove('is-fading-out');
+      overlay.style.display = 'flex';
+      document.body.classList.add('startup-sync-blocking');
+    }
+
+    try {
+      // 1. Always finish local IndexedDB hydration first (fast & works offline)
+      if (_coldStartLocalHydratePromise) {
+        await Promise.race([
+          _coldStartLocalHydratePromise.catch(() => {}),
+          new Promise(resolve => setTimeout(resolve, 2500))
+        ]);
+      }
+
+      // 2. If online, sync fresh Google Docs (Current Affairs + Special Info) with a strict 12s safety timeout
+      const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+      if (isOnline) {
+        const syncTasks = Promise.allSettled([
+          autoSyncCurrentAffairsInBackground(true),
+          fetchAndSyncSpecialInfo(false)
+        ]);
+        await Promise.race([
+          syncTasks,
+          new Promise(resolve => setTimeout(resolve, 12000))
+        ]);
+      }
+
+      // 3. Re-render active dashboard silently underneath the frosted glass so fresh data is ready on unlock
+      if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+      if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
+      const isSubPageOpen = Boolean(
+        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+      );
+      if (!isSubPageOpen && typeof renderCurrentTab === 'function') {
+        renderCurrentTab();
+      }
+      if (typeof updateTestStripScore === 'function') updateTestStripScore();
+
+      // Ensure a calm minimum visibility (~450ms offline / ~650ms online) so the Liquid Glass overlay never flickers
+      const minCalmMs = isOnline ? 650 : 400;
+      const elapsed = Date.now() - startTs;
+      if (elapsed < minCalmMs) {
+        await new Promise(resolve => setTimeout(resolve, minCalmMs - elapsed));
+      }
+    } catch (err) {
+      console.warn('[ColdStartSync] Fallback unlock:', err);
+    } finally {
+      if (overlay) {
+        setStatusText('लगभग तैयार...');
+        await new Promise(resolve => setTimeout(resolve, 350));
+        overlay.classList.add('is-fading-out');
+        await new Promise(resolve => setTimeout(resolve, 450));
+        overlay.style.display = 'none';
+        overlay.classList.remove('is-fading-out');
+        document.body.classList.remove('startup-sync-blocking');
+      }
+    }
   }
 
   async function hydrateSessionOnStartup() {
@@ -1344,7 +1425,7 @@ function init() {
       updateAuthProfileUI(mergedNativeProfile);
       navigateToMainHomeDashboard();
       setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
-      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 800);
+      void runColdStartBlockingSync();
       return;
     }
 
@@ -1395,7 +1476,7 @@ function init() {
       } else if (hasAnyLocalStudyProgress()) {
         setTimeout(() => saveAllUserDataToFirestore(), 800);
       }
-      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
+      void runColdStartBlockingSync();
       return;
     }
 
@@ -1430,7 +1511,7 @@ function init() {
       } catch (e) {}
 
       setTimeout(restoreUserDataFromFirestore, 1200);
-      setTimeout(() => autoSyncCurrentAffairsInBackground(true), 600);
+      void runColdStartBlockingSync();
       return;
     }
 
@@ -4582,7 +4663,7 @@ async function downloadAllSelectedBundles() {
 
     _cloudRestoreCompleted = false;
     setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
-    setTimeout(() => { autoSyncCurrentAffairsInBackground(true); }, 1200);
+    void runColdStartBlockingSync();
 
     if (isAdmin) {
       showToast('🛡️ सत्यापित मुख्य एडमिन लॉगिन सफल! स्वागत है, ' + resolvedName);
@@ -5071,13 +5152,18 @@ async function downloadAllSelectedBundles() {
   // =========================================================================
   // RUNTIME QUESTION VALIDATION & REPAIR
   // =========================================================================
+  const _mtRepairedQCache = new WeakMap();
   function validateAndRepairQuestion(q) {
+    if (!q || typeof q !== 'object') return null;
+    const cached = _mtRepairedQCache.get(q);
+    if (cached) return cached;
     let repaired = q;
     if (window.DocParser && typeof window.DocParser.validateAndRepairQuestion === 'function') {
       repaired = window.DocParser.validateAndRepairQuestion(q);
       if (repaired && window.TaiyariParser && typeof window.TaiyariParser.validateAndSanitizeMCQ === 'function') {
         repaired = window.TaiyariParser.validateAndSanitizeMCQ(repaired, false);
       }
+      if (repaired) _mtRepairedQCache.set(q, repaired);
       return repaired;
     }
     if (!q || typeof q !== 'object') return null;
@@ -6177,7 +6263,10 @@ async function downloadAllSelectedBundles() {
     throw lastErr || new Error('Unable to fetch Google Doc tab');
   }
 
+  let _specialInfoSyncInFlight = null;
+
   async function fetchAndSyncSpecialInfo(isManual = false) {
+    if (_specialInfoSyncInFlight && !isManual) return _specialInfoSyncInFlight;
     const statusEl = document.getElementById('special-info-sync-status');
     const btnEl = document.getElementById('btn-refresh-special-info');
     if (isManual && btnEl) btnEl.textContent = '⏳ सिंक...';
@@ -6185,46 +6274,52 @@ async function downloadAllSelectedBundles() {
       statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
     }
 
-    try {
-      const [rajRes, natRes] = await Promise.allSettled([
-        fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.rajasthan),
-        fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.national),
-      ]);
-
-      const rajasthanNew =
-        rajRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(rajRes.value) : [];
-      const nationalNew =
-        natRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(natRes.value) : [];
-
-      if (rajasthanNew.length === 0 && nationalNew.length === 0) {
-        throw new Error('No topics parsed from Google Doc');
-      }
-
-      const rajasthan = mergeSpecialInfoTopics(specialInfoState.data.rajasthan, rajasthanNew);
-      const national = mergeSpecialInfoTopics(specialInfoState.data.national, nationalNew);
-      const parsed = { rajasthan, national, updatedAt: Date.now() };
-      specialInfoState.data = parsed;
+    const runner = (async () => {
       try {
-        localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed));
-      } catch (e) {}
-      renderSpecialInfoTopics();
-      if (statusEl) {
-        const total = rajasthan.length + national.length;
-        statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
-      }
-    } catch (err) {
-      const existingTotal =
-        (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
-      if (statusEl) {
-        statusEl.textContent =
-          existingTotal > 0 ? `ऑफ़लाइन कैश सक्रिय (${existingTotal} टॉपिक्स)` : 'सिंक विफल — 🔄 रिफ्रेश दबाएं';
-      }
-      if (existingTotal === 0) {
+        const [rajRes, natRes] = await Promise.allSettled([
+          fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.rajasthan),
+          fetchSpecialDocTabHtml(SPECIAL_INFO_TABS.national),
+        ]);
+
+        const rajasthanNew =
+          rajRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(rajRes.value) : [];
+        const nationalNew =
+          natRes.status === 'fulfilled' ? parseSpecialInfoTabHtml(natRes.value) : [];
+
+        if (rajasthanNew.length === 0 && nationalNew.length === 0) {
+          throw new Error('No topics parsed from Google Doc');
+        }
+
+        const rajasthan = mergeSpecialInfoTopics(specialInfoState.data.rajasthan, rajasthanNew);
+        const national = mergeSpecialInfoTopics(specialInfoState.data.national, nationalNew);
+        const parsed = { rajasthan, national, updatedAt: Date.now() };
+        specialInfoState.data = parsed;
+        try {
+          localStorage.setItem(SPECIAL_INFO_CACHE_KEY, JSON.stringify(parsed));
+        } catch (e) {}
         renderSpecialInfoTopics();
+        if (statusEl) {
+          const total = rajasthan.length + national.length;
+          statusEl.textContent = `✓ लाइव सिंक (${total} टॉपिक्स)`;
+        }
+      } catch (err) {
+        const existingTotal =
+          (specialInfoState.data.rajasthan?.length || 0) + (specialInfoState.data.national?.length || 0);
+        if (statusEl) {
+          statusEl.textContent =
+            existingTotal > 0 ? `ऑफ़लाइन कैश सक्रिय (${existingTotal} टॉपिक्स)` : 'सिंक विफल — 🔄 रिफ्रेश दबाएं';
+        }
+        if (existingTotal === 0) {
+          renderSpecialInfoTopics();
+        }
+      } finally {
+        if (isManual && btnEl) btnEl.textContent = '🔄 रिफ्रेश';
+        _specialInfoSyncInFlight = null;
       }
-    } finally {
-      if (isManual && btnEl) btnEl.textContent = '🔄 रिफ्रेश';
-    }
+    })();
+
+    _specialInfoSyncInFlight = runner;
+    return runner;
   }
 
   function initSpecialInfoSection() {
@@ -6720,31 +6815,37 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    const pool = [];
+    const buckets = [];
     const selectedNames = [];
+    const db = AppState.db || {};
+    const gk = db.rajasthan_gk || {};
     validKeys.forEach(k => {
-      const qs = getQuestionsForSubjectKey(k);
-      if (qs.length > 0) {
-        pool.push(...qs);
+      const sub = gk[k] || (k === 'science' ? db.science : null) || (k === 'computer' ? db.computer : null);
+      let hasQ = false;
+      if (sub && Array.isArray(sub.chapters)) {
+        sub.chapters.forEach(ch => {
+          if (Array.isArray(ch.questions) && ch.questions.length > 0) {
+            buckets.push(ch.questions);
+            hasQ = true;
+          }
+        });
+      }
+      if (hasQ) {
         const meta = CUSTOM_TEST_CATALOG.find(m => m.key === k);
         if (meta) selectedNames.push(meta.name.replace(/^\d+\.\s*/, ''));
       }
     });
 
-    if (pool.length === 0) {
+    if (buckets.length === 0) {
       showToast('⚠️ चयनित GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
-    const sanitizedPool = [];
-    for (let i = 0; i < pool.length; i++) {
-      const rep = validateAndRepairQuestion(pool[i]);
-      if (rep) sanitizedPool.push(rep);
+    const selected = sampleAndValidateRapidQuestions(buckets, customTestState.questionCount || 20);
+    if (selected.length === 0) {
+      showToast('⚠️ चयनित GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
+      return;
     }
-
-    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
-    const targetCount = Math.min(customTestState.questionCount || 20, shuffled.length);
-    const selected = shuffled.slice(0, targetCount);
 
     const minutes = Math.max(5, Math.round(selected.length * 0.5));
     const titleLabel = `📝 GK कस्टम टेस्ट (${selected.length} प्रश्न • ${minutes} मिनट)`;
@@ -6762,34 +6863,90 @@ async function downloadAllSelectedBundles() {
     });
   }
 
+  // Fast O(K) random sampler + validator for Rapid-Fire modes (avoids validating/sorting 22,000+ questions on click!)
+  function sampleAndValidateRapidQuestions(buckets, targetCount) {
+    const validBuckets = buckets.filter(arr => Array.isArray(arr) && arr.length > 0);
+    if (validBuckets.length === 0) return [];
+    let totalLen = 0;
+    const prefix = new Array(validBuckets.length);
+    for (let i = 0; i < validBuckets.length; i++) {
+      totalLen += validBuckets[i].length;
+      prefix[i] = totalLen;
+    }
+    if (totalLen === 0) return [];
+
+    const getAt = (globalIdx) => {
+      let lo = 0, hi = prefix.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (globalIdx < prefix[mid]) hi = mid;
+        else lo = mid + 1;
+      }
+      const base = lo === 0 ? 0 : prefix[lo - 1];
+      return validBuckets[lo][globalIdx - base];
+    };
+
+    const selected = [];
+    const seenIndices = new Set();
+    const want = Math.min(targetCount, totalLen);
+    const maxAttempts = Math.min(totalLen * 2, want * 6 + 60);
+    let attempts = 0;
+
+    while (selected.length < want && attempts < maxAttempts && seenIndices.size < totalLen) {
+      attempts++;
+      const idx = Math.floor(Math.random() * totalLen);
+      if (seenIndices.has(idx)) continue;
+      seenIndices.add(idx);
+      const qRaw = getAt(idx);
+      if (!qRaw || typeof qRaw !== 'object') continue;
+      // Fast path: already-clean bundled question with 4 options & valid index needs zero heavy repair
+      if (Array.isArray(qRaw.options) && qRaw.options.length === 4 && (qRaw.question || qRaw.q)) {
+        const cIdx = Number.isInteger(qRaw.correct_index) ? qRaw.correct_index
+          : (Number.isInteger(qRaw.correctIndex) ? qRaw.correctIndex
+            : (Number.isInteger(qRaw.answer_index) ? qRaw.answer_index : qRaw.ans));
+        if (Number.isInteger(cIdx) && cIdx >= 0 && cIdx < 4) {
+          selected.push({
+            ...qRaw,
+            question: qRaw.question || qRaw.q,
+            correct_index: cIdx,
+            correctIndex: cIdx
+          });
+          continue;
+        }
+      }
+      const rep = validateAndRepairQuestion(qRaw);
+      if (rep) selected.push(rep);
+    }
+    return selected;
+  }
+
   function startGkRapidFire(questionCount = 20) {
     const safeCount = questionCount === 50 ? 50 : 20;
-    const pool = [];
+    const buckets = [];
 
-    // Pull questions STRICTLY from the 6 core GK subjects (no CA, no LSA)
+    // Pull question buckets STRICTLY from the 6 core GK subjects (no CA, no LSA) without copying 10,000+ refs
+    const db = AppState.db || {};
+    const gk = db.rajasthan_gk || {};
     GK_CORE_SUBJECT_KEYS.forEach(key => {
-      const qs = getQuestionsForSubjectKey(key);
-      if (qs.length > 0) pool.push(...qs);
+      const sub = gk[key] || (key === 'science' ? db.science : null) || (key === 'computer' ? db.computer : null);
+      if (sub && Array.isArray(sub.chapters)) {
+        sub.chapters.forEach(ch => {
+          if (Array.isArray(ch.questions) && ch.questions.length > 0) buckets.push(ch.questions);
+        });
+      }
     });
 
-    if (pool.length === 0) {
+    if (buckets.length === 0) {
       showToast('⚠️ मुख्य GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
-    const sanitizedPool = [];
-    for (let i = 0; i < pool.length; i++) {
-      const rep = validateAndRepairQuestion(pool[i]);
-      if (rep) sanitizedPool.push(rep);
-    }
-
-    if (sanitizedPool.length === 0) {
+    const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
+    if (selected.length === 0) {
       showToast('⚠️ मुख्य GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
-    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
     // Generous revision time limit: 1 minute per question (20 questions -> 20 min, 50 questions -> 50 min)
     const durationMinutes = Math.max(10, selected.length);
 
@@ -6823,36 +6980,29 @@ async function downloadAllSelectedBundles() {
     const safeCount = questionCount === 50 ? 50 : 20;
     const db = AppState.db || {};
     const lsaSubjects = db.lsa_subjects || {};
-    const pool = [];
+    const buckets = [];
 
-    // Pull questions STRICTLY from the 10 LSA Diploma Veterinary subjects (no GK, no CA)
+    // Pull question buckets STRICTLY from the 10 LSA Diploma Veterinary subjects without copying 9,600+ refs
     LSA_CORE_SUBJECT_KEYS.forEach(key => {
       const sub = lsaSubjects[key];
       if (sub && Array.isArray(sub.chapters)) {
         sub.chapters.forEach(ch => {
-          if (Array.isArray(ch.questions)) pool.push(...ch.questions);
+          if (Array.isArray(ch.questions) && ch.questions.length > 0) buckets.push(ch.questions);
         });
       }
     });
 
-    if (pool.length === 0) {
+    if (buckets.length === 0) {
       showToast('⚠️ LSA डिप्लोमा विषयों में प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
-    const sanitizedPool = [];
-    for (let i = 0; i < pool.length; i++) {
-      const rep = validateAndRepairQuestion(pool[i]);
-      if (rep) sanitizedPool.push(rep);
-    }
-
-    if (sanitizedPool.length === 0) {
+    const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
+    if (selected.length === 0) {
       showToast('⚠️ LSA डिप्लोमा विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
     }
 
-    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, Math.min(safeCount, shuffled.length));
     // Generous revision time limit: 1 minute per question (20 questions -> 20 min, 50 questions -> 50 min)
     const durationMinutes = Math.max(10, selected.length);
 
@@ -7157,18 +7307,18 @@ async function downloadAllSelectedBundles() {
 
   // ================= DAILY MIX / RAPID-FIRE REVISION =================
   function startRapidFireMix(questionCount = 10) {
-    const pool = [];
+    const buckets = [];
     const prefs = AppState.rapidFirePrefs || DEFAULT_RAPID_FIRE_SUBJECTS;
 
     // 1. Current Affairs
     if (prefs.national_ca && AppState.db.national_ca?.dates) {
       Object.values(AppState.db.national_ca.dates).forEach(d => {
-        if (d.questions) pool.push(...d.questions);
+        if (d && Array.isArray(d.questions) && d.questions.length > 0) buckets.push(d.questions);
       });
     }
     if (prefs.rajasthan_ca && AppState.db.rajasthan_ca?.dates) {
       Object.values(AppState.db.rajasthan_ca.dates).forEach(d => {
-        if (d.questions) pool.push(...d.questions);
+        if (d && Array.isArray(d.questions) && d.questions.length > 0) buckets.push(d.questions);
       });
     }
 
@@ -7176,7 +7326,7 @@ async function downloadAllSelectedBundles() {
     ['geography', 'history', 'art_culture', 'polity'].forEach(subKey => {
       if (prefs[subKey] && AppState.db.rajasthan_gk?.[subKey]?.chapters) {
         AppState.db.rajasthan_gk[subKey].chapters.forEach(c => {
-          if (c.questions) pool.push(...c.questions);
+          if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
         });
       }
     });
@@ -7185,13 +7335,13 @@ async function downloadAllSelectedBundles() {
     const sciChapters = AppState.db.rajasthan_gk?.science?.chapters || AppState.db.science?.chapters;
     if (prefs.science && Array.isArray(sciChapters)) {
       sciChapters.forEach(c => {
-        if (c.questions) pool.push(...c.questions);
+        if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
       });
     }
     const compChapters = AppState.db.rajasthan_gk?.computer?.chapters || AppState.db.computer?.chapters;
     if (prefs.computer && Array.isArray(compChapters)) {
       compChapters.forEach(c => {
-        if (c.questions) pool.push(...c.questions);
+        if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
       });
     }
 
@@ -7201,37 +7351,32 @@ async function downloadAllSelectedBundles() {
       lsaKeys.forEach(k => {
         if (prefs[`lsa_${k}`] && AppState.db.lsa_subjects[k]?.chapters) {
           AppState.db.lsa_subjects[k].chapters.forEach(c => {
-            if (c.questions) pool.push(...c.questions);
+            if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
           });
         }
       });
     }
 
-    if (pool.length === 0) {
+    if (buckets.length === 0) {
       showToast('⚠️ चयनित विषयों में प्रश्न उपलब्ध नहीं हैं। कृपया सेटिंग्स में कम से कम एक विषय चुनें!');
       return;
     }
 
-    // Sanitize and repair each question
-    const sanitizedPool = [];
-    for (let i = 0; i < pool.length; i++) {
-      const rep = validateAndRepairQuestion(pool[i]);
-      if (rep) sanitizedPool.push(rep);
+    // Instant O(K) sampling — picks and validates ONLY the requested 10/20 questions (<1ms!)
+    const selected = sampleAndValidateRapidQuestions(buckets, questionCount);
+    if (selected.length === 0) {
+      showToast('⚠️ चयनित विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
+      return;
     }
-
-    // Shuffle and pick requested count
-    const shuffled = [...sanitizedPool].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, questionCount);
 
     // Generous revision time limit: 1 minute per question (10 questions -> 10 min, 20 questions -> 20 min)
     const durationMinutes = Math.max(10, selected.length);
-    const activeSubNames = getActiveSelectedSubjectNames().slice(0, 3).join(', ');
 
     openQuizWorkspace({
       type: 'rapid_fire',
       subCategory: 'daily_mix',
       dateKey: null,
-      title: `⚡ दैनिक रैपिड-फायर (${questionCount} प्रश्न मिक्स - ${durationMinutes} मिनट)`,
+      title: `⚡ दैनिक रैपिड-फायर (${selected.length} प्रश्न मिक्स - ${durationMinutes} मिनट)`,
       questions: selected,
       durationMinutes: durationMinutes,
       autoStartTimer: true
@@ -7641,14 +7786,13 @@ async function downloadAllSelectedBundles() {
     }
     const bf = document.getElementById('workspace-bookmark-filters');
     if (bf && (!context || context.type !== 'bookmarks')) bf.style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
 
     enterFocusStudyMode();
     updateWorkspaceHeaderInfo();
-    updateTestStripScore();
 
-    setQuizView('mcq');
-    setQuizMode('practice');
+    setQuizView('mcq', true);
+    setQuizMode('practice', true);
 
     const timerBar = document.getElementById('exam-timer-bar');
     if (timerBar) timerBar.style.display = 'flex';
@@ -7666,15 +7810,15 @@ async function downloadAllSelectedBundles() {
     renderQuizContent();
   }
 
-  function setQuizView(view) {
+  function setQuizView(view, skipRender = false) {
     AppState.quizView = view;
     document.querySelectorAll('[data-action="switch-quiz-view"]').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-view') === view);
     });
-    renderQuizContent();
+    if (!skipRender) renderQuizContent();
   }
 
-  function setQuizMode(mode) {
+  function setQuizMode(mode, skipRender = false) {
     AppState.quizMode = mode;
     document.querySelectorAll('[data-action="switch-quiz-mode"]').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
@@ -7716,7 +7860,7 @@ async function downloadAllSelectedBundles() {
     }
 
     updateTestStripScore();
-    renderQuizContent();
+    if (!skipRender) renderQuizContent();
   }
 
   function startExamTimer() {

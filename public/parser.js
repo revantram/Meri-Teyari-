@@ -373,7 +373,30 @@
     "चित्तौड़गढ़",
     "झालावाड़",
     "डूंगरपुर",
-    "बांसवाड़ा"
+    "बांसवाड़ा",
+    "धौलपुर",
+    "दौसा",
+    "सिरोही",
+    "बूंदी",
+    "बारां",
+    "करौली",
+    "प्रतापगढ़",
+    "राजसमंद",
+    "हनुमानगढ़",
+    "श्रीगंगानगर",
+    "झुंझुनूं",
+    "चूरू",
+    "जालोर",
+    "टोंक",
+    "सवाई माधोपुर",
+    "दूदू",
+    "फलोदी",
+    "बालोतरा",
+    "ब्यावर",
+    "सलूंबर",
+    "डीग",
+    "खैरथल-तिजारा",
+    "कोटपूतली-बहरोड़"
   ],
   "ranks": [
     "पहला स्थान",
@@ -1495,9 +1518,14 @@
     "क्रिकेट",
     "कुश्ती",
     "मुक्केबाजी",
+    "बॉक्सिंग",
     "तीरंदाजी",
     "शतरंज",
     "एथलेटिक्स",
+    "शॉटपुट",
+    "भाला फेंक",
+    "डिस्कस थ्रो",
+    "भारोत्तोलन",
     "पोलो"
   ],
   "sports_teams": [
@@ -1505,9 +1533,265 @@
     "दिल्ली कैवलरी टीम",
     "जोधपुर पोलो टीम",
     "जयपुर पोलो टीम",
-    "बेंगलुरु चैलेंजर्स",
-    "कोलकाता राइडर्स",
-    "आर्मी पोलो टीम"
+    "आर्मी पोलो टीम",
+    "मेयो कॉलेज पोलो टीम"
+  ],
+  "domestic_cricket_teams": [
+    "मुंबई",
+    "बड़ौदा",
+    "तमिलनाडु",
+    "पंजाब",
+    "कर्नाटक",
+    "विदर्भ",
+    "सौराष्ट्र",
+    "गुजरात",
+    "बंगाल",
+    "राजस्थान",
+    "दिल्ली",
+    "हरियाणा",
+    "केरल",
+    "मध्य प्रदेश"
+  ],
+  "intl_a_teams": [
+    "भारत 'ए'",
+    "पाकिस्तान 'ए'",
+    "श्रीलंका 'ए'",
+    "बांग्लादेश 'ए'",
+    "अफगानिस्तान 'ए'",
+    "ऑस्ट्रेलिया 'ए'",
+    "दक्षिण अफ्रीका 'ए'",
+    "न्यूजीलैंड 'ए'"
+  ],
+  "hockey_national_teams": [
+    "भारतीय पुरुष जूनियर हॉकी टीम",
+    "पाकिस्तान पुरुष जूनियर हॉकी टीम",
+    "जापान पुरुष जूनियर हॉकी टीम",
+    "दक्षिण कोरिया पुरुष जूनियर हॉकी टीम",
+    "मलेशिया पुरुष जूनियर हॉकी टीम",
+    "चीन पुरुष जूनियर हॉकी टीम"
+  ],
+  "designations_posts": [
+    "सेफगार्डिंग ऑफिसर",
+    "मुख्य चयनकर्ता",
+    "प्रमुख प्रशिक्षक (हेड कोच)",
+    "तकनीकी निदेशक",
+    "हाई परफॉर्मेंस डायरेक्टर",
+    "एथलीट आयोग अध्यक्ष",
+    "महासचिव",
+    "कोषाध्यक्ष",
+    "उपाध्यक्ष",
+    "प्रशासनिक समन्वयक",
+    "अनुशासन समिति प्रमुख",
+    "विशेष सलाहकार"
+  ],
+  "raj_police_stations": [
+    "चेचट थाना (कोटा ग्रामीण)",
+    "दरगाह थाना (अजमेर)",
+    "कालू थाना (बीकानेर)",
+    "अनोपगढ़ थाना (श्रीगंगानगर)",
+    "जैतसर थाना (श्रीगंगानगर)",
+    "महाजन थाना (बीकानेर)",
+    "रानीवाड़ा थाना (जालोर)",
+    "सांगानेर थाना (जयपुर)",
+    "उदयमंदिर थाना (जोधपुर)",
+    "हाथीपोल थाना (उदयपुर)",
+    "बड़ी सादड़ी थाना (चित्तौड़गढ़)",
+    "निवाई थाना (टोंक)"
+  ],
+  "defense_complexes": [
+    "डॉ. ए. पी. जे. अब्दुल कलाम मिसाइल कॉम्प्लेक्स, हैदराबाद",
+    "एकीकृत परीक्षण रेंज (ITR), चांदीपुर",
+    "एचएएल एयरोस्पेस कॉम्प्लेक्स, बेंगलुरु",
+    "डीआरडीओ रक्षा अनुसंधान भवन, नई दिल्ली",
+    "नौसेना विज्ञान एवं तकनीकी प्रयोगशाला, विशाखापट्टनम",
+    "विक्रम साराभाई अंतरिक्ष केंद्र, तिरुवनंतपुरम",
+    "आयुध अनुसंधान एवं विकास संस्थान, पुणे"
+  ],
+  "dual_medals": [
+    "स्वर्ण एवं रजत पदक",
+    "स्वर्ण एवं कांस्य पदक",
+    "रजत एवं कांस्य पदक",
+    "दो स्वर्ण पदक",
+    "दो रजत पदक",
+    "दो कांस्य पदक"
+  ],
+  "ai_frameworks_tools": [
+    "एसेन्ड (ASCEND)",
+    "बायो-जीपीटी (BioGPT)",
+    "अल्फाफोल्ड-3 (AlphaFold-3)",
+    "जीन-सेंस (GeneSense)",
+    "सेल-मैट्रिक्स (CellMatrix)",
+    "न्यूरो-मैप (NeuroMap)",
+    "मेड-विज़न (MedVision)"
+  ],
+  "optical_devices_tools": [
+    "गरुड़",
+    "त्रिनेत्र",
+    "दिव्यदृष्टि",
+    "नयन-प्रो",
+    "दृष्टि-एक्स",
+    "चक्षु-वी2",
+    "बाज़-ऑप्टिक्स"
+  ],
+  "supercomputers": [
+    "फ्रंटियर (Frontier)",
+    "एल कैपिटन (El Capitan)",
+    "औरोरा (Aurora)",
+    "फुगाकू (Fugaku)",
+    "ऐरावत (AIRAWAT)",
+    "परम सिद्धि-एआई"
+  ],
+  "sports_mascots": [
+    "नीलमणि",
+    "मौली",
+    "उज्ज्वला",
+    "वीरा",
+    "सवाज",
+    "धाकड़",
+    "तजस्विनी"
+  ],
+  "army_regiments": [
+    "असम रेजिमेंट",
+    "गोरखा राइफल्स",
+    "राजपूताना राइफल्स",
+    "सिख रेजिमेंट",
+    "जाट रेजिमेंट",
+    "मराठा लाइट इन्फैंट्री",
+    "डोगरा रेजिमेंट",
+    "मद्रास रेजिमेंट"
+  ],
+  "raj_rivers": [
+    "चंबल नदी",
+    "बनास नदी",
+    "लूनी नदी",
+    "माही नदी",
+    "गंभीर नदी",
+    "बाणगंगा नदी",
+    "घग्गर नदी",
+    "साबरमती नदी"
+  ],
+  "nat_rivers": [
+    "गंगा नदी",
+    "ब्रह्मपुत्र नदी",
+    "कोसी नदी",
+    "गंडक नदी",
+    "तीस्ता नदी",
+    "कालीगंडकी नदी",
+    "भोटेकोशी नदी",
+    "गोदावरी नदी"
+  ],
+  "raj_paintings": [
+    "पिछवाई चित्रकला",
+    "किशनगढ़ चित्रकला (बनी-ठनी)",
+    "फड़ चित्रकला",
+    "मेवाड़ चित्रकला",
+    "बूंदी चित्रकला",
+    "कोटा चित्रकला",
+    "शेखावाटी भित्ति चित्रकला"
+  ],
+  "indian_languages": [
+    "मेवाड़ी भाषा",
+    "मारवाड़ी भाषा",
+    "ढूंढाड़ी भाषा",
+    "हाड़ौती भाषा",
+    "वागड़ी भाषा",
+    "ब्रज भाषा",
+    "संस्कृत भाषा",
+    "अवधी भाषा"
+  ],
+  "star_ratings": [
+    "5-स्टार रेटिंग",
+    "4-स्टार रेटिंग",
+    "3-स्टार रेटिंग",
+    "2-स्टार रेटिंग",
+    "1-स्टार रेटिंग"
+  ],
+  "police_bands": [
+    "महिला पाइप बैंड",
+    "पुरुष ब्रास बैंड",
+    "केंद्रीय रिजर्व पुलिस बैंड",
+    "बीएसएफ ब्रास बैंड",
+    "आईटीबीपी पाइप बैंड",
+    "राजस्थान आर्म्ड कांस्टेबुलरी बैंड"
+  ],
+  "heritage_sites": [
+    "रंगपुर-शिवसागर ऐतिहासिक समूह",
+    "मेघालय के लिविंग रूट ब्रिज",
+    "माजुली नदी द्वीप धरोहर",
+    "बोरजुली साइट",
+    "अंबोली जैव विविधता साइट",
+    "अमीनपुर जैव विविधता साइट",
+    "लोथल प्राचीन बंदरगाह स्थल"
+  ],
+  "intl_provinces": [
+    "कोच्चि प्रांत",
+    "क्योटो प्रांत",
+    "ओसाका प्रांत",
+    "होक्काइडो प्रांत",
+    "फुकुओका प्रांत",
+    "नागासाकी प्रांत"
+  ],
+  "state_songs": [
+    "रोमिन रेलसेक ओंगचे",
+    "जया भारत जननीया तनुजाते",
+    "बंदे उत्कल जननी",
+    "जय जय महाराष्ट्र माझा",
+    "ओ मोर आपोनार देश",
+    "तमिल थाई वाझ्थु"
+  ],
+  "geo_monuments_raj": [
+    "आकलवुड फॉसिल्स पार्क, वेल्डेड टफ, मालानी समूह, बर कांग्लोमरेट, और स्टेमेटोलाइट पार्क",
+    "रामगढ़ क्रेटर, ग्रेट बाउंड्री फॉल्ट, भोजुंदा स्ट्रोमेटोलाइट पार्क और नेपराइट क्षेत्र",
+    "सेंद्रा ग्रेनाइट, किशनगढ़ नेफेलिन साइनाइट, जावर खदान और मालानी आग्नेय शैल",
+    "नाहरगढ़ पहाड़ी, आमेर क्वाट्र्जाइट, सांभर झील बेसिन और बयाना शैल समूह"
+  ],
+  "workbooks_visions": [
+    "सफर",
+    "उड़ान",
+    "दिशा",
+    "प्रगति",
+    "संकल्प",
+    "सप्तधारा विज़न",
+    "पंचप्रण विज़न",
+    "अमृतकाल विज़न"
+  ],
+  "fortnights_events": [
+    "प्रेरणा पखवाड़ा",
+    "सेवा पखवाड़ा",
+    "स्वच्छता पखवाड़ा",
+    "सुशासन पखवाड़ा",
+    "अंत्योदय पखवाड़ा",
+    "संकल्प पखवाड़ा"
+  ],
+  "cement_companies": [
+    "स्टार सीमेंट",
+    "अल्ट्राटेक सीमेंट",
+    "अंबुजा सीमेंट",
+    "श्री सीमेंट",
+    "डालमिया सीमेंट",
+    "जेके सीमेंट"
+  ],
+  "energy_companies": [
+    "रिन्यू पावर",
+    "अडानी ग्रीन एनर्जी",
+    "टाटा पावर रिन्यूएबल्स",
+    "अवाडा एनर्जी",
+    "एसीएमई सोलर",
+    "ग्रीनको एनर्जी"
+  ],
+  "tourist_facilities": [
+    "टूरिस्ट असिस्ट सेंटर",
+    "डिजिटल हेल्प डेस्क",
+    "पर्यटक सुरक्षा चौकी",
+    "ई-गाइड सूचना केंद्र",
+    "स्मार्ट यात्री सुविधा केंद्र"
+  ],
+  "language_centers": [
+    "फ्रेंच भाषा संस्कृति केंद्र",
+    "जर्मन भाषा संस्कृति केंद्र",
+    "जापानी भाषा संस्कृति केंद्र",
+    "स्पेनिश भाषा संस्कृति केंद्र",
+    "रूसी भाषा संस्कृति केंद्र"
   ],
   "countries": [
     "संयुक्त राज्य अमेरिका (USA)",
@@ -2511,7 +2795,27 @@
       .replace(/\s+/g, ' ')
       .trim();
 
-    // 0. HIGHEST-PRIORITY EXACT DOMAIN MATCHES ON ANSWER (prevent cross-domain traps!)
+    // 0. HIGHEST-PRIORITY EXACT DOMAIN MATCHES ON QUESTION & ANSWER (prevent cross-domain traps!)
+    // Posts / Designations (STRICTLY BEFORE athletes/leaders so "किस पद पर नियुक्त किया गया है?" NEVER gets player names!)
+    if ((/(?:किस\s*पद\s*पर|कौन[- ]?सा\s*पद|पद\s*पर\s*नियुक्त|किस\s*नए\s*पद|पद\s*सौंपा)/.test(qLow) && !/(?:किसे\s*नियुक्त|किसे\s*चुना|कौन\s*बने|कौन\s*बनी)/.test(qLow)) || /(?:सेफगार्डिंग\s*ऑफिसर|ऑफिसर$|डायरेक्टर$|निदेशक$|चयनकर्ता$|प्रशिक्षक$|महासचिव$|कोषाध्यक्ष$|समन्वयक$)/.test(aCore)) {
+      return "designations_posts";
+    }
+    // Police Stations (STRICTLY BEFORE organizations/cities so "किन दो थानों" NEVER gets regulatory boards!)
+    if (/(?:पुलिस\s*थानों|पुलिस\s*थाना|किन\s*दो\s*थानों|किस\s*थाने|सर्वश्रेष्ठ.*थानों)/.test(qLow) || /थाना(?:\s|$|\()/.test(aCore)) {
+      return "raj_police_stations";
+    }
+    // Defense / Missile Research Complexes & Venues (STRICTLY BEFORE missiles so "मिसाइल कॉम्प्लेक्स, हैदराबाद" NEVER gets missile names!)
+    if (/(?:मिसाइल\s*कॉम्प्लेक्स|एयरोस्पेस\s*कॉम्प्लेक्स|रक्षा\s*अनुसंधान\s*भवन|तकनीकी\s*प्रयोगशाला|अंतरिक्ष\s*केंद्र)/.test(aCore) || (/(?:कहाँ|कहां|किस\s*स्थान)/.test(qLow) && /(?:मिसाइल|डीआरडीओ|रक्षा|स्टार्टअप\s*विलेज|रेंज)/.test(qLow) && /(?:कॉम्प्लेक्स|रेंज|द्वीप|केंद्र|भवन|प्रयोगशाला|हैदराबाद|बेंगलुरु|चांदीपुर)/.test(aCore))) {
+      return "defense_complexes";
+    }
+    // Dual / Plural Medals ("रजत और कांस्य पदक") STRICTLY BEFORE single medals
+    if (/पदक/.test(aCore) && /(?:और|एवं|तथा)/.test(aCore)) {
+      return "dual_medals";
+    }
+    // Sports / Events Name (STRICTLY BEFORE athletes so "किस खेल में" / "किस खेल स्पर्धा" NEVER gets athlete names!)
+    if (/(?:किस\s*खेल\s*में|किस\s*खेल\s*स्पर्धा|किस\s*खेल\s*से\s*संबंधित|किस\s*खेल\s*के\s*खिलाड़ी|कौन[- ]?सा\s*खेल|खेल\s*से\s*जुड़े)/.test(qLow) && !/(?:किसने|किसे|कौन\s*बने|विजेता\s*कौन|किस\s*खिलाड़ी)/.test(qLow)) {
+      return "sports_names";
+    }
     // Specific named physical/institutional entities BEFORE generic fallbacks!
     if (/(?:टोल\s*प्लाजा|toll\s*plaza)/i.test(aCore)) return "toll_plazas";
     if (/(?:सोलर\s*पार्क|सौर\s*पार्क|ऊर्जा\s*पार्क)/i.test(aCore)) return "solar_parks";
@@ -2641,15 +2945,31 @@
     if (/(?:किला|दुर्ग|गढ़\b)/.test(aCore) && !/(?:जिला|उदयपुर|चित्तौड़गढ़\s*जिला)/.test(aCore)) {
       return "forts_monuments";
     }
-    // Sports Zones & Football / Cricket Teams
+    // Sports Zones & Football / Cricket / Hockey Teams
     if (/(?:ईस्ट\s*ज़ोन|वेस्ट\s*ज़ोन|नॉर्थ\s*ज़ोन|साउथ\s*ज़ोन|सेंट्रल\s*ज़ोन|किस\s*ज़ोन)/.test(aCore + ' ' + qLow)) {
       return "sports_zones";
     }
     if (/(?:मोहन\s*बागान|ईस्ट\s*बंगाल|बेंगलुरु\s*एफसी|एफसी(?=\s|$)|फुटबॉल\s*क्लब)/.test(aCore) || /(?:फुटबॉल\s*टूर्नामेंट|आईएफए\s*शील्ड|डूरंड\s*कप|संतोष\s*ट्रॉफी)/.test(qLow)) {
       return "football_clubs";
     }
-    if (/(?:क्रिकेट\s*टीम|शेष\s*भारत)/.test(aCore) || /(?:ईरानी\s*कप|रणजी\s*ट्रॉफी|टी-20\s*क्रिकेट.*किस\s*टीम)/.test(qLow)) {
+    if (/(?:'ए'|'a'|राइजिंग\s*स्टार्स)/i.test(aCore + ' ' + qLow) && /(?:टीम|क्रिकेट|एशिया\s*कप|खिताब)/.test(qLow)) {
+      return "intl_a_teams";
+    }
+    if (/हॉकी\s*टीम/.test(aCore) || (/(?:हॉकी)/.test(qLow) && /(?:किस\s*देश\s*की.*टीम|किस\s*टीम\s*ने)/.test(qLow))) {
+      return "hockey_national_teams";
+    }
+    if (/(?:सैयद\s*मुश्ताक\s*अली|विजय\s*हजारे|रणजी\s*ट्रॉफी|दलीप\s*ट्रॉफी|ईरानी\s*कप|टी[- ]?20\s*क्रिकेट.*किस\s*टीम)/.test(qLow)) {
+      return "domestic_cricket_teams";
+    }
+    if (/(?:क्रिकेट\s*टीम|शेष\s*भारत)/.test(aCore)) {
       return "cricket_teams";
+    }
+    // AI Frameworks & Optical Devices
+    if (/(?:एआई\s*फ्रेमवर्क|ai\s*फ्रेमवर्क|फ्रेमवर्क\s*विकसित)/i.test(qLow)) {
+      return "ai_frameworks_tools";
+    }
+    if (/(?:बाइनोक्युलर|दूरबीन|नाइट\s*विज़न)/i.test(qLow)) {
+      return "optical_devices_tools";
     }
     // Robots & Humanoids
     if (/(?:व्योममित्र|तियानगोंग|रोबोट|ह्यूमनॉइड)/.test(aCore) || /(?:ह्यूमनॉइड\s*रोबोट|महिला\s*रोबोट|किस\s*रोबोट)/.test(qLow)) {
@@ -2686,9 +3006,44 @@
     if (/(?:ऑरेंज\s*लाइन|पिंक\s*लाइन|टोडी\s*मोड़|प्रहलादपुरा)/.test(aCore) || (qLow.includes("मेट्रो") && qLow.includes("कहाँ से कहाँ"))) {
       return "metro_corridors";
     }
-    // Dams & Rivers
-    if (/(?:बांध|बैराज)/.test(aCore) || /(?:किस\s*बांध|कौन[- ]?सा\s*बांध)/.test(qLow)) {
+    // Dams & Rivers (handles BOTH बांध and बाँध + नदी पर / नदी बेसिन / किस नदी में!)
+    if (/(?:बांध|बाँध|बैराज)/.test(aCore) || /(?:किस\s*(?:बांध|बाँध)|कौन[- ]?सा\s*(?:बांध|बाँध))/.test(qLow)) {
       return "dams_rivers";
+    }
+    if (/(?:किस\s*नदी|नदी\s*बेसिन|नदी\s*पर)/.test(qLow) || /नदी/.test(aCore)) {
+      return isRajasthan ? "raj_rivers" : "nat_rivers";
+    }
+    // Specialized Current Affairs entities (preventing organizations fallback leaks!)
+    if (/सुपर\s*कंप्यूटर/.test(qLow)) return "supercomputers";
+    if (/शुभंकर|mascot/i.test(qLow)) return "sports_mascots";
+    if (/किस\s*रेजिमेंट|रेजिमेंट/.test(qLow + ' ' + aCore)) return "army_regiments";
+    if (/चित्रकला/.test(qLow + ' ' + aCore)) return "raj_paintings";
+    if (/भाषा\s*संस्कृति\s*केंद्र/.test(qLow + ' ' + aCore)) return "language_centers";
+    if (/(?:किस\s*भाषा\s*में|किस\s*भाषा|भाषा\s*में\s*निर्मित)/.test(qLow)) return "indian_languages";
+    if (/स्टार\s*रेटिंग|कौन[- ]?सी\s*रेटिंग/.test(qLow + ' ' + aCore)) return "star_ratings";
+    if (/पुलिस\s*बैंड|पाइप\s*बैंड|ब्रास\s*बैंड/.test(qLow + ' ' + aCore)) return "police_bands";
+    if (/भू-स्मारक/.test(qLow)) return "geo_monuments_raj";
+    if (/(?:बायोडायवर्सिटी\s*हेरिटेज\s*साइट|विश्व\s*धरोहर\s*संभावित|ऐतिहासिक\s*समूह)/.test(qLow + ' ' + aCore)) return "heritage_sites";
+    if (/किस\s*प्रांत|प्रांत$/.test(qLow + ' ' + aCore)) return "intl_provinces";
+    if (/राज्य\s*गीत|state\s*song/i.test(qLow)) return "state_songs";
+    if (/मौसम\s*संबंधी\s*घटना|हीटवेव\s*का\s*कारण/.test(qLow)) return "weather_events";
+    if (/(?:किन\s*खेल\s*स्पर्धाओं|किस\s*खेल\s*की\s*एथलीट|लॉन्ग\s*जंप|भाला\s*फेंक)/.test(qLow + ' ' + aCore)) return "sports_names";
+    if (/(?:एआई\s*अवतार|ai\s*अवतार)/i.test(qLow)) return "robots_ai";
+    if (/(?:सीमेंट\s*कंपनियों|सीमेंट\s*कंपनी)/.test(qLow) || /सीमेंट/.test(aCore)) return "cement_companies";
+    if (/(?:ऊर्जा\s*कंपनी|सौर\s*ऊर्जा.*कंपनी)/.test(qLow)) return "energy_companies";
+    if (/(?:सबसे\s*मूल्यवान\s*ब्रांड|किस\s*उद्यम\s*को|ब्रांड्ज़)/.test(qLow)) return "indian_companies";
+    if (/(?:किस\s*पखवाड़े|पखवाड़ा)/.test(qLow + ' ' + aCore)) return "fortnights_events";
+    if (/(?:किस\s*महोत्सव\s*का\s*आयोजन|अमृत\s*महोत्सव)/.test(qLow + ' ' + aCore)) return "festivals";
+    if (/(?:कार्यपुस्तिका|कौन[- ]?सा\s*विज़न|विज़न\s*पेश)/.test(qLow)) return "workbooks_visions";
+    if (/(?:पर्यटकों\s*की\s*सुरक्षा.*सुविधा|टूरिस्ट\s*असिस्ट)/.test(qLow + ' ' + aCore)) return "tourist_facilities";
+    if (/(?:पोकरण\s*में\s*किसका\s*परीक्षण|भार्गवास्त्र)/.test(qLow + ' ' + aCore)) return "defense_systems";
+    if (/(?:किस\s*राजस्थानी\s*फिल्म|फिल्म\s*का\s*वर्ल्ड\s*प्रीमियर)/.test(qLow)) return "movies";
+    if (/(?:नशीली\s*सुई|एचआईवी|ब्लूटूथिंग)/.test(qLow + ' ' + aCore)) return "diseases";
+    if (/(?:किस\s*प्रगतिशील\s*महिला\s*किसान|किस\s*मूर्तिकार|किस\s*कलाकार|किस\s*भारतीय\s*सहकारी\s*नेता|किन\s*तीन\s*व्यक्तियों|किन\s*दो\s*प्रमुख\s*हस्तियों)/.test(qLow)) {
+      return isRajasthan ? "raj_personalities" : "personalities";
+    }
+    if (/(?:किस\s*जिम्नास्ट|किस\s*खेल\s*विशेषज्ञ)/.test(qLow)) {
+      return isRajasthan ? "raj_athletes" : "athletes";
     }
     // Mountain Passes & Valleys
     if (/(?:दर्रा|घाटी)/.test(aCore) || /(?:किस\s*दर्रे|कौन[- ]?सा\s*दर्रा|किस\s*घाटी)/.test(qLow)) {
@@ -2793,7 +3148,7 @@
     if (aCore.includes("म्युनिसिपल") || aCore.includes("नगर निगम")) return "municipal_corp";
     if (aCore.includes("मोबाइल वैन") || aCore.includes("सचल चिकित्सा")) return "mobile_vans";
     if ((aCore.includes("मंत्रालय") || aCore.includes("विभाग")) && !aCore.includes("सचिव") && !aCore.includes("अधिकारी") && !aCore.includes("मंत्री")) return "ministry";
-    if (aCore.includes("मिसाइल")) return "missiles";
+    if (aCore.includes("मिसाइल") && !/(?:कॉम्प्लेक्स|केंद्र|भवन|विलेज|स्टार्टअप|रेंज|द्वीप|हैदराबाद|बेंगलुरु|ओडिशा)/.test(aCore) && !/(?:कहाँ|कहां|किस\s*स्थान|किस\s*शहर)/.test(qLow)) return "missiles";
     if (aCore.includes("आईएनएस") || aCore.includes("युद्धपोत") || aCore.includes("पनडुब्बी") || aCore.includes("सागर निधि")) return "submarines_ships";
     if (aCore.includes("गेंदों में") || aCore.includes("गेंद में") || aCore.includes("गेंदों")) return "balls_record";
     if (coreAns.includes("|") || (aLow.includes("पुरुष एकल") && aLow.includes("महिला एकल"))) return "dual_sports";
@@ -2903,7 +3258,12 @@
 
     // Specific domain checks to prevent city/politician fallback on specialized CA entities
     if (/(?:किस\s*खेल\s*से\s*संबंधित|किस\s*खेल\s*के\s*खिलाड़ी|कौन[- ]?सा\s*खेल|खेल\s*से\s*जुड़े|खेल\s*से\s*संबंध)/.test(qLow)) return "sports_names";
-    if (/(?:पोलो\s*टीम|किस\s*टीम\s*ने|कौन[- ]?सी\s*टीम\s*विजेता|टीम\s*ने\s*जीता)/.test(qLow) || /टीम$/.test(aCore)) return "sports_teams";
+    if (/(?:पोलो\s*टीम|पोलो\s*टूर्नामेंट)/.test(qLow + ' ' + aCore)) return "sports_teams";
+    if (/(?:किस\s*टीम\s*ने|कौन[- ]?सी\s*टीम\s*विजेता|टीम\s*ने\s*जीता)/.test(qLow)) {
+      if (/क्रिकेट|टी[- ]?20|वनडे|रणजी|ट्रॉफी/.test(qLow)) return "domestic_cricket_teams";
+      if (/हॉकी/.test(qLow)) return "hockey_national_teams";
+      return "country";
+    }
     if (/(?:किस\s*कमान|सैन्य\s*कमान|आर्मी\s*कमांड|दक्षिणी[- ]?पश्चिमी\s*कमान|उत्तरी\s*कमान|पूर्वी\s*कमान|पश्चिमी\s*कमान|मध्य\s*कमान)/.test(qLow + ' ' + aCore) && !/(?:कमांडर|जनरल|किसे\s*नियुक्त|कौन\s*बने)/.test(qLow)) return "army_commands";
     // A2. Target Conceptual Objectives / Features / Amendments (CHECK BEFORE schemes/अक्षय फंड so objective Qs NEVER get scheme names!)
     if (/(?:मुख्य\s*उद्देश्य\s*क्या|प्रमुख\s*उद्देश्य\s*क्या|उद्देश्य\s*क्या\s*है|क्या\s*मुख्य\s*विशेषता|प्रमुख\s*संशोधन|क्या\s*संशोधन\s*किया|क्या\s*प्रावधान|क्या\s*अर्थ\s*है|क्या\s*बदलाव)/.test(qLow) && aCore.length > 22) {
@@ -3004,19 +3364,20 @@
       return "world_leaders";
     }
 
-    // I0. If answer itself is a bare known Rajasthan District or Indian City on a location question, lock it immediately!
+    // I0. If answer itself is a bare known Rajasthan District or Indian City on a location/district question, lock it immediately!
     const knownRajDistsLower = new Set((DISTRACTORS.raj_district || []).map(d => d.toLowerCase()));
     const knownIndCitiesLower = new Set([...(DISTRACTORS.indian_cities_plain || []), "देहरादून", "शिमला", "पणजी", "रांची", "रायपुर", "भुवनेश्वर", "गंगटोक", "इंफाल", "अगरतला", "आइजोल", "कोहिमा", "ईटानगर", "शिलांग"].map(c => c.toLowerCase()));
-    if (/(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|जिला\s*कौन|किस\s*स्थान)/.test(qLow)) {
+    if (/(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान)/.test(qLow)) {
       if (knownRajDistsLower.has(aCore)) return "raj_district";
       if (knownIndCitiesLower.has(aCore)) return "indian_city";
     }
 
     // I. Target City / Venue / University / Location (ONLY when actually asking for a place! Word-bounded स्थान so राजस्थान से / संस्थान से NEVER match!)
-    if (/(?:कहाँ\s*आयोजित|कहाँ\s*पर|कहाँ\s*किया|कहाँ\s*स्थित|कहाँ\s*स्थापित|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*ज़िला|कौन[- ]?सा\s*जिला|जिला\s*कौन|किस\s*स्थान|(?<![\u0900-\u097F])स्थान\s*पर|(?<![\u0900-\u097F])स्थान\s*से|कहाँ\s*हुआ|कहाँ\s*शुरू|आयोजन\s*कहाँ|कहाँ\s*से\s*प्रारंभ|मेजबानी\s*भारत\s*के\s*किस\s*शहर|कहाँ(?=\s|$|\?))/.test(qLow) && !/(?:किसने|किसके\s*द्वारा|किसे|कौन\s*बने|उद्घाटन\s*किसने)/.test(qLow)) {
+    if (/(?:कहाँ\s*आयोजित|कहाँ\s*पर|कहाँ\s*किया|कहाँ\s*स्थित|कहाँ\s*स्थापित|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*ज़िला|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान|(?<![\u0900-\u097F])स्थान\s*पर|(?<![\u0900-\u097F])स्थान\s*से|कहाँ\s*हुआ|कहाँ\s*शुरू|आयोजन\s*कहाँ|कहाँ\s*से\s*प्रारंभ|मेजबानी\s*भारत\s*के\s*किस\s*शहर|कहाँ(?=\s|$|\?))/.test(qLow) && !/(?:किसने|किसके\s*द्वारा|किसे|कौन\s*बने|उद्घाटन\s*किसने)/.test(qLow)) {
       if (qLow.includes("ग्राम पंचायत") || qLow.includes("सरपंच") || aCore.includes("ग्राम पंचायत")) return "gram_panchayats";
       if (qLow.includes("गांव") || qLow.includes("गाँव") || aCore.includes("गांव") || aCore.includes("गाँव")) return "raj_villages";
       if (qLow.includes("पारंपरिक कला") || (qLow.includes("कला") && (qLow.includes("प्रसिद्ध") || qLow.includes("शिल्प")))) return "crafts_locations";
+      if (/(?:कॉम्प्लेक्स|प्रयोगशाला|रक्षा\s*अनुसंधान)/.test(aCore)) return "defense_complexes";
       if (qLow.includes("परीक्षण") && (qLow.includes("मिसाइल") || qLow.includes("रेंज") || aCore.includes("रेंज"))) return "testing_range";
       if (/(?:यूनिवर्सिटी|विश्वविद्यालय|विद्यापीठ|बिट्स\s*पिलानी|संग्रहालय|संस्थान|अनुसंधान\s*केंद्र)/.test(aCore)) return "universities_institutes";
       if (/(?:स्टेडियम|मंडपम|सभागार|कन्वेंशन|इंटरनेशनल\s*सेंटर)/.test(aCore)) return "stadiums_venues";
@@ -3486,37 +3847,41 @@
     }
 
     const qLowerPick = String(qText || '').toLowerCase();
-    const numMatch = numTemplateBase.match(/\b(\d+(?:\.\d+)?)\b/);
-    const isPureNum = /^\d+(?:\.\d+)?\s*(?:%|प्रतिशत)?$/.test(numTemplateBase);
-    const hasQtyUnit = /(?:वर्षगांठ|जयंती|स्थान|रैंक|पदक|करोड़|लाख|अरब|मिलियन|बिलियन|डॉलर|रुपये|₹|सीटें|सेवाएं|पौधे|गीगावाट|मेगावाट|शिक्षकों|पुलिसकर्मियों|खिलाड़ी|तीरंदाज|प्रतिशत|%|गेंद|रन|भाषा|परियोजना|इकाइयां|संस्करण|दिवस|दिन|माह|वर्ष|किलोमीटर|किमी|मीटर|एकड़|हेक्टेयर|टन|शहर|सदस्य|टापू|केंद्र|गांव|जिले|जिलों|वन\s*मित्र|अक्टूबर|नवंबर|दिसंबर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|वाँ|वां|वीं|वें|\bMAF\b|\bMLD\b|\bGW\b|\bMW\b)/i.test(numTemplateBase);
+    const numMatch = numTemplateBase.match(/(?<!\d)(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?!\d)/);
+    const isPureNum = /^\d+(?:,\d+)*(?:\.\d+)?\s*(?:%|प्रतिशत)?$/.test(numTemplateBase);
+    const hasQtyUnit = /(?:वर्षगांठ|जयंती|स्थान|रैंक|पदक|करोड़|लाख|अरब|मिलियन|बिलियन|डॉलर|रुपये|₹|सीटें|सेवाएं|पौधे|गीगावाट|मेगावाट|शिक्षकों|पुलिसकर्मियों|खिलाड़ी|तीरंदाज|प्रतिशत|%|गेंद|रन|भाषा|परियोजना|इकाइयां|संस्करण|दिवस|दिन|माह|वर्ष|किलोमीटर|किमी|मीटर|एकड़|हेक्टेयर|टन|शहर|सदस्य|टापू|केंद्र|गांव|गाँव|जिले|जिलों|ग्राम\s*पंचायत|विश्वविद्यालय|युद्धपोत|चीते|वन\s*मित्र|अक्टूबर|नवंबर|दिसंबर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|वाँ|वां|वीं|वें|\bMAF\b|\bMLD\b|\bGW\b|\bMW\b)/i.test(numTemplateBase);
     const asksQty = /(?:कितने|कितनी|कितना|लिंगानुपात|भंडार|सीमा|लागत|बजट|राशि|संख्या|प्रतिशत|रैंक|पायदान|कौन[- ]?सा\s*सदस्य)/.test(qLowerPick);
-    const isPureCurrencyOrQty = /^(?:₹|rs\.?|रुपये)?\s*\d+(?:[.,]\d+)?\s*(?:%|प्रतिशत|लाख|करोड़|हजार|अरब|मिलियन|बिलियन|डॉलर|रुपये|किमी|मीटर|किलोमीटर|वर्ष|दिन|माह|टन|हेक्टेयर|एकड़|गीगावाट|मेगावाट|कैमरे|सीटें|\/दिन|MAF|MLD|GW|MW)?$/i.test(numTemplateBase);
+    const isPureCurrencyOrQty = /^(?:कुल\s*)?(?:₹|rs\.?|रुपये)?\s*\d+(?:[.,]\d+)*\s*(?:%|प्रतिशत|लाख|करोड़|हजार|अरब|मिलियन|बिलियन|डॉलर|रुपये|किमी|मीटर|किलोमीटर|वर्ष|दिन|माह|टन|हेक्टेयर|एकड़|गीगावाट|मेगावाट|कैमरे|सीटें|चीते|युद्धपोत|गांव|गाँव|खिलाड़ी|ग्राम\s*पंचायतें|विश्वविद्यालयों|\/दिन|MAF|MLD|GW|MW)?$/i.test(numTemplateBase);
     const blockNumMutation =
-      (!isPureCurrencyOrQty && _NAMED_ENTITY_Q_RE.test(qLowerPick)) ||
+      (!isPureCurrencyOrQty && !asksQty && _NAMED_ENTITY_Q_RE.test(qLowerPick)) ||
       _ENTITY_NUMERIC_CODE_RE.test(numTemplateBase) ||
       (!isPureCurrencyOrQty && /^[^\d]{3,35}\s*[-–:]\s*\d+(?:\.\d+)?\s*%?/.test(numTemplateBase)) ||
       /(?:न्यूनतम|अधिकतम).*(?:न्यूनतम|अधिकतम)/.test(numTemplateBase);
     if (!blockNumMutation && numMatch && (isPureNum || isPureCurrencyOrQty || hasQtyUnit || asksQty)) {
       const rawNumStr = numMatch[1];
-      const isDecimal = rawNumStr.includes('.');
-      const n = parseFloat(rawNumStr);
+      const hasComma = rawNumStr.includes(',');
+      const numericClean = rawNumStr.replace(/,/g, '');
+      const isDecimal = numericClean.includes('.');
+      const n = parseFloat(numericClean);
       let deltas = [-5, 5, 10];
       if (isDecimal) deltas = n < 10 ? [-0.5, 0.5, 1.0, 1.5] : [-12.5, 14.2, -25.4].map(d => n < 50 ? d / 10 : d);
       else if (n <= 5) deltas = [1, 2, n > 1 ? -1 : 3];
       else if (n <= 15) deltas = [n > 2 ? -2 : 4, 2, 5];
-      else if (n <= 50) deltas = [-4, 4, 8];
-      else if (n <= 150) deltas = [-8, 8, n > 20 ? -15 : 15];
+      else if (n <= 60) deltas = [-4, 4, 8];
+      else if (n <= 250) deltas = [-12, 16, 28];
       else if (n >= 1900 && n <= 2050) deltas = [-2, -1, 1];
       else if (n >= 800 && n <= 1050) deltas = [-12, -5, 11];
+      else if (n >= 1000) deltas = [-250, 250, 500];
       else deltas = [-25, 25, 50];
       const dists = [];
-      const seen = new Set([rawNumStr]);
+      const seen = new Set([numericClean]);
       deltas.forEach(d => {
         const candVal = isDecimal ? Number((n + d).toFixed(1)) : Math.round(n + d);
-        const candStr = isDecimal ? candVal.toFixed(1) : String(candVal);
-        if (candVal > 0 && !seen.has(candStr)) {
-          seen.add(candStr);
-          const escapedNum = rawNumStr.replace(/\./g, '\\.');
+        const candPlain = isDecimal ? candVal.toFixed(1) : String(candVal);
+        const candStr = hasComma && !isDecimal ? candVal.toLocaleString('en-IN') : candPlain;
+        if (candVal > 0 && !seen.has(candPlain)) {
+          seen.add(candPlain);
+          const escapedNum = rawNumStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           dists.push(numTemplateBase.replace(new RegExp(`(?<!\\d)${escapedNum}(?!\\d)`, 'g'), candStr));
         }
       });
@@ -3966,6 +4331,33 @@
     // 16. Plain city/district distractors on specific named physical/institutional entities (टोल प्लाजा, सोलर पार्क, मॉडल, एयरबेस, संग्रहालय, केंद्र)
     if (hasCityDists && !ansIsCity && /(?:टोल\s*प्लाजा|सोलर\s*पार्क|सौर\s*पार्क|एयरबेस|रेलवे\s*स्टेशन|बायोलॉजिकल\s*पार्क|कला\s*केंद्र|साइंस\s*सेंटर|कॉन्स्टिट्यूशनल\s*क्लब|\s+मॉडल$|\s+क्षेत्र$|कॉलेज|पाइपलाइन|सरसों-राई)/.test(ans)) return true;
 
+    // 17. Organization fallback pool leaked onto non-organization answers (districts, police stations, dams, percentages, devices, AI frameworks)
+    const orgPoolSet = new Set(DISTRACTORS.organizations || []);
+    if (dists.filter(d => orgPoolSet.has(d)).length >= 2) {
+      const ansIsOrg = /(?:आयोग|बोर्ड|प्राधिकरण|बैंक|संस्थान|संगठन|निगम|परिषद|संघ|एजेंसी|कंपनी|फेडरेशन|विश्वविद्यालय|अकादमी|ब्यूरो|मंत्रालय|विभाग|समिति|फोर्स|बल|अलायंस|फाउंडेशन|ट्रस्ट|लिमिटेड|कॉर्पोरेशन|rbi|sebi|isro|drdo|who|imf|wto)/i.test(ans);
+      if (!ansIsOrg || /(?:जिला|थाना|थानों|शहर|गांव|गाँव|कहाँ|किस\s*पद|कौन[- ]?सा\s*पद|किस\s*खेल|बांध|बाँध|प्रतिशत|कितने|कितनी|बाइनोक्युलर|फ्रेमवर्क)/.test(qLow + ' ' + ans)) return true;
+    }
+
+    // 18. Fake / Polo team names leaked onto Cricket / Hockey / non-Polo team questions
+    if (dists.filter(d => /(?:पोलो\s*टीम|कोलकाता\s*राइडर्स|बेंगलुरु\s*चैलेंजर्स|दिल्ली\s*कैवलरी\s*टीम)/.test(d)).length >= 2 && !/पोलो/.test(qLow)) return true;
+
+    // 19. Missile distractors leaked onto location / complex / startup-village questions ("कहाँ किया?")
+    const missileSet = new Set(DISTRACTORS.missiles || []);
+    if (dists.filter(d => missileSet.has(d)).length >= 2 && (/(?:कहाँ|कहां|किस\s*स्थान|किस\s*शहर)/.test(qLow) || /(?:कॉम्प्लेक्स|केंद्र|भवन|रेंज|द्वीप|हैदराबाद|बेंगलुरु)/.test(ans))) return true;
+
+    // 20. Athlete names leaked onto Job Post / Designation / Sport Name / Numeric Count questions
+    const athleteSet = new Set([...(DISTRACTORS.athletes || []), ...(DISTRACTORS.raj_athletes || [])]);
+    if (dists.filter(d => athleteSet.has(d)).length >= 2 && (/(?:किस\s*पद|कौन[- ]?सा\s*पद|पद\s*पर\s*नियुक्त|किस\s*खेल\s*में|किस\s*खेल\s*स्पर्धा|कितने\s*खिलाड़ी|ऑफिसर|अधिकारी)/.test(qLow + ' ' + ans))) return true;
+
+    // 21. Dual/plural medal answer ("रजत और कांस्य पदक") with singular medal distractors OR score parenthetical stuffed into option
+    if (/पदक/.test(ans) && /(?:और|एवं)/.test(ans) && dists.every(d => !/(?:और|एवं)/.test(d))) return true;
+
+    // 22. Numeric count/percentage question ("कितने"/"कितनी") with non-numeric distractors
+    if (/(?:कितने|कितनी|कितना)/.test(qLow) && /\d/.test(ans) && dists.every(d => !/\d/.test(d))) return true;
+
+    // 23. Interrogative question pasted as a distractor option (ending with '?')
+    if (opts.some(o => /\?$/.test(o))) return true;
+
     return false;
   }
 
@@ -4014,6 +4406,20 @@
     if (sentShort.extracted && sentShort.shortened && sentShort.shortened !== cleanAns) {
       extraInfo = extraInfo ? `${extraInfo} | ${sentShort.extracted}` : sentShort.extracted;
       cleanAns = sentShort.shortened;
+    }
+
+    // Clean verbose dual-medal answer like "रजत (सिल्वर) और कांस्य (ब्रोंज) पदक (617 अंकों के साथ)" -> "रजत एवं कांस्य पदक" (moving extra info to note)
+    if (/पदक/.test(cleanAns) && /(?:और|एवं)/.test(cleanAns) && /\([^)]+\)/.test(cleanAns)) {
+      const scoreParen = cleanAns.match(/\(([^)]*(?:अंक|स्कोर|पॉइंट|में|साथ)[^)]*)\)/);
+      if (scoreParen && scoreParen[1]) {
+        extraInfo = extraInfo ? `${extraInfo} | ${scoreParen[1]}` : scoreParen[1];
+      }
+      const simplifiedMedal = cleanAns
+        .replace(/\s*\([^)]*\)/g, '')
+        .replace(/\s+और\s+/g, ' एवं ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (simplifiedMedal.length >= 8) cleanAns = simplifiedMedal;
     }
 
     // Strip asymmetric trailing postpositions ("द्वारा" / "के द्वारा" / "ने" / "को" / "में" / "से") from answer so it matches clean noun distractors

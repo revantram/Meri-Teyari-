@@ -7466,5 +7466,167 @@ body.auth-checking .mt-fast-scroll {
   color: #ffffff;
 }
 
+/* ============================================================================
+   COLD-START BLOCKING MINIMAL iOS LIQUID GLASS STARTUP SYNC OVERLAY (v6.4.3)
+   Matches Creamy Paper (#FDFBF7) Light Theme & True OLED (#000000) Dark Theme
+   ============================================================================ */
+body.startup-sync-blocking {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
+.mt-startup-sync-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(253, 251, 247, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.mt-startup-sync-overlay.is-fading-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mt-startup-sync-card {
+  width: 100%;
+  max-width: 290px;
+  padding: 28px 24px 26px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.86) 0%,
+      rgba(253, 251, 247, 0.78) 100%
+    );
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 20px 46px rgba(15, 23, 42, 0.11),
+    0 4px 12px rgba(30, 64, 175, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(30, 64, 175, 0.08);
+  transform: scale(1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mt-startup-sync-overlay.is-fading-out .mt-startup-sync-card {
+  transform: scale(0.96);
+}
+
+.mt-startup-icon-wrap {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mt-startup-ring-spinner {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(30, 64, 175, 0.15);
+  border-top-color: #1E40AF;
+  border-right-color: rgba(30, 64, 175, 0.42);
+  animation: mtSpinRing 0.95s linear infinite;
+  will-change: transform;
+}
+
+.mt-startup-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1E40AF 0%, #172554 100%);
+  color: #ffffff;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 8px 20px rgba(30, 64, 175, 0.32),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32);
+  user-select: none;
+}
+
+.mt-startup-title {
+  margin-top: 16px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.mt-startup-status {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #475569;
+  min-height: 20px;
+  transition: opacity 0.22s ease;
+}
+
+@keyframes mtSpinRing {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dark & True OLED (#000000) Theme Adaptation */
+[data-theme="dark"] .mt-startup-sync-overlay,
+[data-theme="oled"] .mt-startup-sync-overlay {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+[data-theme="dark"] .mt-startup-sync-card,
+[data-theme="oled"] .mt-startup-sync-card {
+  background: linear-gradient(
+      145deg,
+      rgba(22, 24, 32, 0.86) 0%,
+      rgba(12, 14, 20, 0.84) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .mt-startup-ring-spinner,
+[data-theme="oled"] .mt-startup-ring-spinner {
+  border-color: rgba(96, 165, 250, 0.18);
+  border-top-color: #60a5fa;
+  border-right-color: rgba(96, 165, 250, 0.45);
+}
+
+[data-theme="dark"] .mt-startup-title,
+[data-theme="oled"] .mt-startup-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .mt-startup-status,
+[data-theme="oled"] .mt-startup-status {
+  color: #94a3b8;
+}
+
 
 
