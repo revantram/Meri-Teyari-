@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.5';
-  const APP_BUILD_CODE = 64500;
+  const APP_VERSION = '6.4.6';
+  const APP_BUILD_CODE = 64600;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.4.3',
+        schemaVersion: '6.4.6',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1311,8 +1311,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.3' || idbOverlay.schemaVersion === '6.2.0');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.3');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.6');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.6');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -1803,15 +1803,23 @@ function init() {
     }
   }
 
-  // Runtime MCQ Sanitization & Saved-Question Healing Helpers (v6.1.0+)
+  // Runtime MCQ Sanitization & Saved-Question Healing Helpers (v6.4.6+)
   function sanitizeSingleQuestionRuntime(q, isRaj) {
     if (!q || typeof q !== 'object' || !Array.isArray(q.options)) return q;
     const parser = window.TaiyariParser;
     if (!parser) return q;
     let out = q;
     try {
+      const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
+      if (isCuratedNonCa && q.options.length === 4 && q.options.every(o => String(o || '').trim().length > 0)) {
+        if (Number.isInteger(Number(out.correct_index))) {
+          out.correct_index = Number(out.correct_index);
+          out.correctIndex = out.correct_index;
+        }
+        return out;
+      }
       if (typeof parser.validateAndSanitizeMCQ === 'function') {
-        out = parser.validateAndSanitizeMCQ(out) || out;
+        out = parser.validateAndSanitizeMCQ(out, !!isRaj) || out;
       }
       const needsHomog =
         typeof parser.needsOptionHomogenization === 'function' &&
@@ -8054,7 +8062,7 @@ async function downloadAllSelectedBundles() {
         .replace(/\r\n/g, '\n')
         .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
         .split('\n')
-        .map(l => l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim())
+        .map(l => l.replace(/^[ \t]*(?:[•▪➤→\-]+|\*(?!\*))[ \t]*/, '').trim())
         .filter(Boolean);
 
       splitLines.forEach(line => {
@@ -8089,9 +8097,10 @@ async function downloadAllSelectedBundles() {
 
   function formatNoteRichText(rawStr, maxHighlights = 3) {
     if (!rawStr) return '';
-    // 1. Escape raw HTML first for safety, then apply lightweight markdown bold/italic
+    // 1. Escape raw HTML first for safety, then apply lightweight markdown bold/italic (and strip any stray unpaired **)
     let html = escapeHtml(String(rawStr))
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*\*/g, '')
       .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
       .replace(/\n/g, '<br>');
 
@@ -8386,6 +8395,8 @@ async function downloadAllSelectedBundles() {
       }
     }
     if (!q || !Array.isArray(q.options) || q.options.length === 0) return;
+    // Always grade against the exact repaired/sanitized question shown in renderMcqs() so options & correct_index never drift!
+    q = validateAndRepairQuestion(q) || q;
 
     const selectedIdx = Number(optIdx);
     if (!Number.isInteger(selectedIdx) || selectedIdx < 0 || selectedIdx >= q.options.length) return;

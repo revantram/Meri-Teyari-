@@ -3305,9 +3305,9 @@
       return "chemicals_compounds";
     }
 
-    // C. Target Rank / Ordinal Position (Check BEFORE places/cities!)
+    // C. Target Rank / Ordinal Position (Check BEFORE places/cities! NEVER match location queries like "कहाँ स्थापित है?")
     const rankQRegex = /(?:कौन[- ]?सा\s*सबसे\s*बड़ा|कौन[- ]?सी\s*सबसे\s*बड़ी|कौन[- ]?सा\s*स्थान|कौन\s*से\s*स्थान|कौन[- ]?सी\s*रैंक|क्या\s*रैंक|किस\s*पायदान|रैंकिंग\s*में\s*भारत)/i;
-    if (rankQRegex.test(qLow) && !qLow.includes("किस स्थान पर") && !qLow.includes("स्थान से")) {
+    if (rankQRegex.test(qLow) && !qLow.includes("किस स्थान पर") && !qLow.includes("स्थान से") && !/(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले)/.test(qLow)) {
       return "ranks";
     }
 
@@ -4374,11 +4374,24 @@
       cIdx = (Number.isInteger(alt) && alt >= 0 && alt < opts.length) ? alt : 0;
     }
 
+    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
+    const hasFourDistinctOpts = opts.length === 4 && new Set(opts.map(o => o.toLowerCase())).size === 4 && opts.every(o => o.length > 0);
+    if (isCuratedNonCa && hasFourDistinctOpts) {
+      return {
+        ...q,
+        options: opts,
+        correct_index: cIdx,
+        correctIndex: cIdx
+      };
+    }
+
     // Reconcile correct_index against note first if note clearly names a different option (fixes drifted cache!)
+    // NEVER flip correct_index on negative/exclusion questions ("नहीं है", "असत्य", "शामिल नहीं") where the note mentions excluded wrong options!
+    const isNegativeQuestion = /(?:नहीं\s+है|नहीं\s+था|नहीं\s+थी|नहीं\s+हैं|शामिल\s+नहीं|असत्य|असंगत|असुमेलित|गलत\s+कथन|कौन[- ]?सा\s+गलत|इनमें\s+से\s+नहीं)/.test(questionText);
     const rawNote = String(q.note || q.explanation || '').trim();
     const firstNoteLine = rawNote.split('\n')[0].replace(/^नोट\s*[:：]\s*/i, '').replace(/^\*+\s*/, '').trim();
     const normMatch = s => String(s || '').toLowerCase().replace(/[\s\.\,\(\)\'\"‘’“”।:\-–—]+/g, '');
-    if (firstNoteLine.length >= 2 && opts[cIdx]) {
+    if (!isNegativeQuestion && firstNoteLine.length >= 2 && opts[cIdx]) {
       const ansN = normMatch(opts[cIdx]);
       const noteN = normMatch(firstNoteLine);
       const isCompositeOpt = /उपरोक्त|दोनों|सभी|इनमें से कोई नहीं/.test(opts[cIdx]);
@@ -4432,9 +4445,18 @@
 
     const probeQ = { ...q, options: opts, correct_index: cIdx };
     const strictCheck = validateMCQStrict(probeQ);
-    const needsRebuild = needsOptionHomogenization(probeQ, isRajasthan) || !strictCheck.valid;
+    let needsRebuild = needsOptionHomogenization(probeQ, isRajasthan) || !strictCheck.valid;
     let finalOpts = [];
     let finalIdx = cIdx;
+
+    // Never overwrite valid existing options with generic "organizations" fallback if the question/answer is NOT an organization!
+    if (needsRebuild && opts.length === 4) {
+      const probeCat = classifySemanticCategory(questionText, cleanAns, isRajasthan);
+      const isGenuineOrg = /(?:आयोग|बोर्ड|प्राधिकरण|बैंक|संस्थान|संगठन|निगम|परिषद|संघ|एजेंसी|कंपनी|फेडरेशन|विश्वविद्यालय|अकादमी|ब्यूरो|मंत्रालय|विभाग|समिति|फोर्स|बल|अलायंस|फाउंडेशन|ट्रस्ट|लिमिटेड|कॉर्पोरेशन|rbi|sebi|isro|drdo|who|imf|wto)/i.test(questionText + ' ' + cleanAns);
+      if (probeCat === 'organizations' && !isGenuineOrg && new Set(opts.map(o => o.toLowerCase())).size === 4) {
+        needsRebuild = false;
+      }
+    }
 
     if (needsRebuild) {
       const cat = classifySemanticCategory(questionText, cleanAns, isRajasthan);
@@ -4685,7 +4707,7 @@
     }
 
     // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a SINGLE parenthetical >= 2 chars)
-    // NEVER break multi-item paired mappings like "प्याज (अलवर), आम (बांसवाड़ा), किन्नू (श्रीगंगानगर)"!
+    // NEVER break chemical formulas like Ca(OH)2, Mg(OH)2, Al2(SO4)3 or multi-item paired mappings like "प्याज (अलवर), आम (बांसवाड़ा)"!
     const parenIndices = [];
     opts.forEach((o, idx) => {
       if (/\([^)]{2,}\)/.test(o)) parenIndices.push(idx);
@@ -4693,8 +4715,9 @@
     if (parenIndices.length === 1) {
       const pIdx = parenIndices[0];
       const orig = opts[pIdx];
+      const isChemicalFormula = /[A-Za-z0-9]\([A-Za-z0-9]+\)\d?/.test(orig);
       const allParenGroups = orig.match(/\([^)]+\)/g) || [];
-      if (allParenGroups.length === 1) {
+      if (!isChemicalFormula && allParenGroups.length === 1) {
         const m = orig.match(/\s*\(([^)]{2,})\)/);
         const stripped = orig.replace(/\s*\([^)]{2,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
         if (stripped.length >= 3) {
@@ -5588,6 +5611,7 @@
     }
 
     const isRajFinal = qLower.includes("राजस्थान") || (q.category && q.category.includes("raj"));
+    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
     const repairedBase = {
       ...q,
       question: questionText,
@@ -5598,6 +5622,9 @@
       explanation: finalNote,
       one_liner: `${questionText} ➔ **${uniqueOpts[cIdx]}**`
     };
+    if (isCuratedNonCa && repairedBase.options.length === 4) {
+      return repairedBase;
+    }
     return homogenizeQuestionOptions(repairedBase, isRajFinal);
   }
 
