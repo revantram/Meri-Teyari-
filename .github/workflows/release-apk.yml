@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.4.8)
+name: Build & Release Android APK (v6.4.9)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.4.8)'
+        description: 'Release tag name (e.g., v6.4.9)'
         required: false
-        default: 'v6.4.8'
+        default: 'v6.4.9'
 
 permissions:
   contents: write
@@ -179,21 +179,21 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.4.7 = 64700+ -> v6.4.8 = 64800 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.8' }}"
+          # Matches prior scheme: v6.4.8 = 64800+ -> v6.4.9 = 64900 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.4.9' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
             const major = parts[0] || 6;
             const minor = parts[1] || 4;
-            const patch = parts[2] || 8;
+            const patch = parts[2] || 9;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(64800 + runOffset, base + runOffset));
+            console.log(Math.max(64900 + runOffset, base + runOffset));
           ")"
-          if [ "${APK_VERSION_CODE}" -le 64700 ]; then
-            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64700 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.7)!"
+          if [ "${APK_VERSION_CODE}" -le 64800 ]; then
+            echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64800 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.8)!"
             exit 1
           fi
           echo "RELEASE_TAG=${RAW_TAG}" >> "${GITHUB_ENV}"
@@ -258,9 +258,10 @@ jobs:
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
             ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
-            - ✅ **सटीक उत्तर मिलान व सही विकल्प**: 460+ LSA, राजस्थान GK और करेंट अफेयर्स प्रश्नों के असंगत विकल्प, अधूरे प्रश्न और रैंकिंग/संस्थान त्रुटियाँ पूरी तरह सुधारी गईं
-            - 🛡️ **रनटाइम विकल्प व उत्तर सुरक्षा**: अब किसी भी प्रश्न के विकल्प खुलते समय नहीं बदलेंगे और चयन करने पर हमेशा सही उत्तर ही हरा (Green) दिखेगा
-            - 📝 **स्वच्छ नोट फॉर्मेटिंग**: नोट बॉक्स में दिखने वाले अनावश्यक `**` चिह्न पूरी तरह हटाए गए
+            - 📄 **2-कॉलम स्मार्ट PDF डाउनलोड**: महत्वपूर्ण जानकारी (विशेष संग्रह) की PDF अब एक पेज पर 2 कॉलम में, साफ इंडेंटेशन व उसी कॉलम में फिट होने वाली सारणी (Table) के साथ डाउनलोड होगी जिससे पेज कम लगेंगे
+            - 🩺 **सभी 10 LSA विषयों में बड़ा सुधार**: करीब 2,000 प्रश्नों की भाषा सुधारी गई, 1,000+ प्रश्नों के बेमेल ऑप्शन सही किए गए और मेडिसिन अध्याय-14 की शिफ्ट हो चुकी दवाओं की सूची पूरी तरह ठीक की गई
+            - ⭐ **स्मूद बुकमार्क व सिंगल ब्लू स्क्रॉलबार**: बुकमार्क करने पर स्क्रीन के ऊपर-नीचे खिसकने की समस्या खत्म की गई और डुप्लीकेट ग्रे स्क्रॉलबार हटाकर केवल ब्लू स्क्रॉलबार रखा गया
+            - 📊 **साफ-सुथरा डैशबोर्ड इतिहास**: टेस्ट इतिहास कार्ड से लंबी विषय सूची हटाकर नीचे केवल तारीख और समय दिखाया गया है
             - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk

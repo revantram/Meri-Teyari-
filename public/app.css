@@ -5825,6 +5825,25 @@ body.audio-mini-player-active .main-container {
   font-size: 14.2px;
   line-height: 1.72;
   color: var(--text-main);
+  padding-left: 18px;
+  margin-top: 2px;
+}
+
+.si-point > .si-point-body:first-child {
+  position: relative;
+  padding-left: 18px;
+  margin-top: 0;
+}
+
+.si-point > .si-point-body:first-child::before {
+  content: '•';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .si-point-sublist {

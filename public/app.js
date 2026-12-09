@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.8';
-  const APP_BUILD_CODE = 64800;
+  const APP_VERSION = '6.4.9';
+  const APP_BUILD_CODE = 64900;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.4.8',
+        schemaVersion: '6.4.9',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1311,8 +1311,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.8');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.8');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.9');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.9');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -11406,8 +11406,8 @@ ${cardsHtml}  </div>
     font-weight: 800;
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 1px;
+    gap: 5px;
+    margin-bottom: 2px;
     line-height: 1.35;
     color: #1d4ed8;
   }
@@ -11415,6 +11415,7 @@ ${cardsHtml}  </div>
     content: '•';
     font-size: 11px;
     line-height: 1;
+    flex-shrink: 0;
   }
   .si-point.si-pt-0 .si-point-label { color: #1d4ed8; }
   .si-point.si-pt-1 .si-point-label { color: #7c3aed; }
@@ -11422,9 +11423,26 @@ ${cardsHtml}  </div>
   .si-point.si-pt-3 .si-point-label { color: #b45309; }
   .si-point-body {
     font-size: 9.4px;
-    line-height: 1.44;
+    line-height: 1.46;
     color: #0f172a;
+    padding-left: 14px;
+    margin-top: 1.5px;
     word-break: break-word;
+  }
+  .si-point > .si-point-body:first-child {
+    position: relative;
+    padding-left: 14px;
+    margin-top: 0;
+  }
+  .si-point > .si-point-body:first-child::before {
+    content: '•';
+    position: absolute;
+    left: 2px;
+    top: 0;
+    color: #2563eb;
+    font-weight: 800;
+    font-size: 10.5px;
+    line-height: 1.4;
   }
   .si-subcat-card {
     border-radius: 7px;
@@ -11485,30 +11503,36 @@ ${cardsHtml}  </div>
     font-weight: 700;
   }
   .si-table-card {
-    column-span: all;
-    -webkit-column-span: all;
-    margin: 6px 0;
+    margin: 5px 0 7px 0;
+    width: 100%;
+    max-width: 100%;
     break-inside: avoid;
     page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
   .si-table-scroll {
     overflow: visible !important;
     width: 100%;
+    max-width: 100%;
   }
   table {
     width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto;
     border-collapse: collapse;
     margin: 4px 0;
-    font-size: 8.8px;
-    line-height: 1.35;
+    font-size: 8.1px;
+    line-height: 1.32;
     break-inside: avoid;
     page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
   th, td {
     border: 1px solid #cbd5e1 !important;
-    padding: 3.5px 6px !important;
+    padding: 3px 4px !important;
     text-align: left;
     vertical-align: top;
+    overflow-wrap: anywhere;
     word-break: break-word;
   }
   th {
