@@ -1119,6 +1119,8 @@ public class MainActivity extends Activity {
         // Hardware acceleration is already enabled at Activity level in AndroidManifest.xml.
         // Avoid LAYER_TYPE_HARDWARE on WebView itself to prevent extra offscreen GPU texture copies & scroll lag.
         mWebView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+        mWebView.setVerticalScrollBarEnabled(false);
+        mWebView.setHorizontalScrollBarEnabled(false);
         setContentView(mWebView);
 
         AudioPlaybackService.setPlaybackListener(new AudioPlaybackService.PlaybackListener() {

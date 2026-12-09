@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.4.7';
-  const APP_BUILD_CODE = 64700;
+  const APP_VERSION = '6.4.8';
+  const APP_BUILD_CODE = 64800;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.4.7',
+        schemaVersion: '6.4.8',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1311,8 +1311,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.7');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.7');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.4.8');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.4.8');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -3276,6 +3276,7 @@ async function downloadAllSelectedBundles() {
     document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
     const isReadingNotes = tabId === 'tab-notes' && Boolean(window.MTNotes && window.MTNotes.isReadingChapter && window.MTNotes.isReadingChapter());
     document.body.classList.toggle('notes-reader-active', isReadingNotes);
+    document.body.classList.remove('special-info-reader-active');
     if (pushHistory && tabId !== 'tab-ca') {
       try { history.pushState({ screen: 'tab', tabId }, ''); } catch(e) {}
     }
@@ -5359,6 +5360,7 @@ async function downloadAllSelectedBundles() {
     const pageEl = document.getElementById(pageId);
     if (!pageEl) return;
     document.body.classList.remove('notes-reader-active');
+    document.body.classList.toggle('special-info-reader-active', pageId === 'view-special-info-reader');
     closeAllModals();
     stopTimerBar();
     exitFocusStudyMode();
@@ -5385,6 +5387,7 @@ async function downloadAllSelectedBundles() {
   let specialInfoState = {
     activeCat: 'rajasthan',
     data: { rajasthan: [], national: [], updatedAt: 0 },
+    currentTopic: null,
   };
 
   function stripSpecialLeadingNumber(text) {
@@ -7866,6 +7869,7 @@ async function downloadAllSelectedBundles() {
 
   function openQuizWorkspace(context, pushHistory = true) {
     closeSettingsDrawer();
+    document.body.classList.remove('special-info-reader-active');
     AppState.activeContext = context;
     AppState.examAnswers = {};
     celebratedCorrectKeys.clear();
@@ -8713,18 +8717,34 @@ async function downloadAllSelectedBundles() {
           const titleEl = document.getElementById('special-reader-title');
           const bodyEl = document.getElementById('special-info-reader-body');
           const cleanTitle = stripSpecialLeadingNumber(topic.title);
+          const categoryLabel = cat === 'rajasthan' ? 'राजस्थान विशेष संग्रह' : 'राष्ट्रीय एवं अंतरराष्ट्रीय';
+          const displayTitle = `${idx + 1}. ${cleanTitle}`;
+          const topicHtml =
+            topic.html ||
+            '<div class="si-intro-card" style="text-align:center;color:var(--text-muted);">इस टॉपिक में अभी कोई सामग्री उपलब्ध नहीं है।</div>';
           if (catEl) catEl.textContent = cat === 'rajasthan' ? '🏰 राजस्थान विशेष संग्रह' : '🌐 राष्ट्रीय एवं अंतरराष्ट्रीय';
-          if (titleEl) titleEl.textContent = `${idx + 1}. ${cleanTitle}`;
+          if (titleEl) titleEl.textContent = displayTitle;
           if (bodyEl) {
-            bodyEl.innerHTML =
-              topic.html ||
-              '<div class="si-intro-card" style="text-align:center;color:var(--text-muted);">इस टॉपिक में अभी कोई सामग्री उपलब्ध नहीं है।</div>';
+            bodyEl.innerHTML = topicHtml;
           }
+          specialInfoState.currentTopic = {
+            cat,
+            idx,
+            title: displayTitle,
+            cleanTitle,
+            categoryLabel,
+            html: topicHtml,
+          };
           openSubPage('view-special-info-reader', 'special_info_reader');
         }
         break;
       }
+      case 'download-special-info-pdf': {
+        downloadActiveSpecialInfoPdf();
+        break;
+      }
       case 'close-special-info-reader': {
+        specialInfoState.currentTopic = null;
         openSpecialInfoHub(false);
         break;
       }
@@ -9169,7 +9189,7 @@ async function downloadAllSelectedBundles() {
       }
       case 'toggle-bookmark': {
         const qId = el.getAttribute('data-qid');
-        toggleBookmark(qId);
+        toggleBookmark(qId, el);
         break;
       }
       case 'scroll-to-question': {
@@ -9988,17 +10008,48 @@ async function downloadAllSelectedBundles() {
     openSubjectDetail(subjId);
   }
 
-  function toggleBookmark(qId) {
-    const q = AppState.activeContext.questions.find(item => item.id === qId);
+  function findQuestionForBookmark(qId) {
+    if (!qId) return null;
+    if (AppState.activeContext && Array.isArray(AppState.activeContext.questions)) {
+      const hit = AppState.activeContext.questions.find(item => item && item.id === qId);
+      if (hit) return hit;
+    }
+    if (AppState.bookmarks && AppState.bookmarks[qId]) {
+      return AppState.bookmarks[qId];
+    }
+    const caKeys = ['national_ca', 'rajasthan_ca'];
+    for (let i = 0; i < caKeys.length; i++) {
+      const cat = AppState.db && AppState.db[caKeys[i]];
+      if (cat && cat.dates) {
+        const dates = Object.values(cat.dates);
+        for (let j = 0; j < dates.length; j++) {
+          const qs = dates[j] && dates[j].questions;
+          if (Array.isArray(qs)) {
+            const hit = qs.find(item => item && item.id === qId);
+            if (hit) return hit;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function toggleBookmark(qId, triggerBtn) {
+    const q = findQuestionForBookmark(qId);
     if (!q) return;
+
+    const prevScrollY = window.scrollY || window.pageYOffset || 0;
+    let isNowBookmarked = false;
 
     if (AppState.bookmarks[qId]) {
       delete AppState.bookmarks[qId];
       _sessionRemovedBookmarkIds.add(qId);
+      isNowBookmarked = false;
     } else {
       // Auto tag based on context
       let tag = 'gk';
-      if (AppState.activeContext.type === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_')))) {
+      const ctxType = AppState.activeContext ? AppState.activeContext.type : '';
+      if (ctxType === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_')))) {
         tag = 'ca';
       } else if (q.id && q.id.startsWith('COMP_')) {
         tag = 'computer';
@@ -10007,9 +10058,32 @@ async function downloadAllSelectedBundles() {
       }
       _sessionRemovedBookmarkIds.delete(qId);
       AppState.bookmarks[qId] = Object.assign({}, q, { bookmarkTag: tag });
+      isNowBookmarked = true;
     }
+
     saveBookmarks();
-    renderQuizContent();
+
+    // Update bookmark button(s) in-place WITHOUT calling renderQuizContent()
+    // so the MCQ list DOM is never destroyed/rebuilt and scroll position never jumps.
+    const allBtns = document.querySelectorAll('.mcq-bookmark-btn[data-qid]');
+    for (let i = 0; i < allBtns.length; i++) {
+      const btn = allBtns[i];
+      if (btn.getAttribute('data-qid') === String(qId)) {
+        btn.classList.toggle('bookmarked', isNowBookmarked);
+        btn.textContent = isNowBookmarked ? '★' : '☆';
+        btn.setAttribute('aria-pressed', isNowBookmarked ? 'true' : 'false');
+        btn.title = isNowBookmarked ? 'बुकमार्क हटाएं' : 'बुकमार्क करें';
+      }
+    }
+
+    if (triggerBtn && typeof triggerBtn.blur === 'function') {
+      triggerBtn.blur();
+    }
+
+    // Defensive scroll lock: prevent mobile browsers/WebView from auto-scrolling on tap/focus
+    if (Math.abs((window.scrollY || window.pageYOffset || 0) - prevScrollY) > 2) {
+      window.scrollTo(0, prevScrollY);
+    }
   }
 
   function openVaultWorkspace() {
@@ -11148,6 +11222,276 @@ ${cardsHtml}  </div>
       window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, title);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
       window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, title);
+    } else {
+      printIsolatedCleanHtml(cleanHtml);
+    }
+  }
+
+  function buildSpecialInfoA4PdfDocument(topicMeta) {
+    const docTitle = String(topicMeta.title || 'महत्वपूर्ण जानकारी').trim();
+    const catLabel = String(topicMeta.categoryLabel || 'महत्वपूर्ण जानकारी (विशेष संग्रह)').trim();
+    const bodyHtml = String(topicMeta.html || '').trim();
+    const dateStr = new Date().toLocaleDateString('hi-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    return `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(docTitle)} - मेरी तैयारी</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12mm 13mm;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    font-family: "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #ffffff;
+    color: #0f172a;
+    margin: 0;
+    padding: 0;
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+  .pdf-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #1d4ed8;
+  }
+  .pdf-brand {
+    font-size: 10px;
+    font-weight: 700;
+    color: #1d4ed8;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+  .pdf-title-pill {
+    display: inline-block;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 6px 18px;
+    border-radius: 999px;
+    margin: 2px 0 5px;
+  }
+  .pdf-meta {
+    font-size: 9.5px;
+    color: #64748b;
+  }
+  .si-pdf-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .si-heading-box,
+  .si-l1-heading,
+  .si-major-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    margin-top: 6px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    color: #ffffff;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .si-heading-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  .si-heading-box-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .si-l2-subheading,
+  .si-section-heading {
+    margin: 4px 0 0;
+    padding: 6px 11px;
+    border-left: 4px solid #2563eb;
+    border-radius: 0 8px 8px 0;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 800;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .si-l2-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .si-section-box,
+  .si-intro-card,
+  .si-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 13px;
+  }
+  .si-card {
+    border-left: 4px solid #2563eb;
+  }
+  .si-point {
+    padding: 7px 0;
+    border-bottom: 1px dashed #cbd5e1;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .si-point:last-child {
+    border-bottom: none;
+  }
+  .si-point-label {
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+    color: #1d4ed8;
+  }
+  .si-point-label::before {
+    content: '•';
+    font-size: 14px;
+    line-height: 1;
+  }
+  .si-point.si-pt-0 .si-point-label { color: #1d4ed8; }
+  .si-point.si-pt-1 .si-point-label { color: #7c3aed; }
+  .si-point.si-pt-2 .si-point-label { color: #0f766e; }
+  .si-point.si-pt-3 .si-point-label { color: #b45309; }
+  .si-point-body {
+    font-size: 11.2px;
+    line-height: 1.62;
+    color: #0f172a;
+  }
+  .si-subcat-card {
+    border-radius: 10px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .si-subcat-card.si-pastel-0 { background: #ecfdf5; border-color: #a7f3d0; }
+  .si-subcat-card.si-pastel-1 { background: #eff6ff; border-color: #bfdbfe; }
+  .si-subcat-card.si-pastel-2 { background: #f5f3ff; border-color: #ddd6fe; }
+  .si-subcat-card.si-pastel-3 { background: #fff7ed; border-color: #fed7aa; }
+  .si-subcat-title {
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #1e293b;
+  }
+  .si-subcat-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 3px 0;
+  }
+  .si-subcat-key {
+    font-weight: 800;
+  }
+  strong, b {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0;
+    font-size: 10.5px;
+    break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 8px;
+    text-align: left;
+  }
+  th {
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-weight: 800;
+  }
+  .si-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 4px 0;
+  }
+  .pdf-footer {
+    margin-top: 14px;
+    padding-top: 6px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+    font-size: 9px;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+  <div class="pdf-header">
+    <div class="pdf-brand">मेरी तैयारी • महत्वपूर्ण जानकारी (${escapeHtml(catLabel)})</div>
+    <div class="pdf-title-pill">${escapeHtml(docTitle)}</div>
+    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA • ${escapeHtml(dateStr)}</div>
+  </div>
+  <div class="si-pdf-body">
+    ${bodyHtml}
+  </div>
+  <div class="pdf-footer">मेरी तैयारी • MCQ Prep • महत्वपूर्ण जानकारी (विशेष संग्रह)</div>
+</body>
+</html>`;
+  }
+
+  function downloadActiveSpecialInfoPdf() {
+    const titleEl = document.getElementById('special-reader-title');
+    const bodyEl = document.getElementById('special-info-reader-body');
+    const activeMeta = specialInfoState.currentTopic || {
+      title: titleEl ? titleEl.textContent.trim() : 'महत्वपूर्ण जानकारी',
+      cleanTitle: titleEl ? stripSpecialLeadingNumber(titleEl.textContent.trim()) : 'महत्वपूर्ण जानकारी',
+      categoryLabel: specialInfoState.activeCat === 'national' ? 'राष्ट्रीय एवं अंतरराष्ट्रीय' : 'राजस्थान विशेष संग्रह',
+      html: bodyEl ? bodyEl.innerHTML : '',
+    };
+
+    const htmlContent = (bodyEl && bodyEl.innerHTML.trim()) || activeMeta.html || '';
+    if (!htmlContent) {
+      showToast('डाउनलोड के लिए कोई डॉक्यूमेंट सामग्री उपलब्ध नहीं है।');
+      return;
+    }
+
+    const cleanHtml = buildSpecialInfoA4PdfDocument({
+      ...activeMeta,
+      html: htmlContent,
+    });
+    const baseName = (activeMeta.cleanTitle || activeMeta.title || 'Important_Info')
+      .replace(/[^\w\u0900-\u097F]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .substring(0, 48) || 'Important_Info';
+    const fileName = `MeriTaiyari_${baseName}.pdf`;
+
+    showToast('📄 PDF तैयार किया जा रहा है...');
+    if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
+      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, activeMeta.title);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
+      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, activeMeta.title);
     } else {
       printIsolatedCleanHtml(cleanHtml);
     }
