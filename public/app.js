@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.7.0';
-  const APP_BUILD_CODE = 67000;
+  const APP_VERSION = '6.8.0';
+  const APP_BUILD_CODE = 68000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.7.0',
+        schemaVersion: '6.8.0',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1318,8 +1318,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.7.0');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.7.0');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.8.0');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.8.0');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
