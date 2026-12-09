@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.5.0)
+name: Build & Release Android APK (v6.6.0)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.5.0)'
+        description: 'Release tag name (e.g., v6.6.0)'
         required: false
-        default: 'v6.5.0'
+        default: 'v6.6.0'
 
 permissions:
   contents: write
@@ -179,8 +179,8 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.4.9 = 64900+ -> v6.5.0 = 65000 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.5.0' }}"
+          # Matches prior scheme: v6.5.0 = 65000+ -> v6.6.0 = 66000 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.6.0' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
@@ -190,7 +190,7 @@ jobs:
             const patch = parts[2] || 0;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(65000 + runOffset, base + runOffset));
+            console.log(Math.max(66000 + runOffset, base + runOffset));
           ")"
           if [ "${APK_VERSION_CODE}" -le 64900 ]; then
             echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64900 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.9)!"
