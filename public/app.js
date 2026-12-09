@@ -6634,15 +6634,15 @@ async function downloadAllSelectedBundles() {
         <div class="dash-rf-item" data-action="open-test-history-detail" data-test-id="${item.id || ''}">
           <div class="dash-rf-main">
             <div class="dash-rf-title">${escapeHtml(itemTitle)}</div>
-            <div class="dash-rf-sub">
-              ${escapeHtml(item.subjects || 'मिश्रित विषय')} · ${escapeHtml(item.date || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}
-            </div>
             <div class="dash-rf-counts">
               <span class="dash-num-correct">${item.correct || 0} सही</span>
               <span style="color: var(--text-muted);">·</span>
               <span class="dash-num-wrong">${item.wrong || 0} गलत</span>
               <span style="color: var(--text-muted);">·</span>
               <span style="color: var(--text-muted);">${skipped} छोड़े</span>
+            </div>
+            <div class="dash-rf-sub">
+              ${escapeHtml(item.date || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}
             </div>
           </div>
           <div class="dash-rf-right">
