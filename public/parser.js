@@ -5380,11 +5380,28 @@
       else if (line.includes(':') || line.includes(':-') || line.includes('➔') || line.includes('=')) {
         const sep = line.includes('➔') ? '➔' : (line.includes(':-') ? ':-' : (line.includes(':') ? ':' : '='));
         const parts = line.split(sep);
-        const key = parts[0].replace(/^[\d\.\*•\-\s]+/, '').trim();
+        const key = parts[0]
+          .replace(/^(?:\([क-हa-zA-Z0-9]\)|[A-Za-z0-9]{1,2}[\.\)]|[\*•\-\s])+/u, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
         const val = parts.slice(1).join(sep).trim();
+        const cleanTopic = String(chapterTitle || '')
+          .replace(/^अध्याय[-\s]*\d+\s*[:：\-]?\s*/i, '')
+          .split('—')[0]
+          .trim();
 
         if (key.length >= 3 && key.length <= 60 && val.length >= 2 && val.length <= 100) {
-          qText = `${chapterTitle} के अनुसार, '${key}' का सही मान/विवरण क्या है?`;
+          if (/^(?:लक्षण|प्रमुख लक्षण|सामान्य लक्षण|विशेषता|विशेषताएँ)$/.test(key)) {
+            qText = cleanTopic ? `${cleanTopic} के प्रमुख ${key} क्या हैं?` : `'${key}' के बारे में सही जानकारी क्या है?`;
+          } else if (/^(?:कारण|प्रमुख कारण|कारक जीवाणु|कारक वायरस|स्रोत|उद्देश्य|लाभ|उपयोग|महत्व|महत्त्व|उपचार)$/.test(key)) {
+            qText = cleanTopic ? `${cleanTopic} का प्रमुख ${key} क्या है?` : `'${key}' के बारे में सही जानकारी क्या है?`;
+          } else if (/^(?:परिभाषा|अर्थ|मूल अर्थ|सरल अर्थ)$/.test(key)) {
+            qText = cleanTopic ? `${cleanTopic} की सही ${key} क्या है?` : `'${key}' से क्या तात्पर्य है?`;
+          } else if (/^(?:बनावट|संरचना|विधि|प्रक्रिया)$/.test(key)) {
+            qText = cleanTopic ? `${cleanTopic} की ${key} कैसी होती है?` : `'${key}' की सही विधि क्या है?`;
+          } else {
+            qText = cleanTopic ? `${cleanTopic} में '${key}' के बारे में सही जानकारी क्या है?` : `'${key}' से क्या तात्पर्य है?`;
+          }
           coreAns = val.split('(')[0].split('।')[0].split(',')[0].trim();
         }
       }

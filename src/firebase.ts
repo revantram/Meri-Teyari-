@@ -16,8 +16,10 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
+  setLogLevel,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -44,12 +46,23 @@ export const BOOTSTRAP_ADMIN_EMAIL = 'revantrambhati@gmail.com';
 
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 
+// Prevent Firestore SDK internal transient retry noise in sandboxed iframes / offline switches
+try {
+  setLogLevel('silent');
+} catch {
+  // Ignore if unsupported in runtime
+}
+
 function initResilientFirestore(): Firestore {
+  const transportSettings = {
+    experimentalForceLongPolling: true,
+    useFetchStreams: false,
+  };
   try {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        ...transportSettings,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
@@ -60,7 +73,10 @@ function initResilientFirestore(): Firestore {
     try {
       return initializeFirestore(
         app,
-        { experimentalForceLongPolling: true },
+        {
+          ...transportSettings,
+          localCache: memoryLocalCache(),
+        },
         firebaseConfig.firestoreDatabaseId
       );
     } catch {
@@ -179,7 +195,7 @@ export function getQuotaUpgradeUrl(): string {
   return `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 }
 
-// Mandatory startup connectivity check
+// Mandatory startup connectivity check (with graceful offline/transient handling)
 export async function testConnection(): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
@@ -189,8 +205,17 @@ export async function testConnection(): Promise<boolean> {
     return true;
   } catch (error) {
     if (isOfflineFirestoreError(error)) {
-      console.warn('[Firebase] Firestore backend unreachable; operating in offline cache mode.');
-      return false;
+      // Single quiet retry after brief delay for iframe/proxy cold-start stabilization
+      await new Promise<void>((resolve) => setTimeout(resolve, 1200));
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+        return true;
+      } catch (retryErr) {
+        if (isOfflineFirestoreError(retryErr)) {
+          return false;
+        }
+        return true;
+      }
     }
     // Permission denied on test/connection confirms Firestore server is reachable
     return true;
