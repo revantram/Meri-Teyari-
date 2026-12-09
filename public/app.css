@@ -1336,6 +1336,136 @@ body {
   margin-bottom: 16px;
 }
 
+.mcq-stmt-intro {
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 10px;
+}
+
+.mcq-stmt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 11px 0;
+  padding: 11px 13px;
+  border: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.28));
+  background: var(--glass-bg-subtle, rgba(37, 99, 235, 0.04));
+  border-radius: 10px;
+}
+
+.mcq-stmt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.94em;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+
+.mcq-stmt-num {
+  flex-shrink: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary, #2563eb);
+  min-width: 18px;
+}
+
+.mcq-stmt-body {
+  flex: 1;
+}
+
+.mcq-stmt-key {
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.mcq-stmt-cue {
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 4px;
+}
+
+/* Assertion-Reason (अभिकथन व कारण) */
+.mcq-ar-box {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 11px 0;
+  border: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.28));
+  background: var(--glass-bg-subtle, rgba(37, 99, 235, 0.035));
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mcq-ar-row {
+  padding: 10px 13px;
+  font-size: 0.94em;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+
+.mcq-ar-row + .mcq-ar-row {
+  border-top: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.22));
+}
+
+.mcq-ar-label {
+  font-weight: 800;
+  color: var(--primary, #2563eb);
+  margin-right: 4px;
+}
+
+/* Match the Following (सूची-I व सूची-II) */
+.mcq-match-wrap {
+  margin: 9px 0 11px 0;
+  border: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.3));
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mcq-match-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.9em;
+  line-height: 1.48;
+  color: var(--text-main);
+}
+
+.mcq-match-table th {
+  background: var(--glass-bg-subtle, rgba(37, 99, 235, 0.06));
+  font-weight: 800;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.28));
+  color: var(--primary, #2563eb);
+  word-break: break-word;
+}
+
+.mcq-match-table th + th,
+.mcq-match-table td + td {
+  border-left: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.22));
+}
+
+.mcq-match-table td {
+  padding: 7px 10px;
+  font-weight: 600;
+  vertical-align: top;
+  word-break: break-word;
+  border-bottom: 1px solid var(--glass-border-subtle, rgba(148, 163, 184, 0.16));
+}
+
+.mcq-match-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mcq-match-idx {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary, #2563eb);
+  margin-right: 4px;
+}
+
 .mcq-options-list {
   display: flex;
   flex-direction: column;
@@ -1402,6 +1532,41 @@ body {
   background: var(--danger);
   border-color: var(--danger);
   color: #fff;
+}
+
+/* Mandatory RPSC 5th Option: (E) अनुत्तरित प्रश्न */
+.option-item.option-e-choice {
+  border-style: dashed;
+  opacity: 0.92;
+}
+
+.option-item.option-e-choice .option-text {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.option-item.skipped-e {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-style: solid !important;
+  border-color: #d97706 !important;
+  opacity: 1;
+}
+
+.option-item.skipped-e .option-label-circle {
+  background: #d97706;
+  border-color: #d97706;
+  color: #fff;
+}
+
+.option-item.skipped-e .option-text {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .option-item.skipped-e,
+[data-theme="oled"] .option-item.skipped-e {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: #fbbf24 !important;
 }
 
 [data-theme="dark"] .option-item.correct,

@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.6.0';
-  const APP_BUILD_CODE = 66000;
+  const APP_VERSION = '6.7.0';
+  const APP_BUILD_CODE = 67000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.6.0',
+        schemaVersion: '6.7.0',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -676,11 +676,18 @@
     let correct = 0;
     let wrong = 0;
 
+    const OPTION_E_INDEX = 4;
+
     questions.forEach(q => {
       const ans = answersMap[q.id];
       if (ans !== undefined && ans !== null) {
+        const numAns = Number(ans);
+        if (numAns === OPTION_E_INDEX) {
+          // (E) अनुत्तरित प्रश्न — intentionally left unattempted, zero negative marking
+          return;
+        }
         attempted++;
-        if (Number(ans) === getSafeCorrectIndex(q)) {
+        if (numAns === getSafeCorrectIndex(q)) {
           correct++;
         } else {
           wrong++;
@@ -1311,8 +1318,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.6.0');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.6.0');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.7.0');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.7.0');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -6725,7 +6732,7 @@ async function downloadAllSelectedBundles() {
     }
 
     const filtered = details.filter(item => {
-      const isSkipped = (item.userAnswer === null || item.userAnswer === undefined);
+      const isSkipped = (item.userAnswer === null || item.userAnswer === undefined || Number(item.userAnswer) === 4);
       const isCorrect = (!isSkipped && item.userAnswer === item.correct_index);
       const isWrong = (!isSkipped && item.userAnswer !== item.correct_index);
       if (filter === 'wrong') return isWrong;
@@ -6743,18 +6750,19 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
     let html = '';
 
     filtered.forEach((item, idx) => {
-      const isSkipped = (item.userAnswer === null || item.userAnswer === undefined);
+      const choseOptionE = (Number(item.userAnswer) === 4);
+      const isSkipped = (item.userAnswer === null || item.userAnswer === undefined || choseOptionE);
       const isCorrect = (!isSkipped && item.userAnswer === item.correct_index);
 
       let statusBadge = '';
       if (isCorrect) {
         statusBadge = `<span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(16,185,129,0.15); color: #059669;">✅ सही उत्तर</span>`;
       } else if (isSkipped) {
-        statusBadge = `<span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(245,158,11,0.16); color: #b45309;">⏭️ अनुत्तरित (रह गया)</span>`;
+        statusBadge = `<span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(245,158,11,0.16); color: #b45309;">⏭️ अनुत्तरित ${choseOptionE ? '(E चुना)' : '(रह गया)'}</span>`;
       } else {
         statusBadge = `<span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: rgba(239,68,68,0.15); color: #dc2626;">❌ गलत उत्तर</span>`;
       }
@@ -6765,17 +6773,22 @@ async function downloadAllSelectedBundles() {
             <span class="mcq-num-badge">प्रश्न ${idx + 1} / ${filtered.length}</span>
             ${statusBadge}
           </div>
-          <div class="mcq-question-text">${item.question || ''}</div>
+          <div class="mcq-question-text">${formatQuestionHtml(item.question || '')}</div>
           <div class="mcq-options-list">
       `;
 
-      (item.options || []).forEach((opt, optIdx) => {
-        let optClass = 'option-item';
+      const displayOpts = [...(item.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
+      displayOpts.forEach((opt, optIdx) => {
+        const isOptE = (optIdx === 4);
+        let optClass = isOptE ? 'option-item option-e-choice' : 'option-item';
         let tagHtml = '';
-        if (optIdx === item.correct_index) {
+        if (!isOptE && optIdx === item.correct_index) {
           optClass += ' correct';
           tagHtml = `<span style="font-size: 10.5px; font-weight: 800; color: #059669; margin-left: auto; flex-shrink: 0;">✓ सही उत्तर</span>`;
-        } else if (!isSkipped && optIdx === item.userAnswer) {
+        } else if (isOptE && choseOptionE) {
+          optClass += ' skipped-e';
+          tagHtml = `<span style="font-size: 10.5px; font-weight: 800; color: #b45309; margin-left: auto; flex-shrink: 0;">⏭️ अनुत्तरित चुना</span>`;
+        } else if (!isSkipped && !isOptE && optIdx === item.userAnswer) {
           optClass += ' incorrect';
           tagHtml = `<span style="font-size: 10.5px; font-weight: 800; color: #dc2626; margin-left: auto; flex-shrink: 0;">✕ आपका उत्तर</span>`;
         }
@@ -8207,7 +8220,7 @@ async function downloadAllSelectedBundles() {
     }
 
     let html = '';
-    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
     const answersMap = getActiveAnswersMap();
 
     questions.forEach((qItem, idx) => {
@@ -8244,20 +8257,24 @@ async function downloadAllSelectedBundles() {
             </div>
           </div>
 
-          <div class="mcq-question-text">${q.question}</div>
+          <div class="mcq-question-text">${formatQuestionHtml(q.question)}</div>
 
           <div class="mcq-options-list">
       `;
 
-      q.options.forEach((opt, optIdx) => {
-        let optClass = 'option-item';
+      const displayOpts = [...(q.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
+      displayOpts.forEach((opt, optIdx) => {
+        const isOptE = (optIdx === 4);
+        let optClass = isOptE ? 'option-item option-e-choice' : 'option-item';
 
         const safeCorrectIdx = getSafeCorrectIndex(q);
         const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
         if (isPractice && hasAnswered) {
-          if (optIdx === safeCorrectIdx) {
+          if (!isOptE && optIdx === safeCorrectIdx) {
             optClass += ' correct';
-          } else if (optIdx === safeSelectedIdx) {
+          } else if (isOptE && safeSelectedIdx === 4) {
+            optClass += ' skipped-e';
+          } else if (!isOptE && optIdx === safeSelectedIdx) {
             optClass += ' incorrect';
           }
         } else if (!isPractice && safeSelectedIdx === optIdx) {
@@ -8352,11 +8369,13 @@ async function downloadAllSelectedBundles() {
       optionEls.forEach((optEl, idx) => {
         const attrIdx = optEl.getAttribute('data-opt-idx');
         const elIdx = (attrIdx !== null && attrIdx !== '') ? Number(attrIdx) : idx;
-        optEl.classList.remove('correct', 'incorrect', 'selected-exam');
+        optEl.classList.remove('correct', 'incorrect', 'selected-exam', 'skipped-e');
         if (isPractice) {
-          if (elIdx === safeCorrectIdx) {
+          if (elIdx !== 4 && elIdx === safeCorrectIdx) {
             optEl.classList.add('correct');
-          } else if (elIdx === safeSelectedIdx) {
+          } else if (elIdx === 4 && safeSelectedIdx === 4) {
+            optEl.classList.add('skipped-e');
+          } else if (elIdx !== 4 && elIdx === safeSelectedIdx) {
             optEl.classList.add('incorrect');
           }
         } else {
@@ -8403,7 +8422,9 @@ async function downloadAllSelectedBundles() {
     q = validateAndRepairQuestion(q) || q;
 
     const selectedIdx = Number(optIdx);
-    if (!Number.isInteger(selectedIdx) || selectedIdx < 0 || selectedIdx >= q.options.length) return;
+    // Allow 0..3 (main options A-D) and 4 (mandatory RPSC 5th option: (E) अनुत्तरित प्रश्न)
+    const isUnansweredE = (selectedIdx === 4);
+    if (!Number.isInteger(selectedIdx) || selectedIdx < 0 || (selectedIdx >= q.options.length && !isUnansweredE)) return;
     const correctIdx = getSafeCorrectIndex(q);
 
     if (AppState.quizMode === 'practice') {
@@ -8414,47 +8435,49 @@ async function downloadAllSelectedBundles() {
       if (answersMap[qId] !== undefined) return;
       answersMap[qId] = selectedIdx;
 
-      const isCorrect = (selectedIdx === correctIdx);
+      const isCorrect = (!isUnansweredE && selectedIdx === correctIdx);
 
       // 1. PAINT VISUAL FEEDBACK IMMEDIATELY FIRST (0ms tactile response — zero blocking storage before paint!)
       updateCardUI(q, qId, selectedIdx, true);
 
-      // 2. Update in-memory state cleanly (no synchronous localStorage/JSON.stringify here!)
-      if (!isCorrect) {
-        _sessionRemovedVaultIds.delete(q.id);
-        AppState.wrongVault[q.id] = {
-          questionObj: {
-            id: q.id,
-            question: q.question || '',
-            options: Array.isArray(q.options) ? q.options.slice(0, 4) : [],
-            correct_index: correctIdx,
-            note: q.note || q.explanation || '',
-            topic: q.topic || ''
-          },
-          userWrongIdx: selectedIdx,
-          timestamp: Date.now()
-        };
-      } else if (AppState.wrongVault[q.id]) {
-        delete AppState.wrongVault[q.id];
-        _sessionRemovedVaultIds.add(q.id);
-        if (AppState.activeContext?.type === 'vault') {
-          showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
+      // 2. Update in-memory state cleanly (Option E = intentionally skipped, NEVER penalised or added to wrongVault)
+      if (!isUnansweredE) {
+        if (!isCorrect) {
+          _sessionRemovedVaultIds.delete(q.id);
+          AppState.wrongVault[q.id] = {
+            questionObj: {
+              id: q.id,
+              question: q.question || '',
+              options: Array.isArray(q.options) ? q.options.slice(0, 4) : [],
+              correct_index: correctIdx,
+              note: q.note || q.explanation || '',
+              topic: q.topic || ''
+            },
+            userWrongIdx: selectedIdx,
+            timestamp: Date.now()
+          };
+        } else if (AppState.wrongVault[q.id]) {
+          delete AppState.wrongVault[q.id];
+          _sessionRemovedVaultIds.add(q.id);
+          if (AppState.activeContext?.type === 'vault') {
+            showToast('🎉 सही उत्तर! प्रश्न तिजोरी से हट गया।');
+          }
         }
-      }
 
-      const masterKey = (AppState.activeContext && (AppState.activeContext.chapterId || AppState.activeContext.dateKey)) || AppState.activeCaDateKey || 'general';
-      if (!AppState.masteryStats[masterKey]) {
-        AppState.masteryStats[masterKey] = { total: 0, correct: 0 };
-      }
-      AppState.masteryStats[masterKey].total++;
-      if (isCorrect) AppState.masteryStats[masterKey].correct++;
+        const masterKey = (AppState.activeContext && (AppState.activeContext.chapterId || AppState.activeContext.dateKey)) || AppState.activeCaDateKey || 'general';
+        if (!AppState.masteryStats[masterKey]) {
+          AppState.masteryStats[masterKey] = { total: 0, correct: 0 };
+        }
+        AppState.masteryStats[masterKey].total++;
+        if (isCorrect) AppState.masteryStats[masterKey].correct++;
 
-      AppState.userStats = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
-      AppState.userStats.attempted = (AppState.userStats.attempted || 0) + 1;
-      if (isCorrect) {
-        AppState.userStats.correct = (AppState.userStats.correct || 0) + 1;
-      } else {
-        AppState.userStats.wrong = (AppState.userStats.wrong || 0) + 1;
+        AppState.userStats = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
+        AppState.userStats.attempted = (AppState.userStats.attempted || 0) + 1;
+        if (isCorrect) {
+          AppState.userStats.correct = (AppState.userStats.correct || 0) + 1;
+        } else {
+          AppState.userStats.wrong = (AppState.userStats.wrong || 0) + 1;
+        }
       }
 
       if (!isSession) invalidateTabsCache();
@@ -8468,7 +8491,7 @@ async function downloadAllSelectedBundles() {
 
         if (isCorrect) {
           celebrateCorrectAnswer(qId);
-        } else {
+        } else if (!isUnansweredE) {
           playWrongAnswerSound();
         }
 
@@ -8519,6 +8542,7 @@ async function downloadAllSelectedBundles() {
     questions.forEach(q => {
       const ans = answersMap[q.id];
       const normalizedAns = (ans === undefined ? null : ans);
+      const isOptionE = (normalizedAns !== null && Number(normalizedAns) === 4);
       questionDetails.push({
         id: q.id,
         question: q.question || '',
@@ -8528,7 +8552,8 @@ async function downloadAllSelectedBundles() {
         note: getQuestionFullNote(q)
       });
 
-      if (ans === undefined) {
+      if (ans === undefined || ans === null || isOptionE) {
+        // (E) अनुत्तरित प्रश्न = intentionally skipped (0 marks, zero negative marking)
         unattemptedCount++;
       } else if (ans === q.correct_index) {
         correctCount++;
@@ -9597,7 +9622,7 @@ async function downloadAllSelectedBundles() {
       });
     } else {
       // MCQ Quiz view
-      const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+      const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
       questions.forEach((q, idx) => {
         const qNum = idx + 1;
         const isBookmarked = !!AppState.bookmarks[q.id];
@@ -9631,19 +9656,23 @@ async function downloadAllSelectedBundles() {
               </div>
             </div>
 
-            <div class="mcq-question-text">${q.question}</div>
+            <div class="mcq-question-text">${formatQuestionHtml(q.question)}</div>
 
             <div class="mcq-options-list">
         `;
 
-        q.options.forEach((opt, optIdx) => {
-          let optClass = 'option-item';
+        const displayOpts = [...(q.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
+        displayOpts.forEach((opt, optIdx) => {
+          const isOptE = (optIdx === 4);
+          let optClass = isOptE ? 'option-item option-e-choice' : 'option-item';
           const safeCorrectIdx = getSafeCorrectIndex(q);
           const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
           if (isPractice && hasAnswered) {
-            if (optIdx === safeCorrectIdx) {
+            if (!isOptE && optIdx === safeCorrectIdx) {
               optClass += ' correct';
-            } else if (optIdx === safeSelectedIdx) {
+            } else if (isOptE && safeSelectedIdx === 4) {
+              optClass += ' skipped-e';
+            } else if (!isOptE && optIdx === safeSelectedIdx) {
               optClass += ' incorrect';
             }
           } else if (!isPractice && safeSelectedIdx === optIdx) {
@@ -10838,11 +10867,11 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
     let shareText = `📚 *मेरी तैयारी • RPSC / RSSB महत्वपूर्ण प्रश्न*\n\n`;
     shareText += `❓ *प्रश्न:* ${q.question}\n\n`;
     if (q.options) {
-      q.options.forEach((opt, idx) => {
+      [...q.options.slice(0, 4), 'अनुत्तरित प्रश्न'].forEach((opt, idx) => {
         shareText += `${optionLabels[idx]} ${opt}\n`;
       });
     }
@@ -10878,6 +10907,124 @@ async function downloadAllSelectedBundles() {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function formatQuestionHtml(rawText, isPdf) {
+    const text = String(rawText == null ? '' : rawText).trim();
+    if (!text.includes('\n')) {
+      return escapeHtml(text);
+    }
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const pfx = isPdf ? 'pdf' : 'mcq';
+
+    // 1. Match-the-Following Table (lines containing " | ")
+    const pipeLines = lines.filter((l) => l.includes(' | '));
+    if (pipeLines.length >= 3) {
+      const introLines = [];
+      const tableRows = [];
+      const cueLines = [];
+      let seenTable = false;
+      lines.forEach((line) => {
+        if (line.includes(' | ')) {
+          seenTable = true;
+          const parts = line.split(' | ').map((c) => c.trim());
+          tableRows.push([parts[0] || '', parts.slice(1).join(' | ')]);
+        } else if (!seenTable) {
+          introLines.push(line);
+        } else {
+          cueLines.push(line);
+        }
+      });
+
+      const hasHeader = tableRows.length > 0 && /सूची|List/i.test(tableRows[0][0]);
+      const headerRow = hasHeader ? tableRows[0] : ['सूची-I', 'सूची-II'];
+      const bodyRows = hasHeader ? tableRows.slice(1) : tableRows;
+
+      const formatMatchCell = (cell) => {
+        const m = cell.match(/^(\d+\.|\([a-dA-D]\))\s+(.+)$/);
+        if (m) {
+          return `<span class="${pfx}-match-idx">${escapeHtml(m[1])}</span>${escapeHtml(m[2])}`;
+        }
+        return escapeHtml(cell);
+      };
+
+      const introHtml = introLines.length
+        ? (isPdf ? `<span>${escapeHtml(introLines.join(' '))}</span>` : `<div class="mcq-stmt-intro">${escapeHtml(introLines.join(' '))}</div>`)
+        : '';
+      const tableHtml = `<div class="${pfx}-match-wrap"><table class="${pfx}-match-table"><thead><tr><th>${escapeHtml(headerRow[0])}</th><th>${escapeHtml(headerRow[1])}</th></tr></thead><tbody>${bodyRows.map((r) => `<tr><td>${formatMatchCell(r[0])}</td><td>${formatMatchCell(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
+      const cueHtml = cueLines.length ? `<div class="${pfx}-stmt-cue">${escapeHtml(cueLines.join(' '))}</div>` : '';
+      return `${introHtml}${tableHtml}${cueHtml}`;
+    }
+
+    // 2. Assertion & Reason (अभिकथन (A): / कारण (R):)
+    const arRe = /^(अभिकथन\s*\(A\)|कथन\s*\(A\)|कारण\s*\(R\))\s*[:：]\s*(.+)$/;
+    if (lines.some((l) => arRe.test(l))) {
+      const introLines = [];
+      const arRows = [];
+      const cueLines = [];
+      let seenAr = false;
+      lines.forEach((line) => {
+        const m = line.match(arRe);
+        if (m) {
+          seenAr = true;
+          arRows.push({ label: `${m[1]}:`, body: m[2] });
+        } else if (!seenAr) {
+          introLines.push(line);
+        } else {
+          cueLines.push(line);
+        }
+      });
+
+      const introHtml = introLines.length
+        ? (isPdf ? `<span>${escapeHtml(introLines.join(' '))}</span>` : `<div class="mcq-stmt-intro">${escapeHtml(introLines.join(' '))}</div>`)
+        : '';
+      const arHtml = `<div class="${pfx}-ar-box">${arRows.map((r) => `<div class="${pfx}-ar-row"><span class="${pfx}-ar-label">${escapeHtml(r.label)}</span>${escapeHtml(r.body)}</div>`).join('')}</div>`;
+      const cueHtml = cueLines.length ? `<div class="${pfx}-stmt-cue">${escapeHtml(cueLines.join(' '))}</div>` : '';
+      return `${introHtml}${arHtml}${cueHtml}`;
+    }
+
+    // 3. Numbered Statements or Pairs (1. ... 2. ... 3. ... [4. ...])
+    const hasNumbered = lines.some((l) => /^[1-6]\.\s+/.test(l));
+    if (!hasNumbered) {
+      return lines.map((l) => escapeHtml(l)).join('<br>');
+    }
+
+    const introLines = [];
+    const stmtLines = [];
+    const cueLines = [];
+    let seenStmt = false;
+    const isPairsQ = /युग्म/.test(text);
+
+    lines.forEach((line) => {
+      const m = line.match(/^([1-6]\.)\s+(.+)$/);
+      if (m) {
+        seenStmt = true;
+        stmtLines.push({ num: m[1], body: m[2] });
+      } else if (!seenStmt) {
+        if (!/^कथन[:：]?$/.test(line)) introLines.push(line);
+      } else {
+        cueLines.push(line);
+      }
+    });
+
+    const renderBody = (body) => {
+      if (isPairsQ) {
+        const pm = body.match(/^([^:：]{2,45})[:：]\s*(.+)$/);
+        if (pm) {
+          return `<span class="${pfx}-stmt-key">${escapeHtml(pm[1])}:</span> ${escapeHtml(pm[2])}`;
+        }
+      }
+      return escapeHtml(body);
+    };
+
+    const introHtml = introLines.length
+      ? (isPdf ? `<span>${escapeHtml(introLines.join(' '))}</span>` : `<div class="mcq-stmt-intro">${escapeHtml(introLines.join(' '))}</div>`)
+      : '';
+    const listHtml = stmtLines.length
+      ? `<div class="${pfx}-stmt-list">${stmtLines.map((s) => `<div class="${pfx}-stmt-row"><span class="${pfx}-stmt-num">${escapeHtml(s.num)}</span><span class="${pfx}-stmt-body">${renderBody(s.body)}</span></div>`).join('')}</div>`
+      : '';
+    const cueHtml = cueLines.length ? `<div class="${pfx}-stmt-cue">${escapeHtml(cueLines.join(' '))}</div>` : '';
+    return `${introHtml}${listHtml}${cueHtml}`;
   }
 
   function cleanNoteForPdf(str) {
@@ -11004,7 +11151,7 @@ async function downloadAllSelectedBundles() {
   }
 
   function buildCleanA4PdfDocument(quizTitle, questions) {
-    const optionLabels = ['(A)', '(B)', '(C)', '(D)'];
+    const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
     const totalQuestions = questions.length;
     const now = new Date();
     const dateStr = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -11017,10 +11164,12 @@ async function downloadAllSelectedBundles() {
       const extraNoteHtml = extractPdfExtraNoteHtml(q);
 
       let optionsHtml = '';
-      (q.options || []).forEach((opt, oi) => {
-        const isCorrect = (oi === correctIdx);
+      const displayOpts = [...(q.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
+      displayOpts.forEach((opt, oi) => {
+        const isOptE = (oi === 4);
+        const isCorrect = (!isOptE && oi === correctIdx);
         const optLabel = optionLabels[oi] || `(${oi + 1})`;
-        optionsHtml += `        <div class="option-line${isCorrect ? ' correct' : ''}">${optLabel} ${escapeHtml(opt)}</div>\n`;
+        optionsHtml += `        <div class="option-line${isCorrect ? ' correct' : ''}${isOptE ? ' option-e' : ''}">${optLabel} ${escapeHtml(opt)}</div>\n`;
       });
 
       const noteBlockHtml = extraNoteHtml
@@ -11028,7 +11177,7 @@ async function downloadAllSelectedBundles() {
         : '';
 
       cardsHtml += `    <div class="question-card">
-      <div class="q-text">${qNum}. ${escapeHtml(q.question)}</div>
+      <div class="q-text">${qNum}. ${formatQuestionHtml(q.question, true)}</div>
       <div class="options-list">
 ${optionsHtml}      </div>
 ${noteBlockHtml}    </div>\n`;
@@ -11124,6 +11273,130 @@ ${noteBlockHtml}    </div>\n`;
     word-break: break-word;
   }
 
+  .pdf-stmt-list {
+    margin: 4px 0 4px 0;
+    padding: 5px 7px;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    background: #F8FAFC;
+  }
+
+  .pdf-stmt-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 10.2px;
+    font-weight: 600;
+    line-height: 1.42;
+    margin-bottom: 2.5px;
+    color: #1E293B;
+  }
+
+  .pdf-stmt-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .pdf-stmt-num {
+    flex-shrink: 0;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #1D4ED8;
+  }
+
+  .pdf-stmt-body {
+    flex: 1;
+  }
+
+  .pdf-stmt-key {
+    font-weight: 800;
+    color: #0F172A;
+  }
+
+  .pdf-stmt-cue {
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-top: 3px;
+    color: #0F172A;
+  }
+
+  .pdf-ar-box {
+    margin: 4px 0 4px 0;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    background: #F8FAFC;
+    overflow: hidden;
+  }
+
+  .pdf-ar-row {
+    padding: 4px 7px;
+    font-size: 10.2px;
+    font-weight: 600;
+    line-height: 1.42;
+    color: #1E293B;
+  }
+
+  .pdf-ar-row + .pdf-ar-row {
+    border-top: 1px solid #E2E8F0;
+  }
+
+  .pdf-ar-label {
+    font-weight: 800;
+    color: #1D4ED8;
+    margin-right: 3px;
+  }
+
+  .pdf-match-wrap {
+    margin: 5px 0 5px 0;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pdf-match-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 9.6px;
+    line-height: 1.38;
+    color: #1E293B;
+  }
+
+  .pdf-match-table th {
+    background: #EFF6FF;
+    color: #1E3A8A;
+    font-weight: 800;
+    text-align: left;
+    padding: 3.5px 5px;
+    border-bottom: 1px solid #CBD5E1;
+    word-break: break-word;
+  }
+
+  .pdf-match-table th + th,
+  .pdf-match-table td + td {
+    border-left: 1px solid #CBD5E1;
+  }
+
+  .pdf-match-table td {
+    padding: 3.5px 5px;
+    font-weight: 600;
+    vertical-align: top;
+    word-break: break-word;
+    border-bottom: 1px solid #E2E8F0;
+  }
+
+  .pdf-match-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .pdf-match-idx {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #1D4ED8;
+    margin-right: 2px;
+  }
+
   /* ऑप्शंस एक के नीचे एक (लाइन-वाइज़) */
   .options-list {
     display: flex;
@@ -11144,6 +11417,11 @@ ${noteBlockHtml}    </div>\n`;
   .option-line.correct {
     color: #15803D;
     font-weight: 700;
+  }
+
+  .option-line.option-e {
+    color: #64748B;
+    font-style: italic;
   }
 
   /* अतिरिक्त जानकारी के लिए एकीकृत हल्के नीले रंग का नोट बॉक्स (बिना बाईं नीली पट्टी) */
