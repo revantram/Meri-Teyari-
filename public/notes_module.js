@@ -878,12 +878,28 @@
     return Boolean(state.activeSubjectId && state.view === 'reader');
   }
 
+  function getActiveChapterForPdf() {
+    if (!state.activeSubjectId || state.view !== 'reader') return null;
+    const sub = state.subjectCache.get(state.activeSubjectId);
+    if (!sub || !Array.isArray(sub.chapters)) return null;
+    const ch = sub.chapters[state.activeChapterIdx];
+    if (!ch) return null;
+    const cleanChTitle = String(ch.title || '').replace(/^अध्याय\s*[-–—:]?\s*\d+\s*[:\-–—.]?\s*/i, '').trim() || ch.title;
+    return {
+      subjectTitle: String(sub.title || 'पाठ्यपुस्तक नोट्स').trim(),
+      chapterNum: state.activeChapterIdx + 1,
+      chapterTitle: cleanChTitle,
+      bodyHtml: renderStructuredBlocks(ch.blocks || [], '')
+    };
+  }
+
   window.MTNotes = {
     init,
     openSubject,
     openChapter,
     backToHub,
     isInsideReader,
-    isReadingChapter
+    isReadingChapter,
+    getActiveChapterForPdf
   };
 })();

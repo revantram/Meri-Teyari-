@@ -11569,7 +11569,334 @@ ${cardsHtml}  </div>
 </html>`;
   }
 
+  function buildNotesChapterA4PdfDocument(meta) {
+    const subjectTitle = String(meta.subjectTitle || 'पाठ्यपुस्तक नोट्स').trim();
+    const chapterNum = meta.chapterNum ? `अध्याय ${meta.chapterNum}` : 'अध्याय';
+    const chapterTitle = String(meta.chapterTitle || 'नोट्स').trim();
+    const bodyHtml = String(meta.bodyHtml || '').trim();
+    const dateStr = new Date().toLocaleDateString('hi-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    return `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(chapterNum)} - ${escapeHtml(chapterTitle)} - मेरी तैयारी</title>
+<style>
+  :root {
+    --border-color: #cbd5e1;
+    --text-muted: #64748b;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 9mm 9mm;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    font-family: "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #ffffff;
+    color: #0f172a;
+    margin: 0;
+    padding: 0;
+    font-size: 9.5px;
+    line-height: 1.46;
+  }
+  .pdf-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 6px;
+    margin-bottom: 9px;
+    border-bottom: 1.8px solid #1d4ed8;
+  }
+  .pdf-brand {
+    font-size: 9px;
+    font-weight: 700;
+    color: #1d4ed8;
+    margin-bottom: 3px;
+  }
+  .pdf-title-box {
+    display: inline-block;
+    border: 1.5px solid #0f172a;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 4px 16px;
+    margin: 1px 0 3px;
+  }
+  .pdf-ch-num {
+    font-size: 8.8px;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.25;
+  }
+  .pdf-ch-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .pdf-meta {
+    font-size: 8.4px;
+    color: #64748b;
+  }
+
+  /* 2-Column A4 Flow Layout for Notes Chapters */
+  .notes-pdf-body {
+    display: block;
+    column-count: 2;
+    -webkit-column-count: 2;
+    column-gap: 14px;
+    -webkit-column-gap: 14px;
+    column-rule: 1px solid #cbd5e1;
+    -webkit-column-rule: 1px solid #cbd5e1;
+    column-fill: auto;
+  }
+
+  .mt-doc-h1-wrap {
+    text-align: center;
+    margin: 8px 0 5px 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+  .notes-pdf-body > .mt-doc-h1-wrap:first-child {
+    margin-top: 0;
+  }
+  .mt-doc-h1 {
+    display: inline-block;
+    margin: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .mt-doc-h2-wrap {
+    margin: 7px 0 4px 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+  .mt-doc-h2 {
+    margin: 0;
+    padding: 4.5px 9px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    color: #ffffff;
+    font-size: 9.8px;
+    font-weight: 800;
+    line-height: 1.32;
+  }
+
+  .mt-doc-h3 {
+    margin: 5px 0 2.5px 0;
+    padding: 0;
+    color: #1d4ed8;
+    font-size: 9.6px;
+    font-weight: 800;
+    line-height: 1.35;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+
+  .mt-doc-list,
+  .mt-doc-ol {
+    list-style: none;
+    margin: 2px 0 6px 0;
+    padding: 0;
+  }
+  .mt-doc-li {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 0 0 3px 0;
+    font-size: 9.3px;
+    line-height: 1.45;
+    color: #0f172a;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+  .mt-doc-depth-1 {
+    padding-left: 12px;
+  }
+  .mt-doc-depth-2 {
+    padding-left: 22px;
+  }
+  .mt-doc-bullet {
+    flex-shrink: 0;
+    font-weight: 800;
+    color: #1d4ed8;
+    line-height: 1.42;
+  }
+  .mt-doc-ol-num {
+    flex-shrink: 0;
+    font-weight: 800;
+    color: #1d4ed8;
+    min-width: 14px;
+    line-height: 1.42;
+  }
+  .mt-doc-li-text {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .mt-doc-para {
+    margin: 2.5px 0 4.5px 0;
+    font-size: 9.3px;
+    line-height: 1.46;
+    color: #0f172a;
+    word-break: break-word;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+
+  .mt-doc-note-box {
+    margin: 5px 0 6px 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 3px solid #2563eb;
+    font-size: 9.1px;
+    line-height: 1.44;
+    color: #0f172a;
+    word-break: break-word;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+
+  .mt-notes-strong,
+  strong,
+  b {
+    color: #0f172a;
+    font-weight: 800;
+  }
+
+  /* Tables stay strictly inside their own column */
+  .mt-notes-table-wrap {
+    margin: 5px 0 7px 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+  .mt-notes-table,
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 8px;
+    line-height: 1.32;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 3px 4px !important;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  th {
+    background: #eff6ff !important;
+    color: #1e3a8a !important;
+    font-weight: 800;
+  }
+
+  .pdf-footer {
+    margin-top: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+    font-size: 8.2px;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+  <div class="pdf-header">
+    <div class="pdf-brand">मेरी तैयारी • संपूर्ण नोट्स (${escapeHtml(subjectTitle)})</div>
+    <div class="pdf-title-box">
+      <div class="pdf-ch-num">${escapeHtml(chapterNum)}</div>
+      <div class="pdf-ch-title">${escapeHtml(chapterTitle)}</div>
+    </div>
+    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA • ${escapeHtml(dateStr)}</div>
+  </div>
+  <div class="notes-pdf-body">
+    ${bodyHtml}
+  </div>
+  <div class="pdf-footer">मेरी तैयारी • MCQ Prep • ${escapeHtml(subjectTitle)} (${escapeHtml(chapterNum)})</div>
+</body>
+</html>`;
+  }
+
+  function downloadActiveNotesChapterPdf() {
+    const meta = (window.MTNotes && typeof window.MTNotes.getActiveChapterForPdf === 'function')
+      ? window.MTNotes.getActiveChapterForPdf()
+      : null;
+
+    if (!meta || !meta.bodyHtml) {
+      showToast('डाउनलोड के लिए इस अध्याय के नोट्स उपलब्ध नहीं हैं।');
+      return;
+    }
+
+    const cleanHtml = buildNotesChapterA4PdfDocument(meta);
+    const fullTitle = `अध्याय ${meta.chapterNum} - ${meta.chapterTitle}`;
+    const baseName = `${meta.subjectTitle}_Ch${meta.chapterNum}_${meta.chapterTitle}`
+      .replace(/[^\w\u0900-\u097F]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .substring(0, 52) || 'Notes_Chapter';
+    const fileName = `MeriTaiyari_${baseName}.pdf`;
+
+    showToast('📄 2-कॉलम PDF तैयार किया जा रहा है...');
+    if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
+      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, fullTitle);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
+      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, fullTitle);
+    } else {
+      printIsolatedCleanHtml(cleanHtml);
+    }
+  }
+
   function downloadActiveSpecialInfoPdf() {
+    // Auto-route to Notes Chapter 2-Column PDF when user is reading a Notes chapter
+    if (document.body.classList.contains('notes-reader-active') && !document.body.classList.contains('special-info-reader-active')) {
+      downloadActiveNotesChapterPdf();
+      return;
+    }
+
     const titleEl = document.getElementById('special-reader-title');
     const bodyEl = document.getElementById('special-info-reader-body');
     const activeMeta = specialInfoState.currentTopic || {
