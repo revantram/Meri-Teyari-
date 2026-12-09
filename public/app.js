@@ -11243,9 +11243,13 @@ ${cardsHtml}  </div>
 <meta charset="UTF-8">
 <title>${escapeHtml(docTitle)} - मेरी तैयारी</title>
 <style>
+  :root {
+    --border-color: #cbd5e1;
+    --text-muted: #64748b;
+  }
   @page {
     size: A4 portrait;
-    margin: 12mm 13mm;
+    margin: 9mm 9mm;
   }
   * {
     box-sizing: border-box;
@@ -11258,86 +11262,109 @@ ${cardsHtml}  </div>
     color: #0f172a;
     margin: 0;
     padding: 0;
-    font-size: 11.5px;
-    line-height: 1.65;
+    font-size: 9.6px;
+    line-height: 1.46;
   }
   .pdf-header {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    border-bottom: 2px solid #1d4ed8;
+    padding-bottom: 6px;
+    margin-bottom: 9px;
+    border-bottom: 1.8px solid #1d4ed8;
   }
   .pdf-brand {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
     color: #1d4ed8;
-    letter-spacing: 0.03em;
-    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+    margin-bottom: 3px;
   }
   .pdf-title-pill {
     display: inline-block;
     background: #0f172a;
     color: #ffffff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 800;
-    padding: 6px 18px;
+    padding: 4px 15px;
     border-radius: 999px;
-    margin: 2px 0 5px;
+    margin: 1px 0 3px;
   }
   .pdf-meta {
-    font-size: 9.5px;
+    font-size: 8.5px;
     color: #64748b;
   }
+
+  /* 2-Column A4 Flow Layout: packs ~2x more content per page cleanly */
   .si-pdf-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: block;
+    column-count: 2;
+    -webkit-column-count: 2;
+    column-gap: 14px;
+    -webkit-column-gap: 14px;
+    column-rule: 1px solid #cbd5e1;
+    -webkit-column-rule: 1px solid #cbd5e1;
+    column-fill: auto;
   }
+
   .si-heading-box,
   .si-l1-heading,
   .si-major-banner {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 13px;
-    margin-top: 6px;
-    border-radius: 10px;
+    gap: 6px;
+    padding: 5px 9px;
+    margin: 7px 0 4px 0;
+    border-radius: 7px;
     background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
     color: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
     break-after: avoid;
     page-break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+  .si-pdf-body > .si-heading-box:first-child,
+  .si-pdf-body > .si-l1-heading:first-child,
+  .si-pdf-body > .si-major-banner:first-child {
+    margin-top: 0;
   }
   .si-heading-dot {
-    width: 7px;
-    height: 7px;
+    width: 5.5px;
+    height: 5.5px;
     border-radius: 999px;
     background: #ffffff;
     flex-shrink: 0;
   }
   .si-heading-box-title {
     margin: 0;
-    font-size: 13px;
+    font-size: 10.4px;
     font-weight: 800;
+    line-height: 1.3;
     color: #ffffff;
   }
   .si-l2-subheading,
   .si-section-heading {
-    margin: 4px 0 0;
-    padding: 6px 11px;
-    border-left: 4px solid #2563eb;
-    border-radius: 0 8px 8px 0;
+    margin: 6px 0 4px 0;
+    padding: 4px 8px;
+    border-left: 3px solid #2563eb;
+    border-radius: 0 6px 6px 0;
     background: #eff6ff;
     color: #1e3a8a;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 800;
+    line-height: 1.35;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
     break-after: avoid;
     page-break-after: avoid;
+    -webkit-column-break-after: avoid;
   }
   .si-l2-title {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 800;
     color: #1e3a8a;
   }
@@ -11346,33 +11373,47 @@ ${cardsHtml}  </div>
   .si-card {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 8px 13px;
+    border-radius: 7px;
+    padding: 5px 9px;
+    margin: 0 0 7px 0;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .si-intro-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
   .si-card {
-    border-left: 4px solid #2563eb;
+    border-left: 3px solid #2563eb;
   }
   .si-point {
-    padding: 7px 0;
+    padding: 4px 0;
     border-bottom: 1px dashed #cbd5e1;
     break-inside: avoid;
     page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
   .si-point:last-child {
     border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .si-point:first-child {
+    padding-top: 2px;
   }
   .si-point-label {
-    font-size: 12px;
+    font-size: 9.8px;
     font-weight: 800;
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 2px;
+    gap: 4px;
+    margin-bottom: 1px;
+    line-height: 1.35;
     color: #1d4ed8;
   }
   .si-point-label::before {
     content: '•';
-    font-size: 14px;
+    font-size: 11px;
     line-height: 1;
   }
   .si-point.si-pt-0 .si-point-label { color: #1d4ed8; }
@@ -11380,56 +11421,99 @@ ${cardsHtml}  </div>
   .si-point.si-pt-2 .si-point-label { color: #0f766e; }
   .si-point.si-pt-3 .si-point-label { color: #b45309; }
   .si-point-body {
-    font-size: 11.2px;
-    line-height: 1.62;
+    font-size: 9.4px;
+    line-height: 1.44;
     color: #0f172a;
+    word-break: break-word;
   }
   .si-subcat-card {
-    border-radius: 10px;
-    padding: 9px 12px;
+    border-radius: 7px;
+    padding: 6px 8px;
+    margin: 0 0 6px 0;
     border: 1px solid #cbd5e1;
     background: #f8fafc;
     break-inside: avoid;
     page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
   .si-subcat-card.si-pastel-0 { background: #ecfdf5; border-color: #a7f3d0; }
   .si-subcat-card.si-pastel-1 { background: #eff6ff; border-color: #bfdbfe; }
   .si-subcat-card.si-pastel-2 { background: #f5f3ff; border-color: #ddd6fe; }
   .si-subcat-card.si-pastel-3 { background: #fff7ed; border-color: #fed7aa; }
   .si-subcat-title {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 800;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     color: #1e293b;
+  }
+  .si-subcat-sublabel {
+    font-size: 9.4px;
+    font-weight: 800;
+    color: #1e3a8a;
+    margin: 3px 0 2px;
   }
   .si-subcat-item {
     display: flex;
     align-items: flex-start;
-    gap: 6px;
-    margin: 3px 0;
+    gap: 4px;
+    margin: 2px 0;
+    font-size: 9.3px;
+    line-height: 1.42;
+    word-break: break-word;
   }
   .si-subcat-key {
     font-weight: 800;
+  }
+  ul, ol {
+    margin: 4px 0 6px 0 !important;
+    padding: 6px 8px 6px 20px !important;
+    font-size: 9.3px;
+    line-height: 1.44;
+  }
+  li {
+    margin-bottom: 2px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+  p {
+    margin: 2px 0;
+    word-break: break-word;
   }
   strong, b {
     color: #1d4ed8;
     font-weight: 700;
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
+  .si-table-card {
+    column-span: all;
+    -webkit-column-span: all;
     margin: 6px 0;
-    font-size: 10.5px;
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .si-table-scroll {
+    overflow: visible !important;
+    width: 100%;
+  }
+  table {
+    width: 100% !important;
+    border-collapse: collapse;
+    margin: 4px 0;
+    font-size: 8.8px;
+    line-height: 1.35;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   th, td {
-    border: 1px solid #cbd5e1;
-    padding: 5px 8px;
+    border: 1px solid #cbd5e1 !important;
+    padding: 3.5px 6px !important;
     text-align: left;
+    vertical-align: top;
+    word-break: break-word;
   }
   th {
-    background: #eff6ff;
-    color: #1e3a8a;
+    background: #eff6ff !important;
+    color: #1e3a8a !important;
     font-weight: 800;
   }
   .si-divider {
@@ -11438,11 +11522,11 @@ ${cardsHtml}  </div>
     margin: 4px 0;
   }
   .pdf-footer {
-    margin-top: 14px;
-    padding-top: 6px;
+    margin-top: 8px;
+    padding-top: 4px;
     border-top: 1px solid #e2e8f0;
     text-align: center;
-    font-size: 9px;
+    font-size: 8.2px;
     color: #64748b;
   }
 </style>
