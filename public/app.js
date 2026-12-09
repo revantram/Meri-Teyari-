@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.8.0';
-  const APP_BUILD_CODE = 68000;
+  const APP_VERSION = '6.9.0';
+  const APP_BUILD_CODE = 69000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.8.0',
+        schemaVersion: '6.9.0',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1318,8 +1318,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.8.0');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.8.0');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.0');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.0');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -8110,7 +8110,7 @@ async function downloadAllSelectedBundles() {
   const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
   const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*$/;
   const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*([\s\S]+)$/;
-  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,48}&quot;|“[^”\n]{2,48}”|‘[^’\n]{2,48}’|'[^'\n]{2,48}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़|लाख|हजार|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्ष|साल|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़|लाख|हजार|देशों|जिलों|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
+  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,56}&quot;|“[^”\n]{2,56}”|‘[^’\n]{2,56}’|'(?:[^'\n]|(?<=[A-Za-z])'[A-Za-z]){2,64}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़ों?|लाखों?|हजारों?|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्षों?|सालों?|दिनों?|महीनों?|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़ों?|लाखों?|हजारों?|देशों?|जिलों?|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
 
   function formatNoteRichText(rawStr, maxHighlights = 3) {
     if (!rawStr) return '';
@@ -10910,7 +10910,19 @@ async function downloadAllSelectedBundles() {
   }
 
   function formatQuestionHtml(rawText, isPdf) {
-    const text = String(rawText == null ? '' : rawText).trim();
+    let text = String(rawText == null ? '' : rawText).replace(/\r\n?/g, '\n').trim();
+    // Auto-normalize any structured RPSC question that arrived inline (without newlines)
+    if (!text.includes('\n')) {
+      if (/(?:अभिकथन\s*\(A\)|कथन\s*\(A\))\s*[:：]/.test(text) && /कारण\s*\(R\)\s*[:：]/.test(text)) {
+        text = text
+          .replace(/\s+(?=(?:अभिकथन\s*\(A\)|कथन\s*\(A\)|कारण\s*\(R\))\s*[:：])/g, '\n')
+          .replace(/\s+(?=(?:उपर्युक्त\s+(?:के\s+संदर्भ|दोनों|कथनों)|नीचे\s+दिए\s+गए\s+कूट|कूट\s+का\s+प्रयोग|सही\s+कूट\s+चुनिए))/g, '\n');
+      } else if (/(?:कथनों\s+पर\s+विचार|युग्मों\s+पर\s+विचार|निम्नलिखित\s+(?:कथनों|युग्मों)|उपर्युक्त\s+में\s+से\s+(?:कौन|कितने))/.test(text) && /\b1\.\s+/.test(text) && /\b2\.\s+/.test(text)) {
+        text = text
+          .replace(/([:：।\.?!])\s+(?=[1-6]\.\s+)/g, '$1\n')
+          .replace(/\s+(?=(?:उपर्युक्त\s+में\s+से|नीचे\s+दिए\s+गए\s+कूट|कूट\s+का\s+प्रयोग))/g, '\n');
+      }
+    }
     if (!text.includes('\n')) {
       return escapeHtml(text);
     }

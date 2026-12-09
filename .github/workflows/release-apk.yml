@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.8.0)
+name: Build & Release Android APK (v6.9.0)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.8.0)'
+        description: 'Release tag name (e.g., v6.9.0)'
         required: false
-        default: 'v6.8.0'
+        default: 'v6.9.0'
 
 permissions:
   contents: write
@@ -179,18 +179,18 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.7.0 = 67000+ -> v6.8.0 = 68000 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.8.0' }}"
+          # Matches prior scheme: v6.8.0 = 68000+ -> v6.9.0 = 69000 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.9.0' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
             const major = parts[0] || 6;
-            const minor = parts[1] || 8;
+            const minor = parts[1] || 9;
             const patch = parts[2] || 0;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(68000 + runOffset, base + runOffset));
+            console.log(Math.max(69000 + runOffset, base + runOffset));
           ")"
           if [ "${APK_VERSION_CODE}" -le 64900 ]; then
             echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64900 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.9)!"
@@ -257,12 +257,12 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
-            ### ✨ इस रिलीज़ में नया क्या है (${{ env.RELEASE_TAG }})
-            - 📄 **2-कॉलम स्मार्ट PDF डाउनलोड**: महत्वपूर्ण जानकारी (विशेष संग्रह) की PDF अब एक पेज पर 2 कॉलम में, साफ इंडेंटेशन व उसी कॉलम में फिट होने वाली सारणी (Table) के साथ डाउनलोड होगी जिससे पेज कम लगेंगे
-            - 🩺 **सभी 10 LSA विषयों में बड़ा सुधार**: करीब 2,000 प्रश्नों की भाषा सुधारी गई, 1,000+ प्रश्नों के बेमेल ऑप्शन सही किए गए और मेडिसिन अध्याय-14 की शिफ्ट हो चुकी दवाओं की सूची पूरी तरह ठीक की गई
-            - ⭐ **स्मूद बुकमार्क व सिंगल ब्लू स्क्रॉलबार**: बुकमार्क करने पर स्क्रीन के ऊपर-नीचे खिसकने की समस्या खत्म की गई और डुप्लीकेट ग्रे स्क्रॉलबार हटाकर केवल ब्लू स्क्रॉलबार रखा गया
-            - 📊 **साफ-सुथरा डैशबोर्ड इतिहास**: टेस्ट इतिहास कार्ड से लंबी विषय सूची हटाकर नीचे केवल तारीख और समय दिखाया गया है
-            - 🔐 **स्थायी साइनिंग की व सही वर्ज़न कोड**: (`versionCode: ${{ env.APK_VERSION_CODE }}`)
+            ### ✨ इस अपडेट में नया क्या है (${{ env.RELEASE_TAG }})
+            - 📋 **साफ लाइन-दर-लाइन प्रश्न प्रारूप**: कथन-कारण (Assertion-Reason), बहु-कथन (1, 2, 3, 4), युग्म व सुमेलन (सूची-I / सूची-II) के सभी प्रश्न अब एक साथ मिक्स न होकर अलग-अलग साफ लाइनों व बॉक्स में क्रमबद्ध दिखेंगे
+            - 📑 **बहु-तथ्य करंट अफेयर्स का RPSC पैटर्न**: 20वें एशियाई खेल, नोबेल पुरस्कार 2026, IIFA, नए राज्यपाल, रामसर स्थल, यूनेस्को ग्रंथ व सैन्य अभ्यासों जैसे बहु-तथ्य प्रश्नों को सुमेलन व कथन पैटर्न में बदला गया
+            - 🎯 **सटीक विकल्प व महिला-विशेष सुधार**: महिला अधिकारियों/व्यक्तित्वों के प्रश्नों से पुरुष विकल्प हटाए गए, सभी पूर्ण-रूप (GnRH, FSH, LH, ADH, EDTA, TDN आदि) प्रश्नों के विकल्प सुधारे गए और उत्तर लीक या ओवरलैप करने वाले प्रश्न ठीक किए गए
+            - 🩺 **1,195 LSA नोट्स का सही मिलान**: Rinderpest सहित जिन प्रश्नों के नीचे किसी अन्य रोग या विषय का गलत नोट जुड़ गया था, उन्हें सही विषय के सटीक तथ्यों के साथ ठीक किया गया
+            - ✅ **अनिवार्य 5वां विकल्प (E) अनुत्तरित प्रश्न**: RPSC/RSSB के नवीनतम पैटर्न के अनुसार हर प्रश्न में `(E) अनुत्तरित प्रश्न` सुरक्षित रूप से शामिल (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

@@ -1820,6 +1820,34 @@
     "लेफ्टिनेंट जनरल एम.वी. सुचिंद्र कुमार",
     "लेफ्टिनेंट जनरल राजीव घई"
   ],
+  "female_military_officers": [
+    "विंग कमांडर शालिजा धामी",
+    "विंग कमांडर दीपिका मिश्रा",
+    "विंग कमांडर व्योमिका सिंह",
+    "स्क्वाड्रन लीडर भावना कंठ",
+    "फ्लाइट लेफ्टिनेंट अवनी चतुर्वेदी",
+    "फ्लाइट लेफ्टिनेंट मोहना सिंह",
+    "कर्नल गीता राणा",
+    "कर्नल सुचिता शेखर",
+    "कर्नल सोफिया कुरैशी",
+    "कैप्टन शिवा चौहान",
+    "लेफ्टिनेंट जनरल माधुरी कानितकर",
+    "वाइस एडमिरल आरती सरीन"
+  ],
+  "female_achievers": [
+    "डॉ. टेसी थॉमस",
+    "डॉ. रितु करिधाल",
+    "कल्पना चावला",
+    "सुनीता विलियम्स",
+    "डॉ. सौम्या स्वामीनाथन",
+    "डॉ. गगनदीप कांग",
+    "किरण मजूमदार-शॉ",
+    "नीना सिंह",
+    "किरण बेदी",
+    "सुधा मूर्ति",
+    "पी. वी. सिंधु",
+    "मनु भाकर"
+  ],
   "weather_events": [
     "अल नीनो (El Niño)",
     "ला नीना (La Niña)",
@@ -3277,6 +3305,7 @@
       return "defense_systems";
     }
 
+    if (/(?:पहली\s*महिला|प्रथम\s*महिला|महिला\s*(?:अधिकारी|कमांडर|पायलट|अफसर|सैनिक))/.test(qLow) && /(?:कमान|कमांडर|वायुसेना|थलसेना|नौसेना|हेलीकॉप्टर|फाइटर|स्क्वाड्रन|बटालियन|रेजिमेंट|विंग|कर्नल|कैप्टन|मेजर|सीआरपीएफ|कोबरा|बीएसएफ)/i.test(qLow + ' ' + aCore)) return "female_military_officers";
     if (/(?:लेफ्टिनेंट\s*जनरल|सैन्य\s*कमांडर|आर्मी\s*कमांडर|थलसेना|सप्त\s*शक्ति\s*कमान.*प्रमुख|goc-in-c)/i.test(qLow + ' ' + aCore) && !/(?:सिस्टम|प्रणाली|ड्रोन|मिसाइल|पोर्टल|ऐप)/.test(qLow)) return "army_generals";
     if (/(?:अल\s*नीनो|ला\s*नीना|हीट\s*डोम|पोलर\s*वोर्टेक्स|जेट\s*स्ट्रीम|मौसम\s*परिघटना|जलवायु\s*परिघटना|el\s*niño|la\s*niña)/i.test(qLow + ' ' + aCore)) return "weather_events";
     if (/(?:ब्रांड\s*एंबेसडर.*नाम|किस\s*नाम\s*से\s*ब्रांड|स्वास्थ्य\s*दूत|पोषण\s*दूत|बेटी\s*प्रहरी)/.test(qLow + ' ' + aCore)) return "campaign_titles";
@@ -3410,6 +3439,7 @@
     const isPoliticalQ = /(?:मुख्यमंत्री|उपमुख्यमंत्री|मंत्री|मंत्रिमंडल|कैबिनेट|विधायक|विधानसभा|सांसद|लोकसभा|राज्यसभा|राज्यपाल|चुनाव|राजनीतिक|सदन|उद्घाटन\s*किसने|शिलान्यास\s*किसने|अध्यक्षता\s*किसने)/.test(qLow);
     if (["किसे नियुक्त", "कौन बने", "किसे चुना", "अध्यक्ष कौन", "महानिदेशक कौन", "राज्यपाल कौन", "मुख्यमंत्री कौन", "मुख्य न्यायाधीश कौन", "विजेता कौन", "प्रथम स्थान किसने", "नृत्यांगना कौन", "उद्योगपति कौन", "किसे प्रदान", "किन्हें प्रदान", "किसे सम्मानित", "सरपंच कौन", "ब्रांड एंबेसडर कौन", "उद्घाटन किसने", "शुभारंभ किसने", "अनावरण किसने", "उद्घाटन किसके द्वारा", "पहल किसके द्वारा", "संबोधन किसने", "कुल गुरु", "कलिंग रत्न"].some(lq => qLow.includes(lq))) {
       if (isSportsQ) return isRajasthan ? "raj_athletes" : "athletes";
+      if (/(?:पहली\s*महिला|प्रथम\s*महिला|महिला\s*(?:अधिकारी|कमांडर|पायलट))/.test(qLow) && /(?:सेना|आर्मी|वायुसेना|नौसेना|कमान|कमांडर|हेलीकॉप्टर|विंग)/.test(qLow + ' ' + aCore)) return "female_military_officers";
       if (/(?:सेना|आर्मी|कमान|लेफ्टिनेंट|जनरल|कमांडर)/.test(qLow + ' ' + aCore)) return "army_generals";
       if (isRajasthan) return isPoliticalQ ? "raj_leaders" : "raj_youth_achievers";
       return isPoliticalQ ? "leaders" : "personalities";
@@ -3589,7 +3619,7 @@
 
     // 2. Person title & descriptor parity: strip military/academic/political/judicial prefixes when coreAns lacks one
     if ([
-      'leaders', 'raj_leaders', 'army_generals', 'military_commanders', 'military_heroes',
+      'leaders', 'raj_leaders', 'army_generals', 'female_military_officers', 'female_achievers', 'military_commanders', 'military_heroes',
       'scientists_scholars', 'raj_personalities', 'raj_youth_achievers', 'raj_scholars_writers',
       'athletes', 'raj_athletes', 'cue_indoor_athletes', 'female_athletes', 'cricketers',
       'female_cricketers', 'pageant_winners', 'personalities', 'books_authors', 'national_leaders',
@@ -4656,7 +4686,13 @@
 
   function validateAndSanitizeMCQ(q, isRajasthan = false) {
     if (!q || typeof q !== 'object' || !Array.isArray(q.options) || q.options.length < 4) return q;
-    const qt = String(q.question || '').replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '').replace(/\s+/g, ' ').trim();
+    const qt = String(q.question || '')
+      .replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
     let ci = typeof q.correct_index === 'number' ? q.correct_index : (typeof q.correctIndex === 'number' ? q.correctIndex : 0);
     if (ci < 0 || ci >= q.options.length) ci = 0;
 
@@ -4693,99 +4729,126 @@
       return s;
     });
 
-    // 1b. Strip trailing "द्वारा" / "के द्वारा" ONLY on correct answer when no distractor uses it
-    if (/\s+(?:के\s+)?द्वारा$/.test(opts[ci]) && opts.every((o, idx) => idx === ci || !/\s+(?:के\s+)?द्वारा$/.test(o))) {
-      opts[ci] = opts[ci].replace(/\s+(?:के\s+)?द्वारा$/, '').trim();
+    // Detect structured RPSC/RSSB code options (statement combos, A&R codes, pair counts, match codes)
+    const isRpscCodeOpts = opts.every(o =>
+      /^(?:केवल\s+\d|सभी\s+(?:कथन|युग्म)|कोई\s+(?:भी\s+)?(?:कथन|युग्म)|A\s+और\s+R|A\s+सही|A\s+गलत|1-\([a-d]\)|केवल\s+(?:एक|दो|तीन|चार)\s+युग्म)/i.test(o)
+    );
+
+    if (!isRpscCodeOpts) {
+      // 1b. Strip trailing "द्वारा" / "के द्वारा" ONLY on correct answer when no distractor uses it
+      if (/\s+(?:के\s+)?द्वारा$/.test(opts[ci]) && opts.every((o, idx) => idx === ci || !/\s+(?:के\s+)?द्वारा$/.test(o))) {
+        opts[ci] = opts[ci].replace(/\s+(?:के\s+)?द्वारा$/, '').trim();
+      }
+
+      // 1c. Shorten full-sentence explanation accidentally stuffed into correct option ONLY
+      const distsNow = opts.filter((_, idx) => idx !== ci);
+      const sentFix = extractConciseFromSentence(opts[ci], qt, distsNow);
+      if (sentFix.extracted && sentFix.shortened && sentFix.shortened !== opts[ci]) {
+        extractedExtras.push(sentFix.extracted);
+        opts[ci] = sentFix.shortened;
+      }
+
+      // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a SINGLE parenthetical >= 2 chars)
+      // NEVER break chemical formulas like Ca(OH)2, Mg(OH)2, Al2(SO4)3 or multi-item paired mappings like "प्याज (अलवर), आम (बांसवाड़ा)"!
+      const parenIndices = [];
+      opts.forEach((o, idx) => {
+        if (/\([^)]{2,}\)/.test(o)) parenIndices.push(idx);
+      });
+      if (parenIndices.length === 1) {
+        const pIdx = parenIndices[0];
+        const orig = opts[pIdx];
+        const isChemicalFormula = /[A-Za-z0-9]\([A-Za-z0-9]+\)\d?/.test(orig);
+        const allParenGroups = orig.match(/\([^)]+\)/g) || [];
+        if (!isChemicalFormula && allParenGroups.length === 1) {
+          const m = orig.match(/\s*\(([^)]{2,})\)/);
+          const stripped = orig.replace(/\s*\([^)]{2,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
+          if (stripped.length >= 3) {
+            const strippedNorm = _stripOptPunct(stripped);
+            const collides = opts.some((other, oi) => oi !== pIdx && _stripOptPunct(other) === strippedNorm);
+            if (!collides) {
+              opts[pIdx] = stripped;
+              if (pIdx === ci && m && m[1]) extractedExtras.push(m[1].trim());
+            }
+          }
+        }
+      }
     }
 
-    // 1c. Shorten full-sentence explanation accidentally stuffed into correct option ONLY
-    const distsNow = opts.filter((_, idx) => idx !== ci);
-    const sentFix = extractConciseFromSentence(opts[ci], qt, distsNow);
-    if (sentFix.extracted && sentFix.shortened && sentFix.shortened !== opts[ci]) {
-      extractedExtras.push(sentFix.extracted);
-      opts[ci] = sentFix.shortened;
-    }
-
-    // 2. Eliminate asymmetric single-option parenthetical giveaway (when ONLY 1 of 4 options has a SINGLE parenthetical >= 2 chars)
-    // NEVER break chemical formulas like Ca(OH)2, Mg(OH)2, Al2(SO4)3 or multi-item paired mappings like "प्याज (अलवर), आम (बांसवाड़ा)"!
-    const parenIndices = [];
-    opts.forEach((o, idx) => {
-      if (/\([^)]{2,}\)/.test(o)) parenIndices.push(idx);
-    });
-    if (parenIndices.length === 1) {
-      const pIdx = parenIndices[0];
-      const orig = opts[pIdx];
-      const isChemicalFormula = /[A-Za-z0-9]\([A-Za-z0-9]+\)\d?/.test(orig);
-      const allParenGroups = orig.match(/\([^)]+\)/g) || [];
-      if (!isChemicalFormula && allParenGroups.length === 1) {
-        const m = orig.match(/\s*\(([^)]{2,})\)/);
-        const stripped = orig.replace(/\s*\([^)]{2,}\)/g, '').replace(/\s+/g, ' ').replace(/[,;–\-]+$/, '').trim();
-        if (stripped.length >= 3) {
-          const strippedNorm = _stripOptPunct(stripped);
-          const collides = opts.some((other, oi) => oi !== pIdx && _stripOptPunct(other) === strippedNorm);
-          if (!collides) {
-            opts[pIdx] = stripped;
-            if (pIdx === ci && m && m[1]) extractedExtras.push(m[1].trim());
+    // 2b. Replace male distractors on questions explicitly asking for a woman (e.g., पहली महिला अधिकारी)
+    if (!isRpscCodeOpts && /(?:पहली\s*महिला|प्रथम\s*महिला|महिला\s*(?:अधिकारी|कमांडर|पायलट|वैज्ञानिक|खिलाड़ी|अंतरिक्ष|क्रिकेटर|अध्यक्ष|न्यायाधीश|निदेशक|डीजीपी|महानिदेशक)|सर्वश्रेष्ठ\s*अभिनेत्री)/.test(qt)) {
+      const MALE_DISTRACTOR_RE = /(?:मनोज\s*कुमार|सुचिंद्र\s*कुमार|राजा\s*सुब्रमणि|उपेंद्र\s*द्विवेदी|धीरज\s*सेठ|राजीव\s*घई|अनंत\s*नागेश्वरन|पीयूष\s*गोयल|राजनाथ\s*सिंह|हज्जा\s*अल\s*मंसूरी|मोहम्मद\s*जीशान|सुल्तान\s*अल\s*नेयादी)/;
+      const isMilFemale = /(?:कमान|कमांडर|वायुसेना|थलसेना|नौसेना|हेलीकॉप्टर|फाइटर|स्क्वाड्रन|विंग|कर्नल|कैप्टन|कोबरा|सीआरपीएफ|सैनिक)/.test(qt + ' ' + opts[ci]);
+      const femPool = isMilFemale ? (DISTRACTORS.female_military_officers || []) : (DISTRACTORS.female_achievers || []);
+      const usedFem = new Set(opts.map(o => _stripOptPunct(o)));
+      for (let fi = 0; fi < 4; fi++) {
+        if (fi === ci) continue;
+        if (MALE_DISTRACTOR_RE.test(opts[fi])) {
+          const cand = femPool.find(c => !usedFem.has(_stripOptPunct(c)) && !qt.includes(c));
+          if (cand) {
+            opts[fi] = cand;
+            usedFem.add(_stripOptPunct(cand));
           }
         }
       }
     }
 
     // 3. Replace any placeholders, exact duplicates, honorific duplicates, proper-noun synonym duplicates, or confusing substring overlaps
-    const ans = opts[ci] || '';
-    const ansNorm = _stripOptPunct(ans);
-    const usedNorm = new Set([ansNorm]);
-    const usedHon = new Set([_stripHonorifics(ans)]);
-    const keptTexts = [ans];
-    const isConfusingOverlap = (aNorm, bNorm) => {
-      if (!aNorm || !bNorm || aNorm === bNorm) return false;
-      const [shorter, longer] = aNorm.length <= bNorm.length ? [aNorm, bNorm] : [bNorm, aNorm];
-      if (shorter.length < 6 || longer.length <= shorter.length + 1 || /^\d/.test(shorter)) return false;
-      const words = shorter.split(' ').filter(Boolean);
-      if (words.length < 2) return false;
-      if (/एवं|और|तथा|दोनों|सभी|उपर्युक्त|\+/.test(longer)) return false;
-      // Must match on whole-word boundaries (prevents false positives like 'वन दुर्ग' in 'धान्वन दुर्ग' or 'सागर झील' in 'मानसागर झील')
-      if (!(` ${longer} `).includes(` ${shorter} `)) return false;
-      // Ignore valid administrative/directional/qualifier prefix distinctions (e.g. 'अतिरिक्त मुख्य सचिव' vs 'मुख्य सचिव')
-      const extraPart = longer.replace(shorter, '').trim();
-      if (/^(?:अतिरिक्त|उप|सहायक|मुख्य|गैर|उत्तर|दक्षिण|पूर्व|पश्चिम|अर्ध|महा|परम)$/.test(extraPart)) return false;
-      return true;
-    };
-    let needsReplacement = [];
-    for (let i = 0; i < 4; i++) {
-      if (i === ci) continue;
-      const o = opts[i];
-      const n = _stripOptPunct(o);
-      const h = _stripHonorifics(o);
-      const overlapsExisting = Array.from(usedNorm).some(u => isConfusingOverlap(n, u)) || keptTexts.some(k => hasProperNounSynonymOverlap(o, k));
-      if (!o || MCQ_PLACEHOLDER_OPT_RE.test(o) || !n || usedNorm.has(n) || (h.length >= 4 && usedHon.has(h)) || overlapsExisting) {
-        needsReplacement.push(i);
-      } else {
-        usedNorm.add(n);
-        if (h.length >= 4) usedHon.add(h);
-        keptTexts.push(o);
+    if (!isRpscCodeOpts) {
+      const ans = opts[ci] || '';
+      const ansNorm = _stripOptPunct(ans);
+      const usedNorm = new Set([ansNorm]);
+      const usedHon = new Set([_stripHonorifics(ans)]);
+      const keptTexts = [ans];
+      const isConfusingOverlap = (aNorm, bNorm) => {
+        if (!aNorm || !bNorm || aNorm === bNorm) return false;
+        const [shorter, longer] = aNorm.length <= bNorm.length ? [aNorm, bNorm] : [bNorm, aNorm];
+        if (shorter.length < 6 || longer.length <= shorter.length + 1 || /^\d/.test(shorter)) return false;
+        const words = shorter.split(' ').filter(Boolean);
+        if (words.length < 2) return false;
+        if (/एवं|और|तथा|दोनों|सभी|उपर्युक्त|\+/.test(longer)) return false;
+        // Must match on whole-word boundaries (prevents false positives like 'वन दुर्ग' in 'धान्वन दुर्ग' or 'सागर झील' in 'मानसागर झील')
+        if (!(` ${longer} `).includes(` ${shorter} `)) return false;
+        // Ignore valid administrative/directional/qualifier prefix distinctions (e.g. 'अतिरिक्त मुख्य सचिव' vs 'मुख्य सचिव')
+        const extraPart = longer.replace(shorter, '').trim();
+        if (/^(?:अतिरिक्त|उप|सहायक|मुख्य|गैर|उत्तर|दक्षिण|पूर्व|पश्चिम|अर्ध|महा|परम)$/.test(extraPart)) return false;
+        return true;
+      };
+      let needsReplacement = [];
+      for (let i = 0; i < 4; i++) {
+        if (i === ci) continue;
+        const o = opts[i];
+        const n = _stripOptPunct(o);
+        const h = _stripHonorifics(o);
+        const overlapsExisting = Array.from(usedNorm).some(u => isConfusingOverlap(n, u)) || keptTexts.some(k => hasProperNounSynonymOverlap(o, k));
+        if (!o || MCQ_PLACEHOLDER_OPT_RE.test(o) || !n || usedNorm.has(n) || (h.length >= 4 && usedHon.has(h)) || overlapsExisting) {
+          needsReplacement.push(i);
+        } else {
+          usedNorm.add(n);
+          if (h.length >= 4) usedHon.add(h);
+          keptTexts.push(o);
+        }
       }
-    }
 
-    if (needsReplacement.length > 0 && ans) {
-      const cat = classifySemanticCategory(qt, ans, isRajasthan);
-      const candidates = [
-        ...pickDistractors(ans, cat, isRajasthan, qt),
-        ...(DISTRACTORS[cat] || []),
-        ...(isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain)
-      ];
-      for (const slotIdx of needsReplacement) {
-        for (const cand of candidates) {
-          const formatted = cleanOptionText(formatDistractorToMatchAnswer(cand, ans, cat)).cleaned || cand;
-          const n = _stripOptPunct(formatted);
-          const h = _stripHonorifics(formatted);
-          const synConflict = keptTexts.some(k => hasProperNounSynonymOverlap(formatted, k));
-          if (formatted && !MCQ_PLACEHOLDER_OPT_RE.test(formatted) && n && !usedNorm.has(n) && !(h.length >= 4 && usedHon.has(h)) && !synConflict) {
-            opts[slotIdx] = formatted;
-            usedNorm.add(n);
-            if (h.length >= 4) usedHon.add(h);
-            keptTexts.push(formatted);
-            break;
+      if (needsReplacement.length > 0 && ans) {
+        const cat = classifySemanticCategory(qt, ans, isRajasthan);
+        const candidates = [
+          ...pickDistractors(ans, cat, isRajasthan, qt),
+          ...(DISTRACTORS[cat] || []),
+          ...(isRajasthan ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain)
+        ];
+        for (const slotIdx of needsReplacement) {
+          for (const cand of candidates) {
+            const formatted = cleanOptionText(formatDistractorToMatchAnswer(cand, ans, cat)).cleaned || cand;
+            const n = _stripOptPunct(formatted);
+            const h = _stripHonorifics(formatted);
+            const synConflict = keptTexts.some(k => hasProperNounSynonymOverlap(formatted, k));
+            if (formatted && !MCQ_PLACEHOLDER_OPT_RE.test(formatted) && n && !usedNorm.has(n) && !(h.length >= 4 && usedHon.has(h)) && !synConflict) {
+              opts[slotIdx] = formatted;
+              usedNorm.add(n);
+              if (h.length >= 4) usedHon.add(h);
+              keptTexts.push(formatted);
+              break;
+            }
           }
         }
       }
