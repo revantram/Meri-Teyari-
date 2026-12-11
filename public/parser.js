@@ -153,6 +153,46 @@
     "शनि ग्रह (Saturn)",
     "बुध ग्रह (Mercury)"
   ],
+  "space_missions": [
+    "'मार्स रेकॉनिसेंस ऑर्बिटर' (MRO) मिशन",
+    "'मेवन' (MAVEN) मिशन",
+    "'कियोरोसिटी' (Curiosity) रोवर मिशन",
+    "'इनसाइट' (InSight) मिशन",
+    "'पर्सिवियरेंस' (Perseverance) मिशन",
+    "'जूनो' (Juno) मिशन",
+    "'न्यू होराइजन्स' (New Horizons) मिशन",
+    "'कैसिनी' (Cassini) मिशन",
+    "'आर्टेमिस-2' (Artemis-II) मिशन",
+    "'आदित्य-L1' (Aditya-L1) मिशन",
+    "'शुक्रयान-1' (Shukrayaan-1) मिशन",
+    "'गगनयान' (Gaganyaan) मिशन",
+    "'मंगलयान-2' (MOM-2) मिशन",
+    "'वॉयेजर-1' (Voyager-1) मिशन"
+  ],
+  "indian_judges": [
+    "जस्टिस पंकज मित्तल",
+    "जस्टिस मनिंद्र मोहन श्रीवास्तव",
+    "जस्टिस ऑगस्टीन जॉर्ज मसीह",
+    "जस्टिस संजीव खन्ना",
+    "जस्टिस भूषण रामकृष्ण गवई",
+    "जस्टिस सूर्यकांत",
+    "जस्टिस संदीप मेहता",
+    "जस्टिस अकील कुरैशी",
+    "जस्टिस इंद्रजीत महांती",
+    "जस्टिस दिनेश माहेश्वरी"
+  ],
+  "raj_localities": [
+    "सांगानेर (जयपुर)",
+    "मालवीय नगर (जयपुर)",
+    "झोटवाड़ा (जयपुर)",
+    "मानसरोवर (जयपुर)",
+    "वैशाली नगर (जयपुर)",
+    "शास्त्री नगर (जयपुर)",
+    "आमेर (जयपुर)",
+    "बगरू (जयपुर)",
+    "प्रताप नगर (जयपुर)",
+    "जगतपुरा (जयपुर)"
+  ],
   "waterways": [
     "राष्ट्रीय जलमार्ग-110 (NW-110)",
     "राष्ट्रीय जलमार्ग-1 (गंगा-भागीरथी-हुगली)",
@@ -3420,7 +3460,7 @@
     }
 
     // D. Target State (Check BEFORE Schemes/Policies)
-    if (/(?:किस\s*राज्य|कौन[- ]?सा\s*राज्य|राज्य\s*कौन[- ]?सा|पहला\s*राज्य|प्रथम\s*राज्य|शीर्ष\s*राज्य|अग्रणी\s*राज्य|किस\s*प्रदेश|कौन[- ]?सा\s*प्रदेश|राज्य\s*सरकार\s*द्वारा|राज्य\s*में\s*आयोजित)/.test(qLow)) {
+    if (/(?:किस\s*राज्य|किन\s*राज्यों|कौन[- ]?सा\s*राज्य|राज्य\s*कौन[- ]?सा|पहला\s*राज्य|प्रथम\s*राज्य|शीर्ष\s*राज्य|अग्रणी\s*राज्य|किस\s*प्रदेश|कौन[- ]?सा\s*प्रदेश|राज्य\s*सरकार\s*द्वारा|राज्य\s*में\s*आयोजित)/.test(qLow)) {
       return "states";
     }
 
@@ -3499,21 +3539,23 @@
       return "world_leaders";
     }
 
-    // I0. If answer itself is a bare known Rajasthan District or Indian City on a location/district question, lock it immediately!
+    // I0. If answer itself is a bare (or compound) known Rajasthan District or Indian City on a location/district question, lock it immediately!
     const knownRajDistsLower = new Set((DISTRACTORS.raj_district || []).map(d => d.toLowerCase()));
     const knownIndCitiesLower = new Set([...(DISTRACTORS.indian_cities_plain || []), "देहरादून", "शिमला", "पणजी", "रांची", "रायपुर", "भुवनेश्वर", "गंगटोक", "इंफाल", "अगरतला", "आइजोल", "कोहिमा", "ईटानगर", "शिलांग"].map(c => c.toLowerCase()));
-    if (/(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान)/.test(qLow)) {
-      if (knownRajDistsLower.has(aCore)) return "raj_district";
-      if (knownIndCitiesLower.has(aCore)) return "indian_city";
+    const aCoreFirstPart = aCore.split(/\s*(?:,|और|एवं|तथा|व)\s*/)[0].trim();
+    if (/(?:कहाँ|कहां|किस\s*शहर|किन\s*शहरों|किस\s*जिले|किस\s*ज़िले|किन\s*जिलों|किन\s*ज़िलों|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान|किन\s*स्थानों)/.test(qLow)) {
+      if (knownRajDistsLower.has(aCore) || knownRajDistsLower.has(aCoreFirstPart)) return "raj_district";
+      if (knownIndCitiesLower.has(aCore) || knownIndCitiesLower.has(aCoreFirstPart)) return "indian_city";
     }
 
     // I. Target City / Venue / University / Location (ONLY when actually asking for a place! Word-bounded स्थान so राजस्थान से / संस्थान से NEVER match!)
-    if (/(?:कहाँ\s*आयोजित|कहाँ\s*पर|कहाँ\s*किया|कहाँ\s*स्थित|कहाँ\s*स्थापित|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*ज़िला|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान|(?<![\u0900-\u097F])स्थान\s*पर|(?<![\u0900-\u097F])स्थान\s*से|कहाँ\s*हुआ|कहाँ\s*शुरू|आयोजन\s*कहाँ|कहाँ\s*से\s*प्रारंभ|मेजबानी\s*भारत\s*के\s*किस\s*शहर|कहाँ(?=\s|$|\?))/.test(qLow) && !/(?:किसने|किसके\s*द्वारा|किसे|कौन\s*बने|उद्घाटन\s*किसने)/.test(qLow)) {
+    if (/(?:कहाँ\s*आयोजित|कहाँ\s*पर|कहाँ\s*किया|कहाँ\s*स्थित|कहाँ\s*स्थापित|किस\s*शहर|किन\s*शहरों|किस\s*जिले|किस\s*ज़िले|किन\s*जिलों|किन\s*ज़िलों|कौन[- ]?सा\s*ज़िला|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान|किन\s*स्थानों|(?<![\u0900-\u097F])स्थान\s*पर|(?<![\u0900-\u097F])स्थान\s*से|कहाँ\s*हुआ|कहाँ\s*शुरू|आयोजन\s*कहाँ|कहाँ\s*से\s*प्रारंभ|कहाँ\s*से\s*की\s*गई|मेजबानी\s*भारत\s*के\s*किस\s*शहर|कहाँ(?=\s|$|\?))/.test(qLow) && !/(?:किसने|किसके\s*द्वारा|किसे|कौन\s*बने|उद्घाटन\s*किसने)/.test(qLow)) {
       if (qLow.includes("ग्राम पंचायत") || qLow.includes("सरपंच") || aCore.includes("ग्राम पंचायत")) return "gram_panchayats";
       if (qLow.includes("गांव") || qLow.includes("गाँव") || aCore.includes("गांव") || aCore.includes("गाँव")) {
         const hasParenInAns = /\([^)]+\)/.test(String(coreAns || ''));
         return hasParenInAns ? "raj_villages" : "raj_villages_bare";
       }
+      if (isRajasthan && /(?:आंगनबाड़ी|विद्याधर\s*नगर|सांगानेर|मालवीय\s*नगर|झोटवाड़ा|मानसरोवर)/.test(aCore)) return "raj_localities";
       if (qLow.includes("पारंपरिक कला") || (qLow.includes("कला") && (qLow.includes("प्रसिद्ध") || qLow.includes("शिल्प")))) return "crafts_locations";
       if (/(?:कॉम्प्लेक्स|प्रयोगशाला|रक्षा\s*अनुसंधान)/.test(aCore)) return "defense_complexes";
       if (qLow.includes("परीक्षण") && (qLow.includes("मिसाइल") || qLow.includes("रेंज") || aCore.includes("रेंज"))) return "testing_range";
@@ -3533,7 +3575,10 @@
       return "ministry";
     }
 
-    // L. Target Rocket / Satellite / Space
+    // L. Target Rocket / Satellite / Space Missions (STRICTLY BEFORE astronomy/planets!)
+    if (/(?:ऑर्बिटल\s*मिशन|अंतरिक्ष\s*मिशन|अंतरग्रहीय|चंद्र\s*मिशन|मंगल\s*मिशन|सौर\s*मिशन|नासा.*मिशन|इसरो.*मिशन|जाक्सा.*मिशन|jaxa.*मिशन|मार्स\s*ओडिसी|चंद्रयान|शुक्रयान|गगनयान|आदित्य[- ]?l1|एमएमएक्स\s*मिशन)/i.test(qLow + ' ' + aCore) && !/(?:किस\s*देश|किस\s*एजेंसी|किस\s*रॉकेट|किस\s*वर्ष|कब|कहाँ)/.test(qLow)) {
+      return "space_missions";
+    }
     if (qLow.includes("किस रॉकेट") || qLow.includes("प्रक्षेपण यान")) return "rocket";
     if ((qLow.includes("किस उपग्रह") || qLow.includes("कौन-सा उपग्रह") || qLow.includes("उपग्रह का नाम")) && !qLow.includes("स्टार्टअप")) return "satellites";
     if (qLow.includes("अंतरिक्ष यान")) return "spacecraft";
@@ -3544,7 +3589,10 @@
       return "bridges_expressways";
     }
 
-    // O. Target Indian Leader / Official / Winner (NEVER use youth achievers for CM/PM/VP/Ministers or inaugurations!)
+    // O. Target Indian Leader / Official / Judge / Winner (NEVER use youth achievers for Judges/CM/PM/VP/Ministers!)
+    if (/(?:न्यायाधीश|जस्टिस|मुख्य\s*न्यायाधीश|हाईकोर्ट|उच्च\s*न्यायालय|सुप्रीम\s*कोर्ट\s*कॉलेजियम)/.test(qLow + ' ' + aCore) && /(?:किसे|कौन|किसने|अध्यक्ष|न्यायाधीश|जस्टिस)/.test(qLow + ' ' + aCore)) {
+      return "indian_judges";
+    }
     const isPoliticalQ = /(?:मुख्यमंत्री|उपमुख्यमंत्री|प्रधानमंत्री|राष्ट्रपति|उपराष्ट्रपति|मंत्री|मंत्रिमंडल|कैबिनेट|विधायक|विधानसभा|सांसद|लोकसभा|राज्यसभा|राज्यपाल|चुनाव|राजनीतिक|सदन|उद्घाटन\s*किसने|उद्घाटन\s*किसके\s*द्वारा|शुभारंभ\s*किसने|शिलान्यास\s*किसने|लोकार्पण\s*किसने|विमोचन\s*किसने|अध्यक्षता\s*किसने|भजनलाल|दिया\s*कुमारी|प्रेमचंद\s*बैरवा|हरिभाऊ|ओम\s*बिरला|राधाकृष्णन|नरेंद्र\s*मोदी|अमित\s*शाह|राजनाथ\s*सिंह|पीयूष\s*गोयल)/.test(qLow + ' ' + aCore);
     if (["किसे नियुक्त", "कौन बने", "किसे चुना", "अध्यक्ष कौन", "महानिदेशक कौन", "राज्यपाल कौन", "मुख्यमंत्री कौन", "मुख्य न्यायाधीश कौन", "विजेता कौन", "प्रथम स्थान किसने", "नृत्यांगना कौन", "उद्योगपति कौन", "किसे प्रदान", "किन्हें प्रदान", "किसे सम्मानित", "सरपंच कौन", "ब्रांड एंबेसडर कौन", "उद्घाटन किसने", "शुभारंभ किसने", "अनावरण किसने", "लोकार्पण किसने", "विमोचन किसने", "उद्घाटन किसके द्वारा", "पहल किसके द्वारा", "संबोधन किसने", "कुल गुरु", "कलिंग रत्न"].some(lq => qLow.includes(lq))) {
       if (isSportsQ) return isRajasthan ? "raj_athletes" : "athletes";
@@ -3556,7 +3604,8 @@
 
     // P. Other topics
     if (qLow.includes("कॉरिडोर")) return "corridor";
-    if (!qLow.includes("किस देश") && !qLow.includes("कहाँ") && !qLow.includes("क्रेटर") && (qLow.includes("ग्रह") || qLow.includes("उल्कापिंड"))) return "astronomy";
+    // Whole-word ग्रह only (NEVER match संग्रहण / अधिग्रहण!) and NEVER match space missions!
+    if (!qLow.includes("किस देश") && !qLow.includes("कहाँ") && !qLow.includes("क्रेटर") && !/(?:मिशन|उपग्रह|ऑर्बिटल|रॉकेट|प्रक्षेपित|ब्रांड|वनोपज)/.test(qLow) && (/(?<![\u0900-\u097F])ग्रह(?![\u0900-\u097F])/.test(qLow) || qLow.includes("उल्कापिंड"))) return "astronomy";
     if (qLow.includes("जलमार्ग")) return "waterways";
     // FIXED: NEVER match Hindi "के बीच" ("between") as a Beach!
     if (/(?:समुद्र\s*तट|ब्लू\s*फ्लैग|कोस्टल\s*बीच|समुद्री\s*बीच|\bbeach\b)/i.test(qLow) || (aCore.includes("बीच") && !aCore.includes("के बीच"))) return "beaches";
@@ -3602,7 +3651,7 @@
     if (/(?:किस\s*प्रणाली|प्रणाली\s*की\s*शुरुआत|ट्रैफिक\s*मैनेजमेंट|डीजी\s*वन|एकीकृत\s*प्लेटफार्म|डिजिटल\s*प्रबंधन)/.test(qLow + ' ' + aCore) || /^(?:itms|scada|gis|anpr|vts)\b/i.test(aCore)) {
       return "govt_systems_tech";
     }
-    if (/(?:काऊ\s*सफारी|खिलौना\s*बैंक|सीमार्ट|c-mart|राज\s*सखी\s*स्टोर|शिल्प\s*हाट|ग्रामीण\s*महिलाओं\s*के\s*हुनर)/.test(qLow + ' ' + aCore)) {
+    if (/(?:काऊ\s*सफारी|खिलौना\s*बैंक|सीमार्ट|c-mart|राज\s*सखी\s*स्टोर|शिल्प\s*हाट|ग्रामीण\s*महिलाओं\s*के\s*हुनर|किस\s*नए\s*ब्रांड|किस\s*ब्रांड|आदिपराग|वनोपज)/.test(qLow + ' ' + aCore)) {
       return "raj_initiatives_marts";
     }
     if (/(?:साल्वाडोरा|जाल\s*\(पीलू\)|पीलू.*प्रजाति|दुर्लभ\s*प्रजाति)/.test(qLow + ' ' + aCore)) {
@@ -3649,7 +3698,7 @@
     }
 
     // NEVER fall back to city/district for long multi-item or descriptive non-location answers!
-    const isGenuineLocationQ = /(?:कहाँ|कहां|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*जिला|किस\s*स्थान|किस\s*गांव|किस\s*गाँव|किस\s*क्षेत्र)/.test(qLow);
+    const isGenuineLocationQ = /(?:कहाँ|कहां|किस\s*शहर|किन\s*शहरों|किस\s*जिले|किस\s*ज़िले|किन\s*जिलों|किन\s*ज़िलों|कौन[- ]?सा\s*जिला|किस\s*स्थान|किन\s*स्थानों|किस\s*गांव|किस\s*गाँव|किस\s*क्षेत्र)/.test(qLow);
     if (aCore.length > 26 && !isGenuineLocationQ) {
       if ((aCore.match(/,/g) || []).length >= 2) return "tech_domain_lists";
       return "policy_objectives_general";
@@ -3723,6 +3772,14 @@
       const suffixMatch = coreAns.match(/\s+(मॉडल|क्षेत्र|जिला)$/);
       if (suffixMatch && !s.endsWith(suffixMatch[1])) {
         s = `${s} ${suffixMatch[1]}`;
+      }
+    }
+    if (cat === 'raj_localities') {
+      if (coreAns.includes('आंगनबाड़ी')) {
+        const baseLoc = s.replace(/\s*\([^)]*\)/g, '').trim();
+        s = `${baseLoc} की आंगनबाड़ी`;
+      } else if (!/\([^)]+\)/.test(coreAns)) {
+        s = s.replace(/\s*\([^)]*\)/g, '').trim();
       }
     }
 
@@ -4973,13 +5030,15 @@
       const isRajHint = isRajasthan || /(?:राजस्थान|जयपुर|जोधपुर|उदयपुर|कोटा|बीकानेर|अजमेर|अलवर|सीकर|झुंझुनूं|झुंझुनू|बाड़मेर|जैसलमेर|शेखावाटी|भजनलाल|दिया\s*कुमारी|सरस\s*डेयरी)/.test(qt + ' ' + curAns);
       let healPool = null;
 
-      // (i) Youth achiever names on Award / Leader / Inauguration / Literary work questions
-      if (curWrongs.filter(w => /लावण्या\s*लालवानी|प्रतीक्षा\s*यादव|गोविंद\s*सोलंकी|दत्तात्रेय\s*पुरोहित|नीरू\s*यादव/.test(w)).length >= 2) {
+      // (i) Youth achiever names on Award / Judge / Leader / Scholar / Inauguration / Literary work questions
+      if (curWrongs.filter(w => /लावण्या\s*लालवानी|प्रतीक्षा\s*यादव|गोविंद\s*सोलंकी|दत्तात्रेय\s*पुरोहित|नीरू\s*यादव|आदित्य\s*राठौड़|दिव्यकृति\s*सिंह/.test(w)).length >= 2) {
         if (/(?:किस\s*पुरस्कार|किस\s*अवार्ड|अवार्ड\s*202\d|पुरस्कार\s*202\d)/.test(qt + ' ' + curAns)) {
           healPool = /(?:ऊर्जा|एनर्जी|सस्टेनेबिलिटी|एविएशन|हवाई\s*अड्डे|एयरपोर्ट|ग्रीन)/.test(qt + ' ' + curAns)
             ? DISTRACTORS.industry_awards
             : DISTRACTORS.awards;
-        } else if (/(?:मुख्यमंत्री|उपमुख्यमंत्री|राज्यपाल|प्रधानमंत्री|राष्ट्रपति|उपराष्ट्रपति|मंत्री|शुभारंभ|उद्घाटन|शिलान्यास|लोकार्पण|पीयूष\s*गोयल|भजनलाल)/.test(qt + ' ' + curAns)) {
+        } else if (/(?:न्यायाधीश|जस्टिस|हाईकोर्ट|उच्च\s*न्यायालय|सुप्रीम\s*कोर्ट\s*कॉलेजियम)/.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.indian_judges;
+        } else if (/(?:मुख्यमंत्री|उपमुख्यमंत्री|राज्यपाल|प्रधानमंत्री|राष्ट्रपति|उपराष्ट्रपति|मंत्री|शुभारंभ|उद्घाटन|शिलान्यास|लोकार्पण|पीयूष\s*गोयल|भजन\s*लाल)/.test(qt + ' ' + curAns)) {
           healPool = isRajHint ? DISTRACTORS.raj_leaders : DISTRACTORS.leaders;
         } else if (/(?:किस\s*राजस्थानी\s*कृति|किस\s*कृति|किस\s*रचना|कहानी\s*संग्रह)/.test(qt + ' ' + curAns)) {
           healPool = DISTRACTORS.hindi_literary_works;
@@ -5013,6 +5072,40 @@
       // (v) District-specific village question with wrong-district "(अलवर)" / "(जयपुर)" parens in distractors
       else if (/(?:गांव|गाँव)/.test(curAns) && !/\([^)]+\)/.test(curAns) && curWrongs.filter(w => /(?:गांव|गाँव)\s*\([^)]+\)/.test(w)).length >= 2) {
         healPool = DISTRACTORS.raj_villages_bare;
+      }
+      // (v-a) Planet distractors on Space Mission / Non-Planet questions (e.g., NASA Mars Odyssey / Chandrayaan / Aadiparag)
+      else if (curWrongs.filter(w => /^(?:बुध|शुक्र|पृथ्वी|मंगल|बृहस्पति|शनि|अरुण|वरुण)\s*ग्रह/.test(w.trim())).length >= 2 &&
+               !/^(?:बुध|शुक्र|पृथ्वी|मंगल|बृहस्पति|शनि|अरुण|वरुण)(?:\s*ग्रह)?(?:\s*\([^)]+\))?$/.test(curAns.trim())) {
+        if (/(?:मिशन|ऑर्बिटल|अंतरिक्ष|नासा|इसरो|जाक्सा|jaxa|चंद्रयान|मार्स|रोवर|उपग्रह)/i.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.space_missions;
+        } else {
+          healPool = DISTRACTORS.raj_initiatives_marts;
+        }
+      }
+      // (v-b) Organization/Commission distractors on City / District / Location questions (e.g. CBFC "किन शहरों में" -> चंडीगढ़ और अहमदाबाद)
+      else if (/(?:किन\s*शहरों|किस\s*शहर|किन\s*जिलों|किस\s*जिले|कहाँ\s*(?:खोलेगा|खोला|आयोजित|स्थापित|स्थित))/.test(qt) &&
+               !/(?:किस\s*मंत्रालय|किस\s*विभाग|किस\s*संस्थान|किस\s*आयोग|किस\s*बोर्ड)/.test(qt) &&
+               curWrongs.filter(w => /(?:प्राधिकरण|आयोग|रिजर्व\s*बैंक|नियंत्रण\s*बोर्ड|विकास\s*कार्यक्रम|नीति\s*आयोग|मंत्रालय)/.test(w)).length >= 2 &&
+               !/(?:प्राधिकरण|आयोग|बैंक|बोर्ड|मंत्रालय)/.test(curAns)) {
+        const baseCityPool = isRajHint ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain;
+        if (/\s+(?:और|एवं|तथा|व)\s+/.test(curAns) || curAns.includes(',')) {
+          const rebuiltCities = buildCompoundDistractors(curAns, baseCityPool, qt.slice(0, 60));
+          if (rebuiltCities.length === 3) {
+            let ri = 0;
+            for (let oi = 0; oi < 4; oi++) { if (oi !== ci) opts[oi] = rebuiltCities[ri++]; }
+          }
+        } else {
+          healPool = baseCityPool;
+        }
+      }
+      // (v-c) National cities (विशाखापट्टनम / गुवाहाटी / भुवनेश्वर) on Rajasthan locality / Anganwadi questions
+      else if (isRajHint && curWrongs.filter(w => /^(?:विशाखापट्टनम|गुवाहाटी|भुवनेश्वर|चेन्नई|कोलकाता|बेंगलुरु|हैदराबाद|मुंबई|इंदौर|भोपाल|लखनऊ|पटना)$/.test(w.trim())).length >= 2 &&
+               !/^(?:विशाखापट्टनम|गुवाहाटी|भुवनेश्वर|चेन्नई|कोलकाता|बेंगलुरु|हैदराबाद|मुंबई|इंदौर|भोपाल|लखनऊ|पटना)$/.test(curAns.trim())) {
+        if (curAns.includes('आंगनबाड़ी')) {
+          healPool = ["सांगानेर की आंगनबाड़ी", "मालवीय नगर की आंगनबाड़ी", "झोटवाड़ा की आंगनबाड़ी", "मानसरोवर की आंगनबाड़ी", "वैशाली नगर की आंगनबाड़ी"];
+        } else {
+          healPool = DISTRACTORS.raj_district;
+        }
       }
 
       if (Array.isArray(healPool) && healPool.length >= 3) {
