@@ -8107,15 +8107,22 @@ async function downloadAllSelectedBundles() {
     return uniqueLines.join('\n').trim();
   }
 
-  const NOTE_INLINE_EXTRA_SPLIT_RE = /(?<=[।\.!?])\s+(?=(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तकनीकी\s*विशेषताएं|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उद्देश्य|उपनाम|अन्य\s*नाम)\s*[:：])/g;
-  const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*$/;
-  const NOTE_LABEL_PREFIX_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-]{2,38})\s*[:：]\s*([\s\S]+)$/;
+  const NOTE_SECTION_WRAPPER_LABELS = 'संबंधित\\s*तथ्य|अन्य\\s*महत्वपूर्ण\\s*तथ्य|अतिरिक्त\\s*जानकारी|अतिरिक्त\\s*तथ्य|महत्वपूर्ण\\s*तथ्य|प्रमुख\\s*तथ्य|मुख्य\\s*तथ्य|प्रमुख\\s*बिंदु|मुख्य\\s*बिंदु|विवरण|व्याख्या|ऐतिहासिक\\s*संदर्भ|संस्थान\\s*पृष्ठभूमि|पृष्ठभूमि|अन्य\\s*प्रमुख\\s*पुरस्कार';
+  const NOTE_INLINE_EXTRA_SPLIT_RE = new RegExp(
+    `(?<=[।\\.!?])\\s+(?=(?:${NOTE_SECTION_WRAPPER_LABELS}|निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|तकनीकी\\s*विशेषताएं|मार्ग\\s*एवं\\s*प्रमुख\\s*स्टेशन|उद्देश्य|महत्व|उपनाम|अन्य\\s*नाम|लक्षण|उपचार|रोगकारक|प्रकार|उदाहरण|स्रोत|प्रभाव|परिणाम|थीम|उद्घाटन|अध्यक्ष|खोज\\s*का\\s*क्षेत्र|कार्यकाल|विस्तार|संरचना)\\s*[:：—–])`,
+    'g'
+  );
+  const NOTE_SECTION_WRAPPER_PREFIX_RE = new RegExp(`^(${NOTE_SECTION_WRAPPER_LABELS})\\s*[:：—–]\\s*([\\s\\S]+)$`);
+  const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-–—&.,]{2,52})\s*[:：]\s*[।.]*$/;
+  const NOTE_LABEL_PREFIX_RE = /^((?:\([ivx\d]+\)\s*)?[A-Za-z0-9\u0900-\u097F\s\/()\-–&.,]{2,58})\s*[:：]\s*([\s\S]+)$/;
   const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,56}&quot;|“[^”\n]{2,56}”|‘[^’\n]{2,56}’|'(?:[^'\n]|(?<=[A-Za-z])'[A-Za-z]){2,64}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़ों?|लाखों?|हजारों?|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्षों?|सालों?|दिनों?|महीनों?|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़ों?|लाखों?|हजारों?|देशों?|जिलों?|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
 
   function formatNoteRichText(rawStr, maxHighlights = 3) {
     if (!rawStr) return '';
+    // Normalize stray spaces before punctuation (e.g., "1-2% ," -> "1-2%,")
+    const normalized = String(rawStr).replace(/\s+([,।;])/g, '$1');
     // 1. Escape raw HTML first for safety, then apply lightweight markdown bold/italic (and strip any stray unpaired **)
-    let html = escapeHtml(String(rawStr))
+    let html = escapeHtml(normalized)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*\*/g, '')
       .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
@@ -8163,39 +8170,165 @@ async function downloadAllSelectedBundles() {
     }).join('');
   }
 
+  function splitPipesOutsideParens(str) {
+    const out = [];
+    let buf = '';
+    let depth = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+      if (depth === 0 && ch === '|') {
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  function splitSemicolonLabelPairs(line) {
+    if (!line || !line.includes(';')) return [line];
+    // Split ONLY at "; " when the following segment starts with a distinct "Label:" prefix
+    const parts = [];
+    let rest = line;
+    const semiLabelRe = /;\s+(?=(?:\([ivx\d]+\)\s*)?[A-Za-z0-9\u0900-\u097F\s\/()\-–&]{2,48}\s*[:：]\s*\S)/g;
+    let lastIdx = 0;
+    let m;
+    while ((m = semiLabelRe.exec(rest)) !== null) {
+      // Ensure we are not inside parentheses
+      const before = rest.slice(lastIdx, m.index);
+      const opens = (before.match(/\(/g) || []).length;
+      const closes = (before.match(/\)/g) || []).length;
+      if (opens !== closes) continue;
+      if (before.trim()) parts.push(before.trim());
+      lastIdx = m.index + m[0].length;
+    }
+    const tail = rest.slice(lastIdx).trim();
+    if (tail) parts.push(tail);
+    return parts.length > 0 ? parts : [line];
+  }
+
   function formatNoteBoxInnerHtml(rawNoteText) {
     const cleaned = cleanNoteText(rawNoteText);
     if (!cleaned) return '';
 
-    // Split by explicit newlines first, then split any inline supplementary key-value segments onto their own lines
-    const rawLines = cleaned
+    // 1. Split explicit newlines and inline section/label transitions
+    const stage1 = cleaned
       .replace(/\r\n/g, '\n')
       .replace(NOTE_INLINE_EXTRA_SPLIT_RE, '\n')
       .split('\n')
       .map(l => cleanNoteText(l.replace(/^[ \t]*[\*•▪➤→\-]+[ \t]*/, '').trim()))
       .filter(Boolean);
 
-    if (rawLines.length === 0) return '';
+    // 2. Expand structured patterns: "Title — Label: Value", section wrapper prefixes, pipes "|", and semicolon label pairs
+    const structuredLines = [];
+    stage1.forEach((rawLine, lineIdx) => {
+      let working = rawLine;
 
-    const mainLine = rawLines[0];
-    const extraLines = rawLines.slice(1);
-    const hasDetails = extraLines.length > 0;
+      // On the first line, detect "Heading — SubLabel: Details" or "Heading — (i) Item" (supporting English parens in Heading)
+      if (lineIdx === 0) {
+        const emMatch = working.match(/^([^।:\n]{4,78}?)\s+[—–]\s+([\s\S]+)$/);
+        if (emMatch) {
+          const leftHead = emMatch[1].trim();
+          const rightBody = emMatch[2].trim();
+          const leftBalanced = (leftHead.match(/\(/g) || []).length === (leftHead.match(/\)/g) || []).length;
+          const rightIsStructured = NOTE_LABEL_PREFIX_RE.test(rightBody) || /^\([ivx\d]+\)\s+/.test(rightBody);
+          if (leftBalanced && rightIsStructured && leftHead.length >= 4) {
+            structuredLines.push({ type: 'main', text: leftHead });
+            working = rightBody;
+          }
+        }
+      }
 
-    let html = `<div class="note-main-line${hasDetails ? ' has-details' : ''}"><span class="note-badge-label">नोट:</span><span class="note-main-text">${formatNoteRichText(mainLine, 2)}</span></div>`;
+      // Check for section wrapper prefix like "संबंधित तथ्य: अच्छी साइलेज: ... | ठीक-ठीक साइलेज: ..."
+      const wrapMatch = working.match(NOTE_SECTION_WRAPPER_PREFIX_RE);
+      if (wrapMatch) {
+        const headingLabel = wrapMatch[1].trim();
+        const afterHeading = wrapMatch[2].trim();
+        const pipeParts = splitPipesOutsideParens(afterHeading);
+        const firstIsLabeled = pipeParts.length > 1 || NOTE_LABEL_PREFIX_RE.test(pipeParts[0]) || /^\([ivx\d]+\)\s+/.test(pipeParts[0]);
+        if (firstIsLabeled || pipeParts.length > 1) {
+          structuredLines.push({ type: 'heading', text: headingLabel });
+          pipeParts.forEach(p => {
+            splitSemicolonLabelPairs(p).forEach(sp => {
+              const t = sp.trim();
+              if (t && !NOTE_STANDALONE_HEADING_RE.test(t)) {
+                structuredLines.push({ type: 'item', text: t });
+              }
+            });
+          });
+          return;
+        }
+        // Single plain-text section like "विवरण: वर्ष 2026 के वर्षा काल में..."
+        structuredLines.push({ type: 'item', text: `${headingLabel}: ${afterHeading}` });
+        return;
+      }
+
+      // Split any top-level pipe-separated items ("A | B | C")
+      const pipeParts = splitPipesOutsideParens(working);
+      pipeParts.forEach((part, pIdx) => {
+        const subParts = splitSemicolonLabelPairs(part);
+        subParts.forEach((sp, sIdx) => {
+          const t = sp.trim();
+          if (!t) return;
+          // Skip dangling empty stub headings like "प्रमुख उप-शाखाएँ:।" at the end of pipes
+          if (NOTE_STANDALONE_HEADING_RE.test(t) && pIdx === pipeParts.length - 1 && lineIdx === stage1.length - 1) {
+            return;
+          }
+          if (structuredLines.length === 0 && pIdx === 0 && sIdx === 0) {
+            structuredLines.push({ type: 'main', text: t });
+          } else if (NOTE_STANDALONE_HEADING_RE.test(t)) {
+            structuredLines.push({ type: 'heading', text: t.replace(/[:：\s।.]+$/, '').trim() });
+          } else {
+            structuredLines.push({ type: 'item', text: t });
+          }
+        });
+      });
+    });
+
+    if (structuredLines.length === 0) return '';
+
+    // 3. If everything ended up as ONE long multi-sentence paragraph (> 150 chars), split sentence 1 as summary + rest as clean bullets
+    if (structuredLines.length === 1 && structuredLines[0].type === 'main' && structuredLines[0].text.length > 150) {
+      const single = structuredLines[0].text;
+      const sentences = single.split(/(?<=।)\s+(?=[^\s])/).map(s => s.trim()).filter(Boolean);
+      if (sentences.length >= 2 && sentences[0].length >= 24 && sentences[0].length <= 165) {
+        structuredLines.length = 0;
+        structuredLines.push({ type: 'main', text: sentences[0] });
+        sentences.slice(1).forEach(s => {
+          if (s.length >= 8) structuredLines.push({ type: 'item', text: s });
+        });
+      }
+    }
+
+    // Remove trailing orphan heading with no items after it
+    while (structuredLines.length > 1 && structuredLines[structuredLines.length - 1].type === 'heading') {
+      structuredLines.pop();
+    }
+
+    const mainEntry = structuredLines[0];
+    const extraEntries = structuredLines.slice(1);
+    const hasDetails = extraEntries.length > 0;
+
+    // Render main line (if it's a short topic/title header followed by bullets, style it crisply)
+    let html = `<div class="note-main-line${hasDetails ? ' has-details' : ''}"><span class="note-badge-label">नोट:</span><span class="note-main-text">${formatNoteRichText(mainEntry.text, hasDetails ? 2 : 3)}</span></div>`;
 
     if (hasDetails) {
       html += `<div class="note-extra-list">`;
-      extraLines.forEach(line => {
-        const headingMatch = line.match(NOTE_STANDALONE_HEADING_RE);
-        if (headingMatch) {
-          html += `<div class="note-section-heading">${escapeHtml(headingMatch[1].trim())}:</div>`;
+      extraEntries.forEach(entry => {
+        if (entry.type === 'heading') {
+          html += `<div class="note-section-heading">${escapeHtml(entry.text)}</div>`;
           return;
         }
+        const line = entry.text;
         const labelMatch = line.match(NOTE_LABEL_PREFIX_RE);
         if (labelMatch) {
           const lbl = labelMatch[1].trim();
           const val = labelMatch[2].trim();
-          html += `<div class="note-extra-item"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatNoteRichText(val, 3)}</span></div>`;
+          html += `<div class="note-extra-item has-label"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatNoteRichText(val, 3)}</span></div>`;
         } else {
           html += `<div class="note-extra-item"><span class="note-extra-text">${formatNoteRichText(line, 3)}</span></div>`;
         }
