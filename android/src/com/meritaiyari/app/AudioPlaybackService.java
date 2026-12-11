@@ -192,9 +192,14 @@ public class AudioPlaybackService extends Service {
         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         ensureChannel();
         try {
-            registerReceiver(mNoisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+            IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(mNoisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(mNoisyReceiver, noisyFilter);
+            }
             mNoisyReceiverRegistered = true;
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -911,13 +916,33 @@ public class AudioPlaybackService extends Service {
                     } else {
                         stopForeground(false);
                     }
-                } catch (Exception ignored) {}
-                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
-                    nm.notify(NOTIFICATION_ID, notification);
-                }
+                } catch (Throwable ignored) {}
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) {
+                        nm.notify(NOTIFICATION_ID, notification);
+                    }
+                } catch (Throwable ignored) {}
             }
-        } catch (Exception ignored) {}
+        } catch (Throwable t) {
+            if (keepForegroundOngoing) {
+                try {
+                    ensureChannel();
+                    Notification.Builder fb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        ? new Notification.Builder(this, CHANNEL_ID)
+                        : new Notification.Builder(this);
+                    fb.setContentTitle(mTitle != null ? mTitle : "मेरी तैयारी • ऑडियो")
+                      .setContentText("ऑडियो प्लेयर सक्रिय है")
+                      .setSmallIcon(android.R.drawable.ic_media_play)
+                      .setOngoing(true);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        startForeground(NOTIFICATION_ID, fb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                    } else {
+                        startForeground(NOTIFICATION_ID, fb.build());
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
     }
 
     private String buildStateJson(String eventType) {
@@ -1002,7 +1027,13 @@ public class AudioPlaybackService extends Service {
 
         if (ACTION_RESUME.equals(action)) {
             mPausedByTransientFocusLoss = false;
-            resumePlaybackInternal();
+            // Always satisfy Android 12-15 startForegroundService() contract immediately
+            updateForegroundNotification(true);
+            if ((mMediaPlayer != null && mIsPrepared) || (mAudioUrl != null && !mAudioUrl.isEmpty())) {
+                resumePlaybackInternal();
+            } else {
+                stopAndShutdownSelf(false);
+            }
             return START_NOT_STICKY;
         }
 

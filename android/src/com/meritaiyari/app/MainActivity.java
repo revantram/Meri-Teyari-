@@ -24,6 +24,7 @@ import android.webkit.WebView;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
@@ -51,12 +52,15 @@ public class MainActivity extends Activity {
     }
 
     private void evalJsOnUi(final String script) {
+        if (script == null || script.isEmpty()) return;
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (mWebView != null) {
-                    mWebView.evaluateJavascript(script, null);
-                }
+                try {
+                    if (mWebView != null && !isFinishing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !isDestroyed())) {
+                        mWebView.evaluateJavascript(script, null);
+                    }
+                } catch (Throwable ignored) {}
             }
         });
     }
@@ -164,9 +168,10 @@ public class MainActivity extends Activity {
                     createNotificationChannel();
 
                     try {
+                        String safeVer = (versionName != null && !versionName.trim().isEmpty()) ? versionName.trim() : BuildConfig.APP_VERSION_NAME;
                         String currentUrl = downloadUrl;
                         if (currentUrl == null || currentUrl.isEmpty()) {
-                            currentUrl = "https://github.com/revantram/Meri-Teyari-/releases/download/" + (versionName.startsWith("v") ? versionName : ("v" + versionName)) + "/MeriTaiyari_MCQ_Prep.apk";
+                            currentUrl = "https://github.com/revantram/Meri-Teyari-/releases/download/" + (safeVer.startsWith("v") ? safeVer : ("v" + safeVer)) + "/MeriTaiyari_MCQ_Prep.apk";
                         }
 
                         // Follow HTTP redirects (GitHub Releases redirect 302 to AWS S3)
@@ -220,28 +225,25 @@ public class MainActivity extends Activity {
                                 final long curBytes = downloadedBytes;
                                 final long totBytes = totalBytes;
 
-                                runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        mWebView.evaluateJavascript("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(" + percent + ", " + curBytes + ", " + totBytes + ")", null);
-                                    }
-                                });
+                                evalJsOnUi("window.onUpdateDownloadProgress && window.onUpdateDownloadProgress(" + percent + ", " + curBytes + ", " + totBytes + ")");
 
                                 if (nm != null) {
-                                    Notification.Builder pb;
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                        pb = new Notification.Builder(MainActivity.this, "app_updates");
-                                    } else {
-                                        pb = new Notification.Builder(MainActivity.this);
-                                    }
-                                    String curMb = String.format(java.util.Locale.US, "%.1f", curBytes / (1024.0 * 1024.0));
-                                    String totMb = String.format(java.util.Locale.US, "%.1f", totBytes / (1024.0 * 1024.0));
-                                    pb.setContentTitle("मेरी तैयारी (" + versionName + ") डाउनलोड हो रही है...")
-                                      .setContentText(percent + "% पूर्ण (" + curMb + " / " + totMb + " MB)")
-                                      .setSmallIcon(R.mipmap.ic_launcher)
-                                      .setProgress(100, percent, false)
-                                      .setOngoing(true);
-                                    nm.notify(1002, pb.build());
+                                    try {
+                                        Notification.Builder pb;
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            pb = new Notification.Builder(MainActivity.this, "app_updates");
+                                        } else {
+                                            pb = new Notification.Builder(MainActivity.this);
+                                        }
+                                        String curMb = String.format(java.util.Locale.US, "%.1f", curBytes / (1024.0 * 1024.0));
+                                        String totMb = String.format(java.util.Locale.US, "%.1f", totBytes / (1024.0 * 1024.0));
+                                        pb.setContentTitle("मेरी तैयारी (" + safeVer + ") डाउनलोड हो रही है...")
+                                          .setContentText(percent + "% पूर्ण (" + curMb + " / " + totMb + " MB)")
+                                          .setSmallIcon(R.mipmap.ic_launcher)
+                                          .setProgress(100, percent, false)
+                                          .setOngoing(true);
+                                        nm.notify(1002, pb.build());
+                                    } catch (Throwable ignored) {}
                                 }
                             }
                         }
@@ -255,50 +257,62 @@ public class MainActivity extends Activity {
                         final java.io.File finalApk = destFile;
 
                         if (nm != null) {
-                            Notification.Builder cb;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                cb = new Notification.Builder(MainActivity.this, "app_updates");
-                            } else {
-                                cb = new Notification.Builder(MainActivity.this);
-                            }
-                            cb.setContentTitle("✅ मेरी तैयारी (" + versionName + ") डाउनलोड पूर्ण!")
-                              .setContentText("1-क्लिक में इंस्टॉल करने हेतु टैप करें")
-                              .setSmallIcon(R.mipmap.ic_launcher)
-                              .setAutoCancel(true)
-                              .setOngoing(false);
-                            nm.notify(1002, cb.build());
+                            try {
+                                Notification.Builder cb;
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    cb = new Notification.Builder(MainActivity.this, "app_updates");
+                                } else {
+                                    cb = new Notification.Builder(MainActivity.this);
+                                }
+                                cb.setContentTitle("✅ मेरी तैयारी (" + safeVer + ") डाउनलोड पूर्ण!")
+                                  .setContentText("1-क्लिक में इंस्टॉल करने हेतु टैप करें")
+                                  .setSmallIcon(R.mipmap.ic_launcher)
+                                  .setAutoCancel(true)
+                                  .setOngoing(false);
+                                nm.notify(1002, cb.build());
+                            } catch (Throwable ignored) {}
                         }
 
+                        evalJsOnUi("window.onUpdateDownloadComplete && window.onUpdateDownloadComplete(" + jsQuote(finalApk.getAbsolutePath()) + ")");
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                mWebView.evaluateJavascript("window.onUpdateDownloadComplete && window.onUpdateDownloadComplete('" + finalApk.getAbsolutePath().replace("'", "\\'") + "')", null);
-                                installDownloadedApk(finalApk.getAbsolutePath());
+                                try {
+                                    installDownloadedApk(finalApk.getAbsolutePath());
+                                } catch (Throwable ignored) {}
                             }
                         });
 
-                    } catch (final Exception e) {
+                    } catch (final Throwable e) {
                         e.printStackTrace();
-                        final String errMsg = (e != null && e.getMessage() != null) ? e.getMessage() : (e != null ? e.toString() : "अज्ञात त्रुटि");
+                        final String errMsg = (e != null && e.getMessage() != null && !e.getMessage().isEmpty())
+                            ? e.getMessage()
+                            : (e != null ? e.toString() : "अज्ञात त्रुटि");
                         if (nm != null) {
-                            Notification.Builder eb;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                eb = new Notification.Builder(MainActivity.this, "app_updates");
-                            } else {
-                                eb = new Notification.Builder(MainActivity.this);
-                            }
-                            eb.setContentTitle("❌ अपडेट डाउनलोड विफल")
-                              .setContentText(errMsg)
-                              .setSmallIcon(R.mipmap.ic_launcher)
-                              .setAutoCancel(true)
-                              .setOngoing(false);
-                            nm.notify(1002, eb.build());
+                            try {
+                                Notification.Builder eb;
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    eb = new Notification.Builder(MainActivity.this, "app_updates");
+                                } else {
+                                    eb = new Notification.Builder(MainActivity.this);
+                                }
+                                eb.setContentTitle("❌ अपडेट डाउनलोड विफल")
+                                  .setContentText(errMsg)
+                                  .setSmallIcon(R.mipmap.ic_launcher)
+                                  .setAutoCancel(true)
+                                  .setOngoing(false);
+                                nm.notify(1002, eb.build());
+                            } catch (Throwable ignored) {}
                         }
+                        evalJsOnUi("window.onUpdateDownloadError && window.onUpdateDownloadError(" + jsQuote(errMsg) + ")");
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                mWebView.evaluateJavascript("window.onUpdateDownloadError && window.onUpdateDownloadError('" + errMsg.replace("'", "\\'") + "')", null);
-                                Toast.makeText(MainActivity.this, "अपडेट डाउनलोड में त्रुटि: " + errMsg, Toast.LENGTH_LONG).show();
+                                try {
+                                    if (!isFinishing()) {
+                                        Toast.makeText(MainActivity.this, "अपडेट डाउनलोड में त्रुटि: " + errMsg, Toast.LENGTH_LONG).show();
+                                    }
+                                } catch (Throwable ignored) {}
                             }
                         });
                     } finally {
@@ -717,19 +731,12 @@ public class MainActivity extends Activity {
                         final String content = new String(out.toByteArray(), StandardCharsets.UTF_8);
                         final String base64Content = Base64.encodeToString(content.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
 
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                mWebView.evaluateJavascript("window.onNativeDocFetched('" + callbackId + "', true, '" + base64Content + "')", null);
-                            }
-                        });
-                    } catch (final Exception e) {
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                mWebView.evaluateJavascript("window.onNativeDocFetched('" + callbackId + "', false, '" + e.getMessage().replace("'", "\\'") + "')", null);
-                            }
-                        });
+                        evalJsOnUi("window.onNativeDocFetched && window.onNativeDocFetched(" + jsQuote(callbackId) + ", true, " + jsQuote(base64Content) + ")");
+                    } catch (final Throwable e) {
+                        final String safeErr = (e != null && e.getMessage() != null && !e.getMessage().isEmpty())
+                            ? e.getMessage()
+                            : (e != null ? e.toString() : "Network timeout");
+                        evalJsOnUi("window.onNativeDocFetched && window.onNativeDocFetched(" + jsQuote(callbackId) + ", false, " + jsQuote(safeErr) + ")");
                     }
                 }
             }).start();
@@ -1109,11 +1116,15 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        createNotificationChannel();
-        mFirebaseBridge = new NativeFirebaseBridge(this);
+    private void initWebView() {
+        if (mWebView != null) {
+            try {
+                mWebView.stopLoading();
+                mWebView.removeAllViews();
+                mWebView.destroy();
+            } catch (Throwable ignored) {}
+            mWebView = null;
+        }
 
         mWebView = new WebView(this);
         // Hardware acceleration is already enabled at Activity level in AndroidManifest.xml.
@@ -1122,24 +1133,6 @@ public class MainActivity extends Activity {
         mWebView.setVerticalScrollBarEnabled(false);
         mWebView.setHorizontalScrollBarEnabled(false);
         setContentView(mWebView);
-
-        AudioPlaybackService.setPlaybackListener(new AudioPlaybackService.PlaybackListener() {
-            @Override
-            public void onAudioEvent(final String eventJson) {
-                // Always forward critical track transition/stop events even while screen is locked (next/prev/ended/closed),
-                // and skip high-frequency UI ticks while activity is backgrounded to keep battery & CPU low.
-                boolean isCritical = eventJson != null && (
-                    eventJson.contains("\"ended\"") ||
-                    eventJson.contains("\"next\"") ||
-                    eventJson.contains("\"prev\"") ||
-                    eventJson.contains("\"closed\"") ||
-                    eventJson.contains("\"error\"")
-                );
-                if (mIsActivityForeground || isCritical) {
-                    evalJsOnUi("window.onNativeAudioEvent && window.onNativeAudioEvent(" + jsQuote(eventJson) + ")");
-                }
-            }
-        });
 
         WebSettings settings = mWebView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -1153,7 +1146,6 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setRenderPriority(WebSettings.RenderPriority.HIGH);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             settings.setMediaPlaybackRequiresUserGesture(false);
@@ -1164,10 +1156,29 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 cm.setAcceptThirdPartyCookies(mWebView, true);
             }
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
 
         mWebView.setWebChromeClient(new WebChromeClient());
         mWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // Critical Android 8-15 stability fix: recover cleanly instead of crashing the entire app process!
+                if (view == mWebView) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !isDestroyed())) {
+                                try {
+                                    initWebView();
+                                } catch (Throwable ignored) {}
+                            }
+                        }
+                    });
+                    return true;
+                }
+                return super.onRenderProcessGone(view, detail);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url == null) return false;
@@ -1183,10 +1194,12 @@ public class MainActivity extends Activity {
                         return true;
                     } catch (Exception e) {
                         if (url.startsWith("whatsapp://send?text=")) {
-                            String query = url.substring("whatsapp://send?text=".length());
-                            android.content.Intent webIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://api.whatsapp.com/send?text=" + query));
-                            view.getContext().startActivity(webIntent);
-                            return true;
+                            try {
+                                String query = url.substring("whatsapp://send?text=".length());
+                                android.content.Intent webIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://api.whatsapp.com/send?text=" + query));
+                                view.getContext().startActivity(webIntent);
+                                return true;
+                            } catch (Throwable ignored) {}
                         }
                     }
                 }
@@ -1195,7 +1208,7 @@ public class MainActivity extends Activity {
                         android.content.Intent browserIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
                         view.getContext().startActivity(browserIntent);
                         return true;
-                    } catch (Exception ignored) {}
+                    } catch (Throwable ignored) {}
                 }
                 return false;
             }
@@ -1260,7 +1273,7 @@ public class MainActivity extends Activity {
                                     return new WebResourceResponse(mime, null, status, reason, headers, conn.getInputStream());
                                 }
                             }
-                        } catch (Exception ignored) {
+                        } catch (Throwable ignored) {
                             // Fall back to default WebView loader
                         }
                     }
@@ -1280,30 +1293,73 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        try {
+            createNotificationChannel();
+        } catch (Throwable ignored) {}
+        try {
+            mFirebaseBridge = new NativeFirebaseBridge(this);
+        } catch (Throwable ignored) {
+            mFirebaseBridge = null;
+        }
+
+        AudioPlaybackService.setPlaybackListener(new AudioPlaybackService.PlaybackListener() {
+            @Override
+            public void onAudioEvent(final String eventJson) {
+                // Always forward critical track transition/stop events even while screen is locked (next/prev/ended/closed),
+                // and skip high-frequency UI ticks while activity is backgrounded to keep battery & CPU low.
+                boolean isCritical = eventJson != null && (
+                    eventJson.contains("\"ended\"") ||
+                    eventJson.contains("\"next\"") ||
+                    eventJson.contains("\"prev\"") ||
+                    eventJson.contains("\"closed\"") ||
+                    eventJson.contains("\"error\"")
+                );
+                if (mIsActivityForeground || isCritical) {
+                    evalJsOnUi("window.onNativeAudioEvent && window.onNativeAudioEvent(" + jsQuote(eventJson) + ")");
+                }
+            }
+        });
+
+        initWebView();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW && mWebView != null) {
+            try {
+                mWebView.clearCache(false);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent == null) return;
-        if ("com.meritaiyari.app.APK_INSTALL_COMMIT".equals(intent.getAction())) {
-            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent confirmIntent = (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirmIntent != null) {
-                    confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(confirmIntent);
+        try {
+            if ("com.meritaiyari.app.APK_INSTALL_COMMIT".equals(intent.getAction())) {
+                int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                    Intent confirmIntent = (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                    if (confirmIntent != null) {
+                        confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(confirmIntent);
+                    }
+                } else if (status == PackageInstaller.STATUS_SUCCESS) {
+                    Toast.makeText(this, "✅ नया अपडेट सफलतापूर्वक इंस्टॉल हो गया!", Toast.LENGTH_LONG).show();
+                } else {
+                    String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                    Toast.makeText(this, "इंस्टॉल स्थिति: " + (msg != null ? msg : ("कोड " + status)), Toast.LENGTH_LONG).show();
                 }
-            } else if (status == PackageInstaller.STATUS_SUCCESS) {
-                Toast.makeText(this, "✅ नया अपडेट सफलतापूर्वक इंस्टॉल हो गया!", Toast.LENGTH_LONG).show();
-            } else {
-                String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                Toast.makeText(this, "इंस्टॉल स्थिति: " + (msg != null ? msg : ("कोड " + status)), Toast.LENGTH_LONG).show();
+                return;
             }
-            return;
-        }
-        if (intent.getBooleanExtra("OPEN_UPDATE_MODAL", false)) {
-            if (mWebView != null) {
-                mWebView.evaluateJavascript("window.checkForAppUpdates && window.checkForAppUpdates(true)", null);
+            if (intent.getBooleanExtra("OPEN_UPDATE_MODAL", false)) {
+                evalJsOnUi("window.checkForAppUpdates && window.checkForAppUpdates(true)");
             }
-        }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1331,7 +1387,7 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 CookieManager.getInstance().flush();
             }
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1342,37 +1398,54 @@ public class MainActivity extends Activity {
                 Intent svcIntent = new Intent(this, AudioPlaybackService.class);
                 svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
                 startService(svcIntent);
-            } catch (Exception ignored) {}
+            } catch (Throwable ignored) {}
+        }
+        if (mWebView != null) {
+            try {
+                android.view.ViewParent parent = mWebView.getParent();
+                if (parent instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) parent).removeView(mWebView);
+                }
+                mWebView.stopLoading();
+                mWebView.removeAllViews();
+                mWebView.destroy();
+            } catch (Throwable ignored) {}
+            mWebView = null;
         }
         super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
-        if (mWebView != null) {
-            mWebView.evaluateJavascript("window.handleNativeBackPressed ? window.handleNativeBackPressed() : false", new ValueCallback<String>() {
-                @Override
-                public void onReceiveValue(String value) {
-                    // If JavaScript handled the back navigation (closed workspace, modal, or detail screen)
-                    if ("true".equalsIgnoreCase(value) || "\"true\"".equalsIgnoreCase(value)) {
-                        return;
-                    }
-
-                    // Otherwise at root screen: double press back to exit
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            long now = System.currentTimeMillis();
-                            if (now - mLastBackPress < 2000) {
-                                finish();
-                            } else {
-                                mLastBackPress = now;
-                                Toast.makeText(MainActivity.this, "बाहर निकलने के लिए एक बार फिर 'वापस' दबाएं", Toast.LENGTH_SHORT).show();
-                            }
+        if (mWebView != null && !isFinishing()) {
+            try {
+                mWebView.evaluateJavascript("window.handleNativeBackPressed ? window.handleNativeBackPressed() : false", new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        // If JavaScript handled the back navigation (closed workspace, modal, or detail screen)
+                        if ("true".equalsIgnoreCase(value) || "\"true\"".equalsIgnoreCase(value)) {
+                            return;
                         }
-                    });
-                }
-            });
+
+                        // Otherwise at root screen: double press back to exit
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (isFinishing()) return;
+                                long now = System.currentTimeMillis();
+                                if (now - mLastBackPress < 2000) {
+                                    finish();
+                                } else {
+                                    mLastBackPress = now;
+                                    Toast.makeText(MainActivity.this, "बाहर निकलने के लिए एक बार फिर 'वापस' दबाएं", Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        });
+                    }
+                });
+            } catch (Throwable e) {
+                super.onBackPressed();
+            }
         } else {
             super.onBackPressed();
         }

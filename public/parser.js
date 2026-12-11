@@ -580,28 +580,30 @@
     "देवेंद्र झाझड़िया"
   ],
   "leaders": [
+    "राष्ट्रपति द्रौपदी मुर्मू",
+    "उपराष्ट्रपति सी. पी. राधाकृष्णन",
+    "प्रधानमंत्री नरेंद्र मोदी",
+    "लोकसभा अध्यक्ष ओम बिरला",
     "केंद्रीय गृह मंत्री अमित शाह",
     "रक्षा मंत्री राजनाथ सिंह",
     "केंद्रीय वाणिज्य मंत्री पीयूष गोयल",
-    "लोकसभा अध्यक्ष ओम बिरला",
-    "न्यायमूर्ति संजीव खन्ना",
-    "न्यायमूर्ति डी. वाई. चंद्रचूड़",
-    "डॉ. वी. अनंत नागेश्वरन",
-    "शक्तिकांत दास",
-    "राजीव कुमार",
-    "अमित खरे",
-    "हर्ष संघवी",
-    "पी. टी. उषा"
+    "विदेश मंत्री डॉ. एस. जयशंकर",
+    "केंद्रीय वित्त मंत्री निर्मला सीतारमण",
+    "केंद्रीय सड़क परिवहन मंत्री नितिन गडकरी",
+    "केंद्रीय शिक्षा मंत्री धर्मेंद्र प्रधान",
+    "केंद्रीय संस्कृति एवं पर्यटन मंत्री गजेंद्र सिंह शेखावत"
   ],
   "raj_leaders": [
-    "भजनलाल शर्मा",
-    "दीया कुमारी",
-    "प्रेमचंद बैरवा",
-    "वासुदेव देवनानी",
-    "उत्कल रंजन साहू",
-    "मदन दिलावर",
-    "कर्नल राज्यवर्धन सिंह राठौड़",
-    "डॉ. किरोड़ी लाल मीणा"
+    "मुख्यमंत्री भजनलाल शर्मा",
+    "राज्यपाल हरिभाऊ बागडे",
+    "उपमुख्यमंत्री दिया कुमारी",
+    "उपमुख्यमंत्री डॉ. प्रेमचंद बैरवा",
+    "विधानसभा अध्यक्ष वासुदेव देवनानी",
+    "कृषि मंत्री डॉ. किरोड़ी लाल मीणा",
+    "शिक्षा मंत्री मदन दिलावर",
+    "उद्योग एवं वाणिज्य मंत्री कर्नल राज्यवर्धन सिंह राठौड़",
+    "केंद्रीय पर्यटन मंत्री गजेंद्र सिंह शेखावत",
+    "चिकित्सा मंत्री गजेंद्र सिंह खींवसर"
   ],
   "national_leaders": [
     "पंडित जवाहरलाल नेहरू",
@@ -648,6 +650,59 @@
     "सरस्वती सम्मान",
     "व्यास सम्मान",
     "ज्ञानपीठ पुरस्कार"
+  ],
+  "industry_awards": [
+    "राष्ट्रीय ऊर्जा संरक्षण पुरस्कार 2026",
+    "ग्रीन एविएशन एक्सीलेंस अवार्ड 2026",
+    "सीआईआई सस्टेनेबिलिटी एक्सीलेंस अवार्ड 2026",
+    "एशिया-पैसिफिक ग्रीन एयरपोर्ट्स रिकॉग्निशन अवार्ड",
+    "ग्लोबल एनवायरनमेंट एंड एनर्जी फाउंडेशन अवार्ड",
+    "ब्यूरो ऑफ एनर्जी एफिशिएंसी (BEE) प्लैटिनम अवार्ड",
+    "स्काईट्रैक्स वर्ल्ड एयरपोर्ट एक्सीलेंस अवार्ड",
+    "इंडिया स्मार्ट इन्फ्रास्ट्रक्चर एक्सीलेंस अवार्ड"
+  ],
+  "raw_materials_biomass": [
+    "किसानों से खरीदे गए भूसे",
+    "पशु गोबर एवं डेयरी अपशिष्ट",
+    "धान की पराली एवं कृषि अवशेष",
+    "गन्ने की खोई (बगास) एवं प्रेस-मड",
+    "शहरी जैविक कचरा एवं सीवेज स्लज",
+    "सरसों की तूड़ी एवं कपास के डंठल",
+    "मक्का के डंठल एवं मूंगफली के छिलके"
+  ],
+  "mining_psu_orgs": [
+    "यूरेनियम कॉर्पोरेशन ऑफ इंडिया लिमिटेड",
+    "हिंदुस्तान जिंक लिमिटेड",
+    "कोल इंडिया लिमिटेड",
+    "राजस्थान स्टेट माइंस एंड मिनरल्स लिमिटेड",
+    "नेशनल मिनरल डेवलपमेंट कॉर्पोरेशन",
+    "भारतीय भूवैज्ञानिक सर्वेक्षण",
+    "ऑयल एंड नेचुरल गैस कॉर्पोरेशन लिमिटेड",
+    "हिंदुस्तान कॉपर लिमिटेड"
+  ],
+  "marine_tech_companies": [
+    "कोचीन शिपयार्ड लिमिटेड",
+    "मझगांव डॉक शिपबिल्डर्स लिमिटेड",
+    "गार्डन रीच शिपबिल्डर्स एंड इंजीनियर्स",
+    "गोवा शिपयार्ड लिमिटेड",
+    "हिंदुस्तान शिपयार्ड लिमिटेड",
+    "लार्सन एंड टुब्रो मरीन",
+    "कंडेला",
+    "नवअल्ट सोलर एंड इलेक्ट्रिक बोट्स"
+  ],
+  "defense_companies": [
+    "हिंदुस्तान एयरोनॉटिक्स लिमिटेड (HAL)",
+    "भारत इलेक्ट्रॉनिक्स लिमिटेड (BEL)",
+    "मझगांव डॉक शिपबिल्डर्स लिमिटेड (MDL)",
+    "भारत डायनामिक्स लिमिटेड (BDL)",
+    "गार्डन रीच शिपबिल्डर्स एंड इंजीनियर्स (GRSE)",
+    "भारत अर्थ मूवर्स लिमिटेड (BEML)",
+    "कोचीन शिपयार्ड लिमिटेड (CSL)",
+    "गोवा शिपयार्ड लिमिटेड (GSL)",
+    "मिश्र धातु निगम लिमिटेड (MIDHANI)",
+    "हिंदुस्तान शिपयार्ड लिमिटेड (HSL)",
+    "टाटा एडवांस्ड सिस्टम्स लिमिटेड (TASL)",
+    "आर्मर्ड व्हीकल्स निगम लिमिटेड (AVNL)"
   ],
   "medical_inst": [
     "एम्स, नई दिल्ली",
@@ -998,6 +1053,20 @@
     "मेनार गांव (उदयपुर)",
     "हथोज गांव (जयपुर)",
     "भानगढ़ गांव (अलवर)"
+  ],
+  "raj_villages_bare": [
+    "मेनार गांव",
+    "बड़गांव",
+    "गोगुंदा गांव",
+    "झाड़ोल गांव",
+    "मावली गांव",
+    "खेमली गांव",
+    "सलूंबर गांव",
+    "देबारी गांव",
+    "जावर गांव",
+    "कानोड़ गांव",
+    "वल्लभनगर गांव",
+    "खेरवाड़ा गांव"
   ],
   "campaigns_policies": [
     "सेवा संकल्प अभियान",
@@ -1988,9 +2057,15 @@
     "भारत डायनामिक्स लिमिटेड (BDL)",
     "हिंदुस्तान एयरोनॉटिक्स लिमिटेड (HAL)",
     "भारत इलेक्ट्रॉनिक्स लिमिटेड (BEL)",
-    "मझगांव डॉक शिपबिल्डर्स (MDL)",
+    "मझगांव डॉक शिपबिल्डर्स लिमिटेड (MDL)",
     "भारत अर्थ मूवर्स लिमिटेड (BEML)",
-    "गार्डन रीच शिपबिल्डर्स (GRSE)"
+    "गार्डन रीच शिपबिल्डर्स (GRSE)",
+    "कोचीन शिपयार्ड लिमिटेड (CSL)",
+    "गोवा शिपयार्ड लिमिटेड (GSL)",
+    "मिश्र धातु निगम लिमिटेड (MIDHANI)",
+    "हिंदुस्तान शिपयार्ड लिमिटेड (HSL)",
+    "टाटा एडवांस्ड सिस्टम्स लिमिटेड (TASL)",
+    "आर्मर्ड व्हीकल्स निगम लिमिटेड (AVNL)"
   ],
   "film_directors": [
     "पायल कपाड़िया",
@@ -3255,7 +3330,11 @@
     }
     // Known Villages / Gram Panchayats in Answer (CHECK aCore WITHOUT PARENS so "नीरू यादव (... गाँव)" NEVER triggers villages!)
     if (aCore.includes("ग्राम पंचायत")) return "gram_panchayats";
-    if ((aCore.includes("गांव") || aCore.includes("गाँव")) && !/(?:यादव|सोलंकी|शर्मा|सिंह|देवी|कुमार|चौधरी|राठौड़)/.test(aCore)) return "raj_villages";
+    if ((aCore.includes("गांव") || aCore.includes("गाँव")) && !/(?:यादव|सोलंकी|शर्मा|सिंह|देवी|कुमार|चौधरी|राठौड़)/.test(aCore)) {
+      const hasParenInAns = /\([^)]+\)/.test(String(coreAns || ''));
+      const qNamesDistrict = /(?:उदयपुर|जयपुर|जोधपुर|अजमेर|अलवर|कोटा|बीकानेर|सीकर|झुंझुनूं|झुंझुनू|नागौर|चूरू|बाड़मेर|जैसलमेर|भीलवाड़ा|चित्तौड़गढ़|धौलपुर|भरतपुर|पाली|सिरोही|राजसमंद|ब्यावर|हनुमानगढ़|श्रीगंगानगर|बांसवाड़ा|डूंगरपुर|प्रतापगढ़|दौसा|टोंक|बूंदी|बारां|झालावाड़|करौली|सवाई\s*माधोपुर|जालोर)\s*के\s*किस\s*(?:गांव|गाँव)/.test(qLow);
+      return (!hasParenInAns || qNamesDistrict) ? "raj_villages_bare" : "raj_villages";
+    }
 
     // Rank / Ordinal Answers (including 'तीसरा सबसे बड़ा स्टॉक एक्सचेंज', 'पहला स्थान', '123वाँ सदस्य देश')
     const rankAnsRegex = /(?:^|\s)(\d+(?:वाँ|वां|वीं|वें|ठा|था)?|पहला|पहली|पहले|दूसरा|दूसरी|दूसरे|तीसरा|तीसरी|तीसरे|चौथा|चौथी|चौथे|पांचवां|पाँचवाँ|पांचवीं|पांचवें|छठा|छठी|सातवां|सातवाँ|सातवें|आठवां|आठवाँ|आठवें|नौवां|नौवाँ|दसवां|दसवाँ|शीर्ष)[^\s]*\s*(?:स्थान|रैंक|पायदान|सबसे\s*बड़ा|सबसे\s*बड़ी|सबसे\s*छोटा|संस्करण|सदस्य\s*देश)/i;
@@ -3363,8 +3442,35 @@
     if (/(?:किस\s*महान\s*हस्ती|महान\s*हस्ती\s*के\s*सम्मान)/.test(qLow)) {
       return "national_leaders";
     }
-    if (/(?:किस\s*(?:[\u0900-\u097F]+\s+){0,2}लेखक|किस\s*(?:[\u0900-\u097F]+\s+){0,2}लेखिका|लेखक\s*कौन|लेखिका\s*कौन|किसने\s*लिखी|किसने\s*लिखा|किसकी\s*लिखित|किसके\s*द्वारा\s*लिखित|किसके\s*द्वारा\s*लिखी|किसकी\s*पुस्तक|किसका\s*उपन्यास|रचनाकार\s*कौन|बायोग्राफी.*किसने|जीवनी.*किसने|विमोचन\s*किसने)/.test(qLow)) {
+    if (/(?:किस\s*(?:[\u0900-\u097F]+\s+){0,2}लेखक|किस\s*(?:[\u0900-\u097F]+\s+){0,2}लेखिका|लेखक\s*कौन|लेखिका\s*कौन|किसने\s*लिखी|किसने\s*लिखा|किसकी\s*लिखित|किसके\s*द्वारा\s*लिखित|किसके\s*द्वारा\s*लिखी|किसकी\s*पुस्तक|किसका\s*उपन्यास|रचनाकार\s*कौन|बायोग्राफी.*किसने|जीवनी.*किसने)/.test(qLow) && !/(?:विमोचन|लोकार्पण)/.test(qLow)) {
       return "books_authors";
+    }
+    // Book launch / release by dignitaries is a political leader, NOT a novelist!
+    if (/(?:विमोचन\s*किसने|लोकार्पण\s*किसने)/.test(qLow)) {
+      return isRajasthan ? "raj_leaders" : "leaders";
+    }
+    // Raw material / biomass / fuel questions (MUST precede schemes!)
+    if (/(?:किस\s*कच्चे\s*माल|कच्चे\s*माल\s*के\s*उपयोग|किस\s*ईंधन|बायोगैस.*किस|किस\s*जैव\s*अपशिष्ट)/.test(qLow) || /(?:भूसे|पराली|गोबर|खोई|बगास)/.test(aCore)) {
+      return "raw_materials_biomass";
+    }
+    // Explicit Award / Honour name questions (MUST precede 'सम्मानित' person rule!)
+    if (/(?:किस\s*पुरस्कार\s*में|किस\s*पुरस्कार\s*से|कौन[- ]?सा\s*पुरस्कार|किस\s*अवार्ड\s*में|किस\s*अवार्ड\s*से|कौन[- ]?सा\s*अवार्ड|पुरस्कार\s*का\s*नाम|अवार्ड\s*का\s*नाम)/.test(qLow) || /(?:अवार्ड\s*202\d|पुरस्कार\s*202\d)$/.test(aCore)) {
+      if (/(?:ऊर्जा|एनर्जी|सस्टेनेबिलिटी|पर्यावरण|हवाई\s*अड्डे|एयरपोर्ट|एविएशन|ग्रीन|इन्फ्रास्ट्रक्चर)/.test(qLow + ' ' + aCore)) return "industry_awards";
+      return "awards";
+    }
+    // Company / Defense PSU / Mining PSU / Shipbuilding / Organization questions (MUST precede policy objectives & schemes!)
+    if (/(?:रक्षा\s*विनिर्माण\s*कंपनि|रक्षा\s*कंपनि|sipri|हिंदुस्तान\s*एयरोनॉटिक्स|भारत\s*इलेक्ट्रॉनिक्स|भारत\s*डायनामिक्स|गार्डन\s*रीच|भारत\s*अर्थ\s*मूवर्स)/i.test(qLow + ' ' + aCore)) {
+      return "defense_companies";
+    }
+    if (/(?:किस\s*संस्था\s*को|किस\s*संस्था\s*ने|किस\s*संस्था\s*द्वारा|किस\s*निगम|किस\s*उपक्रम|कौन[- ]?सी\s*संस्था)/.test(qLow) || /(?:कॉर्पोरेशन|लिमिटेड|निगम|मिनरल्स|माइंस|जिंक|कोल\s*इंडिया|यूरेनियम\s*कॉर्पोरेशन)/.test(aCore)) {
+      if (/(?:खनन|यूरेनियम|खनिज|कोयला|जिंक|तांबा|अरावली|मिनरल|माइंस)/.test(qLow + ' ' + aCore)) return "mining_psu_orgs";
+      return "organizations";
+    }
+    if (/(?:किस\s*कंपनी\s*ने|किस\s*कंपनी\s*द्वारा|कौन[- ]?सी\s*कंपनी|किन.*कंपनियों|प्रमुख\s*कंपनियां|प्रमुख\s*कंपनियाँ|किस\s*स्टार्टअप\s*ने)/.test(qLow)) {
+      if (/(?:रक्षा|डिफेंस|विनिर्माण|हथियार|युद्धपोत)/.test(qLow + ' ' + aCore)) return "defense_companies";
+      if (/(?:जहाज|पोत|हाइड्रोफॉयल|बोट|नाव|समुद्री|मरीन|शिप|नौका|बंदरगाह|नौसेना)/.test(qLow + ' ' + aCore)) return "marine_tech_companies";
+      if (/(?:खनन|यूरेनियम|खनिज|तेल|गैस|ऊर्जा)/.test(qLow + ' ' + aCore)) return "mining_psu_orgs";
+      return "companies_banks";
     }
 
     // G. Target Beauty Pageant Winners
@@ -3404,7 +3510,10 @@
     // I. Target City / Venue / University / Location (ONLY when actually asking for a place! Word-bounded स्थान so राजस्थान से / संस्थान से NEVER match!)
     if (/(?:कहाँ\s*आयोजित|कहाँ\s*पर|कहाँ\s*किया|कहाँ\s*स्थित|कहाँ\s*स्थापित|किस\s*शहर|किस\s*जिले|किस\s*ज़िले|कौन[- ]?सा\s*ज़िला|कौन[- ]?सा\s*जिला|जिला\s*कौन|जिला.*कौन\s*सा|सबसे\s*छोटा\s*जिला|सबसे\s*बड़ा\s*जिला|किस\s*स्थान|(?<![\u0900-\u097F])स्थान\s*पर|(?<![\u0900-\u097F])स्थान\s*से|कहाँ\s*हुआ|कहाँ\s*शुरू|आयोजन\s*कहाँ|कहाँ\s*से\s*प्रारंभ|मेजबानी\s*भारत\s*के\s*किस\s*शहर|कहाँ(?=\s|$|\?))/.test(qLow) && !/(?:किसने|किसके\s*द्वारा|किसे|कौन\s*बने|उद्घाटन\s*किसने)/.test(qLow)) {
       if (qLow.includes("ग्राम पंचायत") || qLow.includes("सरपंच") || aCore.includes("ग्राम पंचायत")) return "gram_panchayats";
-      if (qLow.includes("गांव") || qLow.includes("गाँव") || aCore.includes("गांव") || aCore.includes("गाँव")) return "raj_villages";
+      if (qLow.includes("गांव") || qLow.includes("गाँव") || aCore.includes("गांव") || aCore.includes("गाँव")) {
+        const hasParenInAns = /\([^)]+\)/.test(String(coreAns || ''));
+        return hasParenInAns ? "raj_villages" : "raj_villages_bare";
+      }
       if (qLow.includes("पारंपरिक कला") || (qLow.includes("कला") && (qLow.includes("प्रसिद्ध") || qLow.includes("शिल्प")))) return "crafts_locations";
       if (/(?:कॉम्प्लेक्स|प्रयोगशाला|रक्षा\s*अनुसंधान)/.test(aCore)) return "defense_complexes";
       if (qLow.includes("परीक्षण") && (qLow.includes("मिसाइल") || qLow.includes("रेंज") || aCore.includes("रेंज"))) return "testing_range";
@@ -3435,9 +3544,9 @@
       return "bridges_expressways";
     }
 
-    // O. Target Indian Leader / Official / Winner (NEVER use politicians for non-political/army/sports questions!)
-    const isPoliticalQ = /(?:मुख्यमंत्री|उपमुख्यमंत्री|मंत्री|मंत्रिमंडल|कैबिनेट|विधायक|विधानसभा|सांसद|लोकसभा|राज्यसभा|राज्यपाल|चुनाव|राजनीतिक|सदन|उद्घाटन\s*किसने|शिलान्यास\s*किसने|अध्यक्षता\s*किसने)/.test(qLow);
-    if (["किसे नियुक्त", "कौन बने", "किसे चुना", "अध्यक्ष कौन", "महानिदेशक कौन", "राज्यपाल कौन", "मुख्यमंत्री कौन", "मुख्य न्यायाधीश कौन", "विजेता कौन", "प्रथम स्थान किसने", "नृत्यांगना कौन", "उद्योगपति कौन", "किसे प्रदान", "किन्हें प्रदान", "किसे सम्मानित", "सरपंच कौन", "ब्रांड एंबेसडर कौन", "उद्घाटन किसने", "शुभारंभ किसने", "अनावरण किसने", "उद्घाटन किसके द्वारा", "पहल किसके द्वारा", "संबोधन किसने", "कुल गुरु", "कलिंग रत्न"].some(lq => qLow.includes(lq))) {
+    // O. Target Indian Leader / Official / Winner (NEVER use youth achievers for CM/PM/VP/Ministers or inaugurations!)
+    const isPoliticalQ = /(?:मुख्यमंत्री|उपमुख्यमंत्री|प्रधानमंत्री|राष्ट्रपति|उपराष्ट्रपति|मंत्री|मंत्रिमंडल|कैबिनेट|विधायक|विधानसभा|सांसद|लोकसभा|राज्यसभा|राज्यपाल|चुनाव|राजनीतिक|सदन|उद्घाटन\s*किसने|उद्घाटन\s*किसके\s*द्वारा|शुभारंभ\s*किसने|शिलान्यास\s*किसने|लोकार्पण\s*किसने|विमोचन\s*किसने|अध्यक्षता\s*किसने|भजनलाल|दिया\s*कुमारी|प्रेमचंद\s*बैरवा|हरिभाऊ|ओम\s*बिरला|राधाकृष्णन|नरेंद्र\s*मोदी|अमित\s*शाह|राजनाथ\s*सिंह|पीयूष\s*गोयल)/.test(qLow + ' ' + aCore);
+    if (["किसे नियुक्त", "कौन बने", "किसे चुना", "अध्यक्ष कौन", "महानिदेशक कौन", "राज्यपाल कौन", "मुख्यमंत्री कौन", "मुख्य न्यायाधीश कौन", "विजेता कौन", "प्रथम स्थान किसने", "नृत्यांगना कौन", "उद्योगपति कौन", "किसे प्रदान", "किन्हें प्रदान", "किसे सम्मानित", "सरपंच कौन", "ब्रांड एंबेसडर कौन", "उद्घाटन किसने", "शुभारंभ किसने", "अनावरण किसने", "लोकार्पण किसने", "विमोचन किसने", "उद्घाटन किसके द्वारा", "पहल किसके द्वारा", "संबोधन किसने", "कुल गुरु", "कलिंग रत्न"].some(lq => qLow.includes(lq))) {
       if (isSportsQ) return isRajasthan ? "raj_athletes" : "athletes";
       if (/(?:पहली\s*महिला|प्रथम\s*महिला|महिला\s*(?:अधिकारी|कमांडर|पायलट))/.test(qLow) && /(?:सेना|आर्मी|वायुसेना|नौसेना|कमान|कमांडर|हेलीकॉप्टर|विंग)/.test(qLow + ' ' + aCore)) return "female_military_officers";
       if (/(?:सेना|आर्मी|कमान|लेफ्टिनेंट|जनरल|कमांडर)/.test(qLow + ' ' + aCore)) return "army_generals";
@@ -3534,8 +3643,8 @@
     if ((qLow.includes("अंतरिक्ष यात्री") || qLow.includes("अंतरिक्ष स्टेशन") || qLow.includes("स्पेस स्टेशन")) && (qLow.includes("कौन") || qLow.includes("किसे") || aCore.includes("जीशान"))) return "astronauts";
     if ((qLow.includes("जलवायु") || qLow.includes("पर्यावरण")) && (qLow.includes("किसने") || qLow.includes("भाग लिया") || aCore.includes("मेहता"))) return "environmentalists";
 
-    // Final smart check: if answer looks like an organization/agency/PSU, return organizations instead of city fallback!
-    if (/(?:संस्थान|संस्था|प्राधिकरण|निगम|परिषद|बोर्ड|संघ|फेडरेशन|कंपनी|एजेंसी|केंद्र|ब्यूरो|लैब्स|समूह|टीम|नेटवर्क|बल)/.test(aCore)) {
+    // Final smart check: if answer looks like an organization/agency/PSU, return organizations instead of city/policy fallback!
+    if (/(?:संस्थान|संस्था|प्राधिकरण|निगम|कॉर्पोरेशन|लिमिटेड|परिषद|बोर्ड|संघ|फेडरेशन|कंपनी|एजेंसी|केंद्र|ब्यूरो|लैब्स|समूह|टीम|नेटवर्क|बल)/.test(aCore)) {
       return "organizations";
     }
 
@@ -3650,38 +3759,98 @@
     return s.replace(/\s+/g, ' ').trim();
   }
 
-  // Build parallel pair/trio distractors when coreAns joins 2 or 3 items with 'और' / 'एवं' / 'तथा'
+  // Build parallel pair/trio/quad distractors when coreAns joins 2, 3, or 4 items with 'और' / 'एवं' / 'तथा' / 'व'
   function buildCompoundDistractors(coreAns, validPool, seedStr) {
-    const conjMatch = coreAns.match(/^(.+?)\s+(और|एवं|तथा)\s+(.+)$/);
+    const conjMatch = coreAns.match(/^(.+?)\s+(और|एवं|तथा|व)\s+(.+)$/);
     if (!conjMatch) return [];
     const conj = conjMatch[2];
     const hasTrailingMein = /\s+में$/.test(coreAns);
     const leftRaw = conjMatch[1].trim();
     const rightRaw = conjMatch[3].replace(/\s+में$/, '').trim();
-    // Skip if it's a single compound noun phrase like "खाद्य सुरक्षा एवं मानक" or chemical name already in pool
-    if (validPool.some(v => v.includes(' और ') || v.includes(' एवं '))) return [];
-    if (leftRaw.includes(',')) {
-      // Trio or Quad: "A, B और C" or "A, B, C और D"
-      const parts = leftRaw.split(',').map(p => p.trim()).filter(Boolean);
-      const totalItems = parts.length + 1;
-      if ((totalItems === 3 || totalItems === 4) && validPool.length >= totalItems * 3) {
-        const shuffled = deterministicShuffle(validPool, seedStr + ':multi' + totalItems);
-        const groups = [];
-        for (let i = 0; i + totalItems - 1 < shuffled.length && groups.length < 3; i += totalItems) {
-          const slice = shuffled.slice(i, i + totalItems);
-          groups.push(`${slice.slice(0, -1).join(', ')} ${conj} ${slice[slice.length - 1]}${hasTrailingMein ? ' में' : ''}`);
+    // Skip single compound proper names like "जम्मू और कश्मीर", "खाद्य सुरक्षा एवं मानक प्राधिकरण"
+    if (!leftRaw.includes(',') && /(?:मंत्रालय|विभाग|संस्थान|योजना|अभियान|मिशन|अवार्ड|पुरस्कार|परिषद|आयोग|बोर्ड|समिति|प्राधिकरण|बैंक|विश्वविद्यालय|अकादमी|निगम|अधिनियम|नियम|संगठन|कॉर्पोरेशन|एजेंसी|केंद्र|ब्यूरो|प्रणाली|सिस्टम|कंपनी)$/.test(coreAns.replace(/\([^)]*\)/g, '').trim())) {
+      return [];
+    }
+    if (/^(?:जम्मू\s*(?:और|एवं|व)\s*कश्मीर|अंडमान\s*(?:और|एवं|व)\s*निकोबार|दादरा\s*(?:और|एवं|व)\s*नगर\s*हवेली|दमन\s*(?:और|एवं|व)\s*दीव|त्रिनिदाद\s*(?:और|एवं|व)\s*टोबैगो)$/.test(coreAns.replace(/\([^)]*\)/g, '').trim())) {
+      return [];
+    }
+    const ansItems = leftRaw.includes(',')
+      ? [...leftRaw.split(',').map(p => p.trim()).filter(Boolean), rightRaw]
+      : [leftRaw, rightRaw];
+    const totalItems = ansItems.length;
+    if (totalItems < 2 || totalItems > 4) return [];
+
+    // Extract acronyms & base keys of answer items so we never duplicate an entity with slightly different wording (e.g. MDL)
+    const getAcronym = (s) => {
+      const m = String(s || '').match(/\(([A-Za-z][A-Za-z0-9&\-]{1,10})\)/);
+      return m ? m[1].toUpperCase() : '';
+    };
+    const normItem = (s) => String(s || '').replace(/\([^)]*\)/g, '').replace(/[^\u0900-\u097FA-Za-z0-9\s]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const ansAcronyms = new Set(ansItems.map(getAcronym).filter(Boolean));
+    const ansNorms = new Set(ansItems.map(normItem).filter(Boolean));
+
+    // Keep only clean single-entity candidates from validPool (do NOT bail out just because one pool item has 'और'!)
+    const singlePool = validPool.filter(v => {
+      const cleanV = String(v || '').replace(/\([^)]*\)/g, '').trim();
+      if (!cleanV || cleanV.includes(',') || /\s+(?:और|एवं|तथा)\s+/.test(cleanV)) return false;
+      const ac = getAcronym(v);
+      if (ac && ansAcronyms.has(ac)) return false;
+      const nv = normItem(v);
+      if (!nv || ansNorms.has(nv)) return false;
+      for (const an of ansNorms) {
+        if (an.length >= 6 && (nv.includes(an) || an.includes(nv))) return false;
+      }
+      return true;
+    });
+
+    if (totalItems >= 3) {
+      const shuffled = deterministicShuffle(singlePool, seedStr + ':multi' + totalItems);
+      // If we have enough disjoint candidates, prefer realistic mixed groups (1 anchor from ans + (N-1) distractors)
+      // when pool is medium-sized, or full disjoint groups when pool is huge
+      const groups = [];
+      if (shuffled.length >= (totalItems - 1) * 3) {
+        for (let g = 0; g < 3; g++) {
+          const anchor = ansItems[g % ansItems.length];
+          const others = shuffled.slice(g * (totalItems - 1), g * (totalItems - 1) + (totalItems - 1));
+          if (others.length === totalItems - 1) {
+            const combo = [anchor, ...others];
+            groups.push(`${combo.slice(0, -1).join(', ')} ${conj} ${combo[combo.length - 1]}${hasTrailingMein ? ' में' : ''}`);
+          }
         }
-        return groups;
+        if (groups.length === 3) return groups;
+      }
+      if (shuffled.length >= totalItems + 1) {
+        for (let g = 0; g < 3; g++) {
+          const anchor = ansItems[g % ansItems.length];
+          const others = [];
+          for (let j = 0; j < shuffled.length && others.length < totalItems - 1; j++) {
+            others.push(shuffled[(g * 2 + j) % shuffled.length]);
+          }
+          const combo = [anchor, ...others];
+          const text = `${combo.slice(0, -1).join(', ')} ${conj} ${combo[combo.length - 1]}${hasTrailingMein ? ' में' : ''}`;
+          if (!groups.includes(text)) groups.push(text);
+        }
+        if (groups.length === 3) return groups;
       }
       return [];
     }
-    if (validPool.length >= 6) {
-      const shuffled = deterministicShuffle(validPool, seedStr + ':pair');
+
+    // Pairs (totalItems === 2)
+    if (singlePool.length >= 6) {
+      const shuffled = deterministicShuffle(singlePool, seedStr + ':pair');
       const pairs = [];
       for (let i = 0; i + 1 < shuffled.length && pairs.length < 3; i += 2) {
         pairs.push(`${shuffled[i]} ${conj} ${shuffled[i + 1]}${hasTrailingMein ? ' में' : ''}`);
       }
       return pairs;
+    }
+    if (singlePool.length >= 3) {
+      const shuffled = deterministicShuffle(singlePool, seedStr + ':pairmix');
+      return [
+        `${ansItems[0]} ${conj} ${shuffled[0]}${hasTrailingMein ? ' में' : ''}`,
+        `${ansItems[1]} ${conj} ${shuffled[1]}${hasTrailingMein ? ' में' : ''}`,
+        `${shuffled[0]} ${conj} ${shuffled[2]}${hasTrailingMein ? ' में' : ''}`
+      ];
     }
     return [];
   }
@@ -3772,7 +3941,7 @@
     // Strictly ignore ranking/numeric/budget parentheticals AND person names!
     const placeParenMatch = ansClean.replace(/\s+में$/, '').match(/^([^\(\),]{2,32})\s*\(([^\(\),]{2,25})\)$/);
     const isNonPlaceParen = placeParenMatch && /(?:\d|स्थान|पहले|रैंक|बजट|करोड़|लाख|वर्ष|स्कोर|सदस्य|कैमरे|हजार|प्रतिशत|%|सांसद|मंत्री|अधीन|शिल्पकार|शिक्षक|शिक्षिका|अधिकारी|वक्ता)/.test(placeParenMatch[2]);
-    const isPlaceCat = (cat === 'raj_district' || cat === 'indian_city' || cat === 'raj_villages' || cat === 'gram_panchayats');
+    const isPlaceCat = (cat === 'raj_district' || cat === 'indian_city' || cat === 'raj_villages' || cat === 'raj_villages_bare' || cat === 'gram_panchayats');
     if (placeParenMatch && !isNonPlaceParen && isPlaceCat) {
       const ansPlace = cleanBase(placeParenMatch[1]);
       const ansParent = cleanBase(placeParenMatch[2]);
@@ -3967,7 +4136,7 @@
     const seedStr = `${cat}:${ansBase}:${qText.slice(0, 40)}`;
 
     // 4. Compound Pair / Trio parity (e.g., "राजस्थान और उत्तराखंड में" -> pair of states!)
-    if (/(?:\s+और\s+|\s+एवं\s+|\s+तथा\s+)/.test(ansClean)) {
+    if (/(?:\s+और\s+|\s+एवं\s+|\s+तथा\s+|\s+व\s+)/.test(ansClean)) {
       const compoundDists = buildCompoundDistractors(ansClean, valid, seedStr);
       if (compoundDists.length >= 3) return compoundDists.slice(0, 3);
     }
@@ -4108,8 +4277,11 @@
     }
 
     // Strip any single long explanatory parenthetical (>= 26 chars) into note so options stay concise and uniform
+    const qLowClean = String(qText || "").toLowerCase();
+    const isStatementMCQ = /(?:कथन\s*सही\s*नहीं|असत्य|सत्य\s*कथन|निम्नलिखित\s*कथनों|कौन[- ]?सा\s*कथन|कौन[- ]?से\s*कथन|अभिकथन\s*\(a\))/i.test(qLowClean);
+
     const allParenInS = s.match(/\([^)]+\)/g) || [];
-    if (allParenInS.length === 1 && /\([^)]{26,}\)/.test(s)) {
+    if (!isStatementMCQ && allParenInS.length === 1 && /\([^)]{26,}\)/.test(s)) {
       const mLong = s.match(/\s*\(([^)]{26,})\)/);
       const strippedLong = s.replace(/\s*\([^)]{26,}\)/, ' ').trim();
       if (strippedLong.length >= 3 && mLong) {
@@ -4118,12 +4290,11 @@
       }
     }
 
-    if (s.includes(":") && !s.startsWith("http")) {
+    if (!isStatementMCQ && s.includes(":") && !s.startsWith("http")) {
       const colonCount = (s.match(/:/g) || []).length;
       const parts = s.split(":");
       const left = parts[0].trim();
       const right = parts.slice(1).join(":").trim();
-      const qLowClean = String(qText || "").toLowerCase();
       const leftInQuestion = qLowClean && left.length >= 4 && qLowClean.includes(left.toLowerCase());
       const isLabelPrefix = /^(?:सर्वश्रेष्ठ|प्रथम(?:\s+स्थान)?|द्वितीय(?:\s+स्थान)?|तृतीय(?:\s+स्थान)?|शीर्ष\s+स्थान|आयोजन|स्थान|विजेता|उपविजेता|मुख्यालय|अध्यक्ष|थीम|मुख्य\s+विषय|विषय|उत्तर|नोट|उद्देश्य|पुरुष\s+एकल|महिला\s+एकल|पुरुष\s+वर्ग|महिला\s+वर्ग|ओपन\s+वर्ग|सीनियर\s+वर्ग|जूनियर\s+वर्ग|सब[- ]जूनियर\s+वर्ग|स्थापना|नया\s+नाम|भारत\s+का\s+स्थान|संस्करण(?:\s+व\s+स्थल)?|छात्राओं\s+हेतु|छात्रों\s+हेतु|कुल\s+पुरस्कार|ओवरऑल\s+चैंपियन|शुभंकर|लागत|बजट|लक्ष्य|तिथि|दिनांक|मुख्य\s+अतिथि|गोल्डन\s+पिकॉक|गोल्डन\s+पीकॉक|सिल्वर\s+पिकॉक|सिल्वर\s+पीकॉक|कंट्री\s+ऑफ\s+ऑनर|पार्टनर\s+कंट्री|महोत्सव\s+निदेशक|स्पेशल\s+मेंशन|डेब्यू|पुरस्कार|अवार्ड|मेडल|ऋण\s+सीमा|अधिकतम\s+सीमा|न्यूनतम\s+सीमा|एजेंसी|पहल|कार्यक्रम|स्टोर|प्रणाली|राशि|शहरी\s+योजना|ग्रामीण\s+योजना|प्लेटफॉर्म|प्लेटफार्म|अभियान|प्रजाति)/i.test(left);
       const isAcronymOrPair = colonCount >= 2 || /^[A-Z0-9\.\-\/]{2,10}$/.test(left) || /^(?:लेयर|1st|2nd|3rd|4th|पहले|SC|ST|OBC|NOS|NVRAM|ALU|CPU|RAM|ROM)\b/i.test(left);
@@ -4404,9 +4575,10 @@
       cIdx = (Number.isInteger(alt) && alt >= 0 && alt < opts.length) ? alt : 0;
     }
 
-    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
+    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|POL_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
+    const isStatementHomogMCQ = /(?:कथन\s*सही\s*नहीं|असत्य|सत्य\s*कथन|निम्नलिखित\s*कथनों|कौन[- ]?सा\s*कथन|कौन[- ]?से\s*कथन|अभिकथन\s*\(a\))/i.test(questionText);
     const hasFourDistinctOpts = opts.length === 4 && new Set(opts.map(o => o.toLowerCase())).size === 4 && opts.every(o => o.length > 0);
-    if (isCuratedNonCa && hasFourDistinctOpts) {
+    if ((isCuratedNonCa || isStatementHomogMCQ) && hasFourDistinctOpts) {
       return {
         ...q,
         options: opts,
@@ -4733,8 +4905,9 @@
     const isRpscCodeOpts = opts.every(o =>
       /^(?:केवल\s+\d|सभी\s+(?:कथन|युग्म)|कोई\s+(?:भी\s+)?(?:कथन|युग्म)|A\s+और\s+R|A\s+सही|A\s+गलत|1-\([a-d]\)|केवल\s+(?:एक|दो|तीन|चार)\s+युग्म)/i.test(o)
     );
+    const isStatementOptMCQ = /(?:कथन\s*सही\s*नहीं|असत्य|सत्य\s*कथन|निम्नलिखित\s*कथनों|कौन[- ]?सा\s*कथन)/i.test(qt);
 
-    if (!isRpscCodeOpts) {
+    if (!isRpscCodeOpts && !isStatementOptMCQ) {
       // 1b. Strip trailing "द्वारा" / "के द्वारा" ONLY on correct answer when no distractor uses it
       if (/\s+(?:के\s+)?द्वारा$/.test(opts[ci]) && opts.every((o, idx) => idx === ci || !/\s+(?:के\s+)?द्वारा$/.test(o))) {
         opts[ci] = opts[ci].replace(/\s+(?:के\s+)?द्वारा$/, '').trim();
@@ -4787,6 +4960,136 @@
           if (cand) {
             opts[fi] = cand;
             usedFem.add(_stripOptPunct(cand));
+          }
+        }
+      }
+    }
+
+    // 2c. Runtime Auto-Healer for already-synced/cached CA questions with severe domain-mismatched distractors
+    if (!isRpscCodeOpts && opts[ci]) {
+      const curAns = opts[ci];
+      const curWrongs = opts.filter((_, idx) => idx !== ci);
+      const qLowHeal = qt.toLowerCase();
+      const isRajHint = isRajasthan || /(?:राजस्थान|जयपुर|जोधपुर|उदयपुर|कोटा|बीकानेर|अजमेर|अलवर|सीकर|झुंझुनूं|झुंझुनू|बाड़मेर|जैसलमेर|शेखावाटी|भजनलाल|दिया\s*कुमारी|सरस\s*डेयरी)/.test(qt + ' ' + curAns);
+      let healPool = null;
+
+      // (i) Youth achiever names on Award / Leader / Inauguration / Literary work questions
+      if (curWrongs.filter(w => /लावण्या\s*लालवानी|प्रतीक्षा\s*यादव|गोविंद\s*सोलंकी|दत्तात्रेय\s*पुरोहित|नीरू\s*यादव/.test(w)).length >= 2) {
+        if (/(?:किस\s*पुरस्कार|किस\s*अवार्ड|अवार्ड\s*202\d|पुरस्कार\s*202\d)/.test(qt + ' ' + curAns)) {
+          healPool = /(?:ऊर्जा|एनर्जी|सस्टेनेबिलिटी|एविएशन|हवाई\s*अड्डे|एयरपोर्ट|ग्रीन)/.test(qt + ' ' + curAns)
+            ? DISTRACTORS.industry_awards
+            : DISTRACTORS.awards;
+        } else if (/(?:मुख्यमंत्री|उपमुख्यमंत्री|राज्यपाल|प्रधानमंत्री|राष्ट्रपति|उपराष्ट्रपति|मंत्री|शुभारंभ|उद्घाटन|शिलान्यास|लोकार्पण|पीयूष\s*गोयल|भजनलाल)/.test(qt + ' ' + curAns)) {
+          healPool = isRajHint ? DISTRACTORS.raj_leaders : DISTRACTORS.leaders;
+        } else if (/(?:किस\s*राजस्थानी\s*कृति|किस\s*कृति|किस\s*रचना|कहानी\s*संग्रह)/.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.hindi_literary_works;
+        }
+      }
+      // (ii) Govt scheme distractors on raw material / company / ship / city / non-scheme questions
+      else if (curWrongs.filter(w => /प्रधानमंत्री\s*आवास\s*योजना|पीएम\s*किसान|पीएम\s*विश्वकर्मा|आयुष्मान\s*भारत|राष्ट्रीय\s*पोषण\s*अभियान|सक्षम\s*आंगनवाड़ी|जल\s*जीवन\s*मिशन/.test(w)).length >= 2 &&
+               !/(?:योजना|अभियान|मिशन|पहल|कार्यक्रम|प्रोजेक्ट|स्कीम)$/.test(curAns.trim())) {
+        if (/(?:कच्चे\s*माल|बायोगैस|भूसे|पराली|गोबर|ईंधन)/.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.raw_materials_biomass;
+        } else if (/(?:जहाज|पोत|हाइड्रोफॉयल|बोट|नाव|मरीन|शिप|कंपनी)/.test(qt)) {
+          healPool = DISTRACTORS.marine_tech_companies;
+        } else if (/(?:किस\s*संस्था|किस\s*निगम|कॉर्पोरेशन|लिमिटेड)/.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.mining_psu_orgs;
+        } else if (/(?:ट्रेन|रेल|स्टेशन|शहर|मुंबई\s*से)/.test(qt)) {
+          healPool = DISTRACTORS.indian_cities_plain;
+        }
+      }
+      // (iii) Policy-objective sentences on Organization / PSU / Company questions
+      else if (curWrongs.filter(w => /अंतर्राष्ट्रीय\s*व्यापार\s*नियमों\s*को\s*सरल|डिजिटल\s*प्रशासन\s*को\s*सुदृढ़|स्थानीय\s*निकायों\s*की\s*वित्तीय|ग्रामीण\s*वित्तीय\s*समावेशन/.test(w)).length >= 2 &&
+               /(?:किस\s*संस्था|किस\s*कंपनी|किस\s*संगठन|किस\s*निगम|कॉर्पोरेशन|लिमिटेड)/.test(qt + ' ' + curAns)) {
+        healPool = /(?:खनन|यूरेनियम|खनिज|कोयला|जिंक|अरावली|मिनरल)/.test(qt + ' ' + curAns)
+          ? DISTRACTORS.mining_psu_orgs
+          : DISTRACTORS.organizations;
+      }
+      // (iv) Literary authors on Book-Launch (विमोचन / लोकार्पण) answered by VP/PM/CM/Minister
+      else if (curWrongs.filter(w => /अरुंधति\s*रॉय|झुम्पा\s*लाहिड़ी|अमिताव\s*घोष|चेतन\s*भगत|सलमान\s*रुश्दी/.test(w)).length >= 2 &&
+               /(?:विमोचन|लोकार्पण)/.test(qt) && /(?:राष्ट्रपति|उपराष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री|राज्यपाल|मंत्री|लोकसभा\s*अध्यक्ष)/.test(curAns)) {
+        healPool = isRajHint ? DISTRACTORS.raj_leaders : DISTRACTORS.leaders;
+      }
+      // (v) District-specific village question with wrong-district "(अलवर)" / "(जयपुर)" parens in distractors
+      else if (/(?:गांव|गाँव)/.test(curAns) && !/\([^)]+\)/.test(curAns) && curWrongs.filter(w => /(?:गांव|गाँव)\s*\([^)]+\)/.test(w)).length >= 2) {
+        healPool = DISTRACTORS.raj_villages_bare;
+      }
+
+      if (Array.isArray(healPool) && healPool.length >= 3) {
+        const ansKey = _stripOptPunct(curAns);
+        const usedHeal = new Set([ansKey]);
+        // Pick deterministic distractors from healPool based on question text
+        let hSeed = 0;
+        for (let k = 0; k < qLowHeal.length; k++) hSeed = ((hSeed * 31) + qLowHeal.charCodeAt(k)) >>> 0;
+        const rotated = healPool.slice(hSeed % healPool.length).concat(healPool.slice(0, hSeed % healPool.length));
+        const picked = [];
+        for (const cand of rotated) {
+          const ck = _stripOptPunct(cand);
+          if (ck && !usedHeal.has(ck) && !curAns.includes(cand) && !cand.includes(curAns)) {
+            picked.push(cand);
+            usedHeal.add(ck);
+            if (picked.length === 3) break;
+          }
+        }
+        if (picked.length === 3) {
+          let pi = 0;
+          for (let oi = 0; oi < 4; oi++) {
+            if (oi !== ci) opts[oi] = picked[pi++];
+          }
+        }
+      }
+
+      // (vi) Multi-Item Count Parity Auto-Healer: when correct answer lists 2, 3, or 4 entities
+      // (e.g. "HAL, BEL और MDL" or "मंगल और बृहस्पति") while >=2 distractors list only 1 entity!
+      const curAnsNow = opts[ci];
+      const curWrongsNow = opts.filter((_, idx) => idx !== ci);
+      const hasMetaWrongNow = curWrongsNow.some(w => /^(?:दोनों|उपर्युक्त|उपरोक्त|सभी|इनमें\s*से|A\s+और\s+B|A\s+व\s+B|कोई\s*नहीं|न\s*तो)/i.test(w.trim()));
+      const isSentenceAns = /(?:है|हैं|था|थी|थे|करता|करती|करते|होता|होती|किया|गया|जाता|जाती|करने|बनाने|बढ़ाने|रखना|देना|लेना|जाना|होना|करना|सकती|सकता|चाहिए)[।.]?$/.test(curAnsNow.trim());
+      const conjMatchHeal = (!hasMetaWrongNow && !isSentenceAns && curAnsNow.length <= 165)
+        ? curAnsNow.match(/^(.+?)\s+(और|एवं|तथा|व)\s+(.+)$/)
+        : null;
+      if (conjMatchHeal) {
+        const cleanAnsNoParen = curAnsNow.replace(/\([^)]*\)/g, '').trim();
+        const isSingleCompoundTitle = (!conjMatchHeal[1].includes(',') &&
+          /(?:मंत्रालय|विभाग|संस्थान|योजना|अभियान|मिशन|अवार्ड|पुरस्कार|परिषद|आयोग|बोर्ड|समिति|प्राधिकरण|बैंक|विश्वविद्यालय|अकादमी|निगम|अधिनियम|नियम|संगठन|कॉर्पोरेशन|एजेंसी|केंद्र|ब्यूरो|प्रणाली|सिस्टम|कंपनी|दिवस|सप्ताह|अभ्यास|ट्रॉफी)$/.test(cleanAnsNoParen)) ||
+          /^(?:जम्मू\s*(?:और|एवं|व)\s*कश्मीर|अंडमान\s*(?:और|एवं|व)\s*निकोबार|दादरा\s*(?:और|एवं|व)\s*नगर\s*हवेली|दमन\s*(?:और|एवं|व)\s*दीव|त्रिनिदाद\s*(?:और|एवं|व)\s*टोबैगो|सीसा\s*(?:और|एवं|व)\s*जस्ता|तांबा\s*(?:और|एवं|व)\s*जस्ता)$/.test(cleanAnsNoParen);
+        if (!isSingleCompoundTitle) {
+          const countOptItems = (txt) => {
+            const cl = String(txt || '').replace(/\([^)]*\)/g, '').trim();
+            if (!cl) return 0;
+            return cl.split(/\s*(?:,|(?:\s+(?:और|एवं|तथा|व)\s+))\s*/).map(p => p.trim()).filter(p => p.length >= 2).length;
+          };
+          const ansPartsHeal = conjMatchHeal[1].includes(',')
+            ? [...conjMatchHeal[1].split(',').map(p => p.trim()).filter(Boolean), conjMatchHeal[3].replace(/\s+में$/, '').trim()]
+            : [conjMatchHeal[1].trim(), conjMatchHeal[3].replace(/\s+में$/, '').trim()];
+          const singleWrongsCount = curWrongsNow.filter(w => countOptItems(w) === 1).length;
+          const asksMultiQ = /(?:दो\s|तीन\s|चार\s|किन\s*दो|किन\s*तीन|किन\s*प्रमुख|कौन[- ]?सी\s*(?:दो|तीन)|कौन[- ]?से\s*(?:दो|तीन)|कंपनियां|कंपनियाँ|खिलाड़ियों|खिलाड़ी|जिलों|शहरों|राज्यों|देशों|ग्रहों|संस्थानों|पोर्टल|के\s*बीच|के\s*मध्य)/.test(qt);
+          if ((ansPartsHeal.length >= 3 && singleWrongsCount >= 2) || (ansPartsHeal.length === 2 && singleWrongsCount === 3 && asksMultiQ)) {
+            let multiCat = null;
+            if (/(?:रक्षा\s*विनिर्माण|रक्षा\s*कंपनि|sipri|हिंदुस्तान\s*एयरोनॉटिक्स|भारत\s*इलेक्ट्रॉनिक्स|मझगांव\s*डॉक|गार्डन\s*रीच|भारत\s*अर्थ\s*मूवर्स)/i.test(qt + ' ' + curAnsNow)) {
+              multiCat = 'defense_companies';
+            } else {
+              multiCat = classifySemanticCategory(qt, ansPartsHeal[0], isRajHint);
+            }
+            const rawPool = Array.isArray(DISTRACTORS[multiCat]) ? DISTRACTORS[multiCat] : [];
+            const ansHasEngParen = /\([A-Za-z][A-Za-z0-9\s\-\.\,&']+\)/.test(curAnsNow);
+            const mergedPool = [
+              ...curWrongsNow.filter(w => countOptItems(w) === 1),
+              ...rawPool.map(p => ansHasEngParen ? p : formatDistractorToMatchAnswer(p, ansPartsHeal[0], multiCat))
+            ];
+            const dedupPool = [];
+            const seenP = new Set();
+            for (const item of mergedPool) {
+              const k = _stripOptPunct(item);
+              if (k && !seenP.has(k)) { seenP.add(k); dedupPool.push(item); }
+            }
+            const rebuilt = buildCompoundDistractors(curAnsNow, dedupPool, qt.slice(0, 60));
+            if (rebuilt.length === 3) {
+              let ri = 0;
+              for (let oi = 0; oi < 4; oi++) {
+                if (oi !== ci) opts[oi] = rebuilt[ri++];
+              }
+            }
           }
         }
       }
@@ -5620,9 +5923,14 @@
     }
 
     // Clean options according to user formatting rule: strip trailing punctuation & extra details uniformly
+    // CRITICAL: Never chop full-sentence statement options (असत्य/सत्य कथन MCQs) at ':' or '(...)'!
     let ansExtra = '';
+    const isStatementRepairMCQ = /(?:कथन\s*सही\s*नहीं|असत्य|सत्य\s*कथन|निम्नलिखित\s*कथनों|कौन[- ]?सा\s*कथन|कौन[- ]?से\s*कथन|अभिकथन\s*\(a\))/i.test(qLower);
     const cleanOpts = opts.map((o, idx) => {
-      const res = cleanOptionText(o);
+      if (isStatementRepairMCQ) {
+        return String(o || '').replace(/\s+/g, ' ').trim();
+      }
+      const res = cleanOptionText(o, questionText);
       if (idx === cIdx && res.extra) ansExtra = res.extra;
       const base = (res.cleaned || o).replace(/[\s।\.\,;:–—\-_\|\!\?]+$/g, '').replace(/\s+/g, ' ').trim();
       return base || o;
@@ -5691,7 +5999,7 @@
     }
 
     const isRajFinal = qLower.includes("राजस्थान") || (q.category && q.category.includes("raj"));
-    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
+    const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|POL_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
     const repairedBase = {
       ...q,
       question: questionText,
@@ -5702,7 +6010,7 @@
       explanation: finalNote,
       one_liner: `${questionText} ➔ **${uniqueOpts[cIdx]}**`
     };
-    if (isCuratedNonCa && repairedBase.options.length === 4) {
+    if ((isCuratedNonCa || isStatementRepairMCQ) && repairedBase.options.length === 4) {
       return repairedBase;
     }
     return homogenizeQuestionOptions(repairedBase, isRajFinal);
