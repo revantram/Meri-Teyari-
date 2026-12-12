@@ -511,7 +511,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.9.2', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('6.9.3', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
@@ -656,14 +656,12 @@ export function subscribeToUserCloudData(
   );
 }
 
-export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[]> {
+export async function fetchCloudLeaderboard(user?: User | null): Promise<LeaderboardEntry[]> {
   const path = 'leaderboard';
   try {
-    const q = query(
-      collection(db, path),
-      where('isPublic', '==', true),
-      limit(200)
-    );
+    const q = user && isUserBootstrapAdmin(user)
+      ? query(collection(db, path), limit(200))
+      : query(collection(db, path), where('isPublic', '==', true), limit(200));
     let snap;
     try {
       snap = await getDocsFromServer(q);
@@ -734,6 +732,50 @@ export async function fetchRegisteredStudents(
   } catch (error) {
     if (isOfflineFirestoreError(error)) {
       console.warn('[Firestore] Offline while loading registered students.');
+      return [];
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchAllUsersForAdmin(
+  user: User
+): Promise<RegisteredStudentRecord[]> {
+  if (!isUserBootstrapAdmin(user)) return [];
+  const path = 'users';
+  try {
+    const q = query(collection(db, path), limit(200));
+    let snap;
+    try {
+      snap = await getDocsFromServer(q);
+    } catch (serverErr) {
+      if (isOfflineFirestoreError(serverErr)) {
+        snap = await getDocs(q);
+      } else {
+        throw serverErr;
+      }
+    }
+    const list: RegisteredStudentRecord[] = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const statsObj = (d.stats && typeof d.stats === 'object') ? (d.stats as Record<string, unknown>) : {};
+      const attempted = Math.max(0, Number(statsObj.attempted || 0));
+      const correct = Math.min(attempted, Math.max(0, Number(statsObj.correct || 0)));
+      list.push({
+        uid: String(d.uid || docSnap.id),
+        displayName: String(d.displayName || 'विद्यार्थी'),
+        email: String(d.email || ''),
+        phone: String(d.phone || ''),
+        role: d.role === 'admin' ? 'admin' : 'student',
+        attempted,
+        correct,
+        appVersion: '',
+      });
+    });
+    return list;
+  } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('[Firestore] Offline while loading admin users directory.');
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, path);

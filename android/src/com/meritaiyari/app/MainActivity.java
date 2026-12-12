@@ -838,6 +838,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void loadAllUsersForAdminNative() {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeAllUsersLoaded && window.onNativeAllUsersLoaded('[]')");
+                return;
+            }
+            mFirebaseBridge.loadAllUsersForAdmin(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    evalJsOnUi("window.onNativeAllUsersLoaded && window.onNativeAllUsersLoaded(" + jsQuote(jsonData) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void notifyAudioPlaybackState(final boolean playing, final String title, final String subtitle) {
             runOnUiThread(new Runnable() {
                 @Override

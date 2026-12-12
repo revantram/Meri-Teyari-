@@ -39,7 +39,7 @@ service cloud.firestore {
     function isBootstrapAdmin() {
       return isVerifiedUser()
         && request.auth.token.email is string
-        && request.auth.token.email == 'revantrambhati@gmail.com';
+        && request.auth.token.email.lower() == 'revantrambhati@gmail.com';
     }
 
     function isAdmin() {
@@ -193,14 +193,14 @@ service cloud.firestore {
     // =========================================================================
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if false;
+      allow list: if isBootstrapAdmin();
 
       allow create: if isVerifiedUser()
         && isValidId(userId)
         && isOwner(userId)
         && isValidUserShape(incoming(), userId)
         && incoming().uid == request.auth.uid
-        && incoming().email == request.auth.token.email
+        && incoming().email.lower() == request.auth.token.email.lower()
         && (incoming().role == 'student' || isBootstrapAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -242,7 +242,7 @@ service cloud.firestore {
     // =========================================================================
     match /leaderboard/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin() || (resource != null && existing().isPublic == true));
-      allow list: if isSignedIn() && existing().isPublic == true;
+      allow list: if isSignedIn() && (existing().isPublic == true || isBootstrapAdmin());
 
       allow create: if isVerifiedUser()
         && isValidId(userId)
@@ -291,7 +291,7 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidRegisteredStudentShape(incoming(), userId)
         && incoming().uid == request.auth.uid
-        && incoming().email == request.auth.token.email
+        && incoming().email.lower() == request.auth.token.email.lower()
         && (incoming().role == 'student' || isBootstrapAdmin())
         && incoming().createdAt == request.time
         && incoming().lastActive == request.time

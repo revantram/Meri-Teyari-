@@ -39,6 +39,7 @@ import {
 } from './firebase';
 import {
   deleteSharedDocFromCloud,
+  fetchAllUsersForAdmin,
   fetchCloudLeaderboard,
   fetchRegisteredStudents,
   fetchSharedDocsFromCloud,
@@ -93,6 +94,7 @@ declare global {
       restoreProgress: () => Promise<CloudUserRecord | null>;
       loadLeaderboard: () => Promise<LeaderboardEntry[]>;
       loadRegisteredStudents: () => Promise<RegisteredStudentRecord[]>;
+      loadAllUsersForAdmin: () => Promise<RegisteredStudentRecord[]>;
       saveSharedDoc: (input: {
         docId?: string;
         title: string;
@@ -547,12 +549,17 @@ function CloudWorkspaceHub() {
       },
       loadLeaderboard: async () => {
         if (!auth.currentUser) return [];
-        return fetchCloudLeaderboard();
+        return fetchCloudLeaderboard(auth.currentUser);
       },
       loadRegisteredStudents: async () => {
         const current = auth.currentUser;
         if (!current) return [];
         return fetchRegisteredStudents(current);
+      },
+      loadAllUsersForAdmin: async () => {
+        const current = auth.currentUser;
+        if (!current) return [];
+        return fetchAllUsersForAdmin(current);
       },
       saveSharedDoc: async (input) => {
         const current = auth.currentUser;

@@ -48,11 +48,12 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.2';
-  const APP_BUILD_CODE = 69200;
+  const APP_VERSION = '6.9.3';
+  const APP_BUILD_CODE = 69300;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
+  const PENDING_ADMIN_PHONE_KEY = 'mt_pending_admin_phone';
 
   function getNativeAndroidBridge() {
     if (window.AndroidNative) return window.AndroidNative;
@@ -4074,13 +4075,26 @@ async function downloadAllSelectedBundles() {
       hasNewData = true;
     }
 
-    if (data.displayName || data.phone) {
+    if (data.displayName || data.phone || data.email) {
       try {
         const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
         if (data.displayName) prof.displayName = data.displayName;
-        if (data.email) prof.email = data.email;
-        if (data.phone) prof.phone = data.phone;
+        if (data.email) prof.email = String(data.email).trim().toLowerCase();
+        if (data.phone) prof.phone = String(data.phone).replace(/\D/g, '').slice(-10);
         if (data.role) prof.role = data.role;
+        const hasLiveAuth = Boolean(
+          getNativeFirebaseUserObj() ||
+          (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function' && window.MTCloud.getCurrentUser())
+        );
+        if (hasLiveAuth) {
+          prof.googleAuth = true;
+          prof.googleAuthVerified = true;
+        }
+        if (isStrictVerifiedAdmin(prof) && localStorage.getItem('mt_admin_mode_manual_off') !== 'true') {
+          prof.role = 'admin';
+          AppState.isAdminMode = true;
+          localStorage.setItem('mt_admin_mode_active', 'true');
+        }
         localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(prof));
         updateAuthProfileUI(prof);
       } catch(e) {}
@@ -4531,11 +4545,23 @@ async function downloadAllSelectedBundles() {
     const provider = identity.provider || 'google';
     const photoURL = String(identity.photoURL || '').trim();
 
-    // Preserve any existing phone or custom display name saved for this exact Gmail account
+    // Preserve any existing phone or pending admin phone (verified only when email matches revantrambhati@gmail.com)
     let savedProf = null;
     try { savedProf = await MT_SessionStore.load(); } catch(e) {}
     const sameUserSaved = savedProf && String(savedProf.email || '').toLowerCase() === cleanEmail;
-    const preservedPhone = sameUserSaved ? String(savedProf.phone || '').replace(/\D/g, '').trim() : '';
+    let preservedPhone = sameUserSaved ? String(savedProf.phone || '').replace(/\D/g, '').slice(-10) : '';
+    let pendingAdminRequested = false;
+    try {
+      const pendingPhone = String(sessionStorage.getItem(PENDING_ADMIN_PHONE_KEY) || '').replace(/\D/g, '').slice(-10);
+      if (pendingPhone === ADMIN_VERIFIED_PHONE) {
+        sessionStorage.removeItem(PENDING_ADMIN_PHONE_KEY);
+        if (cleanEmail === ADMIN_VERIFIED_EMAIL) {
+          preservedPhone = ADMIN_VERIFIED_PHONE;
+          pendingAdminRequested = true;
+          localStorage.removeItem('mt_admin_mode_manual_off');
+        }
+      }
+    } catch (_) {}
 
     // Automatically use the Google account's displayName, falling back to a clean name from the email prefix if empty
     const resolvedName = resolveGoogleDisplayName(
@@ -4546,13 +4572,14 @@ async function downloadAllSelectedBundles() {
     closeModal('modal-admin-login');
 
     // Automatically log directly into the user's account with their selected Gmail name & profile
-    await completeVerifiedUserLogin(cleanEmail, resolvedName, preservedPhone, uid, provider, photoURL);
+    await completeVerifiedUserLogin(cleanEmail, resolvedName, preservedPhone, uid, provider, photoURL, pendingAdminRequested);
   }
 
   // Native Android Firebase Google Sign-In callbacks (invoked by MainActivity.java)
   let _nativeRestoreResolver = null;
   let _nativeLeaderboardResolver = null;
   let _nativeRegisteredStudentsResolver = null;
+  let _nativeAllUsersResolver = null;
 
   window.onNativeFirebaseAuthSuccess = function(userJsonStr) {
     try {
@@ -4642,6 +4669,20 @@ async function downloadAllSelectedBundles() {
     if (_nativeRegisteredStudentsResolver) {
       const fn = _nativeRegisteredStudentsResolver;
       _nativeRegisteredStudentsResolver = null;
+      fn(Array.isArray(rows) ? rows : []);
+    }
+  };
+
+  window.onNativeAllUsersLoaded = function(jsonStr) {
+    let rows = [];
+    try {
+      if (jsonStr && typeof jsonStr === 'string' && jsonStr.trim().startsWith('[')) {
+        rows = JSON.parse(jsonStr);
+      }
+    } catch (e) {}
+    if (_nativeAllUsersResolver) {
+      const fn = _nativeAllUsersResolver;
+      _nativeAllUsersResolver = null;
       fn(Array.isArray(rows) ? rows : []);
     }
   };
@@ -4759,10 +4800,10 @@ async function downloadAllSelectedBundles() {
     );
   }
 
-  async function completeVerifiedUserLogin(cleanEmail, cleanName, cleanPhone, uid, provider, photoURL = '') {
+  async function completeVerifiedUserLogin(cleanEmail, cleanName, cleanPhone, uid, provider, photoURL = '', openAdminRoster = false) {
     const emailLower = String(cleanEmail || '').trim().toLowerCase();
     const resolvedName = resolveGoogleDisplayName(cleanName, emailLower);
-    const phoneDigits = String(cleanPhone || '').replace(/\D/g, '').trim();
+    const phoneDigits = String(cleanPhone || '').replace(/\D/g, '').slice(-10);
     const isAdmin = (emailLower === ADMIN_VERIFIED_EMAIL && phoneDigits === ADMIN_VERIFIED_PHONE);
 
     const userObj = {
@@ -4778,6 +4819,12 @@ async function downloadAllSelectedBundles() {
       loginAt: new Date().toISOString()
     };
 
+    if (isAdmin) {
+      localStorage.removeItem('mt_admin_mode_manual_off');
+      localStorage.setItem('mt_admin_mode_active', 'true');
+      AppState.isAdminMode = true;
+    }
+
     await MT_SessionStore.save(userObj);
     pendingVerifiedGoogleAuth = null;
 
@@ -4787,14 +4834,19 @@ async function downloadAllSelectedBundles() {
     closeModal('modal-user-name-onboarding');
     closeModal('modal-admin-login');
     updateAuthProfileUI(userObj);
-    navigateToMainHomeDashboard();
+
+    if (isAdmin && openAdminRoster) {
+      openAdminMembersDashboard(true);
+    } else {
+      navigateToMainHomeDashboard();
+    }
 
     _cloudRestoreCompleted = false;
     setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
     void runColdStartBlockingSync();
 
     if (isAdmin) {
-      showToast('🛡️ सत्यापित मुख्य एडमिन लॉगिन सफल! स्वागत है, ' + resolvedName);
+      showToast('🛡️ सत्यापित मुख्य एडमिन मोड सक्रिय! सभी पंजीकृत सदस्यों की जानकारी लोड हो रही है...');
     } else {
       showToast('✨ स्वागत है, ' + resolvedName + '! Google खाते से लॉगिन सफल।');
     }
@@ -6626,6 +6678,24 @@ async function downloadAllSelectedBundles() {
     });
   }
 
+  function openAdminMembersDashboard(forceRefresh = true) {
+    openStudentDashboard(true);
+    const membersTabBtn = document.querySelector('.dash-tab-btn[data-dash-tab="members"]');
+    const myStatsView = document.getElementById('dash-view-my-stats');
+    const membersView = document.getElementById('dash-view-members');
+    document.querySelectorAll('.dash-tab-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    if (membersTabBtn) {
+      membersTabBtn.classList.add('active');
+      membersTabBtn.setAttribute('aria-selected', 'true');
+    }
+    if (myStatsView) myStatsView.style.display = 'none';
+    if (membersView) membersView.style.display = 'block';
+    loadMembersOverview(forceRefresh);
+  }
+
   function closeStudentDashboard() {
     switchTab(getSafeMainTabId(), false);
   }
@@ -7339,25 +7409,39 @@ async function downloadAllSelectedBundles() {
       try { await saveAllUserDataToFirestore(); } catch (_) {}
     }
 
+    const curPhone = String(prof.phone || '').replace(/\D/g, '').slice(-10);
+    const isAdminViewer = Boolean(AppState.isAdminMode || (curEmail && curEmail === ADMIN_VERIFIED_EMAIL));
+
     const memberMap = new Map();
     const upsertMember = (entry) => {
       if (!entry) return;
       const uid = String(entry.uid || '').trim();
-      const name = String(entry.displayName || entry.name || '').trim() || 'विद्यार्थी';
-      const key = uid || ('name:' + name.toLowerCase());
+      const email = String(entry.email || '').trim().toLowerCase();
+      const phone = String(entry.phone || '').replace(/\D/g, '').slice(-10);
+      const role = entry.role === 'admin' ? 'admin' : 'student';
+      const appVersion = String(entry.appVersion || '').trim();
+      const name = String(entry.displayName || entry.name || '').trim() || (email ? deriveDisplayNameFromEmail(email) : 'विद्यार्थी');
+      const key = uid || (email ? ('email:' + email) : ('name:' + name.toLowerCase()));
       const attempted = Math.max(0, Number(entry.attempted || 0));
       const correct = Math.max(0, Math.min(attempted, Number(entry.correct || 0)));
       const accuracy = attempted > 0
         ? (typeof entry.accuracy === 'number' && entry.accuracy >= 0 ? Math.min(100, Math.round(entry.accuracy)) : Math.round((correct / attempted) * 100))
         : 0;
-      const isMe = Boolean(entry.isCurrentUser || (curUid && uid && uid === curUid));
+      const isMe = Boolean(
+        entry.isCurrentUser ||
+        (curUid && uid && uid === curUid) ||
+        (curEmail && email && email === curEmail)
+      );
 
       const prev = memberMap.get(key);
       if (!prev) {
         memberMap.set(key, {
           uid,
           name,
-          email: String(entry.email || '').trim(),
+          email,
+          phone,
+          role,
+          appVersion,
           attempted,
           correct,
           accuracy,
@@ -7370,7 +7454,10 @@ async function downloadAllSelectedBundles() {
         memberMap.set(key, {
           uid: prev.uid || uid,
           name: (isMe ? curName : (prev.name !== 'विद्यार्थी' ? prev.name : name)),
-          email: prev.email || String(entry.email || '').trim(),
+          email: prev.email || email,
+          phone: prev.phone || phone,
+          role: (prev.role === 'admin' || role === 'admin') ? 'admin' : 'student',
+          appVersion: prev.appVersion || appVersion,
           attempted: bestAttempted,
           correct: bestCorrect,
           accuracy: bestAcc,
@@ -7381,7 +7468,7 @@ async function downloadAllSelectedBundles() {
 
     let hasCloudSession = false;
 
-    // 1. Fetch ALL registered members from Firestore /leaderboard (and admin /registered_students merge)
+    // 1. Fetch ALL registered members across /leaderboard, /registered_students, and (for Admin) /users
     if (nativeBridge && typeof nativeBridge.loadLeaderboardNative === 'function' && nativeUser) {
       hasCloudSession = true;
       try {
@@ -7419,6 +7506,25 @@ async function downloadAllSelectedBundles() {
           console.warn('[Native Firestore] Registered students load notice:', e);
         }
       }
+
+      if (isAdminViewer && typeof nativeBridge.loadAllUsersForAdminNative === 'function') {
+        try {
+          const userRows = await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              _nativeAllUsersResolver = null;
+              resolve([]);
+            }, 8000);
+            _nativeAllUsersResolver = (res) => {
+              clearTimeout(timer);
+              resolve(res);
+            };
+            nativeBridge.loadAllUsersForAdminNative();
+          });
+          userRows.forEach(d => upsertMember(d));
+        } catch (e) {
+          console.warn('[Native Firestore] Admin users directory notice:', e);
+        }
+      }
     } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function' && webUser) {
       hasCloudSession = true;
       try {
@@ -7436,6 +7542,15 @@ async function downloadAllSelectedBundles() {
           console.warn('[Firestore] Registered students load notice:', e);
         }
       }
+
+      if (isAdminViewer && typeof window.MTCloud.loadAllUsersForAdmin === 'function') {
+        try {
+          const userRows = await window.MTCloud.loadAllUsersForAdmin();
+          (userRows || []).forEach(d => upsertMember(d));
+        } catch (e) {
+          console.warn('[Firestore] Admin users directory notice:', e);
+        }
+      }
     }
 
     // 2. Always include current user with 100% real local/cloud merged stats
@@ -7443,6 +7558,9 @@ async function downloadAllSelectedBundles() {
       uid: curUid,
       name: curName,
       email: curEmail,
+      phone: curPhone,
+      role: isAdminViewer ? 'admin' : 'student',
+      appVersion: APP_VERSION,
       attempted: curAttempted,
       correct: curCorrect,
       accuracy: curAccuracy,
@@ -7468,7 +7586,18 @@ async function downloadAllSelectedBundles() {
     const myIdx = allMembers.findIndex(m => m.isCurrentUser);
     const myRankText = myIdx >= 0 ? `#${myIdx + 1}` : '—';
 
-    let html = `
+    let html = '';
+
+    if (isAdminViewer) {
+      html += `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.22); border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 12px;">
+          <span style="font-weight: 800; color: var(--primary);">🛡️ एडमिन सदस्य रजिस्टर सक्रिय</span>
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">लाइव क्लाउड सूची</span>
+        </div>
+      `;
+    }
+
+    html += `
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
         <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 10px 8px; text-align: center;">
           <div style="font-size: 16px; font-weight: 800; color: var(--primary);">${totalCount}</div>
@@ -7493,8 +7622,6 @@ async function downloadAllSelectedBundles() {
       `;
     }
 
-    const isAdminViewer = Boolean(AppState.isAdminMode || (curEmail && curEmail === ADMIN_VERIFIED_EMAIL));
-
     allMembers.forEach((m, idx) => {
       const rankNum = idx + 1;
       const rankCls = (m.attempted > 0)
@@ -7512,8 +7639,15 @@ async function downloadAllSelectedBundles() {
       }
 
       const youTag = m.isCurrentUser ? ` <span style="font-size: 11px; color: var(--primary); font-weight: 700;">· आप</span>` : '';
-      const emailHint = (isAdminViewer && m.email && !m.isCurrentUser)
-        ? `<div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(m.email)}</div>`
+      const adminTag = (isAdminViewer && m.role === 'admin' && !m.isCurrentUser)
+        ? ` <span style="font-size: 10.5px; color: #dc2626; font-weight: 700;">· एडमिन</span>`
+        : '';
+      const contactParts = [];
+      if (isAdminViewer && m.email) contactParts.push(m.email);
+      if (isAdminViewer && m.phone) contactParts.push('+91 ' + m.phone);
+      if (isAdminViewer && m.appVersion) contactParts.push('v' + m.appVersion);
+      const contactHint = (isAdminViewer && contactParts.length > 0)
+        ? `<div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;">${escapeHtml(contactParts.join(' · '))}</div>`
         : '';
       const metaText = m.attempted > 0
         ? `${m.attempted} प्रश्न हल · ${levelLabel}`
@@ -7525,9 +7659,9 @@ async function downloadAllSelectedBundles() {
             <div class="dash-member-rank ${rankCls}">#${rankNum}</div>
             <div class="dash-member-avatar">${escapeHtml((m.name || 'वि').slice(0, 2).toUpperCase())}</div>
             <div style="min-width: 0; flex: 1;">
-              <div class="dash-member-name">${escapeHtml(m.name)}${youTag}</div>
+              <div class="dash-member-name">${escapeHtml(m.name)}${youTag}${adminTag}</div>
               <div class="dash-member-meta">${metaText}</div>
-              ${emailHint}
+              ${contactHint}
             </div>
           </div>
           <div class="dash-member-score">
@@ -7537,6 +7671,16 @@ async function downloadAllSelectedBundles() {
         </div>
       `;
     });
+
+    if (hasCloudSession && isAdminViewer && allMembers.length <= 1) {
+      html += `
+        <div style="background: var(--bg-card, #ffffff); border: 1px dashed var(--border-color, #cbd5e1); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.55;">
+          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">ℹ️ अभी क्लाउड में केवल आपका खाता सिंक हुआ है</div>
+          अन्य सदस्यों के नाम, Gmail व रैंक यहाँ दिखने के लिए उन सदस्यों का <strong>अपडेटेड ऐप (v${APP_VERSION})</strong> में इंटरनेट के साथ Google (Gmail) से साइन-इन करना आवश्यक है। यदि वे पुराने ऐप या लोकल मोड में हैं, तो उनके फोन में प्रोफ़ाइल से एक बार Google साइन-इन करते ही वे स्वतः यहाँ जुड़ जाएंगे।
+        </div>
+      `;
+    }
+
     listEl.innerHTML = html;
   }
 
@@ -7763,29 +7907,13 @@ async function downloadAllSelectedBundles() {
     return prof;
   }
 
-  async function submitAdminLogin() {
-    const errEl = document.getElementById('admin-login-error');
-    const phoneInput = document.getElementById('input-admin-phone');
+  async function submitAdminLogin(explicitPhoneInputId = 'input-admin-phone') {
+    const errEl = document.getElementById(explicitPhoneInputId === 'gate-admin-phone-input' ? 'gate-auth-error-msg' : 'admin-login-error');
+    const phoneInput = document.getElementById(explicitPhoneInputId);
+    const enteredPhone = String(phoneInput ? phoneInput.value : '').replace(/\D/g, '').slice(-10);
     const prof = getResolvedAdminProfileCandidate();
 
-    // STRICT: Only allow admin phone confirmation if the currently verified Google Sign-In account IS revantrambhati@gmail.com
-    if (prof && prof.googleAuthVerified === true && String(prof.email || '').trim().toLowerCase() === ADMIN_VERIFIED_EMAIL) {
-      const enteredPhone = String(phoneInput ? phoneInput.value : '').replace(/\D/g, '').slice(-10);
-      if (enteredPhone === ADMIN_VERIFIED_PHONE) {
-        prof.phone = ADMIN_VERIFIED_PHONE;
-        prof.role = 'admin';
-        localStorage.removeItem('mt_admin_mode_manual_off');
-        localStorage.setItem('mt_admin_mode_active', 'true');
-        AppState.isAdminMode = true;
-        await MT_SessionStore.save(prof);
-        updateAuthProfileUI(prof);
-        updateAdminModeUI();
-        if (phoneInput) phoneInput.value = '';
-        if (errEl) errEl.style.display = 'none';
-        openSubPage('view-profile', null);
-        showToast('🛡️ सत्यापित एडमिन मोड सक्रिय हो गया!');
-        return;
-      }
+    if (enteredPhone !== ADMIN_VERIFIED_PHONE) {
       if (errEl) {
         errEl.textContent = '⚠️ पंजीकृत एडमिन मोबाइल नंबर मेल नहीं खाता। कृपया सही 10 अंकों का नंबर दर्ज करें।';
         errEl.style.display = 'block';
@@ -7793,9 +7921,31 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    // Any other user cannot unlock Admin Mode without signing in via verified Google Sign-In as the authorized admin email
+    // If ALREADY signed in via verified Google account as revantrambhati@gmail.com, unlock Admin Mode & open Members Roster immediately!
+    if (prof && prof.googleAuthVerified === true && String(prof.email || '').trim().toLowerCase() === ADMIN_VERIFIED_EMAIL) {
+      prof.phone = ADMIN_VERIFIED_PHONE;
+      prof.role = 'admin';
+      localStorage.removeItem('mt_admin_mode_manual_off');
+      localStorage.setItem('mt_admin_mode_active', 'true');
+      AppState.isAdminMode = true;
+      await MT_SessionStore.save(prof);
+      updateAuthProfileUI(prof);
+      updateAdminModeUI();
+      if (phoneInput) phoneInput.value = '';
+      if (errEl) errEl.style.display = 'none';
+      // Persist verified admin phone to Firestore immediately so future logins auto-open Admin Mode
+      setTimeout(() => { saveAllUserDataToFirestore(); }, 100);
+      openAdminMembersDashboard(true);
+      showToast('🛡️ सत्यापित एडमिन मोड सक्रिय! सभी पंजीकृत सदस्यों की सूची खुल गई है।');
+      return;
+    }
+
+    // Otherwise remember verified admin phone intent and trigger Google Sign-In for revantrambhati@gmail.com
+    try {
+      sessionStorage.setItem(PENDING_ADMIN_PHONE_KEY, ADMIN_VERIFIED_PHONE);
+    } catch (_) {}
     if (errEl) {
-      errEl.textContent = '🔒 एडमिन नियंत्रण केवल सत्यापित एडमिन Google खाते से साइन इन करने पर ही सक्रिय होते हैं।';
+      errEl.textContent = '🔐 मोबाइल नंबर सत्यापित! अब एडमिन Gmail (revantrambhati@gmail.com) चुनें — ऐप सीधे एडमिन मोड में खुलेगा।';
       errEl.style.display = 'block';
     }
     loginWithGoogle();
@@ -9158,16 +9308,18 @@ async function downloadAllSelectedBundles() {
         const isSignedInAsAdminEmail = Boolean(
           curProf && curProf.googleAuthVerified === true && String(curProf.email || '').trim().toLowerCase() === ADMIN_VERIFIED_EMAIL
         );
-        // If already signed in with verified admin email & verified phone, unlock Admin Mode immediately!
+        // If already signed in with verified admin email & verified phone, unlock Admin Mode & open Members Roster immediately!
         if (isStrictVerifiedAdmin(curProf)) {
           localStorage.removeItem('mt_admin_mode_manual_off');
           localStorage.setItem('mt_admin_mode_active', 'true');
           AppState.isAdminMode = true;
           updateAdminModeUI();
+          openAdminMembersDashboard(true);
           showToast('🛡️ सत्यापित एडमिन मोड सक्रिय हो गया!');
           break;
         }
-        if (phoneBox) phoneBox.style.display = isSignedInAsAdminEmail ? 'block' : 'none';
+        // Always show mobile number input so entering 8696663615 opens Admin Mode directly (with Google verification if needed)
+        if (phoneBox) phoneBox.style.display = 'block';
         if (googleBtn) googleBtn.style.display = isSignedInAsAdminEmail ? 'none' : 'flex';
         openSubPage('view-admin-login', 'admin_login_page');
         break;
@@ -9178,7 +9330,11 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'submit-admin-login': {
-        submitAdminLogin();
+        submitAdminLogin('input-admin-phone');
+        break;
+      }
+      case 'gate-admin-phone-login': {
+        submitAdminLogin('gate-admin-phone-input');
         break;
       }
       case 'logout-admin-mode': {

@@ -542,13 +542,54 @@ public class NativeFirebaseBridge {
                             public void onComplete(Task<Void> commitTask) {
                                 if (commitTask.isSuccessful()) {
                                     if (callback != null) callback.onComplete(true, "Synced");
-                                } else {
-                                    String err = commitTask.getException() != null
-                                        ? commitTask.getException().getMessage()
-                                        : "Commit failed";
-                                    Log.w(TAG, "Firestore saveProgress failed: " + err);
-                                    if (callback != null) callback.onComplete(false, err != null ? err : "Commit failed");
+                                    return;
                                 }
+                                final String err = commitTask.getException() != null
+                                    ? commitTask.getException().getMessage()
+                                    : "Commit failed";
+                                Log.w(TAG, "Firestore saveProgress primary batch failed: " + err + " — attempting resilient roster sync");
+
+                                // Resilient fallback: ensure /leaderboard and /registered_students still sync cleanly
+                                // so student registration & ranking are never silently lost due to large/legacy /users payloads.
+                                WriteBatch fallbackBatch = mDb.batch();
+                                if (!userExists) {
+                                    Map<String, Object> minUser = new HashMap<>();
+                                    minUser.put("uid", uid);
+                                    minUser.put("displayName", displayName);
+                                    minUser.put("email", authEmail);
+                                    minUser.put("phone", mergedPhone);
+                                    minUser.put("role", role);
+                                    minUser.put("stats", mergedStatsMap);
+                                    minUser.put("streak", mergedStreak);
+                                    minUser.put("theme", theme);
+                                    minUser.put("createdAt", FieldValue.serverTimestamp());
+                                    minUser.put("updatedAt", FieldValue.serverTimestamp());
+                                    fallbackBatch.set(userRef, minUser);
+                                }
+                                if (!lbExists) {
+                                    fallbackBatch.set(lbRef, lbData);
+                                } else {
+                                    fallbackBatch.update(lbRef, lbData);
+                                }
+                                if (!regExists) {
+                                    fallbackBatch.set(regRef, regData);
+                                } else {
+                                    fallbackBatch.update(regRef, regData);
+                                }
+                                fallbackBatch.commit().addOnCompleteListener(new OnCompleteListener<Void>() {
+                                    @Override
+                                    public void onComplete(Task<Void> fbTask) {
+                                        if (fbTask.isSuccessful()) {
+                                            if (callback != null) callback.onComplete(true, "Synced (roster fallback)");
+                                        } else {
+                                            String fbErr = fbTask.getException() != null
+                                                ? fbTask.getException().getMessage()
+                                                : err;
+                                            Log.w(TAG, "Firestore saveProgress fallback failed: " + fbErr);
+                                            if (callback != null) callback.onComplete(false, fbErr != null ? fbErr : "Commit failed");
+                                        }
+                                    }
+                                });
                             }
                         });
                     } catch (Exception ex) {
@@ -620,9 +661,12 @@ public class NativeFirebaseBridge {
             callback.onResult("[]");
             return;
         }
-        final com.google.firebase.firestore.Query lbQuery = mDb.collection("leaderboard")
-            .whereEqualTo("isPublic", true)
-            .limit(200);
+        final FirebaseUser user = mAuth.getCurrentUser();
+        final String email = user.getEmail() != null ? user.getEmail().trim() : "";
+        final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
+        final com.google.firebase.firestore.Query lbQuery = isAdmin
+            ? mDb.collection("leaderboard").limit(200)
+            : mDb.collection("leaderboard").whereEqualTo("isPublic", true).limit(200);
 
         lbQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
             @Override
@@ -729,6 +773,75 @@ public class NativeFirebaseBridge {
                 row.put("uid", d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId());
                 row.put("displayName", d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी");
                 row.put("email", d.get("email") != null ? String.valueOf(d.get("email")) : "");
+                row.put("phone", d.get("phone") != null ? String.valueOf(d.get("phone")) : "");
+                row.put("role", d.get("role") != null ? String.valueOf(d.get("role")) : "student");
+                row.put("attempted", attempted);
+                row.put("correct", correct);
+                row.put("accuracy", accuracy);
+                row.put("appVersion", d.get("appVersion") != null ? String.valueOf(d.get("appVersion")) : "");
+                arr.put(row);
+            }
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "loadRegisteredStudents error: " + e.getMessage());
+            callback.onResult("[]");
+        }
+    }
+
+    public void loadAllUsersForAdmin(final DataCallback callback) {
+        if (callback == null) return;
+        if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            callback.onResult("[]");
+            return;
+        }
+        final FirebaseUser user = mAuth.getCurrentUser();
+        final String email = user.getEmail() != null ? user.getEmail().trim() : "";
+        if (!BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email)) {
+            callback.onResult("[]");
+            return;
+        }
+
+        final com.google.firebase.firestore.Query usersQuery = mDb.collection("users").limit(200);
+        usersQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+            @Override
+            public void onComplete(Task<QuerySnapshot> serverTask) {
+                if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    emitAllUsersSnapshot(serverTask.getResult(), callback);
+                    return;
+                }
+                usersQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+                    @Override
+                    public void onComplete(Task<QuerySnapshot> cacheTask) {
+                        if (cacheTask.isSuccessful() && cacheTask.getResult() != null) {
+                            emitAllUsersSnapshot(cacheTask.getResult(), callback);
+                        } else {
+                            callback.onResult("[]");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void emitAllUsersSnapshot(QuerySnapshot snap, DataCallback callback) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (QueryDocumentSnapshot doc : snap) {
+                Map<String, Object> d = doc.getData();
+                long attempted = 0L;
+                long correct = 0L;
+                if (d.get("stats") instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> st = (Map<String, Object>) d.get("stats");
+                    attempted = toLong(st.get("attempted"));
+                    correct = clampLong(toLong(st.get("correct")), 0L, Math.max(attempted, 0L));
+                }
+                long accuracy = attempted > 0 ? Math.round((correct * 100.0) / (double) attempted) : 0L;
+                JSONObject row = new JSONObject();
+                row.put("uid", d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId());
+                row.put("displayName", d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी");
+                row.put("email", d.get("email") != null ? String.valueOf(d.get("email")) : "");
+                row.put("phone", d.get("phone") != null ? String.valueOf(d.get("phone")) : "");
                 row.put("role", d.get("role") != null ? String.valueOf(d.get("role")) : "student");
                 row.put("attempted", attempted);
                 row.put("correct", correct);
@@ -737,7 +850,7 @@ public class NativeFirebaseBridge {
             }
             callback.onResult(arr.toString());
         } catch (Exception e) {
-            Log.w(TAG, "loadRegisteredStudents error: " + e.getMessage());
+            Log.w(TAG, "loadAllUsersForAdmin error: " + e.getMessage());
             callback.onResult("[]");
         }
     }
