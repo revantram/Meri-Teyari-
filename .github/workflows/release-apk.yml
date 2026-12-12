@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v6.9.1)
+name: Build & Release Android APK (v6.9.2)
 
 on:
   push:
@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g., v6.9.1)'
+        description: 'Release tag name (e.g., v6.9.2)'
         required: false
-        default: 'v6.9.1'
+        default: 'v6.9.2'
 
 permissions:
   contents: write
@@ -179,18 +179,18 @@ jobs:
           echo "✅ Persistent keystore SHA-1 matches android/app/google-services.json! Native Firebase Auth & Firestore Cloud Sync are 100% active."
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
-          # Matches prior scheme: v6.9.0 = 69000+ -> v6.9.1 = 69100 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.9.1' }}"
+          # Matches prior scheme: v6.9.1 = 69100+ -> v6.9.2 = 69200 + GITHUB_RUN_NUMBER
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v6.9.2' }}"
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
             const parts = String('${APK_VERSION_NAME}').split('.').map(n => parseInt(n, 10) || 0);
             const major = parts[0] || 6;
             const minor = parts[1] || 9;
-            const patch = parts[2] || 1;
+            const patch = parts[2] || 2;
             const base = major * 10000 + minor * 1000 + patch * 100;
             const runOffset = Math.max(1, parseInt('${RUN_NUM}', 10) || 1);
-            console.log(Math.max(69100 + runOffset, base + runOffset));
+            console.log(Math.max(69200 + runOffset, base + runOffset));
           ")"
           if [ "${APK_VERSION_CODE}" -le 64900 ]; then
             echo "::error::Invalid versionCode ${APK_VERSION_CODE} <= 64900 (would cause Android INSTALL_FAILED_VERSION_DOWNGRADE over v6.4.9)!"
@@ -258,10 +258,9 @@ jobs:
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
           body: |
             ### ✨ इस अपडेट में नया क्या है (${{ env.RELEASE_TAG }})
-            - 🎯 **सटीक विकल्प व लाइव सिंक सुधार**: अंतरिक्ष मिशन (NASA/ISRO), शहरों के जोड़े (CBFC आदि), उच्च न्यायालय न्यायाधीशों, डॉ./शिक्षकों व राजस्थान स्थानीय केंद्रों के सभी गलत विकल्पों को डेटाबैंक और लाइव पार्सर दोनों में ठीक किया गया
-            - 🧩 **युग्म सुमेलन व कथन-कारण सफाई**: अन्य अध्यायों से जुड़े 1,089 असंगत युग्म व कथन-कारण प्रश्न हटाए या उसी अध्याय के सही तथ्यों से सुधारे गए (जैसे करणी माता मंदिर युग्म)
-            - 💻 **भाषा व विकल्प प्रारूप एकरूपता**: कंप्यूटर (ऑपरेटिंग सिस्टम/वायरस), राजस्थान भूगोल (शेखावाटी पहाड़ियाँ), दो-भाग वाले करंट अफेयर्स व LSA प्रश्नों की भाषा और सभी विकल्पों का स्तर एकसमान बनाया गया
-            - 📖 **व्यवस्थित विवरण (नोट) कार्ड**: व्याख्या व संबंधित तथ्यों को साफ हेडिंग, बिंदुवार कार्ड और हाइलाइटेड जानकारी के साथ व्यवस्थित किया गया (`versionCode: ${{ env.APK_VERSION_CODE }}`)
+            - 👥 **सभी पंजीकृत सदस्य एवं लाइव रैंकिंग फिक्स**: अब Gmail से लॉगिन करने वाले सभी सदस्य (नए व सक्रिय दोनों) कुल संख्या और रैंक (#1, #2, #3...) के साथ तुरंत दिखाई देंगे
+            - ☁️ **लाइव सर्वर-फर्स्ट सिंक**: सदस्य सूची रिफ्रेश करने पर सीधे Firestore सर्वर से ताज़ा रैंकिंग लोड होगी और हर नए/पुराने लॉगिन पर सदस्य प्रोफ़ाइल स्वतः सिंक होगी
+            - 🎯 **सटीक विकल्प व युग्म सुधार**: अंतरिक्ष मिशन, शहर जोड़े, उच्च न्यायालय न्यायाधीश, कंप्यूटर OS और युग्म सुमेलन प्रश्नों के सभी विकल्प व भाषा सुधारे गए (`versionCode: ${{ env.APK_VERSION_CODE }}`)
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true

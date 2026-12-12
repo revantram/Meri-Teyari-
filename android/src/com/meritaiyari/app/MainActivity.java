@@ -824,6 +824,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void loadRegisteredStudentsNative() {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeRegisteredStudentsLoaded && window.onNativeRegisteredStudentsLoaded('[]')");
+                return;
+            }
+            mFirebaseBridge.loadRegisteredStudents(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    evalJsOnUi("window.onNativeRegisteredStudentsLoaded && window.onNativeRegisteredStudentsLoaded(" + jsQuote(jsonData) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void notifyAudioPlaybackState(final boolean playing, final String title, final String subtitle) {
             runOnUiThread(new Runnable() {
                 @Override

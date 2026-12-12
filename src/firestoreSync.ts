@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   query,
@@ -510,7 +511,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.1.0', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('6.9.2', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
@@ -661,9 +662,18 @@ export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[]> {
     const q = query(
       collection(db, path),
       where('isPublic', '==', true),
-      limit(50)
+      limit(200)
     );
-    const snap = await getDocs(q);
+    let snap;
+    try {
+      snap = await getDocsFromServer(q);
+    } catch (serverErr) {
+      if (isOfflineFirestoreError(serverErr)) {
+        snap = await getDocs(q);
+      } else {
+        throw serverErr;
+      }
+    }
     const entries: LeaderboardEntry[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
@@ -677,7 +687,7 @@ export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[]> {
         isPublic: Boolean(d.isPublic),
       });
     });
-    entries.sort((a, b) => b.correct - a.correct || b.accuracy - a.accuracy);
+    entries.sort((a, b) => b.correct - a.correct || b.accuracy - a.accuracy || b.attempted - a.attempted);
     return entries;
   } catch (error) {
     if (isOfflineFirestoreError(error)) {
@@ -694,9 +704,18 @@ export async function fetchRegisteredStudents(
   const path = 'registered_students';
   try {
     const q = isUserBootstrapAdmin(user)
-      ? query(collection(db, path), limit(100))
+      ? query(collection(db, path), limit(200))
       : query(collection(db, path), where('uid', '==', user.uid), limit(1));
-    const snap = await getDocs(q);
+    let snap;
+    try {
+      snap = await getDocsFromServer(q);
+    } catch (serverErr) {
+      if (isOfflineFirestoreError(serverErr)) {
+        snap = await getDocs(q);
+      } else {
+        throw serverErr;
+      }
+    }
     const list: RegisteredStudentRecord[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();

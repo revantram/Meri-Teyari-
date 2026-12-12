@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.1';
-  const APP_BUILD_CODE = 69100;
+  const APP_VERSION = '6.9.2';
+  const APP_BUILD_CODE = 69200;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -422,7 +422,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.9.1',
+        schemaVersion: '6.9.2',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1318,8 +1318,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.1');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.1');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.2');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.2');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -1556,9 +1556,9 @@ function init() {
       _cloudRestoreCompleted = true;
       if (cloudData) {
         applyCloudRecordToLocalState(cloudData);
-      } else if (hasAnyLocalStudyProgress()) {
-        setTimeout(() => saveAllUserDataToFirestore(), 800);
       }
+      // Always ensure /users, /leaderboard, and /registered_students exist & stay current (union-merge safe)
+      setTimeout(() => saveAllUserDataToFirestore(), 800);
       void runColdStartBlockingSync();
       return;
     }
@@ -4552,6 +4552,7 @@ async function downloadAllSelectedBundles() {
   // Native Android Firebase Google Sign-In callbacks (invoked by MainActivity.java)
   let _nativeRestoreResolver = null;
   let _nativeLeaderboardResolver = null;
+  let _nativeRegisteredStudentsResolver = null;
 
   window.onNativeFirebaseAuthSuccess = function(userJsonStr) {
     try {
@@ -4627,6 +4628,20 @@ async function downloadAllSelectedBundles() {
     if (_nativeLeaderboardResolver) {
       const fn = _nativeLeaderboardResolver;
       _nativeLeaderboardResolver = null;
+      fn(Array.isArray(rows) ? rows : []);
+    }
+  };
+
+  window.onNativeRegisteredStudentsLoaded = function(jsonStr) {
+    let rows = [];
+    try {
+      if (jsonStr && typeof jsonStr === 'string' && jsonStr.trim().startsWith('[')) {
+        rows = JSON.parse(jsonStr);
+      }
+    } catch (e) {}
+    if (_nativeRegisteredStudentsResolver) {
+      const fn = _nativeRegisteredStudentsResolver;
+      _nativeRegisteredStudentsResolver = null;
       fn(Array.isArray(rows) ? rows : []);
     }
   };
@@ -5000,8 +5015,9 @@ async function downloadAllSelectedBundles() {
 
   async function restoreThenSyncCloudData(createIfMissing = false) {
     const restored = await restoreUserDataFromFirestore();
-    // Only write back after restore finishes, and only if local has data or first-time cloud doc needs creation
-    if (hasAnyLocalStudyProgress() || (!restored && createIfMissing)) {
+    // Always sync back on startup/login (createIfMissing) or when local progress exists
+    // Safe because cloud save performs a non-destructive union merge & ensures /leaderboard + /registered_students exist
+    if (createIfMissing || hasAnyLocalStudyProgress() || !restored) {
       await saveAllUserDataToFirestore();
     }
   }
@@ -7298,73 +7314,133 @@ async function downloadAllSelectedBundles() {
     if (!listEl) return;
     listEl.innerHTML = `<div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>`;
 
-    let members = [];
-    const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
-    const curName = currentFirebaseUser?.displayName || prof.displayName || (AppState.isAdminMode ? 'रेवंतराम भाटी (व्यवस्थापक)' : 'विद्यार्थी');
-    const curEmail = currentFirebaseUser?.email || prof.email || '';
-    const curStats = AppState.userStats || { attempted: 0, correct: 0 };
-    const curAttempted = curStats.attempted || 0;
-    const curCorrect = curStats.correct || 0;
-    const curAccuracy = curAttempted > 0 ? Math.round((curCorrect / curAttempted) * 100) : 0;
-
-    // 1. Fetch real members from PII-isolated Firestore public leaderboard (Native APK or Web SDK)
+    const prof = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
+    })();
     const nativeBridge = getNativeAndroidBridge();
     const nativeUser = getNativeFirebaseUserObj();
+    const webUser = (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function')
+      ? window.MTCloud.getCurrentUser()
+      : null;
+
+    const curUid = (nativeUser && nativeUser.uid) || (webUser && webUser.uid) || (currentFirebaseUser && currentFirebaseUser.uid) || prof.uid || '';
+    const curEmail = String((nativeUser && nativeUser.email) || (webUser && webUser.email) || (currentFirebaseUser && currentFirebaseUser.email) || prof.email || '').trim().toLowerCase();
+    const curName = resolveGoogleDisplayName(
+      (nativeUser && nativeUser.displayName) || (webUser && webUser.displayName) || (currentFirebaseUser && currentFirebaseUser.displayName) || prof.displayName || (AppState.isAdminMode ? 'रेवंतराम भाटी (व्यवस्थापक)' : 'विद्यार्थी'),
+      curEmail
+    );
+    const curStats = AppState.userStats || { attempted: 0, correct: 0 };
+    const curAttempted = Number(curStats.attempted || 0);
+    const curCorrect = Math.min(curAttempted, Number(curStats.correct || 0));
+    const curAccuracy = curAttempted > 0 ? Math.round((curCorrect / curAttempted) * 100) : 0;
+
+    // Ensure current user's own leaderboard/registered record is pushed before reading on refresh
+    if (forceRefresh && _cloudRestoreCompleted && (nativeUser || webUser)) {
+      try { await saveAllUserDataToFirestore(); } catch (_) {}
+    }
+
+    const memberMap = new Map();
+    const upsertMember = (entry) => {
+      if (!entry) return;
+      const uid = String(entry.uid || '').trim();
+      const name = String(entry.displayName || entry.name || '').trim() || 'विद्यार्थी';
+      const key = uid || ('name:' + name.toLowerCase());
+      const attempted = Math.max(0, Number(entry.attempted || 0));
+      const correct = Math.max(0, Math.min(attempted, Number(entry.correct || 0)));
+      const accuracy = attempted > 0
+        ? (typeof entry.accuracy === 'number' && entry.accuracy >= 0 ? Math.min(100, Math.round(entry.accuracy)) : Math.round((correct / attempted) * 100))
+        : 0;
+      const isMe = Boolean(entry.isCurrentUser || (curUid && uid && uid === curUid));
+
+      const prev = memberMap.get(key);
+      if (!prev) {
+        memberMap.set(key, {
+          uid,
+          name,
+          email: String(entry.email || '').trim(),
+          attempted,
+          correct,
+          accuracy,
+          isCurrentUser: isMe
+        });
+      } else {
+        const bestAttempted = Math.max(prev.attempted, attempted);
+        const bestCorrect = Math.min(bestAttempted, Math.max(prev.correct, correct));
+        const bestAcc = bestAttempted > 0 ? Math.round((bestCorrect / bestAttempted) * 100) : 0;
+        memberMap.set(key, {
+          uid: prev.uid || uid,
+          name: (isMe ? curName : (prev.name !== 'विद्यार्थी' ? prev.name : name)),
+          email: prev.email || String(entry.email || '').trim(),
+          attempted: bestAttempted,
+          correct: bestCorrect,
+          accuracy: bestAcc,
+          isCurrentUser: prev.isCurrentUser || isMe
+        });
+      }
+    };
+
+    let hasCloudSession = false;
+
+    // 1. Fetch ALL registered members from Firestore /leaderboard (and admin /registered_students merge)
     if (nativeBridge && typeof nativeBridge.loadLeaderboardNative === 'function' && nativeUser) {
+      hasCloudSession = true;
       try {
-        const curUid = nativeUser.uid || '';
-        const rows = await new Promise((resolve) => {
+        const lbRows = await new Promise((resolve) => {
           const timer = setTimeout(() => {
             _nativeLeaderboardResolver = null;
             resolve([]);
-          }, 7000);
+          }, 8000);
           _nativeLeaderboardResolver = (res) => {
             clearTimeout(timer);
             resolve(res);
           };
           nativeBridge.loadLeaderboardNative();
         });
-        rows.forEach(d => {
-          if (curUid && d.uid === curUid) return;
-          if (d.attempted > 0 && d.displayName) {
-            members.push({
-              name: d.displayName,
-              email: '',
-              attempted: d.attempted,
-              correct: d.correct,
-              accuracy: d.accuracy,
-              isCurrentUser: false
-            });
-          }
-        });
-      } catch(e) {
-        console.warn("[Native Firestore] Leaderboard load notice:", e);
+        lbRows.forEach(d => upsertMember(d));
+      } catch (e) {
+        console.warn('[Native Firestore] Leaderboard load notice:', e);
       }
-    } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function') {
+
+      if (typeof nativeBridge.loadRegisteredStudentsNative === 'function') {
+        try {
+          const regRows = await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              _nativeRegisteredStudentsResolver = null;
+              resolve([]);
+            }, 8000);
+            _nativeRegisteredStudentsResolver = (res) => {
+              clearTimeout(timer);
+              resolve(res);
+            };
+            nativeBridge.loadRegisteredStudentsNative();
+          });
+          regRows.forEach(d => upsertMember(d));
+        } catch (e) {
+          console.warn('[Native Firestore] Registered students load notice:', e);
+        }
+      }
+    } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function' && webUser) {
+      hasCloudSession = true;
       try {
-        const fbUser = window.MTCloud.getCurrentUser();
-        const curUid = fbUser ? fbUser.uid : '';
-        const rows = await window.MTCloud.loadLeaderboard();
-        rows.forEach(d => {
-          if (curUid && d.uid === curUid) return;
-          if (d.attempted > 0 && d.displayName) {
-            members.push({
-              name: d.displayName,
-              email: '',
-              attempted: d.attempted,
-              correct: d.correct,
-              accuracy: d.accuracy,
-              isCurrentUser: false
-            });
-          }
-        });
-      } catch(e) {
-        console.warn("[Firestore] Leaderboard load notice:", e);
+        const lbRows = await window.MTCloud.loadLeaderboard();
+        (lbRows || []).forEach(d => upsertMember(d));
+      } catch (e) {
+        console.warn('[Firestore] Leaderboard load notice:', e);
+      }
+
+      if (typeof window.MTCloud.loadRegisteredStudents === 'function') {
+        try {
+          const regRows = await window.MTCloud.loadRegisteredStudents();
+          (regRows || []).forEach(d => upsertMember(d));
+        } catch (e) {
+          console.warn('[Firestore] Registered students load notice:', e);
+        }
       }
     }
 
-    // 2. Add current user with 100% REAL stats
-    members.push({
+    // 2. Always include current user with 100% real local/cloud merged stats
+    upsertMember({
+      uid: curUid,
       name: curName,
       email: curEmail,
       attempted: curAttempted,
@@ -7373,34 +7449,75 @@ async function downloadAllSelectedBundles() {
       isCurrentUser: true
     });
 
-    // 3. Filter: Only show members who have actually solved at least 1 question
-    const activeMembers = members.filter(m => m.attempted > 0);
+    const allMembers = Array.from(memberMap.values());
 
-    if (activeMembers.length === 0) {
-      listEl.innerHTML = `
-        <div class="dash-empty-state">
-          <div style="font-weight: 800; font-size: 13.5px; color: var(--text-main); margin-bottom: 4px;">अभी तक किसी सदस्य ने प्रश्न हल नहीं किए हैं</div>
-          <div>जैसे ही आप अथवा अन्य सदस्य प्रश्न हल करेंगे, वास्तविक संख्या, सटीकता और रैंक यहाँ स्वतः दिखाई देगी।</div>
+    // 3. Sort: Active members (attempted > 0) ranked by correct desc -> accuracy desc -> attempted desc,
+    //    followed by newly registered members (attempted === 0) sorted cleanly by name
+    allMembers.sort((a, b) => {
+      const aActive = a.attempted > 0 ? 1 : 0;
+      const bActive = b.attempted > 0 ? 1 : 0;
+      if (aActive !== bActive) return bActive - aActive;
+      if (b.correct !== a.correct) return b.correct - a.correct;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      if (b.attempted !== a.attempted) return b.attempted - a.attempted;
+      return (a.name || '').localeCompare(b.name || '', 'hi');
+    });
+
+    const totalCount = allMembers.length;
+    const activeCount = allMembers.filter(m => m.attempted > 0).length;
+    const myIdx = allMembers.findIndex(m => m.isCurrentUser);
+    const myRankText = myIdx >= 0 ? `#${myIdx + 1}` : '—';
+
+    let html = `
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
+        <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 10px 8px; text-align: center;">
+          <div style="font-size: 16px; font-weight: 800; color: var(--primary);">${totalCount}</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">कुल पंजीकृत</div>
+        </div>
+        <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 10px 8px; text-align: center;">
+          <div style="font-size: 16px; font-weight: 800; color: #059669;">${activeCount}</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">सक्रिय सदस्य</div>
+        </div>
+        <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; padding: 10px 8px; text-align: center;">
+          <div style="font-size: 16px; font-weight: 800; color: #d97706;">${myRankText}</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600;">आपकी रैंक</div>
+        </div>
+      </div>
+    `;
+
+    if (!hasCloudSession) {
+      html += `
+        <div style="background: rgba(245, 158, 11, 0.10); border: 1px solid rgba(245, 158, 11, 0.30); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
+          अन्य पंजीकृत सदस्यों की लाइव रैंकिंग देखने के लिए ऐप में Google (Gmail) खाते से पुनः साइन-इन आवश्यक है।
         </div>
       `;
-      return;
     }
 
-    // Sort by correct desc, then accuracy desc
-    activeMembers.sort((a, b) => (b.correct - a.correct) || (b.accuracy - a.accuracy));
+    const isAdminViewer = Boolean(AppState.isAdminMode || (curEmail && curEmail === ADMIN_VERIFIED_EMAIL));
 
-    let html = '';
-    activeMembers.forEach((m, idx) => {
+    allMembers.forEach((m, idx) => {
       const rankNum = idx + 1;
-      const rankCls = rankNum === 1 ? 'top-1' : (rankNum === 2 ? 'top-2' : (rankNum === 3 ? 'top-3' : ''));
-      let levelLabel = 'प्रारंभिक';
-      if (m.accuracy >= 80 && m.attempted >= 20) {
-        levelLabel = 'उत्कृष्ट';
-      } else if (m.accuracy >= 50 && m.attempted >= 10) {
-        levelLabel = 'मध्यम';
+      const rankCls = (m.attempted > 0)
+        ? (rankNum === 1 ? 'top-1' : (rankNum === 2 ? 'top-2' : (rankNum === 3 ? 'top-3' : '')))
+        : '';
+      let levelLabel = 'नया पंजीकृत सदस्य';
+      if (m.attempted > 0) {
+        if (m.accuracy >= 80 && m.attempted >= 20) {
+          levelLabel = 'उत्कृष्ट स्तर';
+        } else if (m.accuracy >= 50 && m.attempted >= 10) {
+          levelLabel = 'मध्यम स्तर';
+        } else {
+          levelLabel = 'प्रारंभिक स्तर';
+        }
       }
 
       const youTag = m.isCurrentUser ? ` <span style="font-size: 11px; color: var(--primary); font-weight: 700;">· आप</span>` : '';
+      const emailHint = (isAdminViewer && m.email && !m.isCurrentUser)
+        ? `<div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(m.email)}</div>`
+        : '';
+      const metaText = m.attempted > 0
+        ? `${m.attempted} प्रश्न हल · ${levelLabel}`
+        : `0 प्रश्न हल · ${levelLabel}`;
 
       html += `
         <div class="dash-member-card${m.isCurrentUser ? ' is-me' : ''}">
@@ -7409,12 +7526,13 @@ async function downloadAllSelectedBundles() {
             <div class="dash-member-avatar">${escapeHtml((m.name || 'वि').slice(0, 2).toUpperCase())}</div>
             <div style="min-width: 0; flex: 1;">
               <div class="dash-member-name">${escapeHtml(m.name)}${youTag}</div>
-              <div class="dash-member-meta">${m.attempted} प्रश्न हल · ${levelLabel} स्तर</div>
+              <div class="dash-member-meta">${metaText}</div>
+              ${emailHint}
             </div>
           </div>
           <div class="dash-member-score">
-            <div class="dash-member-acc">${m.accuracy}%</div>
-            <div class="dash-member-sub">${m.correct} सही</div>
+            <div class="dash-member-acc">${m.attempted > 0 ? `${m.accuracy}%` : '—'}</div>
+            <div class="dash-member-sub">${m.attempted > 0 ? `${m.correct} सही` : 'नया सदस्य'}</div>
           </div>
         </div>
       `;

@@ -620,50 +620,126 @@ public class NativeFirebaseBridge {
             callback.onResult("[]");
             return;
         }
-        mDb.collection("leaderboard")
+        final com.google.firebase.firestore.Query lbQuery = mDb.collection("leaderboard")
             .whereEqualTo("isPublic", true)
-            .limit(50)
-            .get()
-            .addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+            .limit(200);
+
+        lbQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+            @Override
+            public void onComplete(Task<QuerySnapshot> serverTask) {
+                if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    emitLeaderboardSnapshot(serverTask.getResult(), callback);
+                    return;
+                }
+                lbQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+                    @Override
+                    public void onComplete(Task<QuerySnapshot> cacheTask) {
+                        if (cacheTask.isSuccessful() && cacheTask.getResult() != null) {
+                            emitLeaderboardSnapshot(cacheTask.getResult(), callback);
+                        } else {
+                            callback.onResult("[]");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void emitLeaderboardSnapshot(QuerySnapshot snap, DataCallback callback) {
+        try {
+            List<JSONObject> rows = new ArrayList<>();
+            for (QueryDocumentSnapshot doc : snap) {
+                Map<String, Object> d = doc.getData();
+                JSONObject row = new JSONObject();
+                row.put("uid", d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId());
+                row.put("displayName", d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी");
+                row.put("attempted", toLong(d.get("attempted")));
+                row.put("correct", toLong(d.get("correct")));
+                row.put("accuracy", toLong(d.get("accuracy")));
+                row.put("streak", toLong(d.get("streak")));
+                row.put("isPublic", true);
+                rows.add(row);
+            }
+            Collections.sort(rows, new Comparator<JSONObject>() {
                 @Override
-                public void onComplete(Task<QuerySnapshot> task) {
-                    if (!task.isSuccessful() || task.getResult() == null) {
-                        callback.onResult("[]");
-                        return;
-                    }
-                    try {
-                        List<JSONObject> rows = new ArrayList<>();
-                        for (QueryDocumentSnapshot doc : task.getResult()) {
-                            Map<String, Object> d = doc.getData();
-                            JSONObject row = new JSONObject();
-                            row.put("uid", d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId());
-                            row.put("displayName", d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी");
-                            row.put("attempted", toLong(d.get("attempted")));
-                            row.put("correct", toLong(d.get("correct")));
-                            row.put("accuracy", toLong(d.get("accuracy")));
-                            row.put("streak", toLong(d.get("streak")));
-                            row.put("isPublic", true);
-                            rows.add(row);
-                        }
-                        Collections.sort(rows, new Comparator<JSONObject>() {
-                            @Override
-                            public int compare(JSONObject a, JSONObject b) {
-                                int cmp = Long.compare(b.optLong("correct", 0L), a.optLong("correct", 0L));
-                                if (cmp != 0) return cmp;
-                                return Long.compare(b.optLong("accuracy", 0L), a.optLong("accuracy", 0L));
-                            }
-                        });
-                        JSONArray arr = new JSONArray();
-                        for (JSONObject r : rows) {
-                            arr.put(r);
-                        }
-                        callback.onResult(arr.toString());
-                    } catch (Exception e) {
-                        Log.w(TAG, "loadLeaderboard error: " + e.getMessage());
-                        callback.onResult("[]");
-                    }
+                public int compare(JSONObject a, JSONObject b) {
+                    int cmp = Long.compare(b.optLong("correct", 0L), a.optLong("correct", 0L));
+                    if (cmp != 0) return cmp;
+                    cmp = Long.compare(b.optLong("accuracy", 0L), a.optLong("accuracy", 0L));
+                    if (cmp != 0) return cmp;
+                    return Long.compare(b.optLong("attempted", 0L), a.optLong("attempted", 0L));
                 }
             });
+            JSONArray arr = new JSONArray();
+            for (JSONObject r : rows) {
+                arr.put(r);
+            }
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "loadLeaderboard error: " + e.getMessage());
+            callback.onResult("[]");
+        }
+    }
+
+    public void loadRegisteredStudents(final DataCallback callback) {
+        if (callback == null) return;
+        if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            callback.onResult("[]");
+            return;
+        }
+        final FirebaseUser user = mAuth.getCurrentUser();
+        final String email = user.getEmail() != null ? user.getEmail().trim() : "";
+        final String uid = user.getUid();
+        final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
+
+        final com.google.firebase.firestore.Query regQuery = isAdmin
+            ? mDb.collection("registered_students").limit(200)
+            : mDb.collection("registered_students").whereEqualTo("uid", uid).limit(1);
+
+        regQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+            @Override
+            public void onComplete(Task<QuerySnapshot> serverTask) {
+                if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    emitRegisteredStudentsSnapshot(serverTask.getResult(), callback);
+                    return;
+                }
+                regQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
+                    @Override
+                    public void onComplete(Task<QuerySnapshot> cacheTask) {
+                        if (cacheTask.isSuccessful() && cacheTask.getResult() != null) {
+                            emitRegisteredStudentsSnapshot(cacheTask.getResult(), callback);
+                        } else {
+                            callback.onResult("[]");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void emitRegisteredStudentsSnapshot(QuerySnapshot snap, DataCallback callback) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (QueryDocumentSnapshot doc : snap) {
+                Map<String, Object> d = doc.getData();
+                long attempted = toLong(d.get("attempted"));
+                long correct = clampLong(toLong(d.get("correct")), 0L, Math.max(attempted, 0L));
+                long accuracy = attempted > 0 ? Math.round((correct * 100.0) / (double) attempted) : 0L;
+                JSONObject row = new JSONObject();
+                row.put("uid", d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId());
+                row.put("displayName", d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी");
+                row.put("email", d.get("email") != null ? String.valueOf(d.get("email")) : "");
+                row.put("role", d.get("role") != null ? String.valueOf(d.get("role")) : "student");
+                row.put("attempted", attempted);
+                row.put("correct", correct);
+                row.put("accuracy", accuracy);
+                arr.put(row);
+            }
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "loadRegisteredStudents error: " + e.getMessage());
+            callback.onResult("[]");
+        }
     }
 
     // =========================================================================
