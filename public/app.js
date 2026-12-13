@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.5';
-  const APP_BUILD_CODE = 69500;
+  const APP_VERSION = '6.9.6';
+  const APP_BUILD_CODE = 69600;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -4590,6 +4590,8 @@ async function downloadAllSelectedBundles() {
   let _nativeLeaderboardResolver = null;
   let _nativeRegisteredStudentsResolver = null;
   let _nativeAllUsersResolver = null;
+  let _nativeAdminRosterResolver = null;
+  let _reopenAdminRosterAfterAuth = false;
 
   window.onNativeFirebaseAuthSuccess = function(userJsonStr) {
     try {
@@ -4693,6 +4695,20 @@ async function downloadAllSelectedBundles() {
     if (_nativeAllUsersResolver) {
       const fn = _nativeAllUsersResolver;
       _nativeAllUsersResolver = null;
+      fn(Array.isArray(rows) ? rows : []);
+    }
+  };
+
+  window.onNativeAdminRosterLoaded = function(jsonStr) {
+    let rows = [];
+    try {
+      if (jsonStr && typeof jsonStr === 'string' && jsonStr.trim().startsWith('[')) {
+        rows = JSON.parse(jsonStr);
+      }
+    } catch (e) {}
+    if (_nativeAdminRosterResolver) {
+      const fn = _nativeAdminRosterResolver;
+      _nativeAdminRosterResolver = null;
       fn(Array.isArray(rows) ? rows : []);
     }
   };
@@ -4845,7 +4861,9 @@ async function downloadAllSelectedBundles() {
     closeModal('modal-admin-login');
     updateAuthProfileUI(userObj);
 
-    if (isAdmin && openAdminRoster) {
+    const shouldOpenRoster = Boolean(openAdminRoster || _reopenAdminRosterAfterAuth);
+    _reopenAdminRosterAfterAuth = false;
+    if (isAdmin && shouldOpenRoster) {
       openAdminMembersDashboard(true);
     } else {
       navigateToMainHomeDashboard();
@@ -7520,15 +7538,14 @@ async function downloadAllSelectedBundles() {
 
     let hasCloudSession = false;
 
-    // 1. Fetch ALL registered members in parallel across /leaderboard, /registered_students, and (for Admin) /users
-    let nativeCloudErr = '';
-    if (nativeBridge && typeof nativeBridge.loadLeaderboardNative === 'function' && nativeUser) {
+    // 1. Fetch ALL registered members directly from Firebase Firestore (/registered_students, /leaderboard, and /users)
+    if (nativeBridge && nativeUser && (typeof nativeBridge.loadAdminRosterNative === 'function' || typeof nativeBridge.loadLeaderboardNative === 'function')) {
       hasCloudSession = true;
-      const runNativeFetch = (triggerFn, setResolver) => new Promise((resolve) => {
+      const runNativeFetch = (triggerFn, setResolver, timeoutMs = 18000) => new Promise((resolve) => {
         const timer = setTimeout(() => {
           setResolver(null);
           resolve([]);
-        }, 15000);
+        }, timeoutMs);
         setResolver((res) => {
           clearTimeout(timer);
           resolve(Array.isArray(res) ? res : []);
@@ -7542,39 +7559,55 @@ async function downloadAllSelectedBundles() {
         }
       });
 
-      const tasks = [
-        runNativeFetch(
-          () => nativeBridge.loadLeaderboardNative(),
-          (fn) => { _nativeLeaderboardResolver = fn; }
-        )
-      ];
-      if (typeof nativeBridge.loadRegisteredStudentsNative === 'function') {
-        tasks.push(
-          runNativeFetch(
-            () => nativeBridge.loadRegisteredStudentsNative(),
-            (fn) => { _nativeRegisteredStudentsResolver = fn; }
-          )
+      let usedAtomicRoster = false;
+      if (isAdminViewer && typeof nativeBridge.loadAdminRosterNative === 'function') {
+        usedAtomicRoster = true;
+        const rosterRows = await runNativeFetch(
+          () => nativeBridge.loadAdminRosterNative(),
+          (fn) => { _nativeAdminRosterResolver = fn; },
+          20000
         );
-      }
-      if (isAdminViewer && typeof nativeBridge.loadAllUsersForAdminNative === 'function') {
-        tasks.push(
-          runNativeFetch(
-            () => nativeBridge.loadAllUsersForAdminNative(),
-            (fn) => { _nativeAllUsersResolver = fn; }
-          )
-        );
+        (rosterRows || []).forEach(d => upsertMember(d));
       }
 
-      const nativeResults = await Promise.all(tasks);
-      nativeResults.forEach((rows) => {
-        (rows || []).forEach(d => upsertMember(d));
-      });
-      try {
-        if (typeof nativeBridge.getLastCloudError === 'function') {
-          nativeCloudErr = String(nativeBridge.getLastCloudError() || '').trim();
+      // Fallback for older APK builds or if atomic loader returned empty
+      if (!usedAtomicRoster || memberMap.size === 0) {
+        const tasks = [];
+        if (typeof nativeBridge.loadRegisteredStudentsNative === 'function') {
+          tasks.push(
+            runNativeFetch(
+              () => nativeBridge.loadRegisteredStudentsNative(),
+              (fn) => { _nativeRegisteredStudentsResolver = fn; }
+            )
+          );
         }
-      } catch (_) {}
-    } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function' && webUser) {
+        if (typeof nativeBridge.loadLeaderboardNative === 'function') {
+          tasks.push(
+            runNativeFetch(
+              () => nativeBridge.loadLeaderboardNative(),
+              (fn) => { _nativeLeaderboardResolver = fn; }
+            )
+          );
+        }
+        if (isAdminViewer && typeof nativeBridge.loadAllUsersForAdminNative === 'function') {
+          tasks.push(
+            runNativeFetch(
+              () => nativeBridge.loadAllUsersForAdminNative(),
+              (fn) => { _nativeAllUsersResolver = fn; }
+            )
+          );
+        }
+        if (tasks.length > 0) {
+          const nativeResults = await Promise.all(tasks);
+          nativeResults.forEach((rows) => {
+            (rows || []).forEach(d => upsertMember(d));
+          });
+        }
+      }
+    }
+
+    // Web Firebase SDK fetch (primary on browser, and secondary fallback if WebView also has an active Web session)
+    if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function' && webUser && (!hasCloudSession || memberMap.size === 0)) {
       hasCloudSession = true;
       const webTasks = [
         window.MTCloud.loadLeaderboard().catch(() => [])
@@ -7711,15 +7744,13 @@ async function downloadAllSelectedBundles() {
     });
 
     if (hasCloudSession && isAdminViewer && allMembers.length <= 1) {
-      const hasAuthIssue = Boolean(nativeCloudErr && /401|403|PERMISSION|UNAUTHENTICATED|token/i.test(nativeCloudErr));
       html += `
         <div style="background: var(--bg-card, #ffffff); border: 1px dashed var(--border-color, #cbd5e1); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.55;">
-          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">${hasAuthIssue ? '⚠️ क्लाउड सत्र सत्यापन आवश्यक है' : 'ℹ️ अभी क्लाउड में केवल आपका खाता सिंक हुआ है'}</div>
-          ${hasAuthIssue
-            ? 'आपके मोबाइल ऐप का Google क्लाउड सत्र पुराना हो गया है। कृपया नीचे बटन दबाकर <strong>revantrambhati@gmail.com</strong> से एक बार पुनः साइन-इन करें ताकि सभी पंजीकृत सदस्य तुरंत दिखाई दें।'
-            : `अन्य सदस्यों के नाम, Gmail व रैंक यहाँ दिखने के लिए उन सदस्यों का <strong>अपडेटेड ऐप (v${APP_VERSION})</strong> में इंटरनेट के साथ Google (Gmail) से साइन-इन करना आवश्यक है। यदि आप अभी मोबाइल ऐप में हैं, तो एक बार "रीफ्रेश करें" या पुनः Google साइन-इन करके जांचें।`}
-          <div style="margin-top: 10px;">
-            <button type="button" class="btn btn-primary" data-action="gate-google-login" style="padding: 8px 14px; font-size: 12px; border-radius: 10px;">🔄 Google से पुनः साइन-इन करें</button>
+          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">ℹ️ अन्य पंजीकृत सदस्य लोड नहीं हुए</div>
+          सीधे Firebase से सभी पंजीकृत सदस्यों की ताज़ा सूची लाने के लिए पहले "क्लाउड से पुनः लोड करें" दबाएँ। यदि नेटवर्क या लॉगिन सत्र पुराना हो तो नीचे "Google खाता रिफ्रेश करें" दबाएँ।
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
+            <button type="button" class="btn btn-primary" data-action="refresh-members-list" style="padding: 8px 14px; font-size: 12px; border-radius: 10px;">🔄 क्लाउड से पुनः लोड करें</button>
+            <button type="button" class="btn btn-outline" data-action="refresh-admin-google-session" style="padding: 8px 14px; font-size: 12px; border-radius: 10px;">🔐 Google खाता रिफ्रेश करें</button>
           </div>
         </div>
       `;
@@ -9100,6 +9131,11 @@ async function downloadAllSelectedBundles() {
     switch (action) {
       case 'gate-google-login':
       case 'google-login': {
+        loginWithGoogle();
+        break;
+      }
+      case 'refresh-admin-google-session': {
+        _reopenAdminRosterAfterAuth = true;
         loginWithGoogle();
         break;
       }

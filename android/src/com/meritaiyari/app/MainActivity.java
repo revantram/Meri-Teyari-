@@ -852,6 +852,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void loadAdminRosterNative() {
+            if (mFirebaseBridge == null || !mFirebaseBridge.isFirebaseReady()) {
+                evalJsOnUi("window.onNativeAdminRosterLoaded && window.onNativeAdminRosterLoaded('[]')");
+                return;
+            }
+            mFirebaseBridge.loadAdminRoster(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    evalJsOnUi("window.onNativeAdminRosterLoaded && window.onNativeAdminRosterLoaded(" + jsQuote(jsonData) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String getLastCloudError() {
             if (mFirebaseBridge == null) return "";
             return mFirebaseBridge.getLastCloudError();

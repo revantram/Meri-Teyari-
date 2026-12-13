@@ -242,7 +242,7 @@ service cloud.firestore {
     // =========================================================================
     match /leaderboard/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
 
       allow create: if isVerifiedUser()
         && isValidId(userId)
@@ -284,7 +284,7 @@ service cloud.firestore {
     // =========================================================================
     match /registered_students/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
 
       allow create: if isVerifiedUser()
         && isValidId(userId)
@@ -330,7 +330,7 @@ service cloud.firestore {
     // =========================================================================
     match /shared_docs/{docId} {
       allow get: if isSignedIn() && isValidId(docId) && (isAdmin() || (resource != null && (existing().ownerId == request.auth.uid || existing().isPublic == true)));
-      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || existing().isPublic == true || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && (existing().ownerId == request.auth.uid || existing().isPublic == true));
 
       allow create: if isVerifiedUser()
         && isValidId(docId)
@@ -400,7 +400,7 @@ service cloud.firestore {
     // =========================================================================
     match /audio_series/{seriesId} {
       allow get: if isSignedIn() && isValidId(seriesId) && ((resource != null && existing().isPublic == true) || isAdmin());
-      allow list: if isSignedIn() && (existing().isPublic == true || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().isPublic == true);
 
       allow create: if isVerifiedUser()
         && isValidId(seriesId)

@@ -45,6 +45,7 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -56,10 +57,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Native Android bridge for Firebase Authentication (Google Sign-In) and
@@ -247,9 +250,27 @@ public class NativeFirebaseBridge {
         }
     }
 
-    public boolean startGoogleSignIn(Activity activity, int requestCode) {
+    public boolean startGoogleSignIn(final Activity activity, final int requestCode) {
         if (!isFirebaseReady() || activity == null) return false;
         try {
+            // If a prior GoogleSignIn account is cached, sign out the client first so
+            // Android ALWAYS issues a fresh Google ID token & lets the user pick/refresh cleanly.
+            if (mAuth != null && mAuth.getCurrentUser() != null) {
+                mGoogleSignInClient.signOut().addOnCompleteListener(new OnCompleteListener<Void>() {
+                    @Override
+                    public void onComplete(Task<Void> ignored) {
+                        try {
+                            if (!activity.isFinishing()) {
+                                Intent signInIntent = mGoogleSignInClient.getSignInIntent();
+                                activity.startActivityForResult(signInIntent, requestCode);
+                            }
+                        } catch (Exception e) {
+                            Log.e(TAG, "Failed to launch GoogleSignInIntent after signOut: " + e.getMessage());
+                        }
+                    }
+                });
+                return true;
+            }
             Intent signInIntent = mGoogleSignInClient.getSignInIntent();
             activity.startActivityForResult(signInIntent, requestCode);
             return true;
@@ -707,6 +728,111 @@ public class NativeFirebaseBridge {
         });
     }
 
+    private List<JSONObject> fetchFirestoreDocsViaRunQuery(final String idToken, final String collection, final String[] selectFields, final String filterUid) {
+        if (idToken == null || idToken.trim().isEmpty()) return null;
+        final String projectId = resolveProjectId();
+        final String dbId = BuildConfig.FIRESTORE_DATABASE_ID;
+        HttpURLConnection conn = null;
+        try {
+            String urlStr = "https://firestore.googleapis.com/v1/projects/"
+                + URLEncoder.encode(projectId, "UTF-8")
+                + "/databases/" + URLEncoder.encode(dbId, "UTF-8")
+                + "/documents:runQuery";
+
+            JSONObject sq = new JSONObject();
+            JSONArray fromArr = new JSONArray();
+            JSONObject fromObj = new JSONObject();
+            fromObj.put("collectionId", collection);
+            fromArr.put(fromObj);
+            sq.put("from", fromArr);
+            sq.put("limit", (filterUid != null && !filterUid.isEmpty()) ? 1 : 200);
+
+            if (filterUid != null && !filterUid.isEmpty()) {
+                JSONObject fieldFilter = new JSONObject();
+                JSONObject fieldRef = new JSONObject();
+                fieldRef.put("fieldPath", "uid");
+                fieldFilter.put("field", fieldRef);
+                fieldFilter.put("op", "EQUAL");
+                JSONObject valObj = new JSONObject();
+                valObj.put("stringValue", filterUid);
+                fieldFilter.put("value", valObj);
+                JSONObject whereObj = new JSONObject();
+                whereObj.put("fieldFilter", fieldFilter);
+                sq.put("where", whereObj);
+            }
+
+            if (selectFields != null && selectFields.length > 0) {
+                JSONArray selArr = new JSONArray();
+                for (String fp : selectFields) {
+                    JSONObject fRef = new JSONObject();
+                    fRef.put("fieldPath", fp);
+                    selArr.put(fRef);
+                }
+                JSONObject selObj = new JSONObject();
+                selObj.put("fields", selArr);
+                sq.put("select", selObj);
+            }
+
+            JSONObject reqBody = new JSONObject();
+            reqBody.put("structuredQuery", sq);
+            byte[] payloadBytes = reqBody.toString().getBytes(StandardCharsets.UTF_8);
+
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(18000);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Authorization", "Bearer " + idToken);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+
+            OutputStream os = conn.getOutputStream();
+            os.write(payloadBytes);
+            os.flush();
+            os.close();
+
+            int code = conn.getResponseCode();
+            InputStream stream = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            StringBuilder sb = new StringBuilder();
+            if (stream != null) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                br.close();
+            }
+            String body = sb.toString();
+            if (code < 200 || code >= 300) {
+                String shortErr = body.length() > 180 ? body.substring(0, 180) : body;
+                mLastCloudError = "runQuery " + collection + " HTTP " + code + " " + shortErr;
+                Log.w(TAG, mLastCloudError);
+                return null;
+            }
+
+            List<JSONObject> docs = new ArrayList<>();
+            if (body.trim().startsWith("[")) {
+                JSONArray arr = new JSONArray(body);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item != null && item.has("document")) {
+                        JSONObject d = item.optJSONObject("document");
+                        if (d != null) docs.add(d);
+                    }
+                }
+            }
+            return docs;
+        } catch (Exception e) {
+            mLastCloudError = "runQuery " + collection + ": " + (e.getMessage() != null ? e.getMessage() : e.toString());
+            Log.w(TAG, mLastCloudError);
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     private List<JSONObject> fetchFirestoreDocsViaRest(final String idToken, final String collection, final String extraQuery, final String singleDocId) {
         List<JSONObject> docs = new ArrayList<>();
         if (idToken == null || idToken.trim().isEmpty()) return null;
@@ -767,6 +893,303 @@ public class NativeFirebaseBridge {
             Log.w(TAG, mLastCloudError);
             return null;
         }
+    }
+
+    /**
+     * Unified atomic member roster loader for Admin & Students:
+     * Fetches a single fresh Firebase ID token once, then queries registered_students,
+     * leaderboard, and (for Admin) users via:
+     *   1) Firestore REST runQuery (exact wire query as Web SDK)
+     *   2) Firestore REST documents.list GET
+     *   3) Native Android Firestore SDK Source.SERVER
+     *   4) Native Android Firestore SDK Source.DEFAULT (cache)
+     * Merges all unique members cleanly so partial failures never hide registered users.
+     */
+    public void loadAdminRoster(final DataCallback callback) {
+        if (callback == null) return;
+        if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            mLastCloudError = "Firebase Auth session missing";
+            callback.onResult("[]");
+            return;
+        }
+        final FirebaseUser user = mAuth.getCurrentUser();
+        final String email = user.getEmail() != null ? user.getEmail().trim() : "";
+        final String uid = user.getUid();
+        final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
+
+        fetchFreshIdToken(user, new TokenCallback() {
+            @Override
+            public void onToken(final String idToken, final String tokenErr) {
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Map<String, JSONObject> merged = new LinkedHashMap<>();
+                        boolean anySuccess = false;
+                        if (tokenErr != null && idToken == null) {
+                            mLastCloudError = tokenErr;
+                        }
+
+                        // 1. registered_students (primary source of all signed-in members)
+                        List<JSONObject> regDocs = null;
+                        if (idToken != null) {
+                            regDocs = fetchFirestoreDocsViaRunQuery(idToken, "registered_students", null, isAdmin ? null : uid);
+                            if (regDocs == null) {
+                                regDocs = fetchFirestoreDocsViaRest(idToken, "registered_students", "", isAdmin ? null : uid);
+                            }
+                        }
+                        if (regDocs != null) {
+                            anySuccess = true;
+                            for (JSONObject d : regDocs) {
+                                mergeRestRegisteredStudent(merged, d);
+                            }
+                        } else {
+                            QuerySnapshot snap = fetchSdkCollectionBlocking(
+                                isAdmin ? mDb.collection("registered_students").limit(200)
+                                        : mDb.collection("registered_students").whereEqualTo("uid", uid).limit(1),
+                                "registered_students"
+                            );
+                            if (snap != null) {
+                                anySuccess = true;
+                                for (QueryDocumentSnapshot d : snap) {
+                                    mergeSdkRegisteredStudent(merged, d);
+                                }
+                            }
+                        }
+
+                        // 2. leaderboard (scores & streaks)
+                        List<JSONObject> lbDocs = null;
+                        if (idToken != null) {
+                            lbDocs = fetchFirestoreDocsViaRunQuery(idToken, "leaderboard", null, isAdmin ? null : uid);
+                            if (lbDocs == null) {
+                                lbDocs = fetchFirestoreDocsViaRest(idToken, "leaderboard", "", isAdmin ? null : uid);
+                            }
+                        }
+                        if (lbDocs != null) {
+                            anySuccess = true;
+                            for (JSONObject d : lbDocs) {
+                                mergeRestLeaderboard(merged, d);
+                            }
+                        } else {
+                            QuerySnapshot snap = fetchSdkCollectionBlocking(
+                                isAdmin ? mDb.collection("leaderboard").limit(200)
+                                        : mDb.collection("leaderboard").whereEqualTo("uid", uid).limit(1),
+                                "leaderboard"
+                            );
+                            if (snap != null) {
+                                anySuccess = true;
+                                for (QueryDocumentSnapshot d : snap) {
+                                    mergeSdkLeaderboard(merged, d);
+                                }
+                            }
+                        }
+
+                        // 3. users (admin full fallback with lightweight field projection)
+                        if (isAdmin) {
+                            String[] userFields = new String[]{"uid", "displayName", "email", "phone", "role", "stats", "streak"};
+                            String maskQuery = "mask.fieldPaths=uid&mask.fieldPaths=displayName&mask.fieldPaths=email&mask.fieldPaths=phone&mask.fieldPaths=role&mask.fieldPaths=stats&mask.fieldPaths=streak";
+                            List<JSONObject> userDocs = null;
+                            if (idToken != null) {
+                                userDocs = fetchFirestoreDocsViaRunQuery(idToken, "users", userFields, null);
+                                if (userDocs == null) {
+                                    userDocs = fetchFirestoreDocsViaRest(idToken, "users", maskQuery, null);
+                                }
+                            }
+                            if (userDocs != null) {
+                                anySuccess = true;
+                                for (JSONObject d : userDocs) {
+                                    mergeRestUser(merged, d);
+                                }
+                            } else if (merged.size() <= 1) {
+                                QuerySnapshot snap = fetchSdkCollectionBlocking(
+                                    mDb.collection("users").limit(200),
+                                    "users"
+                                );
+                                if (snap != null) {
+                                    anySuccess = true;
+                                    for (QueryDocumentSnapshot d : snap) {
+                                        mergeSdkUser(merged, d);
+                                    }
+                                }
+                            }
+                        }
+
+                        if (anySuccess) {
+                            mLastCloudError = "";
+                        }
+
+                        JSONArray out = new JSONArray();
+                        for (JSONObject row : merged.values()) {
+                            out.put(row);
+                        }
+                        callback.onResult(out.toString());
+                    }
+                }).start();
+            }
+        });
+    }
+
+    private QuerySnapshot fetchSdkCollectionBlocking(com.google.firebase.firestore.Query q, String label) {
+        try {
+            return Tasks.await(q.get(Source.SERVER), 12, TimeUnit.SECONDS);
+        } catch (Exception serverEx) {
+            mLastCloudError = "SDK " + label + ": " + (serverEx.getMessage() != null ? serverEx.getMessage() : serverEx.toString());
+            Log.w(TAG, mLastCloudError);
+            try {
+                return Tasks.await(q.get(), 6, TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+    }
+
+    private void upsertMergedRosterRow(Map<String, JSONObject> map, String uid, String name, String email, String phone, String role, String appVersion, long attempted, long correct) {
+        try {
+            String cleanUid = uid != null ? uid.trim() : "";
+            String cleanEmail = email != null ? email.trim().toLowerCase(Locale.US) : "";
+            String cleanName = (name != null && !name.trim().isEmpty()) ? name.trim() : "विद्यार्थी";
+            String cleanPhone = phone != null ? phone.trim() : "";
+            String cleanRole = "admin".equalsIgnoreCase(role) ? "admin" : "student";
+            String cleanVer = appVersion != null ? appVersion.trim() : "";
+            long safeAttempted = Math.max(0L, attempted);
+            long safeCorrect = Math.max(0L, Math.min(safeAttempted, correct));
+            long safeAcc = safeAttempted > 0 ? Math.round((safeCorrect * 100.0) / (double) safeAttempted) : 0L;
+            String key = !cleanUid.isEmpty() ? cleanUid : (!cleanEmail.isEmpty() ? ("email:" + cleanEmail) : ("name:" + cleanName.toLowerCase(Locale.US)));
+
+            JSONObject prev = map.get(key);
+            if (prev == null) {
+                JSONObject row = new JSONObject();
+                row.put("uid", cleanUid);
+                row.put("displayName", cleanName);
+                row.put("email", cleanEmail);
+                row.put("phone", cleanPhone);
+                row.put("role", cleanRole);
+                row.put("appVersion", cleanVer);
+                row.put("attempted", safeAttempted);
+                row.put("correct", safeCorrect);
+                row.put("accuracy", safeAcc);
+                map.put(key, row);
+            } else {
+                long bestAtt = Math.max(prev.optLong("attempted", 0L), safeAttempted);
+                long bestCor = Math.min(bestAtt, Math.max(prev.optLong("correct", 0L), safeCorrect));
+                long bestAcc = bestAtt > 0 ? Math.round((bestCor * 100.0) / (double) bestAtt) : 0L;
+                if (prev.optString("uid", "").isEmpty() && !cleanUid.isEmpty()) prev.put("uid", cleanUid);
+                if (("विद्यार्थी".equals(prev.optString("displayName", "")) || prev.optString("displayName", "").isEmpty()) && !"विद्यार्थी".equals(cleanName)) {
+                    prev.put("displayName", cleanName);
+                }
+                if (prev.optString("email", "").isEmpty() && !cleanEmail.isEmpty()) prev.put("email", cleanEmail);
+                if (prev.optString("phone", "").isEmpty() && !cleanPhone.isEmpty()) prev.put("phone", cleanPhone);
+                if ("admin".equals(cleanRole)) prev.put("role", "admin");
+                if (prev.optString("appVersion", "").isEmpty() && !cleanVer.isEmpty()) prev.put("appVersion", cleanVer);
+                prev.put("attempted", bestAtt);
+                prev.put("correct", bestCor);
+                prev.put("accuracy", bestAcc);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void mergeRestRegisteredStudent(Map<String, JSONObject> map, JSONObject doc) {
+        JSONObject f = doc != null ? doc.optJSONObject("fields") : null;
+        if (f == null) return;
+        String docId = extractRestDocId(doc);
+        upsertMergedRosterRow(
+            map,
+            restString(f, "uid", docId),
+            restString(f, "displayName", "विद्यार्थी"),
+            restString(f, "email", ""),
+            restString(f, "phone", ""),
+            restString(f, "role", "student"),
+            restString(f, "appVersion", ""),
+            restLong(f, "attempted"),
+            restLong(f, "correct")
+        );
+    }
+
+    private void mergeSdkRegisteredStudent(Map<String, JSONObject> map, QueryDocumentSnapshot doc) {
+        Map<String, Object> d = doc.getData();
+        upsertMergedRosterRow(
+            map,
+            d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId(),
+            d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी",
+            d.get("email") != null ? String.valueOf(d.get("email")) : "",
+            d.get("phone") != null ? String.valueOf(d.get("phone")) : "",
+            d.get("role") != null ? String.valueOf(d.get("role")) : "student",
+            d.get("appVersion") != null ? String.valueOf(d.get("appVersion")) : "",
+            toLong(d.get("attempted")),
+            toLong(d.get("correct"))
+        );
+    }
+
+    private void mergeRestLeaderboard(Map<String, JSONObject> map, JSONObject doc) {
+        JSONObject f = doc != null ? doc.optJSONObject("fields") : null;
+        if (f == null) return;
+        String docId = extractRestDocId(doc);
+        upsertMergedRosterRow(
+            map,
+            restString(f, "uid", docId),
+            restString(f, "displayName", "विद्यार्थी"),
+            "",
+            "",
+            "student",
+            "",
+            restLong(f, "attempted"),
+            restLong(f, "correct")
+        );
+    }
+
+    private void mergeSdkLeaderboard(Map<String, JSONObject> map, QueryDocumentSnapshot doc) {
+        Map<String, Object> d = doc.getData();
+        upsertMergedRosterRow(
+            map,
+            d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId(),
+            d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी",
+            "",
+            "",
+            "student",
+            "",
+            toLong(d.get("attempted")),
+            toLong(d.get("correct"))
+        );
+    }
+
+    private void mergeRestUser(Map<String, JSONObject> map, JSONObject doc) {
+        JSONObject f = doc != null ? doc.optJSONObject("fields") : null;
+        if (f == null) return;
+        String docId = extractRestDocId(doc);
+        JSONObject statsFields = restMapFields(f, "stats");
+        upsertMergedRosterRow(
+            map,
+            restString(f, "uid", docId),
+            restString(f, "displayName", "विद्यार्थी"),
+            restString(f, "email", ""),
+            restString(f, "phone", ""),
+            restString(f, "role", "student"),
+            "",
+            restLong(statsFields, "attempted"),
+            restLong(statsFields, "correct")
+        );
+    }
+
+    private void mergeSdkUser(Map<String, JSONObject> map, QueryDocumentSnapshot doc) {
+        Map<String, Object> d = doc.getData();
+        long att = 0L;
+        long cor = 0L;
+        if (d.get("stats") instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> st = (Map<String, Object>) d.get("stats");
+            att = toLong(st.get("attempted"));
+            cor = toLong(st.get("correct"));
+        }
+        upsertMergedRosterRow(
+            map,
+            d.get("uid") != null ? String.valueOf(d.get("uid")) : doc.getId(),
+            d.get("displayName") != null ? String.valueOf(d.get("displayName")) : "विद्यार्थी",
+            d.get("email") != null ? String.valueOf(d.get("email")) : "",
+            d.get("phone") != null ? String.valueOf(d.get("phone")) : "",
+            d.get("role") != null ? String.valueOf(d.get("role")) : "student",
+            "",
+            att,
+            cor
+        );
     }
 
     private JSONObject executeRestGetJson(final String urlStr, final String idToken) {
