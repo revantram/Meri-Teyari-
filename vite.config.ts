@@ -2,14 +2,17 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig(({ command }) => {
   return {
-    // Relative base ensures zero 404s on GitHub Pages subpaths (/Meri-Teyari-/),
-    // Vercel root domains, AI Studio preview, and Android WebView (file:///android_asset/).
-    base: './',
+    // Use '/' during Vite dev server so module/public resolution never misbehaves,
+    // and './' on production builds for GitHub Pages subpaths, Vercel, and Android WebView.
+    base: command === 'build' ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),
@@ -72,8 +75,9 @@ export default defineConfig(() => {
             'special_info_seed.js',
           ],
           globIgnores: ['**/initial_data.js', '**/notes/**', '**/bundles/**'],
+          ignoreURLParametersMatching: [/^v$/],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /\/[^/?]+\.[^/?]+$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com\/.*/i,
@@ -166,8 +170,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(configDir, 'dist');
+          const srcAssets = path.resolve(configDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -186,7 +190,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(configDir, '.'),
       },
     },
     server: {

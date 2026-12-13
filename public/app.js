@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.4';
-  const APP_BUILD_CODE = 69400;
+  const APP_VERSION = '6.9.5';
+  const APP_BUILD_CODE = 69500;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -2839,9 +2839,13 @@ function init() {
       if (!bundleData) {
         try {
           const localResp = await fetch(`bundles/${bundleId}.json`);
-          if (localResp.ok) {
-            updateProgress(55);
-            bundleData = await localResp.json();
+          const ct = (localResp.headers.get('content-type') || '').toLowerCase();
+          if (localResp.ok && !ct.includes('text/html')) {
+            const rawText = await localResp.text();
+            if (rawText && !rawText.trimStart().startsWith('<')) {
+              updateProgress(55);
+              bundleData = JSON.parse(rawText);
+            }
           }
         } catch(e) {
           console.log('Local bundle fetch failed, falling back to GitHub raw:', e);
@@ -2970,7 +2974,13 @@ function init() {
       if (!bundleData) {
         try {
           const localResp = await fetch(`bundles/${bundleId}.json`);
-          if (localResp.ok) bundleData = await localResp.json();
+          const ct = (localResp.headers.get('content-type') || '').toLowerCase();
+          if (localResp.ok && !ct.includes('text/html')) {
+            const rawText = await localResp.text();
+            if (rawText && !rawText.trimStart().startsWith('<')) {
+              bundleData = JSON.parse(rawText);
+            }
+          }
         } catch(e) {}
       }
 
@@ -7510,89 +7520,75 @@ async function downloadAllSelectedBundles() {
 
     let hasCloudSession = false;
 
-    // 1. Fetch ALL registered members across /leaderboard, /registered_students, and (for Admin) /users
+    // 1. Fetch ALL registered members in parallel across /leaderboard, /registered_students, and (for Admin) /users
+    let nativeCloudErr = '';
     if (nativeBridge && typeof nativeBridge.loadLeaderboardNative === 'function' && nativeUser) {
       hasCloudSession = true;
-      try {
-        const lbRows = await new Promise((resolve) => {
-          const timer = setTimeout(() => {
-            _nativeLeaderboardResolver = null;
-            resolve([]);
-          }, 8000);
-          _nativeLeaderboardResolver = (res) => {
-            clearTimeout(timer);
-            resolve(res);
-          };
-          nativeBridge.loadLeaderboardNative();
+      const runNativeFetch = (triggerFn, setResolver) => new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          setResolver(null);
+          resolve([]);
+        }, 15000);
+        setResolver((res) => {
+          clearTimeout(timer);
+          resolve(Array.isArray(res) ? res : []);
         });
-        lbRows.forEach(d => upsertMember(d));
-      } catch (e) {
-        console.warn('[Native Firestore] Leaderboard load notice:', e);
-      }
+        try {
+          triggerFn();
+        } catch (e) {
+          clearTimeout(timer);
+          setResolver(null);
+          resolve([]);
+        }
+      });
 
+      const tasks = [
+        runNativeFetch(
+          () => nativeBridge.loadLeaderboardNative(),
+          (fn) => { _nativeLeaderboardResolver = fn; }
+        )
+      ];
       if (typeof nativeBridge.loadRegisteredStudentsNative === 'function') {
-        try {
-          const regRows = await new Promise((resolve) => {
-            const timer = setTimeout(() => {
-              _nativeRegisteredStudentsResolver = null;
-              resolve([]);
-            }, 8000);
-            _nativeRegisteredStudentsResolver = (res) => {
-              clearTimeout(timer);
-              resolve(res);
-            };
-            nativeBridge.loadRegisteredStudentsNative();
-          });
-          regRows.forEach(d => upsertMember(d));
-        } catch (e) {
-          console.warn('[Native Firestore] Registered students load notice:', e);
-        }
+        tasks.push(
+          runNativeFetch(
+            () => nativeBridge.loadRegisteredStudentsNative(),
+            (fn) => { _nativeRegisteredStudentsResolver = fn; }
+          )
+        );
+      }
+      if (isAdminViewer && typeof nativeBridge.loadAllUsersForAdminNative === 'function') {
+        tasks.push(
+          runNativeFetch(
+            () => nativeBridge.loadAllUsersForAdminNative(),
+            (fn) => { _nativeAllUsersResolver = fn; }
+          )
+        );
       }
 
-      if (isAdminViewer && typeof nativeBridge.loadAllUsersForAdminNative === 'function') {
-        try {
-          const userRows = await new Promise((resolve) => {
-            const timer = setTimeout(() => {
-              _nativeAllUsersResolver = null;
-              resolve([]);
-            }, 8000);
-            _nativeAllUsersResolver = (res) => {
-              clearTimeout(timer);
-              resolve(res);
-            };
-            nativeBridge.loadAllUsersForAdminNative();
-          });
-          userRows.forEach(d => upsertMember(d));
-        } catch (e) {
-          console.warn('[Native Firestore] Admin users directory notice:', e);
+      const nativeResults = await Promise.all(tasks);
+      nativeResults.forEach((rows) => {
+        (rows || []).forEach(d => upsertMember(d));
+      });
+      try {
+        if (typeof nativeBridge.getLastCloudError === 'function') {
+          nativeCloudErr = String(nativeBridge.getLastCloudError() || '').trim();
         }
-      }
+      } catch (_) {}
     } else if (window.MTCloud && typeof window.MTCloud.loadLeaderboard === 'function' && webUser) {
       hasCloudSession = true;
-      try {
-        const lbRows = await window.MTCloud.loadLeaderboard();
-        (lbRows || []).forEach(d => upsertMember(d));
-      } catch (e) {
-        console.warn('[Firestore] Leaderboard load notice:', e);
-      }
-
+      const webTasks = [
+        window.MTCloud.loadLeaderboard().catch(() => [])
+      ];
       if (typeof window.MTCloud.loadRegisteredStudents === 'function') {
-        try {
-          const regRows = await window.MTCloud.loadRegisteredStudents();
-          (regRows || []).forEach(d => upsertMember(d));
-        } catch (e) {
-          console.warn('[Firestore] Registered students load notice:', e);
-        }
+        webTasks.push(window.MTCloud.loadRegisteredStudents().catch(() => []));
       }
-
       if (isAdminViewer && typeof window.MTCloud.loadAllUsersForAdmin === 'function') {
-        try {
-          const userRows = await window.MTCloud.loadAllUsersForAdmin();
-          (userRows || []).forEach(d => upsertMember(d));
-        } catch (e) {
-          console.warn('[Firestore] Admin users directory notice:', e);
-        }
+        webTasks.push(window.MTCloud.loadAllUsersForAdmin().catch(() => []));
       }
+      const webResults = await Promise.all(webTasks);
+      webResults.forEach((rows) => {
+        (rows || []).forEach(d => upsertMember(d));
+      });
     }
 
     // 2. Always include current user with 100% real local/cloud merged stats
@@ -7715,10 +7711,16 @@ async function downloadAllSelectedBundles() {
     });
 
     if (hasCloudSession && isAdminViewer && allMembers.length <= 1) {
+      const hasAuthIssue = Boolean(nativeCloudErr && /401|403|PERMISSION|UNAUTHENTICATED|token/i.test(nativeCloudErr));
       html += `
         <div style="background: var(--bg-card, #ffffff); border: 1px dashed var(--border-color, #cbd5e1); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.55;">
-          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">ℹ️ अभी क्लाउड में केवल आपका खाता सिंक हुआ है</div>
-          अन्य सदस्यों के नाम, Gmail व रैंक यहाँ दिखने के लिए उन सदस्यों का <strong>अपडेटेड ऐप (v${APP_VERSION})</strong> में इंटरनेट के साथ Google (Gmail) से साइन-इन करना आवश्यक है। यदि वे पुराने ऐप या लोकल मोड में हैं, तो उनके फोन में प्रोफ़ाइल से एक बार Google साइन-इन करते ही वे स्वतः यहाँ जुड़ जाएंगे।
+          <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">${hasAuthIssue ? '⚠️ क्लाउड सत्र सत्यापन आवश्यक है' : 'ℹ️ अभी क्लाउड में केवल आपका खाता सिंक हुआ है'}</div>
+          ${hasAuthIssue
+            ? 'आपके मोबाइल ऐप का Google क्लाउड सत्र पुराना हो गया है। कृपया नीचे बटन दबाकर <strong>revantrambhati@gmail.com</strong> से एक बार पुनः साइन-इन करें ताकि सभी पंजीकृत सदस्य तुरंत दिखाई दें।'
+            : `अन्य सदस्यों के नाम, Gmail व रैंक यहाँ दिखने के लिए उन सदस्यों का <strong>अपडेटेड ऐप (v${APP_VERSION})</strong> में इंटरनेट के साथ Google (Gmail) से साइन-इन करना आवश्यक है। यदि आप अभी मोबाइल ऐप में हैं, तो एक बार "रीफ्रेश करें" या पुनः Google साइन-इन करके जांचें।`}
+          <div style="margin-top: 10px;">
+            <button type="button" class="btn btn-primary" data-action="gate-google-login" style="padding: 8px 14px; font-size: 12px; border-radius: 10px;">🔄 Google से पुनः साइन-इन करें</button>
+          </div>
         </div>
       `;
     }

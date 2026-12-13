@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -1078,9 +1079,18 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
+  // Never fall through unmatched /api/* routes to HTML SPA fallback (prevents JSON/script SyntaxError: Unexpected token '<')
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
+
+  const STATIC_ASSET_EXT_RE =
+    /\.(?:js|mjs|cjs|css|json|map|wasm|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|eot|mp3|m4a|wav|ogg|pdf|apk)$/i;
+
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
+    const publicDir = path.resolve(__dirname, 'public');
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
@@ -1157,11 +1167,67 @@ export class ErrorOverlay extends HTMLElement {}
 `);
     });
 
+    // Block Vite SPA HTML fallback for missing static assets (e.g., stale /assets/*.js,
+    // /sw.js, missing /bundles/*.json, or subpath asset misses) so browsers never receive
+    // <!DOCTYPE html> for a JS/CSS/JSON request and throw "Unexpected token '<'".
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      const reqPath = req.path || '/';
+      if (
+        reqPath.startsWith('/@') ||
+        reqPath.startsWith('/src/') ||
+        reqPath.startsWith('/node_modules/') ||
+        reqPath === '/firebase-applet-config.json'
+      ) {
+        next();
+        return;
+      }
+      if (reqPath.startsWith('/assets/') || STATIC_ASSET_EXT_RE.test(reqPath)) {
+        const relPath = reqPath.replace(/^\/+/, '');
+        const publicCandidate = path.resolve(publicDir, relPath);
+        const rootCandidate = path.resolve(__dirname, relPath);
+        const inPublic =
+          publicCandidate.startsWith(publicDir + path.sep) &&
+          fs.existsSync(publicCandidate) &&
+          fs.statSync(publicCandidate).isFile();
+        const inRoot =
+          rootCandidate.startsWith(__dirname + path.sep) &&
+          fs.existsSync(rootCandidate) &&
+          fs.statSync(rootCandidate).isFile();
+        if (!inPublic && !inRoot) {
+          res.status(404).type('text/plain').send('Not Found');
+          return;
+        }
+      }
+      next();
+    });
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          const base = path.basename(filePath);
+          if (base === 'index.html' || base === 'sw.js' || base === 'manifest.json') {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.get('*', (req: Request, res: Response) => {
+      const reqPath = req.path || '/';
+      // Never serve index.html for missing JS/CSS/JSON/image/asset files
+      if (reqPath.startsWith('/assets/') || STATIC_ASSET_EXT_RE.test(reqPath)) {
+        res.status(404).type('text/plain').send('Not Found');
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

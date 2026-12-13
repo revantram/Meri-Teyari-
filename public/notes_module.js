@@ -311,7 +311,11 @@
       try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return await resp.json();
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/html')) throw new Error('Unexpected HTML response');
+        const text = await resp.text();
+        if (!text || text.trimStart().startsWith('<')) throw new Error('Invalid JSON payload');
+        return JSON.parse(text);
       } catch (err) {
         lastErr = err;
       }

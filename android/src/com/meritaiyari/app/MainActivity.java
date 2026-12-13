@@ -852,6 +852,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getLastCloudError() {
+            if (mFirebaseBridge == null) return "";
+            return mFirebaseBridge.getLastCloudError();
+        }
+
+        @JavascriptInterface
         public void notifyAudioPlaybackState(final boolean playing, final String title, final String subtitle) {
             runOnUiThread(new Runnable() {
                 @Override

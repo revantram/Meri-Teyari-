@@ -25,6 +25,7 @@ import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GetTokenResult;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -41,6 +42,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -80,10 +87,27 @@ public class NativeFirebaseBridge {
     private FirebaseFirestore mDb;
     private GoogleSignInClient mGoogleSignInClient;
     private boolean mFirebaseReady = false;
+    private volatile String mLastCloudError = "";
 
     public NativeFirebaseBridge(Context context) {
         mContext = context.getApplicationContext();
         init();
+    }
+
+    public String getLastCloudError() {
+        return mLastCloudError != null ? mLastCloudError : "";
+    }
+
+    private String resolveProjectId() {
+        try {
+            if (mAuth != null && mAuth.getApp() != null && mAuth.getApp().getOptions() != null) {
+                String pid = mAuth.getApp().getOptions().getProjectId();
+                if (pid != null && !pid.trim().isEmpty()) {
+                    return pid.trim();
+                }
+            }
+        } catch (Exception ignored) {}
+        return BuildConfig.FIREBASE_PROJECT_ID;
     }
 
     private void init() {
@@ -655,9 +679,196 @@ public class NativeFirebaseBridge {
         }
     }
 
+    private interface TokenCallback {
+        void onToken(String idToken, String error);
+    }
+
+    private void fetchFreshIdToken(final FirebaseUser user, final TokenCallback cb) {
+        user.getIdToken(true).addOnCompleteListener(new OnCompleteListener<GetTokenResult>() {
+            @Override
+            public void onComplete(Task<GetTokenResult> task) {
+                if (task.isSuccessful() && task.getResult() != null && task.getResult().getToken() != null && !task.getResult().getToken().isEmpty()) {
+                    cb.onToken(task.getResult().getToken(), null);
+                    return;
+                }
+                final String firstErr = task.getException() != null ? task.getException().getMessage() : "Token refresh failed";
+                user.getIdToken(false).addOnCompleteListener(new OnCompleteListener<GetTokenResult>() {
+                    @Override
+                    public void onComplete(Task<GetTokenResult> fallbackTask) {
+                        if (fallbackTask.isSuccessful() && fallbackTask.getResult() != null && fallbackTask.getResult().getToken() != null && !fallbackTask.getResult().getToken().isEmpty()) {
+                            cb.onToken(fallbackTask.getResult().getToken(), null);
+                        } else {
+                            String err = fallbackTask.getException() != null ? fallbackTask.getException().getMessage() : firstErr;
+                            cb.onToken(null, err != null ? err : "Auth token unavailable");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private List<JSONObject> fetchFirestoreDocsViaRest(final String idToken, final String collection, final String extraQuery, final String singleDocId) {
+        List<JSONObject> docs = new ArrayList<>();
+        if (idToken == null || idToken.trim().isEmpty()) return null;
+        final String projectId = resolveProjectId();
+        final String dbId = BuildConfig.FIRESTORE_DATABASE_ID;
+        try {
+            if (singleDocId != null && !singleDocId.trim().isEmpty()) {
+                String urlStr = "https://firestore.googleapis.com/v1/projects/"
+                    + URLEncoder.encode(projectId, "UTF-8")
+                    + "/databases/" + URLEncoder.encode(dbId, "UTF-8")
+                    + "/documents/" + URLEncoder.encode(collection, "UTF-8")
+                    + "/" + URLEncoder.encode(singleDocId.trim(), "UTF-8");
+                if (extraQuery != null && !extraQuery.isEmpty()) {
+                    urlStr += "?" + extraQuery;
+                }
+                JSONObject docObj = executeRestGetJson(urlStr, idToken);
+                if (docObj == null) return null;
+                if (docObj.has("fields") || docObj.has("name")) {
+                    docs.add(docObj);
+                }
+                return docs;
+            }
+
+            String pageToken = null;
+            int pages = 0;
+            while (pages < 5) {
+                StringBuilder urlBuilder = new StringBuilder();
+                urlBuilder.append("https://firestore.googleapis.com/v1/projects/")
+                    .append(URLEncoder.encode(projectId, "UTF-8"))
+                    .append("/databases/").append(URLEncoder.encode(dbId, "UTF-8"))
+                    .append("/documents/").append(URLEncoder.encode(collection, "UTF-8"))
+                    .append("?pageSize=200");
+                if (extraQuery != null && !extraQuery.isEmpty()) {
+                    urlBuilder.append("&").append(extraQuery);
+                }
+                if (pageToken != null && !pageToken.isEmpty()) {
+                    urlBuilder.append("&pageToken=").append(URLEncoder.encode(pageToken, "UTF-8"));
+                }
+
+                JSONObject respObj = executeRestGetJson(urlBuilder.toString(), idToken);
+                if (respObj == null) {
+                    return pages > 0 ? docs : null;
+                }
+                JSONArray docArr = respObj.optJSONArray("documents");
+                if (docArr != null) {
+                    for (int i = 0; i < docArr.length(); i++) {
+                        JSONObject d = docArr.optJSONObject(i);
+                        if (d != null) docs.add(d);
+                    }
+                }
+                pageToken = respObj.optString("nextPageToken", "");
+                pages++;
+                if (pageToken == null || pageToken.isEmpty()) break;
+            }
+            return docs;
+        } catch (Exception e) {
+            mLastCloudError = "REST " + collection + ": " + (e.getMessage() != null ? e.getMessage() : e.toString());
+            Log.w(TAG, mLastCloudError);
+            return null;
+        }
+    }
+
+    private JSONObject executeRestGetJson(final String urlStr, final String idToken) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(18000);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Authorization", "Bearer " + idToken);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+
+            int code = conn.getResponseCode();
+            InputStream stream = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            StringBuilder sb = new StringBuilder();
+            if (stream != null) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                br.close();
+            }
+            String body = sb.toString();
+            if (code == 404) {
+                return new JSONObject();
+            }
+            if (code < 200 || code >= 300) {
+                String shortErr = body.length() > 180 ? body.substring(0, 180) : body;
+                mLastCloudError = "HTTP " + code + " " + shortErr;
+                Log.w(TAG, "Firestore REST error " + mLastCloudError);
+                return null;
+            }
+            if (body.trim().isEmpty()) {
+                return new JSONObject();
+            }
+            return new JSONObject(body);
+        } catch (Exception e) {
+            mLastCloudError = "Network: " + (e.getMessage() != null ? e.getMessage() : e.toString());
+            Log.w(TAG, "Firestore REST network error: " + mLastCloudError);
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String extractRestDocId(JSONObject docObj) {
+        if (docObj == null) return "";
+        String name = docObj.optString("name", "");
+        int idx = name.lastIndexOf('/');
+        return (idx >= 0 && idx + 1 < name.length()) ? name.substring(idx + 1) : "";
+    }
+
+    private static String restString(JSONObject fields, String key, String fallback) {
+        if (fields == null) return fallback;
+        JSONObject v = fields.optJSONObject(key);
+        if (v == null) return fallback;
+        if (v.has("stringValue")) {
+            String s = v.optString("stringValue", "");
+            return s != null && !s.isEmpty() ? s : fallback;
+        }
+        return fallback;
+    }
+
+    private static long restLong(JSONObject fields, String key) {
+        if (fields == null) return 0L;
+        JSONObject v = fields.optJSONObject(key);
+        if (v == null) return 0L;
+        if (v.has("integerValue")) {
+            try {
+                return Long.parseLong(String.valueOf(v.opt("integerValue")).trim());
+            } catch (Exception ignored) {}
+        }
+        if (v.has("doubleValue")) {
+            try {
+                return Math.round(v.optDouble("doubleValue", 0.0));
+            } catch (Exception ignored) {}
+        }
+        return 0L;
+    }
+
+    private static boolean restBool(JSONObject fields, String key, boolean fallback) {
+        if (fields == null) return fallback;
+        JSONObject v = fields.optJSONObject(key);
+        if (v == null || !v.has("booleanValue")) return fallback;
+        return v.optBoolean("booleanValue", fallback);
+    }
+
+    private static JSONObject restMapFields(JSONObject fields, String key) {
+        if (fields == null) return null;
+        JSONObject v = fields.optJSONObject(key);
+        if (v == null) return null;
+        JSONObject mapVal = v.optJSONObject("mapValue");
+        return mapVal != null ? mapVal.optJSONObject("fields") : null;
+    }
+
     public void loadLeaderboard(final DataCallback callback) {
         if (callback == null) return;
         if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            mLastCloudError = "Firebase Auth session missing";
             callback.onResult("[]");
             return;
         }
@@ -665,6 +876,34 @@ public class NativeFirebaseBridge {
         final String email = user.getEmail() != null ? user.getEmail().trim() : "";
         final String uid = user.getUid();
         final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
+
+        // 1. Primary path: Fresh Firebase ID token + Firestore HTTPS REST API v1
+        //    (immune to Android gRPC/IPv6 mobile carrier stalls & stale offline cache)
+        fetchFreshIdToken(user, new TokenCallback() {
+            @Override
+            public void onToken(final String idToken, final String tokenErr) {
+                if (idToken != null) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            List<JSONObject> docs = fetchFirestoreDocsViaRest(idToken, "leaderboard", "", isAdmin ? null : uid);
+                            if (docs != null) {
+                                mLastCloudError = "";
+                                emitRestLeaderboardDocs(docs, callback);
+                                return;
+                            }
+                            loadLeaderboardViaSdkFallback(uid, isAdmin, callback);
+                        }
+                    }).start();
+                } else {
+                    mLastCloudError = tokenErr != null ? tokenErr : "Auth token error";
+                    loadLeaderboardViaSdkFallback(uid, isAdmin, callback);
+                }
+            }
+        });
+    }
+
+    private void loadLeaderboardViaSdkFallback(final String uid, final boolean isAdmin, final DataCallback callback) {
         final com.google.firebase.firestore.Query lbQuery = isAdmin
             ? mDb.collection("leaderboard").limit(200)
             : mDb.collection("leaderboard").whereEqualTo("uid", uid).limit(1);
@@ -673,8 +912,13 @@ public class NativeFirebaseBridge {
             @Override
             public void onComplete(Task<QuerySnapshot> serverTask) {
                 if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    mLastCloudError = "";
                     emitLeaderboardSnapshot(serverTask.getResult(), callback);
                     return;
+                }
+                if (serverTask.getException() != null) {
+                    mLastCloudError = "SDK leaderboard: " + serverTask.getException().getMessage();
+                    Log.w(TAG, mLastCloudError);
                 }
                 lbQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
                     @Override
@@ -688,6 +932,42 @@ public class NativeFirebaseBridge {
                 });
             }
         });
+    }
+
+    private void emitRestLeaderboardDocs(List<JSONObject> docs, DataCallback callback) {
+        try {
+            List<JSONObject> rows = new ArrayList<>();
+            for (JSONObject doc : docs) {
+                JSONObject f = doc.optJSONObject("fields");
+                if (f == null) continue;
+                String docId = extractRestDocId(doc);
+                JSONObject row = new JSONObject();
+                row.put("uid", restString(f, "uid", docId));
+                row.put("displayName", restString(f, "displayName", "विद्यार्थी"));
+                row.put("attempted", restLong(f, "attempted"));
+                row.put("correct", restLong(f, "correct"));
+                row.put("accuracy", restLong(f, "accuracy"));
+                row.put("streak", restLong(f, "streak"));
+                row.put("isPublic", restBool(f, "isPublic", true));
+                rows.add(row);
+            }
+            Collections.sort(rows, new Comparator<JSONObject>() {
+                @Override
+                public int compare(JSONObject a, JSONObject b) {
+                    int cmp = Long.compare(b.optLong("correct", 0L), a.optLong("correct", 0L));
+                    if (cmp != 0) return cmp;
+                    cmp = Long.compare(b.optLong("accuracy", 0L), a.optLong("accuracy", 0L));
+                    if (cmp != 0) return cmp;
+                    return Long.compare(b.optLong("attempted", 0L), a.optLong("attempted", 0L));
+                }
+            });
+            JSONArray arr = new JSONArray();
+            for (JSONObject r : rows) arr.put(r);
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "emitRestLeaderboardDocs error: " + e.getMessage());
+            callback.onResult("[]");
+        }
     }
 
     private void emitLeaderboardSnapshot(QuerySnapshot snap, DataCallback callback) {
@@ -729,6 +1009,7 @@ public class NativeFirebaseBridge {
     public void loadRegisteredStudents(final DataCallback callback) {
         if (callback == null) return;
         if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            mLastCloudError = "Firebase Auth session missing";
             callback.onResult("[]");
             return;
         }
@@ -737,6 +1018,31 @@ public class NativeFirebaseBridge {
         final String uid = user.getUid();
         final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
 
+        fetchFreshIdToken(user, new TokenCallback() {
+            @Override
+            public void onToken(final String idToken, final String tokenErr) {
+                if (idToken != null) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            List<JSONObject> docs = fetchFirestoreDocsViaRest(idToken, "registered_students", "", isAdmin ? null : uid);
+                            if (docs != null) {
+                                mLastCloudError = "";
+                                emitRestRegisteredStudentsDocs(docs, callback);
+                                return;
+                            }
+                            loadRegisteredStudentsViaSdkFallback(uid, isAdmin, callback);
+                        }
+                    }).start();
+                } else {
+                    mLastCloudError = tokenErr != null ? tokenErr : "Auth token error";
+                    loadRegisteredStudentsViaSdkFallback(uid, isAdmin, callback);
+                }
+            }
+        });
+    }
+
+    private void loadRegisteredStudentsViaSdkFallback(final String uid, final boolean isAdmin, final DataCallback callback) {
         final com.google.firebase.firestore.Query regQuery = isAdmin
             ? mDb.collection("registered_students").limit(200)
             : mDb.collection("registered_students").whereEqualTo("uid", uid).limit(1);
@@ -745,8 +1051,13 @@ public class NativeFirebaseBridge {
             @Override
             public void onComplete(Task<QuerySnapshot> serverTask) {
                 if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    mLastCloudError = "";
                     emitRegisteredStudentsSnapshot(serverTask.getResult(), callback);
                     return;
+                }
+                if (serverTask.getException() != null) {
+                    mLastCloudError = "SDK registered_students: " + serverTask.getException().getMessage();
+                    Log.w(TAG, mLastCloudError);
                 }
                 regQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
                     @Override
@@ -760,6 +1071,35 @@ public class NativeFirebaseBridge {
                 });
             }
         });
+    }
+
+    private void emitRestRegisteredStudentsDocs(List<JSONObject> docs, DataCallback callback) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (JSONObject doc : docs) {
+                JSONObject f = doc.optJSONObject("fields");
+                if (f == null) continue;
+                String docId = extractRestDocId(doc);
+                long attempted = restLong(f, "attempted");
+                long correct = clampLong(restLong(f, "correct"), 0L, Math.max(attempted, 0L));
+                long accuracy = attempted > 0 ? Math.round((correct * 100.0) / (double) attempted) : 0L;
+                JSONObject row = new JSONObject();
+                row.put("uid", restString(f, "uid", docId));
+                row.put("displayName", restString(f, "displayName", "विद्यार्थी"));
+                row.put("email", restString(f, "email", ""));
+                row.put("phone", restString(f, "phone", ""));
+                row.put("role", restString(f, "role", "student"));
+                row.put("attempted", attempted);
+                row.put("correct", correct);
+                row.put("accuracy", accuracy);
+                row.put("appVersion", restString(f, "appVersion", ""));
+                arr.put(row);
+            }
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "emitRestRegisteredStudentsDocs error: " + e.getMessage());
+            callback.onResult("[]");
+        }
     }
 
     private void emitRegisteredStudentsSnapshot(QuerySnapshot snap, DataCallback callback) {
@@ -792,6 +1132,7 @@ public class NativeFirebaseBridge {
     public void loadAllUsersForAdmin(final DataCallback callback) {
         if (callback == null) return;
         if (!isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            mLastCloudError = "Firebase Auth session missing";
             callback.onResult("[]");
             return;
         }
@@ -802,13 +1143,46 @@ public class NativeFirebaseBridge {
             return;
         }
 
+        // Field mask fetches only lightweight roster fields (skips massive practiceAnswers/bookmarks maps)
+        final String maskQuery = "mask.fieldPaths=uid&mask.fieldPaths=displayName&mask.fieldPaths=email&mask.fieldPaths=phone&mask.fieldPaths=role&mask.fieldPaths=stats&mask.fieldPaths=streak";
+
+        fetchFreshIdToken(user, new TokenCallback() {
+            @Override
+            public void onToken(final String idToken, final String tokenErr) {
+                if (idToken != null) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            List<JSONObject> docs = fetchFirestoreDocsViaRest(idToken, "users", maskQuery, null);
+                            if (docs != null) {
+                                mLastCloudError = "";
+                                emitRestAllUsersDocs(docs, callback);
+                                return;
+                            }
+                            loadAllUsersViaSdkFallback(callback);
+                        }
+                    }).start();
+                } else {
+                    mLastCloudError = tokenErr != null ? tokenErr : "Auth token error";
+                    loadAllUsersViaSdkFallback(callback);
+                }
+            }
+        });
+    }
+
+    private void loadAllUsersViaSdkFallback(final DataCallback callback) {
         final com.google.firebase.firestore.Query usersQuery = mDb.collection("users").limit(200);
         usersQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
             @Override
             public void onComplete(Task<QuerySnapshot> serverTask) {
                 if (serverTask.isSuccessful() && serverTask.getResult() != null) {
+                    mLastCloudError = "";
                     emitAllUsersSnapshot(serverTask.getResult(), callback);
                     return;
+                }
+                if (serverTask.getException() != null) {
+                    mLastCloudError = "SDK users: " + serverTask.getException().getMessage();
+                    Log.w(TAG, mLastCloudError);
                 }
                 usersQuery.get().addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
                     @Override
@@ -822,6 +1196,35 @@ public class NativeFirebaseBridge {
                 });
             }
         });
+    }
+
+    private void emitRestAllUsersDocs(List<JSONObject> docs, DataCallback callback) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (JSONObject doc : docs) {
+                JSONObject f = doc.optJSONObject("fields");
+                if (f == null) continue;
+                String docId = extractRestDocId(doc);
+                JSONObject statsFields = restMapFields(f, "stats");
+                long attempted = restLong(statsFields, "attempted");
+                long correct = clampLong(restLong(statsFields, "correct"), 0L, Math.max(attempted, 0L));
+                long accuracy = attempted > 0 ? Math.round((correct * 100.0) / (double) attempted) : 0L;
+                JSONObject row = new JSONObject();
+                row.put("uid", restString(f, "uid", docId));
+                row.put("displayName", restString(f, "displayName", "विद्यार्थी"));
+                row.put("email", restString(f, "email", ""));
+                row.put("phone", restString(f, "phone", ""));
+                row.put("role", restString(f, "role", "student"));
+                row.put("attempted", attempted);
+                row.put("correct", correct);
+                row.put("accuracy", accuracy);
+                arr.put(row);
+            }
+            callback.onResult(arr.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "emitRestAllUsersDocs error: " + e.getMessage());
+            callback.onResult("[]");
+        }
     }
 
     private void emitAllUsersSnapshot(QuerySnapshot snap, DataCallback callback) {

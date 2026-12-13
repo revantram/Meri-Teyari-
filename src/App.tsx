@@ -10,9 +10,6 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanne
 import {
   Cloud,
   CloudUpload,
-  CloudDownload,
-  FileText,
-  FolderOpen,
   Sparkles,
   Trash2,
   X,
@@ -21,7 +18,6 @@ import {
   RefreshCw,
   LogOut,
   Shield,
-  Search,
   ExternalLink,
   Plus,
 } from 'lucide-react';
@@ -29,7 +25,6 @@ import {
   auth,
   firebaseLogout,
   getQuotaUpgradeUrl,
-  getWorkspaceAccessToken,
   googleSignIn,
   initAuthListener,
   isAndroidFileWebView,
@@ -53,15 +48,7 @@ import {
   type SharedDocRecord,
   type UserStudyPayload,
 } from './firestoreSync';
-import {
-  appendToExistingGoogleDoc,
-  createGoogleDocWithContent,
-  extractGoogleDocId,
-  fetchGoogleDocTextWithAuth,
-  listMyGoogleDocs,
-  trashGoogleDriveFile,
-  type DriveDocSummary,
-} from './workspaceDocs';
+import { fetchPublicGoogleDocText } from './workspaceDocs';
 import { hasActiveSubscription } from './services/subscriptionService';
 interface GeneratedMCQ {
   question: string;
@@ -78,17 +65,16 @@ interface ConfirmDialogState {
   onConfirm: () => Promise<void>;
 }
 
-type StudioTab = 'drive' | 'export' | 'gemini' | 'cloud';
+type StudioTab = 'gemini' | 'cloud';
 
 declare global {
   interface Window {
     MT_GITHUB_REPO?: string;
     MTCloud?: {
-      signInWithGoogle: () => Promise<{ user: User; accessToken: string | null }>;
+      signInWithGoogle: () => Promise<{ user: User }>;
       logout: () => Promise<void>;
       getCurrentUser: () => User | null;
       waitForAuthReady: (timeoutMs?: number) => Promise<User | null>;
-      hasWorkspaceToken: () => boolean;
       isAdmin: () => boolean;
       saveProgress: (payload: UserStudyPayload) => Promise<void>;
       restoreProgress: () => Promise<CloudUserRecord | null>;
@@ -284,11 +270,10 @@ const TARGET_CATEGORIES = [
 function CloudWorkspaceHub() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [hasToken, setHasToken] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [studioOpen, setStudioOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<StudioTab>('drive');
+  const [activeTab, setActiveTab] = useState<StudioTab>('cloud');
   const [statusMsg, setStatusMsg] = useState<{ type: 'info' | 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -297,18 +282,6 @@ function CloudWorkspaceHub() {
     subscriptionExpiry?: string | null;
     planId?: string | null;
   } | null>(null);
- 
-  // Google Drive Docs Browser state
-  const [driveDocs, setDriveDocs] = useState<DriveDocSummary[]>([]);
-  const [driveSearch, setDriveSearch] = useState('');
-  const [driveCategory, setDriveCategory] = useState('national_ca');
-  const [enhanceWithGemini, setEnhanceWithGemini] = useState(true);
-
-  // Export to Google Docs state
-  const [exportKind, setExportKind] = useState<'vault' | 'bookmarks' | 'report'>('vault');
-  const [exportMode, setExportMode] = useState<'create' | 'append'>('create');
-  const [exportDocTitle, setExportDocTitle] = useState('मेरी तैयारी - गलत सवाल रिवीज़न नोट्स');
-  const [appendTargetDocId, setAppendTargetDocId] = useState('');
 
   // Gemini MCQ Studio state
   const [geminiCategory, setGeminiCategory] = useState('geography');
@@ -346,9 +319,8 @@ function CloudWorkspaceHub() {
   useEffect(() => {
     let unsubUserDoc: (() => void) | null = null;
 
-    const unsubAuth = initAuthListener((fbUser, tokenAvailable) => {
+    const unsubAuth = initAuthListener((fbUser) => {
       setUser(fbUser);
-      setHasToken(tokenAvailable);
       setAuthReady(true);
       notifyUserChangeToLegacy(fbUser);
 
@@ -417,16 +389,16 @@ function CloudWorkspaceHub() {
       } else if (nativeBridge && typeof nativeBridge.chooseGoogleAccount === 'function') {
         setStatusMsg({
           type: 'info',
-          text: '🔐 Android Google खाता चयनकर्ता खोला जा रहा है... Google Drive/Docs OAuth के लिए ऐप को Chrome ब्राउज़र में खोलें।',
+          text: '🔐 Android Google खाता चयनकर्ता खोला जा रहा है...',
         });
         nativeBridge.chooseGoogleAccount();
       } else {
         setStatusMsg({
           type: 'info',
-          text: 'Google Drive/Docs सीधे एक्सेस करने हेतु कृपया ऐप को Chrome वेब ब्राउज़र में खोलकर Google से साइन इन करें।',
+          text: 'कृपया अपने Google खाते से साइन इन करने के लिए ब्राउज़र में ऐप खोलें।',
         });
       }
-      return { user: auth.currentUser as User, accessToken: null };
+      return { user: auth.currentUser as User };
     }
 
     setIsLoggingIn(true);
@@ -434,11 +406,10 @@ function CloudWorkspaceHub() {
     try {
       const result = await googleSignIn();
       setUser(result.user);
-      setHasToken(Boolean(result.accessToken));
       notifyUserChangeToLegacy(result.user);
       setStatusMsg({
         type: 'success',
-        text: `✅ ${result.user.displayName || result.user.email} से Google, Firebase और Google Docs/Drive कनेक्ट हो गया!`,
+        text: `✅ ${result.user.displayName || result.user.email} से Google व Firebase खाता सफलतापूर्वक जुड़ गया!`,
       });
       return result;
     } catch (err) {
@@ -453,8 +424,6 @@ function CloudWorkspaceHub() {
   const handleLogout = useCallback(async () => {
     await firebaseLogout();
     setUser(null);
-    setHasToken(false);
-    setDriveDocs([]);
     setSharedDocs([]);
     setStudents([]);
     notifyUserChangeToLegacy(null);
@@ -534,7 +503,6 @@ function CloudWorkspaceHub() {
       logout: handleLogout,
       getCurrentUser: () => auth.currentUser,
       waitForAuthReady,
-      hasWorkspaceToken: () => Boolean(getWorkspaceAccessToken()),
       isAdmin: () => isUserBootstrapAdmin(auth.currentUser),
       saveProgress: async (payload: UserStudyPayload) => {
         const current = auth.currentUser;
@@ -575,48 +543,18 @@ function CloudWorkspaceHub() {
         await deleteSharedDocFromCloud(docId);
       },
       fetchGoogleDocText: async (urlOrId: string) => {
-        const result = await fetchGoogleDocTextWithAuth(urlOrId);
+        const result = await fetchPublicGoogleDocText(urlOrId);
         return result.text;
       },
       generateMCQsWithGemini: callGeminiGenerate,
       explainMCQWithGemini: callGeminiExplain,
-      openWorkspaceStudio: (tab: StudioTab = 'drive') => {
-        setActiveTab(tab);
+      openWorkspaceStudio: (tab: StudioTab = 'cloud') => {
+        setActiveTab(tab === 'gemini' ? 'gemini' : 'cloud');
         setStatusMsg(null);
         setStudioOpen(true);
       },
     };
   }, [handleGoogleSignIn, handleLogout, callGeminiGenerate, callGeminiExplain]);
-
-  // Load Drive docs list
-  const loadDriveDocs = useCallback(async () => {
-    if (!getWorkspaceAccessToken()) {
-      setHasToken(false);
-      return;
-    }
-    setBusy(true);
-    setStatusMsg(null);
-    try {
-      const files = await listMyGoogleDocs(driveSearch);
-      setDriveDocs(files);
-      if (files.length === 0) {
-        setStatusMsg({ type: 'info', text: 'आपके Google Drive में कोई मिलान करने वाला Google Doc नहीं मिला।' });
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg === 'WORKSPACE_AUTH_REQUIRED') {
-        setHasToken(false);
-        setStatusMsg({
-          type: 'info',
-          text: 'Google Drive एक्सेस टोकन के लिए कृपया पुनः Google से साइन इन करें।',
-        });
-      } else {
-        setStatusMsg({ type: 'error', text: msg });
-      }
-    } finally {
-      setBusy(false);
-    }
-  }, [driveSearch]);
 
   // Load Cloud shared docs & admin student list when switching to Cloud tab
   const loadCloudData = useCallback(async () => {
@@ -638,150 +576,10 @@ function CloudWorkspaceHub() {
 
   useEffect(() => {
     if (!studioOpen) return;
-    if ((activeTab === 'drive' || activeTab === 'export') && hasToken) {
-      void loadDriveDocs();
-    }
     if (activeTab === 'cloud' && user) {
       void loadCloudData();
     }
-  }, [studioOpen, activeTab, hasToken, user, loadDriveDocs, loadCloudData]);
-
-  // Import a selected Google Doc from Drive into Meri Taiyari MCQ bank + Firestore
-  const handleImportDriveDoc = async (docItem: DriveDocSummary) => {
-    setBusy(true);
-    setStatusMsg({ type: 'info', text: `"${docItem.name}" को Google Docs API से पढ़ा जा रहा है...` });
-    try {
-      const fetched = await fetchGoogleDocTextWithAuth(docItem.id);
-      let aiQuestions: GeneratedMCQ[] | undefined;
-
-      if (enhanceWithGemini && driveCategory !== 'national_ca' && driveCategory !== 'rajasthan_ca') {
-        setStatusMsg({
-          type: 'info',
-          text: `✨ Gemini AI द्वारा "${docItem.name}" से परीक्षा-स्तरीय MCQ बनाए जा रहे हैं...`,
-        });
-        aiQuestions = await callGeminiGenerate(fetched.text, docItem.name, 12);
-      }
-
-      if (typeof window.onMTCloudImportMCQs === 'function') {
-        window.onMTCloudImportMCQs({
-          category: driveCategory,
-          title: docItem.name,
-          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${docItem.id}/edit`,
-          rawText: fetched.text,
-          questions: aiQuestions,
-        });
-      }
-
-      if (auth.currentUser) {
-        const googleDocId = extractGoogleDocId(docItem.id) || docItem.id;
-        await saveSharedDocToCloud(auth.currentUser, {
-          title: docItem.name,
-          category: driveCategory,
-          docUrl: docItem.webViewLink || `https://docs.google.com/document/d/${googleDocId}/edit`,
-          googleDocId,
-          questionCount: aiQuestions?.length || Math.max(1, Math.floor(fetched.text.length / 250)),
-        });
-      }
-
-      setStatusMsg({
-        type: 'success',
-        text: aiQuestions
-          ? `✅ "${docItem.name}" से Gemini AI द्वारा ${aiQuestions.length} MCQ इम्पोर्ट और Firebase में सिंक किए गए!`
-          : `✅ "${docItem.name}" सफलतापूर्वक इम्पोर्ट और Firebase में सिंक किया गया!`,
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg === 'WORKSPACE_AUTH_REQUIRED') {
-        setHasToken(false);
-        setStatusMsg({ type: 'info', text: 'कृपया Google Docs पढ़ने के लिए पुनः Google से साइन इन करें।' });
-      } else {
-        setStatusMsg({ type: 'error', text: msg });
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Trash Drive file with MANDATORY explicit confirmation dialog
-  const requestTrashDriveDoc = (docItem: DriveDocSummary) => {
-    setConfirmDialog({
-      title: 'Google Drive से फ़ाइल ट्रैश में भेजें?',
-      description: `क्या आप वाकई Google Doc "${docItem.name}" को अपने Google Drive के Trash में भेजना चाहते हैं? यह आपके Google Drive में बदलाव करेगा।`,
-      confirmLabel: 'हाँ, Trash में भेजें',
-      danger: true,
-      onConfirm: async () => {
-        setBusy(true);
-        try {
-          await trashGoogleDriveFile(docItem.id);
-          setDriveDocs((prev) => prev.filter((d) => d.id !== docItem.id));
-          setStatusMsg({ type: 'success', text: `🗑️ "${docItem.name}" को Google Drive Trash में भेज दिया गया।` });
-        } finally {
-          setBusy(false);
-        }
-      },
-    });
-  };
-
-  // Export Vault / Bookmarks / Report to Google Docs with MANDATORY explicit confirmation dialog
-  const requestExportToGoogleDocs = () => {
-    if (!getWorkspaceAccessToken()) {
-      setHasToken(false);
-      setStatusMsg({ type: 'info', text: 'Google Docs में एक्सपोर्ट करने हेतु कृपया Google से साइन इन करें।' });
-      return;
-    }
-
-    const exportPayload =
-      typeof window.getMTExportData === 'function'
-        ? window.getMTExportData(exportKind)
-        : {
-            title: exportDocTitle || 'मेरी तैयारी रिवीज़न नोट्स',
-            text: 'मेरी तैयारी • MCQ Prep अध्ययन रिपोर्ट',
-            count: 0,
-          };
-
-    if (exportMode === 'append' && !appendTargetDocId) {
-      setStatusMsg({ type: 'error', text: 'कृपया अपडेट करने के लिए एक मौजूदा Google Doc चुनें।' });
-      return;
-    }
-
-    const targetTitle =
-      exportMode === 'create'
-        ? exportDocTitle.trim() || exportPayload.title
-        : driveDocs.find((d) => d.id === appendTargetDocId)?.name || appendTargetDocId;
-
-    setConfirmDialog({
-      title:
-        exportMode === 'create'
-          ? 'नया Google Doc बनाएं?'
-          : 'मौजूदा Google Doc में नोट्स जोड़ें?',
-      description:
-        exportMode === 'create'
-          ? `आपके Google Drive में "${targetTitle}" नाम का नया Google Doc बनाया जाएगा जिसमें ${exportPayload.count} प्रश्न / रिवीज़न आइटम लिखे जाएंगे। क्या आप आगे बढ़ना चाहते हैं?`
-          : `आपके मौजूदा Google Doc "${targetTitle}" के अंत में ${exportPayload.count} प्रश्न / रिवीज़न आइटम जोड़े जाएंगे। क्या आप इस बदलाव की पुष्टि करते हैं?`,
-      confirmLabel: exportMode === 'create' ? 'हाँ, Google Doc बनाएं' : 'हाँ, Doc अपडेट करें',
-      onConfirm: async () => {
-        setBusy(true);
-        try {
-          if (exportMode === 'create') {
-            const created = await createGoogleDocWithContent(targetTitle, exportPayload.text);
-            setStatusMsg({
-              type: 'success',
-              text: `✅ नया Google Doc "${created.title}" तैयार हो गया! (ID: ${created.documentId})`,
-            });
-            await loadDriveDocs();
-          } else {
-            await appendToExistingGoogleDoc(appendTargetDocId, exportPayload.text);
-            setStatusMsg({
-              type: 'success',
-              text: `✅ "${targetTitle}" में आपके रिवीज़न नोट्स सफलतापूर्वक जोड़ दिए गए!`,
-            });
-          }
-        } finally {
-          setBusy(false);
-        }
-      },
-    });
-  };
+  }, [studioOpen, activeTab, user, loadCloudData]);
 
   // Generate MCQs via Server-Side Gemini 4 Hydrogen
   const handleGenerateGeminiPreview = async () => {
@@ -957,10 +755,10 @@ function CloudWorkspaceHub() {
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-extrabold leading-snug text-slate-900 dark:text-white">
-                क्लाउड सिंक व Google Docs AI स्टूडियो
+                Firebase क्लाउड सिंक व Gemini AI स्टूडियो
               </h2>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                अपने Google Drive नोट्स से MCQ बनाएं, गलत सवाल एक्सपोर्ट करें व क्लाउड बैकअप लें
+                अपने अध्ययन नोट्स से स्मार्ट MCQ बनाएं व Firebase क्लाउड बैकअप सुरक्षित रखें
               </p>
             </div>
           </div>
@@ -975,36 +773,21 @@ function CloudWorkspaceHub() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-4 gap-1 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2 text-xs font-bold">
+        <div className="grid grid-cols-2 gap-1.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2 text-xs font-bold">
           <button
             type="button"
             onClick={() => {
-              setActiveTab('drive');
+              setActiveTab('cloud');
               setStatusMsg(null);
             }}
             className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-2 transition ${
-              activeTab === 'drive'
+              activeTab === 'cloud'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
             }`}
           >
-            <FolderOpen className="h-4 w-4 shrink-0" />
-            <span className="truncate">Google Drive</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('export');
-              setStatusMsg(null);
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-2 transition ${
-              activeTab === 'export'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
-            }`}
-          >
-            <FileText className="h-4 w-4 shrink-0" />
-            <span className="truncate">Docs एक्सपोर्ट</span>
+            <Cloud className="h-4 w-4 shrink-0" />
+            <span className="truncate">Firebase सिंक</span>
           </button>
           <button
             type="button"
@@ -1020,21 +803,6 @@ function CloudWorkspaceHub() {
           >
             <Sparkles className="h-4 w-4 shrink-0" />
             <span className="truncate">Gemini MCQ</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('cloud');
-              setStatusMsg(null);
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-2 transition ${
-              activeTab === 'cloud'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
-            }`}
-          >
-            <Cloud className="h-4 w-4 shrink-0" />
-            <span className="truncate">Firebase सिंक</span>
           </button>
         </div>
 
@@ -1062,272 +830,6 @@ function CloudWorkspaceHub() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* TAB 1: GOOGLE DRIVE & DOCS IMPORT */}
-          {activeTab === 'drive' && (
-            <div className="space-y-4">
-              {!user || !hasToken ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-6 text-center flex flex-col items-center gap-3">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400">
-                    <FolderOpen className="h-7 w-7" />
-                  </div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    Google Drive व Google Docs से जुड़ें
-                  </h3>
-                  <p className="max-w-md text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    इस टूल से आप अपने Google Drive में रखे अध्ययन नोट्स (Google Docs) को सीधे ऐप में लाकर RPSC/RSSB/LSA प्रश्न बना सकते हैं और अपनी प्रैक्टिस क्लाउड पर सेव कर सकते हैं।
-                  </p>
-                  <div className="w-full max-w-xs pt-2 flex justify-center">
-                    <GoogleSignInButton
-                      onClick={() => void handleGoogleSignIn()}
-                      disabled={isLoggingIn}
-                      label={isLoggingIn ? 'कनेक्ट हो रहा है...' : 'Sign in with Google'}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-                        लक्ष्य विषय चुनें (Target Category)
-                      </label>
-                      <select
-                        value={driveCategory}
-                        onChange={(e) => setDriveCategory(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold"
-                      >
-                        {TARGET_CATEGORIES.map((c) => (
-                          <option key={c.value} value={c.value}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-                        Google Drive में Doc खोजें
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={driveSearch}
-                          onChange={(e) => setDriveSearch(e.target.value)}
-                          placeholder="Doc का नाम लिखें..."
-                          className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void loadDriveDocs()}
-                          disabled={busy}
-                          className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                          <Search className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <label className="flex items-center gap-2 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 px-3 py-2.5 text-xs font-semibold cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={enhanceWithGemini}
-                      onChange={(e) => setEnhanceWithGemini(e.target.checked)}
-                      className="h-4 w-4 rounded accent-blue-600"
-                    />
-                    <span>
-                      ✨ GK / LSA नोट्स इम्पोर्ट करते समय Gemini AI से स्मार्ट एग्जामिनर-ग्रेड MCQ बनाएं
-                    </span>
-                  </label>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500">
-                        आपके Google Docs ({driveDocs.length})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void loadDriveDocs()}
-                        disabled={busy}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
-                      >
-                        <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-                        रिफ्रेश करें
-                      </button>
-                    </div>
-
-                    {driveDocs.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500">
-                        {busy ? 'Google Drive फ़ाइलें लोड हो रही हैं...' : 'कोई Google Doc नहीं मिला। रिफ्रेश करें या नया खोजें।'}
-                      </div>
-                    ) : (
-                      <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                        {driveDocs.map((docItem) => (
-                          <div
-                            key={docItem.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 p-3"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate text-xs font-extrabold">{docItem.name}</div>
-                              <div className="text-[11px] text-slate-500">
-                                अंतिम बदलाव: {new Date(docItem.modifiedTime).toLocaleDateString('hi-IN')}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void handleImportDriveDoc(docItem)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                              >
-                                <CloudDownload className="h-3.5 w-3.5" />
-                                इम्पोर्ट
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => requestTrashDriveDoc(docItem)}
-                                className="rounded-lg border border-red-200 dark:border-red-900 p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-                                title="Trash in Google Drive"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: EXPORT VAULT / BOOKMARKS TO GOOGLE DOCS */}
-          {activeTab === 'export' && (
-            <div className="space-y-4">
-              {!user || !hasToken ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 p-6 text-center space-y-3">
-                  <FileText className="mx-auto h-10 w-10 text-emerald-600" />
-                  <h3 className="text-sm font-extrabold">Google Docs में रिवीज़न शीट एक्सपोर्ट करें</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    अपनी गलत सवाल तिजोरी (Wrong Vault), बुकमार्क या अध्ययन रिपोर्ट को सीधे नए Google Doc में सेव करने हेतु Google से साइन इन करें।
-                  </p>
-                  <div className="max-w-xs mx-auto pt-1">
-                    <GoogleSignInButton
-                      onClick={() => void handleGoogleSignIn()}
-                      disabled={isLoggingIn}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold mb-1.5 text-slate-600 dark:text-slate-300">
-                      क्या एक्सपोर्ट करना है?
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: 'vault', label: '❌ गलत सवाल तिजोरी' },
-                        { id: 'bookmarks', label: '⭐ बुकमार्क सवाल' },
-                        { id: 'report', label: '📊 अध्ययन रिपोर्ट' },
-                      ].map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            const kind = opt.id as 'vault' | 'bookmarks' | 'report';
-                            setExportKind(kind);
-                            setExportDocTitle(
-                              kind === 'vault'
-                                ? 'मेरी तैयारी - गलत सवाल रिवीज़न नोट्स'
-                                : kind === 'bookmarks'
-                                  ? 'मेरी तैयारी - महत्वपूर्ण बुकमार्क MCQ'
-                                  : 'मेरी तैयारी - परीक्षा प्रगति रिपोर्ट'
-                            );
-                          }}
-                          className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
-                            exportKind === opt.id
-                              ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-200'
-                              : 'border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setExportMode('create')}
-                      className={`rounded-xl border py-2 text-xs font-bold ${
-                        exportMode === 'create'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                          : 'border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      ➕ नया Google Doc बनाएं
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setExportMode('append')}
-                      className={`rounded-xl border py-2 text-xs font-bold ${
-                        exportMode === 'append'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                          : 'border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      📝 मौजूदा Doc में जोड़ें
-                    </button>
-                  </div>
-
-                  {exportMode === 'create' ? (
-                    <div>
-                      <label className="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-                        नए Google Doc का शीर्षक
-                      </label>
-                      <input
-                        type="text"
-                        value={exportDocTitle}
-                        onChange={(e) => setExportDocTitle(e.target.value)}
-                        maxLength={160}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs font-semibold"
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-                        अपना मौजूदा Google Doc चुनें
-                      </label>
-                      <select
-                        value={appendTargetDocId}
-                        onChange={(e) => setAppendTargetDocId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs font-semibold"
-                      >
-                        <option value="">-- Google Doc चुनें --</option>
-                        {driveDocs.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={requestExportToGoogleDocs}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-extrabold text-white shadow-md hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    <CloudUpload className="h-4 w-4" />
-                    Google Docs में एक्सपोर्ट करें (पुष्टि के साथ)
-                  </button>
-                </>
-              )}
-            </div>
-          )}
 
           {/* TAB 3: GEMINI AI MCQ GENERATOR (Server-side Free-Tier gemini-4-hydrogen) */}
           {activeTab === 'gemini' && (

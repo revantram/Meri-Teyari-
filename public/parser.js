@@ -6340,23 +6340,7 @@
       }
     }
 
-    // 2. If signed in with Google Workspace OAuth token, use official Google Docs API v1
-    if (
-      typeof window !== 'undefined' &&
-      window.MTCloud &&
-      typeof window.MTCloud.fetchGoogleDocText === 'function' &&
-      typeof window.MTCloud.hasWorkspaceToken === 'function' &&
-      window.MTCloud.hasWorkspaceToken()
-    ) {
-      try {
-        const cloudText = await window.MTCloud.fetchGoogleDocText(url);
-        if (cloudText && cloudText.trim().length > 20) return cloudText;
-      } catch (cloudErr) {
-        console.warn('[Parser] MTCloud Docs API fallback:', cloudErr && cloudErr.message);
-      }
-    }
-
-    // 3. Fast same-origin server proxy on Web (bypasses browser CORS cleanly with zero caching)
+    // 2. Fast same-origin server proxy on Web (public shared Google Docs — no OAuth scopes needed)
     if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
       try {
         const proxyRes = await fetch(`/api/fetch-google-doc?docId=${encodeURIComponent(docId)}&_t=${Date.now()}`, {
