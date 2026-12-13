@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=20261208c">
+  <link rel="stylesheet" href="./app.css?v=6.9.8">
 </head>
 <body class="auth-checking">
   
@@ -988,11 +988,11 @@
         </div>
       </div>
 
-      <!-- 1.5 त्वरित थीम स्विचर (Light, Warm Cream & True OLED Black #000000) -->
+      <!-- 1.5 त्वरित थीम स्विचर (Light, Dark & True OLED Black #000000) -->
       <div class="drawer-section-label">थीम व डिस्प्ले मोड</div>
       <div class="drawer-theme-strip">
         <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="light">☀️ लाइट</button>
-        <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="parchment">☕ क्रीम</button>
+        <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="dark">🌙 डार्क</button>
         <button type="button" class="drawer-theme-pill" data-action="select-theme" data-theme="oled">🖤 OLED</button>
       </div>
 
@@ -1038,6 +1038,18 @@
         </div>
       </div>
 
+      <!-- 4.2 ऑफलाइन डेटा कैश रिफ्रेश / पुनः लोड -->
+      <div class="dashboard-launch-card glass-panel" data-action="force-reload-all-data" style="margin-bottom: 12px;">
+        <div class="dash-launch-left">
+          <div class="dash-launch-icon" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--primary-light); font-size: 18px;">🔄</div>
+          <div>
+            <div class="dash-launch-title" style="font-weight: 800; font-size: 14px; color: var(--text-main);">डेटा कैश रिफ्रेश / पुनः लोड करें</div>
+            <div class="dash-launch-sub" style="font-size: 11.5px; color: var(--text-muted);">GK, LSA व करंट अफेयर्स डेटा ज़रूरत पर अपडेट करें</div>
+          </div>
+        </div>
+        <div class="dash-launch-arrow">➔</div>
+      </div>
+
       <!-- 4.5 होम स्क्रीन पर इंस्टॉल (iPhone Safari / Android / Desktop PWA) -->
       <div id="mt-pwa-install-slot"></div>
 
@@ -1045,10 +1057,10 @@
       <div class="developer-card glass-panel" style="padding: 16px; border-radius: 16px; margin-top: 4px; margin-bottom: 14px;">
         <div class="developer-card-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px;">
           <div class="dev-title-wrap" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
+            <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.9.4</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.9.8</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1303,45 +1315,21 @@
 
       <div class="theme-options-grid">
         <div class="theme-card-option" data-action="select-theme" data-theme="light">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f1f5f9, #2563eb);"></div>
+          <div class="theme-preview-circle" style="background: #f8fafc; border: 2px solid #2563eb;"></div>
           <div class="theme-opt-name">☀️ क्लासिक लाइट</div>
-          <div class="theme-opt-desc">दिन के लिए स्पष्ट व स्वच्छ</div>
-        </div>
-
-        <div class="theme-card-option" data-action="select-theme" data-theme="parchment">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f6f0e2, #b45309);"></div>
-          <div class="theme-opt-name">☕ वार्म क्रीम (Warm Cream)</div>
-          <div class="theme-opt-desc">नेत्र-सुखद सॉफ्ट पेपर टोन</div>
-        </div>
-
-        <div class="theme-card-option" data-action="select-theme" data-theme="oled">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #000000 55%, #2563eb);"></div>
-          <div class="theme-opt-name">🖤 OLED ब्लैक (#000000)</div>
-          <div class="theme-opt-desc">ट्रू प्योर ब्लैक, बैटरी-सेवर डार्क</div>
+          <div class="theme-opt-desc">दिन के लिए स्पष्ट, हल्का व स्वच्छ</div>
         </div>
 
         <div class="theme-card-option" data-action="select-theme" data-theme="dark">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #0f172a, #3b82f6);"></div>
+          <div class="theme-preview-circle" style="background: #0b1120; border: 2px solid #3b82f6;"></div>
           <div class="theme-opt-name">🌙 डार्क नाइट</div>
-          <div class="theme-opt-desc">गहरा स्लेट व आरामदायक</div>
+          <div class="theme-opt-desc">गहरा स्लेट व आँखों के लिए आरामदायक</div>
         </div>
 
-        <div class="theme-card-option" data-action="select-theme" data-theme="sage">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f0fdf4, #16a34a);"></div>
-          <div class="theme-opt-name">🌿 सीरियल सेज</div>
-          <div class="theme-opt-desc">हल्का व शांत प्राकृतिक हरा</div>
-        </div>
-
-        <div class="theme-card-option" data-action="select-theme" data-theme="slate">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f8fafc, #1e40af);"></div>
-          <div class="theme-opt-name">🌌 रॉयल स्लेट</div>
-          <div class="theme-opt-desc">शाही गहरा नेवी व स्लेट</div>
-        </div>
-
-        <div class="theme-card-option" data-action="select-theme" data-theme="indigo">
-          <div class="theme-preview-circle" style="background: linear-gradient(135deg, #f5f3ff, #4f46e5);"></div>
-          <div class="theme-opt-name">🪻 मॉडर्न इंडिगो</div>
-          <div class="theme-opt-desc">आधुनिक व सुरुचिपूर्ण बैंगनी</div>
+        <div class="theme-card-option" data-action="select-theme" data-theme="oled">
+          <div class="theme-preview-circle" style="background: #000000; border: 2px solid #3b82f6;"></div>
+          <div class="theme-opt-name">🖤 OLED ब्लैक (#000000)</div>
+          <div class="theme-opt-desc">ट्रू प्योर ब्लैक, बैटरी-सेवर डार्क</div>
         </div>
       </div>
     </div>
@@ -1369,7 +1357,10 @@
       </div>
 
       <div class="card-action-row" style="display: flex; flex-direction: column; gap: 10px;">
-        <button class="btn btn-primary btn-full" data-action="export-backup-json">
+        <button class="btn btn-primary btn-full" data-action="force-reload-all-data">
+          🔄 पूरा डेटा कैश रिफ्रेश / पुनः लोड करें
+        </button>
+        <button class="btn btn-secondary btn-full" data-action="export-backup-json">
           💾 बैकअप JSON एक्सपोर्ट करें
         </button>
         <button class="btn btn-secondary btn-full" data-action="clear-cache" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.4);">
@@ -1736,11 +1727,10 @@
     </div>
   </div>
 
-  <!-- Scripts: Initial Data -> Parser Engine -> Notes Module -> App Controller -->
-  <script src="./initial_data.js?v=20261208e"></script>
-  <script src="./parser.js?v=20261208e"></script>
+  <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
+  <script src="./initial_data.js?v=6.9.8"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=20261207i"></script>
-  <script src="./app.js?v=20261208e"></script>
+  <script src="./notes_module.js?v=6.9.8"></script>
+  <script src="./app.js?v=6.9.8"></script>
 </body>
 </html>

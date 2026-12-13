@@ -1,0 +1,134 @@
+{
+  "version": "6.9.8",
+  "build_number": 69800,
+  "chunks": [
+    {
+      "id": "gk_geography",
+      "section": "rajasthan_gk",
+      "key": "geography",
+      "file": "data/gk_geography.json",
+      "sizeKB": 2229,
+      "questionCount": 3120
+    },
+    {
+      "id": "gk_history",
+      "section": "rajasthan_gk",
+      "key": "history",
+      "file": "data/gk_history.json",
+      "sizeKB": 2348,
+      "questionCount": 3008
+    },
+    {
+      "id": "gk_art_culture",
+      "section": "rajasthan_gk",
+      "key": "art_culture",
+      "file": "data/gk_art_culture.json",
+      "sizeKB": 1834,
+      "questionCount": 2284
+    },
+    {
+      "id": "gk_polity",
+      "section": "rajasthan_gk",
+      "key": "polity",
+      "file": "data/gk_polity.json",
+      "sizeKB": 308,
+      "questionCount": 366
+    },
+    {
+      "id": "gk_computer",
+      "section": "rajasthan_gk",
+      "key": "computer",
+      "file": "data/gk_computer.json",
+      "sizeKB": 414,
+      "questionCount": 440
+    },
+    {
+      "id": "gk_science",
+      "section": "rajasthan_gk",
+      "key": "science",
+      "file": "data/gk_science.json",
+      "sizeKB": 439,
+      "questionCount": 636
+    },
+    {
+      "id": "lsa_anatomy",
+      "section": "lsa_subjects",
+      "key": "anatomy",
+      "file": "data/lsa_anatomy.json",
+      "sizeKB": 730,
+      "questionCount": 884
+    },
+    {
+      "id": "lsa_physiology",
+      "section": "lsa_subjects",
+      "key": "physiology",
+      "file": "data/lsa_physiology.json",
+      "sizeKB": 6,
+      "questionCount": 9
+    },
+    {
+      "id": "lsa_management",
+      "section": "lsa_subjects",
+      "key": "management",
+      "file": "data/lsa_management.json",
+      "sizeKB": 698,
+      "questionCount": 963
+    },
+    {
+      "id": "lsa_breeding",
+      "section": "lsa_subjects",
+      "key": "breeding",
+      "file": "data/lsa_breeding.json",
+      "sizeKB": 689,
+      "questionCount": 846
+    },
+    {
+      "id": "lsa_nutrition",
+      "section": "lsa_subjects",
+      "key": "nutrition",
+      "file": "data/lsa_nutrition.json",
+      "sizeKB": 680,
+      "questionCount": 795
+    },
+    {
+      "id": "lsa_pharmacology",
+      "section": "lsa_subjects",
+      "key": "pharmacology",
+      "file": "data/lsa_pharmacology.json",
+      "sizeKB": 1016,
+      "questionCount": 922
+    },
+    {
+      "id": "lsa_extension",
+      "section": "lsa_subjects",
+      "key": "extension",
+      "file": "data/lsa_extension.json",
+      "sizeKB": 838,
+      "questionCount": 718
+    },
+    {
+      "id": "lsa_medicine",
+      "section": "lsa_subjects",
+      "key": "medicine",
+      "file": "data/lsa_medicine.json",
+      "sizeKB": 1086,
+      "questionCount": 979
+    },
+    {
+      "id": "lsa_surgery",
+      "section": "lsa_subjects",
+      "key": "surgery",
+      "file": "data/lsa_surgery.json",
+      "sizeKB": 807,
+      "questionCount": 685
+    },
+    {
+      "id": "lsa_gynaecology",
+      "section": "lsa_subjects",
+      "key": "gynaecology",
+      "file": "data/lsa_gynaecology.json",
+      "sizeKB": 1290,
+      "questionCount": 1071
+    }
+  ]
+}

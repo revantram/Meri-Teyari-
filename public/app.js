@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.7';
-  const APP_BUILD_CODE = 69700;
+  const APP_VERSION = '6.9.8';
+  const APP_BUILD_CODE = 69800;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -327,7 +327,7 @@
         return;
       }
       if (this._saveTimer) clearTimeout(this._saveTimer);
-      // Coalesce rapid option clicks into a single idle write (~900ms) so tapping options has 0ms lag
+      // Coalesce rapid option clicks into a single idle write (~1800ms) so tapping options has 0ms lag
       this._saveTimer = setTimeout(() => {
         this._saveTimer = null;
         const runWrite = () => {
@@ -335,16 +335,41 @@
           this.saveSnapshotNow();
         };
         if (typeof requestIdleCallback === 'function') {
-          this._idleId = requestIdleCallback(runWrite, { timeout: 1500 });
+          this._idleId = requestIdleCallback(runWrite, { timeout: 2200 });
         } else {
           runWrite();
         }
-      }, 900);
+      }, 1800);
+    },
+
+    _lastWrittenMap: {},
+
+    _writeLocalIfChanged(key, obj) {
+      try {
+        const str = JSON.stringify(obj);
+        if (this._lastWrittenMap[key] === str) return false;
+        localStorage.setItem(key, str);
+        this._lastWrittenMap[key] = str;
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
 
     saveSnapshotNow() {
       const snap = this.buildSnapshot();
-      // Tier 1: Android Native internal file (atomic write, immune to localStorage limits)
+      // Tier 2: Dirty-checked localStorage (only serializes/writes keys that actually changed!)
+      let anyChanged = false;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.PRACTICE_ANSWERS, snap.practiceAnswers)) anyChanged = true;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.USER_STATS, snap.userStats)) anyChanged = true;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.VAULT, snap.wrongVault)) anyChanged = true;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.BOOKMARKS, snap.bookmarks)) anyChanged = true;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.MASTERY, snap.masteryStats)) anyChanged = true;
+      if (this._writeLocalIfChanged(STORAGE_KEYS.RAPID_FIRE_HISTORY, snap.rapidFireHistory)) anyChanged = true;
+
+      if (!anyChanged && Object.keys(this._lastWrittenMap).length > 0) return;
+
+      // Tier 1: Android Native internal file (only when data actually changed)
       try {
         const bridge = getNativeAndroidBridge();
         if (bridge && typeof bridge.saveStudyProgress === 'function') {
@@ -352,15 +377,7 @@
         }
       } catch (e) {}
 
-      // Tier 2: localStorage (now free of 15MB DB bloat)
-      try { localStorage.setItem(STORAGE_KEYS.PRACTICE_ANSWERS, JSON.stringify(snap.practiceAnswers)); } catch (e) {}
-      try { localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(snap.userStats)); } catch (e) {}
-      try { localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(snap.wrongVault)); } catch (e) {}
-      try { localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(snap.bookmarks)); } catch (e) {}
-      try { localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(snap.masteryStats)); } catch (e) {}
-      try { localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(snap.rapidFireHistory)); } catch (e) {}
-
-      // Tier 3: IndexedDB backup
+      // Tier 3: Async IndexedDB backup
       this._openIdb().then((db) => {
         if (!db) return;
         try {
@@ -423,7 +440,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.9.7',
+        schemaVersion: '6.9.8',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -498,6 +515,303 @@
       }
     }
   };
+
+  // =========================================================================
+  // MODULAR STATIC QUESTION BANK CACHE (First-Open IndexedDB Cache + Instant On-Demand Load)
+  // Keeps startup bundle tiny (~3.3MB instead of 19MB) and caches GK/LSA once permanently!
+  // =========================================================================
+  const MT_StaticCache = {
+    DB_NAME: 'mt_static_bank_v1',
+    STORE_NAME: 'chunks',
+    CACHE_VER_KEY: 'mt_static_cache_ver',
+    _inflight: {},
+    _warming: false,
+
+    _openIdb() {
+      return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        try {
+          const req = indexedDB.open(this.DB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+              db.createObjectStore(this.STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    },
+
+    async _getFromIdb(chunkId) {
+      const db = await this._openIdb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(this.STORE_NAME, 'readonly');
+          const req = tx.objectStore(this.STORE_NAME).get(chunkId);
+          req.onsuccess = () => {
+            const val = req.result;
+            db.close();
+            if (val && val.version === APP_VERSION && val.data) resolve(val.data);
+            else resolve(null);
+          };
+          req.onerror = () => { db.close(); resolve(null); };
+        } catch (e) {
+          try { db.close(); } catch (_) {}
+          resolve(null);
+        }
+      });
+    },
+
+    async _putToIdb(chunkId, data) {
+      const db = await this._openIdb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(this.STORE_NAME, 'readwrite');
+          tx.objectStore(this.STORE_NAME).put({ version: APP_VERSION, savedAt: Date.now(), data }, chunkId);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        } catch (e) {
+          try { db.close(); } catch (_) {}
+          resolve();
+        }
+      });
+    },
+
+    async _fetchLocalJson(relPath) {
+      const url = relPath.startsWith('./') || relPath.startsWith('/') ? relPath : `./${relPath}`;
+      const isFileProto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:');
+      if (!isFileProto && typeof fetch === 'function') {
+        try {
+          const res = await fetch(url, { cache: 'default' });
+          if (res && res.ok) return await res.json();
+        } catch (_) {}
+      }
+      return new Promise((resolve, reject) => {
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          xhr.onload = () => {
+            if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText)) {
+              try { resolve(JSON.parse(xhr.responseText)); } catch (err) { reject(err); }
+            } else {
+              reject(new Error(`HTTP ${xhr.status} for ${url}`));
+            }
+          };
+          xhr.onerror = () => reject(new Error(`XHR failed for ${url}`));
+          xhr.send();
+        } catch (e) {
+          reject(e);
+        }
+      });
+    },
+
+    _isSubjectHydrated(subj) {
+      if (!subj || typeof subj !== 'object') return false;
+      if (!subj._lazy) return true;
+      if (Array.isArray(subj.chapters) && subj.chapters.length > 0) {
+        return subj.chapters.some(ch => Array.isArray(ch.questions) && ch.questions.length > 0);
+      }
+      return false;
+    },
+
+    async ensureSubjectLoaded(section, key, bypassCache = false) {
+      if (!AppState.db) return null;
+      let target = null;
+      if (section === 'science') {
+        target = AppState.db.rajasthan_gk?.science || AppState.db.science;
+        section = 'rajasthan_gk';
+        key = 'science';
+      } else {
+        target = AppState.db[section] && AppState.db[section][key];
+      }
+      if (!target) return null;
+      if (!bypassCache && this._isSubjectHydrated(target)) return target;
+
+      const chunkId = target._chunkId || ((section === 'lsa_subjects' ? 'lsa_' : 'gk_') + key);
+      const chunkFile = target._chunkFile || `data/${chunkId}.json`;
+
+      if (!bypassCache && this._inflight[chunkId]) {
+        await this._inflight[chunkId];
+        return AppState.db[section] && AppState.db[section][key];
+      }
+
+      const loadPromise = (async () => {
+        try {
+          let data = bypassCache ? null : await this._getFromIdb(chunkId);
+          if (!data) {
+            data = await this._fetchLocalJson(chunkFile);
+            if (data) {
+              // Persist into IndexedDB silently in background so future opens never re-fetch
+              this._putToIdb(chunkId, data).catch(() => {});
+            }
+          }
+          if (data && typeof data === 'object') {
+            data._lazy = false;
+            data._chunkId = chunkId;
+            data._chunkFile = chunkFile;
+            if (!AppState.db[section]) AppState.db[section] = {};
+            AppState.db[section][key] = data;
+            if (section === 'rajasthan_gk' && key === 'science') {
+              AppState.db.science = data;
+            }
+          }
+        } catch (err) {
+          console.warn('[StaticCache] Load failed for', chunkId, err && err.message);
+        } finally {
+          delete this._inflight[chunkId];
+        }
+      })();
+
+      this._inflight[chunkId] = loadPromise;
+      await loadPromise;
+      return AppState.db[section] && AppState.db[section][key];
+    },
+
+    async ensureSectionSubjectsLoaded(section, keys) {
+      const list = Array.isArray(keys) ? keys : Object.keys((AppState.db && AppState.db[section]) || {});
+      const pending = list.filter(k => {
+        const s = AppState.db && AppState.db[section] && AppState.db[section][k];
+        return s && !this._isSubjectHydrated(s);
+      });
+      if (pending.length === 0) return;
+      await Promise.all(pending.map(k => this.ensureSubjectLoaded(section, k)));
+    },
+
+    async warmCacheOnceInBackground() {
+      if (this._warming) return;
+      try {
+        if (localStorage.getItem(this.CACHE_VER_KEY) === APP_VERSION) return;
+      } catch (_) {}
+      this._warming = true;
+      try {
+        const manifest = await this._fetchLocalJson('data/manifest.json');
+        const chunks = (manifest && Array.isArray(manifest.chunks)) ? manifest.chunks : [];
+        for (let i = 0; i < chunks.length; i++) {
+          const item = chunks[i];
+          if (!item || !item.id || !item.file) continue;
+          const existing = await this._getFromIdb(item.id);
+          if (!existing) {
+            try {
+              const data = await this._fetchLocalJson(item.file);
+              if (data) await this._putToIdb(item.id, data);
+            } catch (_) {}
+            // Yield between chunks so UI/scrolling stays 100% silky smooth
+            await new Promise(r => setTimeout(r, 180));
+          }
+        }
+        try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
+      } catch (err) {
+        console.warn('[StaticCache] Background warm notice:', err && err.message);
+      } finally {
+        this._warming = false;
+      }
+    },
+
+    async clearAndRefreshAll() {
+      try { localStorage.removeItem(this.CACHE_VER_KEY); } catch (_) {}
+      try {
+        const db = await this._openIdb();
+        if (db) {
+          await new Promise((resolve) => {
+            try {
+              const tx = db.transaction(this.STORE_NAME, 'readwrite');
+              tx.objectStore(this.STORE_NAME).clear();
+              tx.oncomplete = () => { db.close(); resolve(); };
+              tx.onerror = () => { db.close(); resolve(); };
+            } catch (_) { try { db.close(); } catch (__) {} resolve(); }
+          });
+        }
+      } catch (_) {}
+
+      // Reload static manifest into fresh cache cleanly
+      try {
+        const manifest = await this._fetchLocalJson('data/manifest.json');
+        const chunks = (manifest && Array.isArray(manifest.chunks)) ? manifest.chunks : [];
+        for (let i = 0; i < chunks.length; i++) {
+          const item = chunks[i];
+          if (!item || !item.id || !item.file) continue;
+          try {
+            const data = await this._fetchLocalJson(item.file);
+            if (data) {
+              await this._putToIdb(item.id, data);
+              // If already open in memory, update live copy too
+              if (AppState.db && AppState.db[item.section] && AppState.db[item.section][item.key] && !AppState.db[item.section][item.key]._lazy) {
+                data._lazy = false;
+                data._chunkId = item.id;
+                data._chunkFile = item.file;
+                AppState.db[item.section][item.key] = data;
+              }
+            }
+          } catch (_) {}
+        }
+        try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
+      } catch (_) {}
+    }
+  };
+
+  // On-demand parser.js loader (saves 463 KB synchronous JS parse on app startup!)
+  let _parserLoadPromise = null;
+  function ensureParserLoaded() {
+    if (window.TaiyariParser || window.DocParser) return Promise.resolve(true);
+    if (_parserLoadPromise) return _parserLoadPromise;
+    _parserLoadPromise = new Promise((resolve) => {
+      try {
+        const s = document.createElement('script');
+        s.src = './parser.js?v=' + APP_VERSION;
+        s.async = true;
+        s.onload = () => resolve(Boolean(window.TaiyariParser || window.DocParser));
+        s.onerror = () => { _parserLoadPromise = null; resolve(false); };
+        document.head.appendChild(s);
+      } catch (_) {
+        _parserLoadPromise = null;
+        resolve(false);
+      }
+    });
+    return _parserLoadPromise;
+  }
+
+  // Daily Rate-Limited Auto-Sync Budget (Max 4 automatic syncs/day, min 4 hours apart)
+  const CA_AUTO_SYNC_META_KEY = 'mt_ca_auto_sync_meta_v1';
+  const CA_AUTO_SYNC_MIN_GAP_MS = 4 * 60 * 60 * 1000; // 4 hours
+  const CA_AUTO_SYNC_MAX_PER_DAY = 4;
+
+  function canRunAutoCaSyncNow() {
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const raw = JSON.parse(localStorage.getItem(CA_AUTO_SYNC_META_KEY) || 'null');
+      if (!raw || raw.date !== todayStr) return true;
+      if ((raw.count || 0) >= CA_AUTO_SYNC_MAX_PER_DAY) return false;
+      if (raw.lastTs && (Date.now() - raw.lastTs) < CA_AUTO_SYNC_MIN_GAP_MS) return false;
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function recordAutoCaSyncCompleted() {
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const raw = JSON.parse(localStorage.getItem(CA_AUTO_SYNC_META_KEY) || 'null');
+      const count = (raw && raw.date === todayStr) ? ((raw.count || 0) + 1) : 1;
+      localStorage.setItem(CA_AUTO_SYNC_META_KEY, JSON.stringify({
+        date: todayStr,
+        count,
+        lastTs: Date.now()
+      }));
+    } catch (_) {}
+  }
+
+  function getChapterQuestionCount(ch) {
+    if (!ch) return 0;
+    if (Array.isArray(ch.questions) && ch.questions.length > 0) return ch.questions.length;
+    return Number(ch.question_count || 0);
+  }
 
   function deriveDisplayNameFromEmail(email) {
     const prefix = String(email || '').split('@')[0] || 'विद्यार्थी';
@@ -1287,12 +1601,16 @@ function init() {
         flushNow();
       } else {
         resumeAppTimers();
-        // Auto-refresh Current Affairs in background when returning to the app
-        autoSyncCurrentAffairsInBackground(false);
+        // Rate-limited auto-sync: runs ONLY if >= 4 hours elapsed and < 4 times today (never every 30s!)
+        if (canRunAutoCaSyncNow()) {
+          setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1200);
+        }
       }
     });
     window.addEventListener('online', () => {
-      autoSyncCurrentAffairsInBackground(true);
+      if (canRunAutoCaSyncNow()) {
+        setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1500);
+      }
     });
     window.addEventListener('pagehide', () => {
       pauseAppTimers();
@@ -1345,8 +1663,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.7');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.7');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.8');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.8');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -1422,44 +1740,27 @@ function init() {
     }
   }
 
-  // Minimal iOS Liquid Glass Startup Sync Overlay (Fast 3s cap — any heavier doc scan continues 100% silently in background with zero popups)
+  // Zero-Blocking Instant Startup: no waiting splash screen; local IndexedDB hydrates immediately,
+  // first-time static bank warms silently in background, and CA auto-sync respects the 4x/day budget!
   async function runColdStartBlockingSync() {
     if (_hasRunColdStartSyncOverlay) return;
     _hasRunColdStartSyncOverlay = true;
 
     const overlay = document.getElementById('view-startup-sync-overlay');
-    const statusEl = document.getElementById('startup-sync-status-text');
-    const setStatusText = (txt) => {
-      if (statusEl) statusEl.textContent = txt;
-    };
-
-    const startTs = Date.now();
-    showColdStartSyncOverlayImmediate();
+    if (overlay) {
+      overlay.style.display = 'none';
+      overlay.classList.remove('is-fading-out');
+      document.body.classList.remove('startup-sync-blocking');
+    }
 
     try {
-      // 1. Finish local IndexedDB hydration quickly (fast & works offline)
       if (_coldStartLocalHydratePromise) {
         await Promise.race([
           _coldStartLocalHydratePromise.catch(() => {}),
-          new Promise(resolve => setTimeout(resolve, 1200))
+          new Promise(resolve => setTimeout(resolve, 600))
         ]);
       }
 
-      // 2. If online, kick off fresh Google Docs sync in parallel and wait AT MOST 3000ms so startup stays snappy;
-      //    if a heavy doc is still downloading/parsing, it seamlessly finishes silently in the background with ZERO popups!
-      const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
-      if (isOnline) {
-        const syncTasks = Promise.allSettled([
-          autoSyncCurrentAffairsInBackground(true, { silent: true }),
-          fetchAndSyncSpecialInfo(false)
-        ]);
-        await Promise.race([
-          syncTasks,
-          new Promise(resolve => setTimeout(resolve, 3000))
-        ]);
-      }
-
-      // 3. Re-render active dashboard silently underneath the frosted glass
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
       const isSubPageOpen = Boolean(
@@ -1470,23 +1771,20 @@ function init() {
       }
       if (typeof updateTestStripScore === 'function') updateTestStripScore();
 
-      const minCalmMs = isOnline ? 450 : 300;
-      const elapsed = Date.now() - startTs;
-      if (elapsed < minCalmMs) {
-        await new Promise(resolve => setTimeout(resolve, minCalmMs - elapsed));
+      // 1. First-time static cache warming (runs ONCE per app version in gentle idle chunks, never again!)
+      setTimeout(() => {
+        MT_StaticCache.warmCacheOnceInBackground();
+      }, 2200);
+
+      // 2. Rate-limited CA sync (max 4x/day, min 4h gap) delayed after UI settles so startup is 100% lag-free
+      const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+      if (isOnline && canRunAutoCaSyncNow()) {
+        setTimeout(() => {
+          autoSyncCurrentAffairsInBackground(false, { silent: true });
+        }, 2800);
       }
     } catch (err) {
-      console.warn('[ColdStartSync] Fallback unlock:', err);
-    } finally {
-      if (overlay) {
-        setStatusText('लगभग तैयार...');
-        await new Promise(resolve => setTimeout(resolve, 260));
-        overlay.classList.add('is-fading-out');
-        await new Promise(resolve => setTimeout(resolve, 380));
-        overlay.style.display = 'none';
-        overlay.classList.remove('is-fading-out');
-        document.body.classList.remove('startup-sync-blocking');
-      }
+      console.warn('[ColdStartSync] Notice:', err);
     }
   }
 
@@ -2292,7 +2590,9 @@ function init() {
   }
 
   function applyTheme(theme) {
-    const normalizedTheme = (theme === 'cream') ? 'parchment' : (theme || 'light');
+    // Only 3 clean high-performance themes: light, dark, oled
+    const allowedThemes = { light: 'light', dark: 'dark', oled: 'oled' };
+    const normalizedTheme = allowedThemes[theme] || 'light';
     AppState.theme = normalizedTheme;
     const isDark = normalizedTheme === 'dark' || normalizedTheme === 'oled';
     document.documentElement.setAttribute('data-theme', normalizedTheme);
@@ -2304,24 +2604,20 @@ function init() {
     if (themeColorMeta) {
       const themeColorMap = {
         oled: '#000000',
-        dark: '#0f172a',
-        parchment: '#F6F0E2',
-        sage: '#f0fdf4',
-        indigo: '#f5f3ff',
-        slate: '#f8fafc',
-        light: '#FDFBF7'
+        dark: '#0b1120',
+        light: '#f8fafc'
       };
-      themeColorMeta.setAttribute('content', themeColorMap[normalizedTheme] || '#FDFBF7');
+      themeColorMeta.setAttribute('content', themeColorMap[normalizedTheme] || '#f8fafc');
     }
 
     try {
       window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme: normalizedTheme, isDark } }));
     } catch (_) {}
 
-    // Update top header quick toggle button icon (Light -> Warm Cream -> True OLED Black)
+    // Update top header quick toggle button icon (Light -> Dark -> OLED)
     const headerToggle = document.getElementById('header-theme-toggle');
     if (headerToggle) {
-      headerToggle.textContent = isDark ? '🌙' : (normalizedTheme === 'parchment' ? '☕' : '☀️');
+      headerToggle.textContent = normalizedTheme === 'oled' ? '🖤' : (normalizedTheme === 'dark' ? '🌙' : '☀️');
     }
 
     // Update active state in theme picker modal & Settings drawer quick switcher
@@ -2577,21 +2873,21 @@ function init() {
 
   async function autoSyncCurrentAffairsInBackground(force = false, options = {}) {
     if (_activeCaSyncPromise) return _activeCaSyncPromise;
-    const now = Date.now();
     if (isAutoSyncing) return;
-    // Only throttle if a previous sync actually succeeded recently; failed attempts may retry immediately
-    if (!force && hasCompletedLiveCaSync && (now - lastAutoSyncTimestamp < 30000)) return;
+    const isManualSync = Boolean(options && options.isManual);
+    // Strict daily budget for automatic background sync (max 4x/day, min 4h gap); manual button always runs immediately!
+    if (!force && !isManualSync && !canRunAutoCaSyncNow()) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-    const isManualSync = Boolean(options && options.isManual);
     isAutoSyncing = true;
-    void fetchAndSyncSpecialInfo(false);
+    void fetchAndSyncSpecialInfo(isManualSync);
     const syncBtn = document.querySelector('[data-action="sync-current-affairs"]');
     if (isManualSync && syncBtn) syncBtn.innerHTML = '🔄 सिंक हो रहा है...';
 
     const syncRunner = (async () => {
       try {
-        console.log('[CA Sync] Initiating silent background sync for Current Affairs...');
+        console.log('[CA Sync] Initiating background sync for Current Affairs...');
+        await ensureParserLoaded();
         const parserObj = (typeof window !== 'undefined' && (window.TaiyariParser || window.DocParser));
         if (!parserObj) return;
         const parser = typeof parserObj === 'function' ? new parserObj() : parserObj;
@@ -2646,6 +2942,7 @@ function init() {
         if (anySucceeded) {
           hasCompletedLiveCaSync = true;
           lastAutoSyncTimestamp = Date.now();
+          recordAutoCaSyncCompleted();
           autoSyncRetryCount = 0;
           if (autoSyncRetryTimer) {
             clearTimeout(autoSyncRetryTimer);
@@ -3546,8 +3843,8 @@ async function downloadAllSelectedBundles() {
     }
 
     handleCalendarDateTap(defaultDate);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    autoSyncCurrentAffairsInBackground(!hasCompletedLiveCaSync);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    autoSyncCurrentAffairsInBackground(false, { silent: true });
   }
 
   function backToCaHub() {
@@ -3698,15 +3995,18 @@ async function downloadAllSelectedBundles() {
 
       if (isLinked) {
         catData.chapters.forEach(c => {
-          if (!c || !Array.isArray(c.questions)) return;
-          c.questions.forEach(q => {
-            if (!q) return;
-            totalQ++;
-            if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
-              attemptedQ++;
-              if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
-            }
-          });
+          if (!c) return;
+          const qLen = getChapterQuestionCount(c);
+          totalQ += qLen;
+          if (Array.isArray(c.questions) && c.questions.length > 0) {
+            c.questions.forEach(q => {
+              if (!q) return;
+              if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
+                attemptedQ++;
+                if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
+              }
+            });
+          }
         });
       }
 
@@ -3752,7 +4052,17 @@ async function downloadAllSelectedBundles() {
     if (detailView) detailView.style.display = 'block';
 
     renderGkSubjectDetail(subcatId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+
+    // Silently hydrate this single subject from IndexedDB/local cache in background for instant chapter opens
+    const subjObj = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[subcatId];
+    if (subjObj && subjObj._lazy) {
+      MT_StaticCache.ensureSubjectLoaded('rajasthan_gk', subcatId).then(() => {
+        if (AppState.isInsideGkDetail && AppState.activeGkSubcategory === subcatId) {
+          renderGkSubjectDetail(subcatId);
+        }
+      });
+    }
   }
 
   function closeGkSubjectDetail() {
@@ -3797,14 +4107,14 @@ async function downloadAllSelectedBundles() {
       if (emptyState) emptyState.style.display = 'none';
       listContainer.style.display = 'block';
 
-      const totalPoolQ = catData.chapters.reduce((acc, c) => acc + (c.questions ? c.questions.length : 0), 0);
+      const totalPoolQ = catData.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
       if (descEl) descEl.textContent = `कुल ${totalPoolQ} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
 
       let html = '';
       catData.chapters.forEach((ch, idx) => {
-        const totalQ = ch.questions ? ch.questions.length : 0;
-        const attempted = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
-        const correct = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+        const totalQ = getChapterQuestionCount(ch);
+        const attempted = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
+        const correct = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
         const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
 
         let statusBadge = '';
@@ -3858,15 +4168,17 @@ async function downloadAllSelectedBundles() {
       let correctQ = 0;
       if (isLinked) {
         subj.chapters.forEach(c => {
-          if (!c || !Array.isArray(c.questions)) return;
-          c.questions.forEach(q => {
-            if (!q) return;
-            totalQ++;
-            if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
-              attemptedQ++;
-              if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
-            }
-          });
+          if (!c) return;
+          totalQ += getChapterQuestionCount(c);
+          if (Array.isArray(c.questions) && c.questions.length > 0) {
+            c.questions.forEach(q => {
+              if (!q) return;
+              if (q.id && AppState.practiceAnswers && AppState.practiceAnswers[q.id] !== undefined) {
+                attemptedQ++;
+                if (AppState.practiceAnswers[q.id] === q.correct_index) correctQ++;
+              }
+            });
+          }
         });
       }
       const percent = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
@@ -3935,7 +4247,16 @@ async function downloadAllSelectedBundles() {
     if (detailView) detailView.style.display = 'block';
 
     renderSubjectDetailView(subjId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+
+    // Silently hydrate this single LSA subject from IndexedDB/local cache for instant chapter open
+    if (subj._lazy) {
+      MT_StaticCache.ensureSubjectLoaded('lsa_subjects', subjId).then(() => {
+        if (AppState.isInsideSubjectDetail && AppState.activeSubjectId === subjId) {
+          renderSubjectDetailView(subjId);
+        }
+      });
+    }
   }
 
   function closeSubjectDetail() {
@@ -3976,16 +4297,16 @@ async function downloadAllSelectedBundles() {
     if (emptyState) emptyState.style.display = 'none';
     listContainer.style.display = 'block';
 
-    const totalQCount = subj.chapters.reduce((acc, c) => acc + (c.questions ? c.questions.length : 0), 0);
+    const totalQCount = subj.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
     if (titleEl) titleEl.textContent = subj.title;
     if (badgeEl) badgeEl.textContent = `${subj.chapters.length} अध्याय • ${totalQCount} प्रश्न`;
     if (descEl) descEl.textContent = `कुल ${totalQCount} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
 
     let html = '';
     subj.chapters.forEach((ch, idx) => {
-      const totalQ = ch.questions ? ch.questions.length : 0;
-      const attempted = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
-      const correct = ch.questions ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+      const totalQ = getChapterQuestionCount(ch);
+      const attempted = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
+      const correct = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
       const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
 
       let statusBadge = '';
@@ -6502,6 +6823,9 @@ async function downloadAllSelectedBundles() {
 
   async function fetchAndSyncSpecialInfo(isManual = false) {
     if (_specialInfoSyncInFlight && !isManual) return _specialInfoSyncInFlight;
+    if (!isManual && specialInfoState.data.updatedAt && (Date.now() - specialInfoState.data.updatedAt) < CA_AUTO_SYNC_MIN_GAP_MS) {
+      return;
+    }
     const statusEl = document.getElementById('special-info-sync-status');
     const btnEl = document.getElementById('btn-refresh-special-info');
     if (isManual && btnEl) btnEl.textContent = '⏳ सिंक...';
@@ -7104,12 +7428,13 @@ async function downloadAllSelectedBundles() {
     if (availBadge) availBadge.textContent = `${totalPool} प्रश्न उपलब्ध`;
   }
 
-  function startCustomTest() {
+  async function startCustomTest() {
     const validKeys = Array.from(customTestState.selectedKeys).filter(k => GK_CORE_SUBJECT_KEYS.includes(k));
     if (validKeys.length === 0) {
       showToast('⚠️ कृपया कम से कम 1 GK विषय चुनें!');
       return;
     }
+    await MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', validKeys);
 
     const buckets = [];
     const selectedNames = [];
@@ -7216,8 +7541,9 @@ async function downloadAllSelectedBundles() {
     return selected;
   }
 
-  function startGkRapidFire(questionCount = 20) {
+  async function startGkRapidFire(questionCount = 20) {
     const safeCount = questionCount === 50 ? 50 : 20;
+    await MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', GK_CORE_SUBJECT_KEYS);
     const buckets = [];
 
     // Pull question buckets STRICTLY from the 6 core GK subjects (no CA, no LSA) without copying 10,000+ refs
@@ -7272,8 +7598,9 @@ async function downloadAllSelectedBundles() {
     'gynaecology'
   ];
 
-  function startLsaRapidFire(questionCount = 20) {
+  async function startLsaRapidFire(questionCount = 20) {
     const safeCount = questionCount === 50 ? 50 : 20;
+    await MT_StaticCache.ensureSectionSubjectsLoaded('lsa_subjects', LSA_CORE_SUBJECT_KEYS);
     const db = AppState.db || {};
     const lsaSubjects = db.lsa_subjects || {};
     const buckets = [];
@@ -7788,9 +8115,19 @@ async function downloadAllSelectedBundles() {
   // Legacy duplicate updater removed — unified updater lives in checkForAppUpdates() below.
 
   // ================= DAILY MIX / RAPID-FIRE REVISION =================
-  function startRapidFireMix(questionCount = 10) {
+  async function startRapidFireMix(questionCount = 10) {
     const buckets = [];
     const prefs = AppState.rapidFirePrefs || DEFAULT_RAPID_FIRE_SUBJECTS;
+
+    // Ensure only the user's selected static GK/LSA subjects are hydrated from local IndexedDB cache
+    const gkNeed = ['geography', 'history', 'art_culture', 'polity', 'science', 'computer'].filter(k => prefs[k]);
+    const lsaNeed = prefs.lsa_master
+      ? ['anatomy', 'physiology', 'management', 'breeding', 'nutrition', 'pharmacology', 'extension', 'medicine', 'surgery', 'gynaecology'].filter(k => prefs[`lsa_${k}`])
+      : [];
+    await Promise.all([
+      gkNeed.length ? MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', gkNeed) : Promise.resolve(),
+      lsaNeed.length ? MT_StaticCache.ensureSectionSubjectsLoaded('lsa_subjects', lsaNeed) : Promise.resolve()
+    ]);
 
     // 1. Current Affairs
     if (prefs.national_ca && AppState.db.national_ca?.dates) {
@@ -8124,17 +8461,17 @@ async function downloadAllSelectedBundles() {
     if (AppState.db.rajasthan_ca && AppState.db.rajasthan_ca.dates) {
       Object.values(AppState.db.rajasthan_ca.dates).forEach(d => total += d.questions.length);
     }
-    ['geography', 'art_culture', 'history', 'polity'].forEach(k => {
-      const cat = AppState.db.rajasthan_gk[k];
-      if (cat && cat.chapters) cat.chapters.forEach(c => total += c.questions.length);
+    ['geography', 'art_culture', 'history', 'polity', 'computer', 'science'].forEach(k => {
+      const cat = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[k];
+      if (cat && cat.chapters) cat.chapters.forEach(c => total += getChapterQuestionCount(c));
     });
     if (AppState.db.lsa_subjects) {
       Object.values(AppState.db.lsa_subjects).forEach(s => {
-        if (s.chapters) s.chapters.forEach(c => total += c.questions.length);
+        if (s && s.chapters) s.chapters.forEach(c => total += getChapterQuestionCount(c));
       });
     }
 
-    if (qCountEl) qCountEl.textContent = `${total} MCQs`;
+    if (qCountEl) qCountEl.textContent = `${total.toLocaleString('en-IN')} MCQs`;
 
     // Estimate localStorage usage
     let bytes = 0;
@@ -9703,17 +10040,22 @@ async function downloadAllSelectedBundles() {
       case 'open-subject-chapter': {
         const subjId = el.getAttribute('data-subject-id');
         const chId = el.getAttribute('data-chapter-id');
-        const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
-        const ch = subj && subj.chapters ? subj.chapters.find(c => c.id === chId) : null;
-        if (ch && ch.questions) {
-          openQuizWorkspace({
-            type: subjId === 'computer' ? 'computer' : 'subject',
-            subCategory: subjId,
-            chapterId: chId,
-            title: `${ch.title}`,
-            questions: ch.questions
-          });
-        }
+        (async () => {
+          await MT_StaticCache.ensureSubjectLoaded('lsa_subjects', subjId);
+          const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
+          const ch = subj && subj.chapters ? subj.chapters.find(c => c.id === chId) : null;
+          if (ch && Array.isArray(ch.questions) && ch.questions.length > 0) {
+            openQuizWorkspace({
+              type: subjId === 'computer' ? 'computer' : 'subject',
+              subCategory: subjId,
+              chapterId: chId,
+              title: `${ch.title}`,
+              questions: ch.questions
+            });
+          } else {
+            showToast('⚠️ अध्याय लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+          }
+        })();
         break;
       }
       case 'trigger-install-apk': {
@@ -9927,8 +10269,8 @@ async function downloadAllSelectedBundles() {
       case 'quick-toggle-theme': {
         const nextTheme =
           AppState.theme === 'light'
-            ? 'parchment'
-            : (AppState.theme === 'parchment' ? 'oled' : 'light');
+            ? 'dark'
+            : (AppState.theme === 'dark' ? 'oled' : 'light');
         applyTheme(nextTheme);
         break;
       }
@@ -10043,6 +10385,17 @@ async function downloadAllSelectedBundles() {
       }
       case 'import-backup-json': {
         document.getElementById('import-file-input').click();
+        break;
+      }
+      case 'force-reload-all-data': {
+        (async () => {
+          showToast('🔄 पूरा डेटा कैश और करंट अफेयर्स रिफ्रेश हो रहे हैं...');
+          await MT_StaticCache.clearAndRefreshAll();
+          await autoSyncCurrentAffairsInBackground(true, { isManual: true });
+          if (typeof updateStorageStatsUI === 'function') updateStorageStatsUI();
+          if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
+          showToast('✅ पूरा ऑफलाइन डेटा और करंट अफेयर्स सफलतापूर्वक रिफ्रेश हो गए!');
+        })();
         break;
       }
       case 'clear-cache': {
@@ -10597,10 +10950,14 @@ async function downloadAllSelectedBundles() {
     }
   }
 
-  function openGkChapterWorkspace(subcat, chId) {
-    const cat = AppState.db.rajasthan_gk[subcat];
-    const ch = cat.chapters.find(c => c.id === chId);
-    if (!ch) return;
+  async function openGkChapterWorkspace(subcat, chId) {
+    await MT_StaticCache.ensureSubjectLoaded('rajasthan_gk', subcat);
+    const cat = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[subcat];
+    const ch = cat && Array.isArray(cat.chapters) ? cat.chapters.find(c => c.id === chId) : null;
+    if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) {
+      showToast('⚠️ अध्याय लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+      return;
+    }
 
     openQuizWorkspace({
       type: 'gk',
@@ -10782,6 +11139,7 @@ async function downloadAllSelectedBundles() {
     syncStatusEl.innerHTML = `🔄 सामग्री लोड और प्रोसेस की जा रही है...`;
 
     try {
+      await ensureParserLoaded();
       let content = rawText;
       if (!content && docUrl) {
         content = await window.TaiyariParser.fetchGoogleDocText(docUrl);
@@ -10964,6 +11322,7 @@ async function downloadAllSelectedBundles() {
     if (btn) btn.innerHTML = `🔄 सिंक हो रहा है...`;
 
     try {
+      await ensureParserLoaded();
       const text = await window.TaiyariParser.fetchGoogleDocText(docUrl);
       
       const existingMap = {};
