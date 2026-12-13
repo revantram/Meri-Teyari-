@@ -663,10 +663,11 @@ public class NativeFirebaseBridge {
         }
         final FirebaseUser user = mAuth.getCurrentUser();
         final String email = user.getEmail() != null ? user.getEmail().trim() : "";
+        final String uid = user.getUid();
         final boolean isAdmin = BuildConfig.BOOTSTRAP_ADMIN_EMAIL.equalsIgnoreCase(email);
         final com.google.firebase.firestore.Query lbQuery = isAdmin
             ? mDb.collection("leaderboard").limit(200)
-            : mDb.collection("leaderboard").whereEqualTo("isPublic", true).limit(200);
+            : mDb.collection("leaderboard").whereEqualTo("uid", uid).limit(1);
 
         lbQuery.get(Source.SERVER).addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
             @Override

@@ -241,8 +241,8 @@ service cloud.firestore {
     // COLLECTION 2: /leaderboard/{userId} (Public Non-PII Split Collection)
     // =========================================================================
     match /leaderboard/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin() || (resource != null && existing().isPublic == true));
-      allow list: if isSignedIn() && (existing().isPublic == true || isBootstrapAdmin());
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrapAdmin());
 
       allow create: if isVerifiedUser()
         && isValidId(userId)

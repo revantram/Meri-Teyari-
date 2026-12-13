@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.3';
-  const APP_BUILD_CODE = 69300;
+  const APP_VERSION = '6.9.4';
+  const APP_BUILD_CODE = 69400;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -6654,16 +6654,21 @@ async function downloadAllSelectedBundles() {
 
     renderRapidFireHistoryUI();
     renderSubjectAccuracyUI();
+    syncDashboardAdminTabsVisibility();
 
     document.querySelectorAll('.dash-tab-btn').forEach(btn => {
       btn.onclick = () => {
+        const tab = btn.getAttribute('data-dash-tab');
+        if (tab !== 'my-stats' && !AppState.isAdminMode) {
+          syncDashboardAdminTabsVisibility();
+          return;
+        }
         document.querySelectorAll('.dash-tab-btn').forEach(b => {
           b.classList.remove('active');
           b.setAttribute('aria-selected', 'false');
         });
         btn.classList.add('active');
         btn.setAttribute('aria-selected', 'true');
-        const tab = btn.getAttribute('data-dash-tab');
         const myStatsView = document.getElementById('dash-view-my-stats');
         const membersView = document.getElementById('dash-view-members');
         if (tab === 'my-stats') {
@@ -6678,9 +6683,41 @@ async function downloadAllSelectedBundles() {
     });
   }
 
+  function syncDashboardAdminTabsVisibility() {
+    const switchBar = document.getElementById('dash-tab-switch-bar');
+    const membersTabBtn = document.getElementById('dash-tab-btn-members')
+      || document.querySelector('.dash-tab-btn[data-dash-tab="members-overview"]');
+    const myStatsTabBtn = document.querySelector('.dash-tab-btn[data-dash-tab="my-stats"]');
+    const myStatsView = document.getElementById('dash-view-my-stats');
+    const membersView = document.getElementById('dash-view-members');
+    const isAdmin = Boolean(AppState.isAdminMode);
+
+    if (switchBar) switchBar.style.display = isAdmin ? '' : 'none';
+    if (membersTabBtn) membersTabBtn.style.display = isAdmin ? '' : 'none';
+
+    if (!isAdmin) {
+      if (myStatsTabBtn) {
+        myStatsTabBtn.classList.add('active');
+        myStatsTabBtn.setAttribute('aria-selected', 'true');
+      }
+      if (membersTabBtn) {
+        membersTabBtn.classList.remove('active');
+        membersTabBtn.setAttribute('aria-selected', 'false');
+      }
+      if (myStatsView) myStatsView.style.display = 'block';
+      if (membersView) membersView.style.display = 'none';
+    }
+  }
+
   function openAdminMembersDashboard(forceRefresh = true) {
     openStudentDashboard(true);
-    const membersTabBtn = document.querySelector('.dash-tab-btn[data-dash-tab="members"]');
+    if (!AppState.isAdminMode) {
+      syncDashboardAdminTabsVisibility();
+      return;
+    }
+    syncDashboardAdminTabsVisibility();
+    const membersTabBtn = document.getElementById('dash-tab-btn-members')
+      || document.querySelector('.dash-tab-btn[data-dash-tab="members-overview"]');
     const myStatsView = document.getElementById('dash-view-my-stats');
     const membersView = document.getElementById('dash-view-members');
     document.querySelectorAll('.dash-tab-btn').forEach(b => {
@@ -7381,6 +7418,11 @@ async function downloadAllSelectedBundles() {
 
   async function loadMembersOverview(forceRefresh = false) {
     const listEl = document.getElementById('dash-members-list-container');
+    if (!AppState.isAdminMode) {
+      syncDashboardAdminTabsVisibility();
+      if (listEl) listEl.innerHTML = '';
+      return;
+    }
     if (!listEl) return;
     listEl.innerHTML = `<div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">सदस्य डेटा लोड हो रहा है...</div>`;
 
@@ -7879,6 +7921,7 @@ async function downloadAllSelectedBundles() {
       if (devPhoneMasked) devPhoneMasked.textContent = '+91 8696****** 🔒';
       if (devAdminControls) devAdminControls.style.display = 'none';
     }
+    syncDashboardAdminTabsVisibility();
   }
 
   function getResolvedAdminProfileCandidate() {

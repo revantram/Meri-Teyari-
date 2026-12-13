@@ -511,7 +511,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.9.3', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('6.9.4', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
@@ -657,11 +657,12 @@ export function subscribeToUserCloudData(
 }
 
 export async function fetchCloudLeaderboard(user?: User | null): Promise<LeaderboardEntry[]> {
+  if (!user) return [];
   const path = 'leaderboard';
   try {
-    const q = user && isUserBootstrapAdmin(user)
+    const q = isUserBootstrapAdmin(user)
       ? query(collection(db, path), limit(200))
-      : query(collection(db, path), where('isPublic', '==', true), limit(200));
+      : query(collection(db, path), where('uid', '==', user.uid), limit(1));
     let snap;
     try {
       snap = await getDocsFromServer(q);
