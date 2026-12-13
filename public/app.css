@@ -8,7 +8,7 @@
   --bg-card: linear-gradient(135deg, rgba(37, 99, 235, 0.055) 0%, rgba(147, 197, 253, 0.04) 52%, rgba(249, 115, 22, 0.035) 100%), rgba(255, 255, 255, 0.72);
   --glass-bg: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(255, 255, 255, 0.66) 100%);
   --glass-bg-subtle: rgba(255, 255, 255, 0.56);
-  --glass-card: linear-gradient(135deg, rgba(37, 99, 235, 0.065) 0%, rgba(129, 140, 248, 0.04) 55%, rgba(249, 115, 22, 0.04) 100%), rgba(255, 255, 255, 0.70);
+  --glass-card: linear-gradient(135deg, rgba(37, 99, 235, 0.055) 0%, rgba(129, 140, 248, 0.035) 55%, rgba(249, 115, 22, 0.03) 100%), rgba(255, 255, 255, 0.96);
   --glass-border: rgba(37, 99, 235, 0.22);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-border-subtle: rgba(37, 99, 235, 0.16);
@@ -17,12 +17,12 @@
   --glass-shadow-sm: 0 5px 16px rgba(30, 58, 138, 0.06), inset 0 1.5px 1px rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(37, 99, 235, 0.06);
 
   /* Unified Floating Liquid Glass Chrome (Header, Rounded Bottom Nav Dock, Mini-Player) */
-  --glass-dock-bg: rgba(255, 255, 255, 0.66);
+  --glass-dock-bg: rgba(255, 255, 255, 0.96);
   --glass-dock-border: rgba(255, 255, 255, 0.86);
   --glass-dock-shadow: 0 12px 34px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 1.5px 1px rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(148, 163, 184, 0.18);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(37, 99, 235, 0.18) 0%, rgba(37, 99, 235, 0.11) 100%);
   --glass-active-pill-border: rgba(37, 99, 235, 0.30);
-  --drawer-bg: rgba(246, 250, 255, 0.88);
+  --drawer-bg: rgba(248, 250, 255, 0.98);
   --drawer-border: rgba(255, 255, 255, 0.84);
 
   --text-main: #0f172a;
@@ -87,7 +87,7 @@
   --bg-card: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.07) 55%, rgba(249, 115, 22, 0.05) 100%), rgba(22, 32, 52, 0.72);
   --glass-bg: linear-gradient(135deg, rgba(59, 130, 246, 0.10) 0%, rgba(22, 32, 52, 0.68) 100%);
   --glass-bg-subtle: rgba(30, 41, 59, 0.50);
-  --glass-card: linear-gradient(135deg, rgba(59, 130, 246, 0.13) 0%, rgba(99, 102, 241, 0.08) 55%, rgba(249, 115, 22, 0.05) 100%), rgba(20, 30, 50, 0.70);
+  --glass-card: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.07) 55%, rgba(249, 115, 22, 0.04) 100%), rgba(18, 28, 48, 0.96);
   --glass-border: rgba(96, 165, 250, 0.28);
   --glass-rim: rgba(255, 255, 255, 0.18);
   --glass-border-subtle: rgba(96, 165, 250, 0.18);
@@ -95,12 +95,12 @@
   --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.44), inset 0 1px 0 var(--glass-specular);
   --glass-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  --glass-dock-bg: rgba(15, 23, 42, 0.66);
+  --glass-dock-bg: rgba(15, 23, 42, 0.96);
   --glass-dock-border: rgba(255, 255, 255, 0.17);
   --glass-dock-shadow: 0 14px 38px rgba(0, 0, 0, 0.58), inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(59, 130, 246, 0.32) 0%, rgba(37, 99, 235, 0.2) 100%);
   --glass-active-pill-border: rgba(96, 165, 250, 0.42);
-  --drawer-bg: rgba(12, 19, 34, 0.86);
+  --drawer-bg: rgba(12, 19, 34, 0.98);
   --drawer-border: rgba(255, 255, 255, 0.15);
 
   --text-main: #f8fafc;
@@ -142,7 +142,7 @@
   --bg-card: linear-gradient(135deg, rgba(59, 130, 246, 0.11) 0%, rgba(99, 102, 241, 0.06) 55%, rgba(249, 115, 22, 0.04) 100%), rgba(12, 16, 24, 0.82);
   --glass-bg: linear-gradient(135deg, rgba(59, 130, 246, 0.09) 0%, rgba(12, 16, 24, 0.78) 100%);
   --glass-bg-subtle: rgba(18, 24, 36, 0.62);
-  --glass-card: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.07) 55%, rgba(249, 115, 22, 0.04) 100%), rgba(12, 16, 24, 0.80);
+  --glass-card: linear-gradient(135deg, rgba(59, 130, 246, 0.11) 0%, rgba(99, 102, 241, 0.06) 55%, rgba(249, 115, 22, 0.04) 100%), rgba(12, 16, 24, 0.97);
   --glass-border: rgba(96, 165, 250, 0.25);
   --glass-rim: rgba(255, 255, 255, 0.15);
   --glass-border-subtle: rgba(96, 165, 250, 0.16);
@@ -150,12 +150,12 @@
   --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.82), inset 0 1px 0 var(--glass-specular);
   --glass-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  --glass-dock-bg: rgba(10, 14, 22, 0.72);
+  --glass-dock-bg: rgba(10, 14, 22, 0.97);
   --glass-dock-border: rgba(255, 255, 255, 0.16);
   --glass-dock-shadow: 0 14px 40px rgba(0, 0, 0, 0.86), inset 0 1px 1px rgba(255, 255, 255, 0.18);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(59, 130, 246, 0.34) 0%, rgba(37, 99, 235, 0.22) 100%);
   --glass-active-pill-border: rgba(96, 165, 250, 0.44);
-  --drawer-bg: rgba(8, 11, 18, 0.88);
+  --drawer-bg: rgba(8, 11, 18, 0.98);
   --drawer-border: rgba(255, 255, 255, 0.14);
 
   --text-main: #f8fafc;
@@ -197,19 +197,19 @@
   --bg-card: linear-gradient(135deg, rgba(22, 163, 74, 0.06) 0%, rgba(14, 165, 233, 0.04) 100%), rgba(255, 255, 255, 0.72);
   --glass-bg: linear-gradient(135deg, rgba(22, 163, 74, 0.05) 0%, rgba(255, 255, 255, 0.68) 100%);
   --glass-bg-subtle: rgba(240, 253, 244, 0.58);
-  --glass-card: linear-gradient(135deg, rgba(22, 163, 74, 0.07) 0%, rgba(14, 165, 233, 0.04) 100%), rgba(255, 255, 255, 0.72);
+  --glass-card: linear-gradient(135deg, rgba(22, 163, 74, 0.06) 0%, rgba(14, 165, 233, 0.035) 100%), rgba(255, 255, 255, 0.96);
   --glass-border: rgba(22, 163, 74, 0.24);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-border-subtle: rgba(22, 163, 74, 0.18);
   --glass-specular: rgba(255, 255, 255, 0.96);
   --glass-shadow: 0 8px 24px rgba(6, 78, 59, 0.07), inset 0 1.5px 1px var(--glass-specular);
   --glass-shadow-sm: 0 4px 14px rgba(6, 78, 59, 0.06), inset 0 1.5px 1px rgba(255, 255, 255, 0.94);
-  --glass-dock-bg: rgba(247, 254, 250, 0.68);
+  --glass-dock-bg: rgba(247, 254, 250, 0.96);
   --glass-dock-border: rgba(255, 255, 255, 0.86);
   --glass-dock-shadow: 0 12px 34px rgba(6, 78, 59, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(22, 163, 74, 0.2) 0%, rgba(22, 163, 74, 0.11) 100%);
   --glass-active-pill-border: rgba(22, 163, 74, 0.32);
-  --drawer-bg: rgba(245, 253, 248, 0.88);
+  --drawer-bg: rgba(245, 253, 248, 0.98);
   --drawer-border: rgba(255, 255, 255, 0.82);
   --text-main: #0f172a;
   --text-secondary: #334155;
@@ -231,19 +231,19 @@
   --bg-card: linear-gradient(135deg, rgba(30, 64, 175, 0.06) 0%, rgba(100, 116, 139, 0.04) 100%), rgba(255, 255, 255, 0.72);
   --glass-bg: linear-gradient(135deg, rgba(30, 64, 175, 0.05) 0%, rgba(255, 255, 255, 0.68) 100%);
   --glass-bg-subtle: rgba(241, 245, 249, 0.56);
-  --glass-card: linear-gradient(135deg, rgba(30, 64, 175, 0.07) 0%, rgba(100, 116, 139, 0.04) 100%), rgba(255, 255, 255, 0.72);
+  --glass-card: linear-gradient(135deg, rgba(30, 64, 175, 0.06) 0%, rgba(100, 116, 139, 0.035) 100%), rgba(255, 255, 255, 0.96);
   --glass-border: rgba(30, 64, 175, 0.22);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-border-subtle: rgba(30, 64, 175, 0.16);
   --glass-specular: rgba(255, 255, 255, 0.96);
   --glass-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1.5px 1px var(--glass-specular);
   --glass-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06), inset 0 1.5px 1px rgba(255, 255, 255, 0.94);
-  --glass-dock-bg: rgba(248, 250, 254, 0.68);
+  --glass-dock-bg: rgba(248, 250, 254, 0.96);
   --glass-dock-border: rgba(255, 255, 255, 0.86);
   --glass-dock-shadow: 0 12px 34px rgba(15, 23, 42, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(30, 64, 175, 0.18) 0%, rgba(30, 64, 175, 0.1) 100%);
   --glass-active-pill-border: rgba(30, 64, 175, 0.3);
-  --drawer-bg: rgba(245, 248, 253, 0.88);
+  --drawer-bg: rgba(245, 248, 253, 0.98);
   --drawer-border: rgba(255, 255, 255, 0.82);
   --text-main: #0f172a;
   --text-secondary: #334155;
@@ -266,19 +266,19 @@
   --bg-card: linear-gradient(135deg, rgba(180, 83, 9, 0.06) 0%, rgba(245, 158, 11, 0.04) 100%), rgba(255, 252, 245, 0.76);
   --glass-bg: linear-gradient(135deg, rgba(180, 83, 9, 0.05) 0%, rgba(255, 252, 245, 0.72) 100%);
   --glass-bg-subtle: rgba(249, 243, 230, 0.62);
-  --glass-card: linear-gradient(135deg, rgba(180, 83, 9, 0.065) 0%, rgba(245, 158, 11, 0.04) 100%), rgba(255, 252, 246, 0.76);
+  --glass-card: linear-gradient(135deg, rgba(180, 83, 9, 0.055) 0%, rgba(245, 158, 11, 0.035) 100%), rgba(255, 252, 246, 0.96);
   --glass-border: rgba(180, 83, 9, 0.22);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-border-subtle: rgba(180, 83, 9, 0.18);
   --glass-specular: rgba(255, 255, 255, 0.96);
   --glass-shadow: 0 8px 24px rgba(41, 33, 24, 0.07), inset 0 1.5px 1px var(--glass-specular);
   --glass-shadow-sm: 0 4px 14px rgba(41, 33, 24, 0.06), inset 0 1.5px 1px rgba(255, 255, 255, 0.94);
-  --glass-dock-bg: rgba(255, 251, 242, 0.7);
+  --glass-dock-bg: rgba(255, 251, 242, 0.96);
   --glass-dock-border: rgba(255, 252, 245, 0.88);
   --glass-dock-shadow: 0 12px 34px rgba(68, 45, 18, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
   --glass-active-pill-bg: linear-gradient(180deg, rgba(180, 83, 9, 0.18) 0%, rgba(180, 83, 9, 0.1) 100%);
   --glass-active-pill-border: rgba(180, 83, 9, 0.3);
-  --drawer-bg: rgba(255, 251, 243, 0.9);
+  --drawer-bg: rgba(255, 251, 243, 0.98);
   --drawer-border: rgba(223, 210, 184, 0.75);
   --text-main: #292118;
   --text-secondary: #4a3f33;
@@ -410,8 +410,6 @@ body {
   top: 0;
   z-index: 1005;
   background: var(--glass-dock-bg);
-  backdrop-filter: blur(16px) saturate(185%);
-  -webkit-backdrop-filter: blur(16px) saturate(185%);
   border-bottom: 1px solid var(--glass-dock-border);
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06), inset 0 -1px 0 var(--glass-specular);
   padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
@@ -568,8 +566,6 @@ body {
 /* iOS 26 Translucent Liquid Glass Card */
 .glass-card {
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   border-radius: var(--radius-lg);
@@ -1046,8 +1042,6 @@ body {
 /* Chapter / Subject List */
 .chapter-item {
   background: var(--glass-card);
-  backdrop-filter: blur(10px) saturate(175%);
-  -webkit-backdrop-filter: blur(10px) saturate(175%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
   border-radius: var(--radius-md);
@@ -1058,10 +1052,9 @@ body {
   justify-content: space-between;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
-  contain: content;
+  contain: layout style;
   content-visibility: auto;
-  contain-intrinsic-size: 0 68px;
-  transform: translateZ(0);
+  contain-intrinsic-size: auto 68px;
 }
 
 .chapter-item:active {
@@ -1881,8 +1874,6 @@ body.modal-open .workspace-container {
 
 .modal-sheet {
   background: var(--drawer-bg, var(--glass-card));
-  backdrop-filter: blur(18px) saturate(185%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
   border: 1px solid var(--glass-dock-border, var(--glass-border));
   border-radius: 28px;
   box-shadow: var(--glass-dock-shadow);
@@ -2061,8 +2052,6 @@ body.drawer-open {
   max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   z-index: 1200;
   background: var(--drawer-bg, rgba(255, 255, 255, 0.86));
-  backdrop-filter: blur(18px) saturate(185%);
-  -webkit-backdrop-filter: blur(18px) saturate(185%);
   border: 1px solid var(--drawer-border, var(--glass-dock-border));
   border-radius: 28px;
   box-shadow: var(--glass-dock-shadow);
@@ -2233,8 +2222,6 @@ body.drawer-open {
   right: max(12px, env(safe-area-inset-right, 0px));
   z-index: 900;
   background: var(--glass-dock-bg);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
   border: 1px solid var(--glass-dock-border);
   border-radius: 30px;
   box-shadow: var(--glass-dock-shadow);
@@ -2829,17 +2816,15 @@ body.drawer-open {
   padding: 18px;
   margin-bottom: 16px;
   position: relative;
-  contain: content;
+  contain: layout style;
   content-visibility: auto;
-  contain-intrinsic-size: 0 250px;
-  transform: translateZ(0);
+  contain-intrinsic-size: auto 250px;
 }
 
 .oneliner-card {
-  contain: content;
+  contain: layout style;
   content-visibility: auto;
-  contain-intrinsic-size: 0 110px;
-  transform: translateZ(0);
+  contain-intrinsic-size: auto 110px;
 }
 
 .bottom-nav-bar {
@@ -2923,8 +2908,6 @@ body.drawer-open {
    ========================================================================= */
 .rapid-fire-card {
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(249, 115, 22, 0.10)), var(--glass-card);
-  backdrop-filter: blur(12px) saturate(185%);
-  -webkit-backdrop-filter: blur(12px) saturate(185%);
   border: 1.5px solid var(--primary-border);
   border-radius: var(--radius-lg);
   padding: 16px;
@@ -3598,8 +3581,6 @@ body {
   box-shadow: 0 4px 20px rgba(37, 99, 235, 0.08);
   position: relative;
   overflow: hidden;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   animation: fadeIn 0.25s ease-out;
 }
 
@@ -3748,8 +3729,6 @@ body {
   border-radius: 24px;
   padding: 32px 24px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 .startup-logo-badge {
@@ -3862,7 +3841,6 @@ body {
   border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 12px;
-  backdrop-filter: blur(10px);
 }
 
 .admin-banner-left {
@@ -3901,8 +3879,6 @@ body {
   height: 64px;
   border-radius: 50%;
   background: var(--glass-dock-bg);
-  backdrop-filter: blur(14px) saturate(180%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
   border: 1px solid var(--glass-dock-border);
   box-shadow: var(--glass-dock-shadow);
   cursor: grab;
@@ -4382,8 +4358,6 @@ body {
 /* Top Auto-Update Banner */
 .update-top-banner {
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.95), rgba(79, 70, 229, 0.95));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
   padding: 10px 16px;
@@ -5289,8 +5263,6 @@ body.auth-gate-active {
   text-align: center;
   background: var(--glass-dock-bg);
   box-shadow: var(--glass-dock-shadow);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid var(--glass-dock-border);
 }
 
@@ -5437,8 +5409,6 @@ body.audio-tab-active .bottom-nav-bar {
 /* Unified iOS Floating Rounded Liquid Glass Audio Mini-Player (100% Matched to Bottom Nav Dock) */
 .mt-audio-mini-player {
   background: var(--glass-dock-bg);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
   border: 1px solid var(--glass-dock-border);
   color: var(--text-main);
   box-shadow: var(--glass-dock-shadow);
@@ -5448,8 +5418,6 @@ body.audio-tab-active .bottom-nav-bar {
 /* Unified iOS 26 Liquid Glass Surfaces for Audio Tab Cards & Search Input */
 .mt-audio-glass-surface {
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   color: var(--text-main);
@@ -5458,8 +5426,6 @@ body.audio-tab-active .bottom-nav-bar {
 
 .mt-audio-glass-surface-active {
   background: var(--glass-active-pill-bg);
-  backdrop-filter: blur(12px) saturate(185%);
-  -webkit-backdrop-filter: blur(12px) saturate(185%);
   border: 1.5px solid var(--primary-border);
   box-shadow: var(--glass-shadow);
   color: var(--text-main);
@@ -6392,8 +6358,6 @@ body.audio-mini-player-active .main-container {
 /* Hub Editorial Header */
 .mt-notes-hero {
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.11) 0%, rgba(14, 165, 233, 0.06) 55%), var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   padding: 20px 18px 18px;
@@ -6450,8 +6414,6 @@ body.audio-mini-player-active .main-container {
   border-radius: 14px;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
-  backdrop-filter: blur(10px) saturate(170%);
-  -webkit-backdrop-filter: blur(10px) saturate(170%);
   box-shadow: var(--glass-shadow-sm);
   color: var(--text-main);
   font-size: 14px;
@@ -6473,8 +6435,6 @@ body.audio-mini-player-active .main-container {
   padding: 5px;
   border-radius: 16px;
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
   margin-bottom: 20px;
@@ -6579,8 +6539,6 @@ body.audio-mini-player-active .main-container {
   min-height: 80px;
   border-radius: 22px;
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   cursor: pointer;
@@ -6693,8 +6651,6 @@ body.audio-mini-player-active .main-container {
   min-height: 54px;
   border-radius: 16px;
   background: var(--glass-card);
-  backdrop-filter: blur(10px) saturate(175%);
-  -webkit-backdrop-filter: blur(10px) saturate(175%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
   cursor: pointer;
@@ -6722,8 +6678,6 @@ body.audio-mini-player-active .main-container {
   padding: 12px 14px;
   border-radius: 18px;
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   margin-bottom: 10px;
   box-shadow: var(--glass-shadow-sm);
@@ -6837,8 +6791,6 @@ body.audio-mini-player-active .main-container {
 
 .mt-notes-chapters-head {
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   padding: 14px 16px;
@@ -6876,8 +6828,6 @@ body.audio-mini-player-active .main-container {
   border-radius: 18px;
   border: 1px solid var(--glass-border);
   background: var(--glass-card);
-  backdrop-filter: blur(10px) saturate(175%);
-  -webkit-backdrop-filter: blur(10px) saturate(175%);
   color: var(--text-main);
   cursor: pointer;
   box-shadow: var(--glass-shadow-sm);
@@ -6995,8 +6945,6 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
    ========================================================================= */
 .mt-notes-article {
   background: var(--glass-card);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   padding: 18px 16px 22px;
@@ -7864,8 +7812,6 @@ body.startup-sync-blocking {
   justify-content: center;
   padding: calc(24px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   background: rgba(253, 251, 247, 0.72);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -7891,8 +7837,6 @@ body.startup-sync-blocking {
       rgba(255, 255, 255, 0.86) 0%,
       rgba(253, 251, 247, 0.78) 100%
     );
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  backdrop-filter: blur(26px) saturate(185%);
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
     0 20px 46px rgba(15, 23, 42, 0.11),

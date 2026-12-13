@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.6';
-  const APP_BUILD_CODE = 69600;
+  const APP_VERSION = '6.9.7';
+  const APP_BUILD_CODE = 69700;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -423,7 +423,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.9.2',
+        schemaVersion: '6.9.7',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -1012,12 +1012,27 @@
     let hideTimeout = null;
     let isDragging = false;
     let rafId = null;
+    let cachedMaxScroll = 0;
+    let cachedTrackHeight = 200;
+    let cachedThumbHeight = 54;
+    let metricsCacheTime = 0;
+    let lastShownVisible = false;
 
-    function getMaxScroll() {
+    function refreshMetrics(force) {
+      const now = Date.now();
+      if (!force && (now - metricsCacheTime) < 300) return;
       const docEl = document.documentElement;
       const body = document.body;
       const scrollHeight = Math.max(docEl ? docEl.scrollHeight : 0, body ? body.scrollHeight : 0);
-      return Math.max(0, scrollHeight - window.innerHeight);
+      cachedMaxScroll = Math.max(0, scrollHeight - window.innerHeight);
+      cachedTrackHeight = track.clientHeight || 200;
+      cachedThumbHeight = thumb.offsetHeight || 54;
+      metricsCacheTime = now;
+    }
+
+    function getMaxScroll(force) {
+      refreshMetrics(force);
+      return cachedMaxScroll;
     }
 
     function getScrollY() {
@@ -1025,35 +1040,33 @@
     }
 
     function computeBubbleText(ratio) {
-      // If an MCQ list is active, show current question number (e.g., "प्र. 42/251")
+      const activeQs = AppState.activeContext && Array.isArray(AppState.activeContext.questions)
+        ? AppState.activeContext.questions
+        : null;
       const wsActive = document.getElementById('view-workspace')?.classList.contains('active');
-      const wsCards = wsActive ? document.querySelectorAll('#workspace-mcq-list .mcq-card') : null;
       const dateWrap = document.getElementById('ca-date-quiz-view');
       const dateVisible = dateWrap && dateWrap.style.display !== 'none' && document.getElementById('tab-ca')?.classList.contains('active');
-      const dateCards = dateVisible ? document.querySelectorAll('#date-mcq-list .mcq-card') : null;
-
-      const cards = (wsCards && wsCards.length > 0) ? wsCards : (dateCards && dateCards.length > 0 ? dateCards : null);
-      if (cards && cards.length > 0) {
-        const total = cards.length;
+      if ((wsActive || dateVisible) && activeQs && activeQs.length > 0) {
+        const total = activeQs.length;
         const approxIdx = Math.min(total, Math.max(1, Math.round(ratio * (total - 1)) + 1));
         return `प्र. ${approxIdx}/${total}`;
       }
       return `${Math.round(ratio * 100)}%`;
     }
 
-    function syncThumbPosition() {
-      const maxScroll = getMaxScroll();
+    function syncThumbPosition(forceMetrics) {
+      const maxScroll = getMaxScroll(forceMetrics);
       if (maxScroll < 260) {
-        container.classList.remove('visible', 'dragging');
+        if (lastShownVisible) {
+          container.classList.remove('visible', 'dragging');
+          lastShownVisible = false;
+        }
         return false;
       }
       const ratio = Math.max(0, Math.min(1, getScrollY() / maxScroll));
-      const trackHeight = track.clientHeight || 200;
-      const thumbHeight = thumb.offsetHeight || 54;
-      const maxThumbY = Math.max(0, trackHeight - thumbHeight);
+      const maxThumbY = Math.max(0, cachedTrackHeight - cachedThumbHeight);
       const y = ratio * maxThumbY;
       thumb.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-      thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       if (bubble && isDragging) {
         bubble.textContent = computeBubbleText(ratio);
       }
@@ -1065,42 +1078,62 @@
       hideTimeout = setTimeout(() => {
         if (!isDragging) {
           container.classList.remove('visible');
+          lastShownVisible = false;
+          metricsCacheTime = 0;
         }
-      }, 3000);
+      }, 2600);
     }
 
     function revealBar() {
-      if (!syncThumbPosition()) return;
-      container.classList.add('visible');
+      if (!syncThumbPosition(false)) return;
+      if (!lastShownVisible) {
+        container.classList.add('visible');
+        lastShownVisible = true;
+      }
       if (!isDragging) {
         scheduleAutoHide();
       }
     }
 
     function scrollToClientY(clientY) {
-      const maxScroll = getMaxScroll();
+      const maxScroll = getMaxScroll(false);
       if (maxScroll < 1) return;
       const rect = track.getBoundingClientRect();
-      const thumbHeight = thumb.offsetHeight || 54;
+      const thumbHeight = cachedThumbHeight || 54;
       const usableHeight = Math.max(1, rect.height - thumbHeight);
       const localY = Math.max(0, Math.min(usableHeight, clientY - rect.top - thumbHeight / 2));
       const ratio = localY / usableHeight;
       thumb.style.transform = `translate3d(0, ${localY.toFixed(1)}px, 0)`;
-      thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       if (bubble) {
         bubble.textContent = computeBubbleText(ratio);
       }
       window.scrollTo({ top: ratio * maxScroll, behavior: 'auto' });
     }
 
+    function onWindowTouchMove(e) {
+      if (!isDragging || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      moveDrag(e.touches[0].clientY);
+    }
+
+    function onWindowMouseMove(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      moveDrag(e.clientY);
+    }
+
     function startDrag(clientY) {
-      if (getMaxScroll() < 260) return;
+      if (getMaxScroll(true) < 260) return;
       isDragging = true;
       if (hideTimeout) {
         clearTimeout(hideTimeout);
         hideTimeout = null;
       }
       container.classList.add('visible', 'dragging');
+      lastShownVisible = true;
+      // Only attach non-passive touchmove while actively dragging the thumb so normal page scrolling stays 100% compositor-driven
+      window.addEventListener('touchmove', onWindowTouchMove, { passive: false });
+      window.addEventListener('mousemove', onWindowMouseMove);
       scrollToClientY(clientY);
     }
 
@@ -1112,9 +1145,14 @@
     function endDrag() {
       if (!isDragging) return;
       isDragging = false;
+      window.removeEventListener('touchmove', onWindowTouchMove, { passive: false });
+      window.removeEventListener('mousemove', onWindowMouseMove);
       container.classList.remove('dragging');
       scheduleAutoHide();
     }
+
+    // Invalidate cached scroll dimensions on viewport resize
+    window.addEventListener('resize', () => { metricsCacheTime = 0; }, { passive: true });
 
     // Scroll listener (passive & rAF-throttled for 60fps smoothness)
     window.addEventListener('scroll', () => {
@@ -1126,17 +1164,11 @@
       });
     }, { passive: true });
 
-    // Touch events (primary for Android WebView & mobile touch dragging)
+    // Touch events (only the small fast-scroll thumb itself captures non-passive touchstart)
     container.addEventListener('touchstart', (e) => {
       if (!e.touches || !e.touches.length) return;
       e.preventDefault();
       startDrag(e.touches[0].clientY);
-    }, { passive: false });
-
-    window.addEventListener('touchmove', (e) => {
-      if (!isDragging || !e.touches || !e.touches.length) return;
-      e.preventDefault();
-      moveDrag(e.touches[0].clientY);
     }, { passive: false });
 
     window.addEventListener('touchend', endDrag, { passive: true });
@@ -1146,12 +1178,6 @@
     container.addEventListener('mousedown', (e) => {
       e.preventDefault();
       startDrag(e.clientY);
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      e.preventDefault();
-      moveDrag(e.clientY);
     });
 
     window.addEventListener('mouseup', endDrag);
@@ -1227,7 +1253,7 @@ function init() {
     updateAdminModeUI();
     updateDeveloperCardVersion();
     initRapidFirePreferences();
-    sanitizeAllDatabaseQuestions(AppState.db);
+    // Skip blocking startup sanitization loop — bundled data is pre-audited and renderMcqs/handleOptionSelection validate lazily with WeakMap cache
     bindPersistenceLifecycleFlush();
     _coldStartLocalHydratePromise = hydrateAsyncLocalStores();
 
@@ -1319,8 +1345,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.2');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.2');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.7');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.7');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -8683,8 +8709,99 @@ async function downloadAllSelectedBundles() {
     return html;
   }
 
+  function buildMcqCardHtml(qItem, idx, totalCount, answersMap, isPractice, optionLabels) {
+    const q = validateAndRepairQuestion(qItem) || qItem;
+    const qNum = idx + 1;
+    const isBookmarked = !!AppState.bookmarks[q.id];
+    const selectedIdx = answersMap[q.id];
+    const hasAnswered = (selectedIdx !== undefined);
+
+    let html = `
+      <div class="mcq-card" id="card-${q.id}">
+        <div class="mcq-q-header">
+          <span class="mcq-num-badge">प्रश्न ${qNum} / ${totalCount}</span>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button class="mcq-share-btn" 
+                    data-action="share-whatsapp-question" 
+                    data-qid="${q.id}" 
+                    title="व्हाट्सएप पर शेयर करें">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            </button>
+            <button class="mcq-bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" 
+                    data-action="toggle-bookmark" 
+                    data-qid="${q.id}" 
+                    title="बुकमार्क करें">
+              ${isBookmarked ? '★' : '☆'}
+            </button>
+          </div>
+        </div>
+
+        <div class="mcq-question-text">${formatQuestionHtml(q.question)}</div>
+
+        <div class="mcq-options-list">
+    `;
+
+    const displayOpts = [...(q.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
+    const safeCorrectIdx = getSafeCorrectIndex(q);
+    const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
+
+    for (let optIdx = 0; optIdx < displayOpts.length; optIdx++) {
+      const opt = displayOpts[optIdx];
+      const isOptE = (optIdx === 4);
+      let optClass = isOptE ? 'option-item option-e-choice' : 'option-item';
+
+      if (isPractice && hasAnswered) {
+        if (!isOptE && optIdx === safeCorrectIdx) {
+          optClass += ' correct';
+        } else if (isOptE && safeSelectedIdx === 4) {
+          optClass += ' skipped-e';
+        } else if (!isOptE && optIdx === safeSelectedIdx) {
+          optClass += ' incorrect';
+        }
+      } else if (!isPractice && safeSelectedIdx === optIdx) {
+        optClass += ' selected-exam';
+      }
+
+      html += `
+        <div class="${optClass}" 
+             data-action="select-option" 
+             data-qid="${q.id}" 
+             data-opt-idx="${optIdx}" 
+             data-q-idx="${idx}">
+          <div class="option-label-circle">${optionLabels[optIdx]}</div>
+          <div class="option-text">${opt}</div>
+        </div>
+      `;
+    }
+
+    html += `</div>`; // .mcq-options-list
+
+    if (isPractice && hasAnswered) {
+      const noteText = getQuestionFullNote(q);
+      if (noteText) {
+        html += `
+          <div class="note-box">
+            ${formatNoteBoxInnerHtml(noteText)}
+          </div>
+        `;
+      }
+    }
+
+    html += `</div>`; // .mcq-card
+    return html;
+  }
+
   function renderMcqs(container) {
     const questions = AppState.activeContext.questions;
+    const renderToken = (container._mtRenderToken || 0) + 1;
+    container._mtRenderToken = renderToken;
+
     if (!questions || questions.length === 0) {
       container.innerHTML = `
         <div class="empty-state-box">
@@ -8696,98 +8813,37 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    let html = '';
     const optionLabels = ['(A)', '(B)', '(C)', '(D)', '(E)'];
     const answersMap = getActiveAnswersMap();
+    const isPractice = (AppState.quizMode === 'practice');
+    const totalCount = questions.length;
+    const FIRST_BATCH = 20;
+    const CHUNK_SIZE = 24;
 
-    questions.forEach((qItem, idx) => {
-      const q = validateAndRepairQuestion(qItem) || qItem;
-      const qNum = idx + 1;
-      const isBookmarked = !!AppState.bookmarks[q.id];
-      const isPractice = (AppState.quizMode === 'practice');
-      const selectedIdx = answersMap[q.id];
-      const hasAnswered = (selectedIdx !== undefined);
+    let firstHtml = '';
+    const firstEnd = Math.min(totalCount, FIRST_BATCH);
+    for (let idx = 0; idx < firstEnd; idx++) {
+      firstHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
+    }
+    container.innerHTML = firstHtml;
 
-      html += `
-        <div class="mcq-card" id="card-${q.id}">
-          <div class="mcq-q-header">
-            <span class="mcq-num-badge">प्रश्न ${qNum} / ${questions.length}</span>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button class="mcq-share-btn" 
-                      data-action="share-whatsapp-question" 
-                      data-qid="${q.id}" 
-                      title="व्हाट्सएप पर शेयर करें">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
-                  <circle cx="18" cy="5" r="3"></circle>
-                  <circle cx="6" cy="12" r="3"></circle>
-                  <circle cx="18" cy="19" r="3"></circle>
-                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                </svg>
-              </button>
-              <button class="mcq-bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" 
-                      data-action="toggle-bookmark" 
-                      data-qid="${q.id}" 
-                      title="बुकमार्क करें">
-                ${isBookmarked ? '★' : '☆'}
-              </button>
-            </div>
-          </div>
+    if (firstEnd >= totalCount) return;
 
-          <div class="mcq-question-text">${formatQuestionHtml(q.question)}</div>
-
-          <div class="mcq-options-list">
-      `;
-
-      const displayOpts = [...(q.options || []).slice(0, 4), 'अनुत्तरित प्रश्न'];
-      displayOpts.forEach((opt, optIdx) => {
-        const isOptE = (optIdx === 4);
-        let optClass = isOptE ? 'option-item option-e-choice' : 'option-item';
-
-        const safeCorrectIdx = getSafeCorrectIndex(q);
-        const safeSelectedIdx = hasAnswered ? Number(selectedIdx) : -1;
-        if (isPractice && hasAnswered) {
-          if (!isOptE && optIdx === safeCorrectIdx) {
-            optClass += ' correct';
-          } else if (isOptE && safeSelectedIdx === 4) {
-            optClass += ' skipped-e';
-          } else if (!isOptE && optIdx === safeSelectedIdx) {
-            optClass += ' incorrect';
-          }
-        } else if (!isPractice && safeSelectedIdx === optIdx) {
-          optClass += ' selected-exam';
-        }
-
-        html += `
-          <div class="${optClass}" 
-               data-action="select-option" 
-               data-qid="${q.id}" 
-               data-opt-idx="${optIdx}" 
-               data-q-idx="${idx}">
-            <div class="option-label-circle">${optionLabels[optIdx]}</div>
-            <div class="option-text">${opt}</div>
-          </div>
-        `;
-      });
-
-      html += `</div>`; // .mcq-options-list
-
-      // In practice mode, reveal note once answered
-      if (isPractice && hasAnswered) {
-        const noteText = getQuestionFullNote(q);
-        if (noteText) {
-          html += `
-            <div class="note-box">
-              ${formatNoteBoxInnerHtml(noteText)}
-            </div>
-          `;
-        }
+    let cursor = firstEnd;
+    function appendNextChunk() {
+      if (container._mtRenderToken !== renderToken) return;
+      const end = Math.min(totalCount, cursor + CHUNK_SIZE);
+      let chunkHtml = '';
+      for (let idx = cursor; idx < end; idx++) {
+        chunkHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
       }
-
-      html += `</div>`; // .mcq-card
-    });
-
-    container.innerHTML = html;
+      container.insertAdjacentHTML('beforeend', chunkHtml);
+      cursor = end;
+      if (cursor < totalCount) {
+        requestAnimationFrame(appendNextChunk);
+      }
+    }
+    requestAnimationFrame(appendNextChunk);
   }
 
   function getQuestionOneLinerText(q) {
@@ -8797,24 +8853,58 @@ async function downloadAllSelectedBundles() {
     return ans ? `${q.question || ''} ➔ **${ans}**` : (q.question || '');
   }
 
+  function buildOneLinerCardHtml(q, idx) {
+    const noteText = getQuestionFullNote(q);
+    return `
+      <div class="oneliner-card">
+        <span class="oneliner-badge">रिवीज़न बिंदु #${idx + 1}</span>
+        <div class="oneliner-text">${formatMarkdown(getQuestionOneLinerText(q))}</div>
+        ${noteText ? `
+          <div class="note-box note-box-compact">
+            ${formatNoteBoxInnerHtml(noteText)}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderOneLiners(container) {
     const questions = AppState.activeContext.questions;
-    let html = '';
-    questions.forEach((q, idx) => {
-      const noteText = getQuestionFullNote(q);
-      html += `
-        <div class="oneliner-card">
-          <span class="oneliner-badge">रिवीज़न बिंदु #${idx + 1}</span>
-          <div class="oneliner-text">${formatMarkdown(getQuestionOneLinerText(q))}</div>
-          ${noteText ? `
-            <div class="note-box note-box-compact">
-              ${formatNoteBoxInnerHtml(noteText)}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    });
-    container.innerHTML = html;
+    const renderToken = (container._mtOneLinerToken || 0) + 1;
+    container._mtOneLinerToken = renderToken;
+
+    if (!questions || questions.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    const totalCount = questions.length;
+    const FIRST_BATCH = 24;
+    const CHUNK_SIZE = 32;
+    let firstHtml = '';
+    const firstEnd = Math.min(totalCount, FIRST_BATCH);
+    for (let idx = 0; idx < firstEnd; idx++) {
+      firstHtml += buildOneLinerCardHtml(questions[idx], idx);
+    }
+    container.innerHTML = firstHtml;
+
+    if (firstEnd >= totalCount) return;
+
+    let cursor = firstEnd;
+    function appendNextChunk() {
+      if (container._mtOneLinerToken !== renderToken) return;
+      const end = Math.min(totalCount, cursor + CHUNK_SIZE);
+      let chunkHtml = '';
+      for (let idx = cursor; idx < end; idx++) {
+        chunkHtml += buildOneLinerCardHtml(questions[idx], idx);
+      }
+      container.insertAdjacentHTML('beforeend', chunkHtml);
+      cursor = end;
+      if (cursor < totalCount) {
+        requestAnimationFrame(appendNextChunk);
+      }
+    }
+    requestAnimationFrame(appendNextChunk);
   }
 
   function renderExamPalette() {
