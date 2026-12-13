@@ -574,6 +574,18 @@ public class MainActivity extends Activity {
 
                         pdfWebView.setWebViewClient(new WebViewClient() {
                             @Override
+                            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                                try {
+                                    android.view.ViewParent p = view.getParent();
+                                    if (p instanceof android.view.ViewGroup) {
+                                        ((android.view.ViewGroup) p).removeView(view);
+                                    }
+                                    view.destroy();
+                                } catch (Throwable ignored) {}
+                                return true;
+                            }
+
+                            @Override
                             public void onPageFinished(WebView view, String url) {
                                 try {
                                     String safeTitle = (jobTitle != null && !jobTitle.trim().isEmpty()) 
@@ -882,16 +894,12 @@ public class MainActivity extends Activity {
                             svcIntent.setAction(AudioPlaybackService.ACTION_START_OR_UPDATE);
                             svcIntent.putExtra(AudioPlaybackService.EXTRA_TITLE, title != null ? title : "");
                             svcIntent.putExtra(AudioPlaybackService.EXTRA_SUBTITLE, subtitle != null ? subtitle : "");
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                startForegroundService(svcIntent);
-                            } else {
-                                startService(svcIntent);
-                            }
-                        } else {
+                            startAudioServiceSafely(svcIntent, true);
+                        } else if (AudioPlaybackService.isServiceRunning()) {
                             svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
-                            startService(svcIntent);
+                            startAudioServiceSafely(svcIntent, false);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -912,12 +920,8 @@ public class MainActivity extends Activity {
                         svcIntent.putExtra(AudioPlaybackService.EXTRA_RESUME_MS, Math.max(0, resumeMs));
                         svcIntent.putExtra(AudioPlaybackService.EXTRA_SPEED, speed > 0f ? speed : 1.0f);
                         svcIntent.putExtra(AudioPlaybackService.EXTRA_PRECACHE_FIRST, preCacheFirst);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(svcIntent);
-                        } else {
-                            startService(svcIntent);
-                        }
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, true);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -928,10 +932,11 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
+                        if (!AudioPlaybackService.isServiceRunning()) return;
                         Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
                         svcIntent.setAction(AudioPlaybackService.ACTION_PAUSE);
-                        startService(svcIntent);
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, false);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -944,12 +949,8 @@ public class MainActivity extends Activity {
                     try {
                         Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
                         svcIntent.setAction(AudioPlaybackService.ACTION_RESUME);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(svcIntent);
-                        } else {
-                            startService(svcIntent);
-                        }
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, true);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -960,11 +961,12 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
+                        if (!AudioPlaybackService.isServiceRunning()) return;
                         Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
                         svcIntent.setAction(AudioPlaybackService.ACTION_SEEK);
                         svcIntent.putExtra(AudioPlaybackService.EXTRA_RESUME_MS, Math.max(0, positionMs));
-                        startService(svcIntent);
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, false);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -975,11 +977,12 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
+                        if (!AudioPlaybackService.isServiceRunning()) return;
                         Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
                         svcIntent.setAction(AudioPlaybackService.ACTION_SET_SPEED);
                         svcIntent.putExtra(AudioPlaybackService.EXTRA_SPEED, speed > 0f ? speed : 1.0f);
-                        startService(svcIntent);
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, false);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -990,10 +993,11 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
+                        if (!AudioPlaybackService.isServiceRunning()) return;
                         Intent svcIntent = new Intent(MainActivity.this, AudioPlaybackService.class);
                         svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
-                        startService(svcIntent);
-                    } catch (Exception ignored) {}
+                        startAudioServiceSafely(svcIntent, false);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
@@ -1164,14 +1168,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    private long mLastRenderRecoveryMs = 0L;
+
+    private void startAudioServiceSafely(Intent svcIntent, boolean foreground) {
+        if (svcIntent == null) return;
+        try {
+            if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                svcIntent.putExtra(AudioPlaybackService.EXTRA_STARTED_FOREGROUND, true);
+                startForegroundService(svcIntent);
+            } else {
+                svcIntent.putExtra(AudioPlaybackService.EXTRA_STARTED_FOREGROUND, false);
+                startService(svcIntent);
+            }
+        } catch (Throwable t) {
+            // Android 12-15 ForegroundServiceStartNotAllowedException fallback: try regular startService or ignore cleanly
+            try {
+                svcIntent.putExtra(AudioPlaybackService.EXTRA_STARTED_FOREGROUND, false);
+                startService(svcIntent);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void destroyWebViewSafely(WebView view) {
+        if (view == null) return;
+        try {
+            android.view.ViewParent parent = view.getParent();
+            if (parent instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) parent).removeView(view);
+            }
+        } catch (Throwable ignored) {}
+        try { view.stopLoading(); } catch (Throwable ignored) {}
+        try { view.removeAllViews(); } catch (Throwable ignored) {}
+        try { view.destroy(); } catch (Throwable ignored) {}
+    }
+
     private void initWebView() {
         if (mWebView != null) {
-            try {
-                mWebView.stopLoading();
-                mWebView.removeAllViews();
-                mWebView.destroy();
-            } catch (Throwable ignored) {}
+            WebView oldView = mWebView;
             mWebView = null;
+            destroyWebViewSafely(oldView);
         }
 
         mWebView = new WebView(this);
@@ -1180,6 +1215,12 @@ public class MainActivity extends Activity {
         mWebView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         mWebView.setVerticalScrollBarEnabled(false);
         mWebView.setHorizontalScrollBarEnabled(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                // Keep foreground WebView renderer protected from aggressive Android LMK background kills
+                mWebView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            } catch (Throwable ignored) {}
+        }
         setContentView(mWebView);
 
         WebSettings settings = mWebView.getSettings();
@@ -1210,21 +1251,30 @@ public class MainActivity extends Activity {
         mWebView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                // Critical Android 8-15 stability fix: recover cleanly instead of crashing the entire app process!
+                // Critical Android 8-15 stability fix:
+                // Synchronously detach & destroy dead WebView BEFORE returning true so OS never SIGABRT-kills the app!
                 if (view == mWebView) {
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!isFinishing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !isDestroyed())) {
-                                try {
-                                    initWebView();
-                                } catch (Throwable ignored) {}
+                    mWebView = null;
+                    destroyWebViewSafely(view);
+                    if (!isFinishing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !isDestroyed())) {
+                        long now = System.currentTimeMillis();
+                        long delay = (now - mLastRenderRecoveryMs < 4000L) ? 900L : 80L;
+                        mLastRenderRecoveryMs = now;
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!isFinishing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1 || !isDestroyed())) {
+                                    try {
+                                        initWebView();
+                                    } catch (Throwable ignored) {}
+                                }
                             }
-                        }
-                    });
+                        }, delay);
+                    }
                     return true;
                 }
-                return super.onRenderProcessGone(view, detail);
+                destroyWebViewSafely(view);
+                return true;
             }
 
             @Override
@@ -1319,6 +1369,8 @@ public class MainActivity extends Activity {
                                     if (cr != null) headers.put("Content-Range", cr);
                                     String reason = (status == 206) ? "Partial Content" : "OK";
                                     return new WebResourceResponse(mime, null, status, reason, headers, conn.getInputStream());
+                                } else {
+                                    conn.disconnect();
                                 }
                             }
                         } catch (Throwable ignored) {
@@ -1376,10 +1428,16 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_LOW && mWebView != null) {
+        if (level >= TRIM_MEMORY_RUNNING_MODERATE && mWebView != null) {
             try {
-                mWebView.clearCache(false);
+                // Immediately release idle in-memory subject chunks & hidden DOM so Android LMK never kills the app
+                evalJsOnUi("window.mtReleaseMemoryPressure && window.mtReleaseMemoryPressure()");
             } catch (Throwable ignored) {}
+            if (level >= TRIM_MEMORY_RUNNING_LOW) {
+                try {
+                    mWebView.clearCache(false);
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -1441,24 +1499,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         AudioPlaybackService.setPlaybackListener(null);
-        if (isFinishing()) {
+        if (isFinishing() && AudioPlaybackService.isServiceRunning()) {
             try {
-                Intent svcIntent = new Intent(this, AudioPlaybackService.class);
-                svcIntent.setAction(AudioPlaybackService.ACTION_STOP);
-                startService(svcIntent);
+                // Use stopService instead of startService in onDestroy to avoid Android 12-15 BackgroundServiceStartNotAllowedException
+                stopService(new Intent(this, AudioPlaybackService.class));
             } catch (Throwable ignored) {}
         }
         if (mWebView != null) {
-            try {
-                android.view.ViewParent parent = mWebView.getParent();
-                if (parent instanceof android.view.ViewGroup) {
-                    ((android.view.ViewGroup) parent).removeView(mWebView);
-                }
-                mWebView.stopLoading();
-                mWebView.removeAllViews();
-                mWebView.destroy();
-            } catch (Throwable ignored) {}
+            WebView oldView = mWebView;
             mWebView = null;
+            destroyWebViewSafely(oldView);
         }
         super.onDestroy();
     }

@@ -923,6 +923,7 @@ public class NativeFirebaseBridge {
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
+                        try {
                         Map<String, JSONObject> merged = new LinkedHashMap<>();
                         boolean anySuccess = false;
                         if (tokenErr != null && idToken == null) {
@@ -1022,6 +1023,11 @@ public class NativeFirebaseBridge {
                             out.put(row);
                         }
                         callback.onResult(out.toString());
+                        } catch (Throwable t) {
+                            mLastCloudError = t != null && t.getMessage() != null ? t.getMessage() : "Roster load error";
+                            Log.w(TAG, "loadAdminRoster safe catch: " + mLastCloudError);
+                            try { callback.onResult("[]"); } catch (Throwable ignored) {}
+                        }
                     }
                 }).start();
             }

@@ -1349,6 +1349,12 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, []);
 
+  const metaMapRef = useRef(metaMap);
+  metaMapRef.current = metaMap;
+  const isBufferingRef = useRef(isBuffering);
+  isBufferingRef.current = isBuffering;
+  const probedDriveIdsRef = useRef<Set<string>>(new Set());
+
   const getEpisodeMeta = useCallback(
     (ep: AudioEpisode): EpisodeMetaInfo => {
       const driveId = extractDriveFileId(ep.audioUrl);
@@ -1363,7 +1369,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     [metaMap]
   );
 
-  // Probe missing audio metadata (duration + size) via /api/audio-meta on web
+  // Probe missing audio metadata (duration + size) via /api/audio-meta on web without competing with active playback
   useEffect(() => {
     if (typeof window === 'undefined' || !/^https?:$/i.test(window.location.protocol)) {
       return;
@@ -1373,17 +1379,28 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     subjects.forEach((s) => s.chapters.forEach((c) => c.episodes.forEach((e) => allEps.push(e))));
 
     const missing = allEps.filter((ep) => {
-      const meta = getEpisodeMeta(ep);
-      return (!meta.durationSec || !meta.sizeLabel) && Boolean(extractDriveFileId(ep.audioUrl));
+      const driveId = extractDriveFileId(ep.audioUrl);
+      if (!driveId || probedDriveIdsRef.current.has(driveId)) return false;
+      const known = KNOWN_DRIVE_META[driveId];
+      const cached = metaMapRef.current[ep.id];
+      const hasDur = Boolean(cached?.durationSec ?? ep.durationSec ?? known?.durationSec);
+      const hasSize = Boolean(cached?.sizeLabel ?? ep.fileSizeLabel ?? known?.sizeLabel);
+      return !hasDur || !hasSize;
     });
 
     if (missing.length === 0) return;
 
-    (async () => {
-      for (const ep of missing.slice(0, 12)) {
+    const timer = window.setTimeout(async () => {
+      for (const ep of missing.slice(0, 8)) {
+        if (cancelled) return;
+        // Pause metadata probing while user's track is actively buffering so playback gets 100% bandwidth
+        while (isBufferingRef.current && !cancelled) {
+          await new Promise((r) => window.setTimeout(r, 1200));
+        }
         if (cancelled) return;
         const driveId = extractDriveFileId(ep.audioUrl);
-        if (!driveId) continue;
+        if (!driveId || probedDriveIdsRef.current.has(driveId)) continue;
+        probedDriveIdsRef.current.add(driveId);
         try {
           const res = await fetch(`/api/audio-meta?id=${encodeURIComponent(driveId)}`);
           if (!res.ok || cancelled) continue;
@@ -1401,12 +1418,13 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
           // Non-critical background probe
         }
       }
-    })();
+    }, 1800);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [subjects, getEpisodeMeta, updateEpisodeMeta]);
+  }, [subjects, updateEpisodeMeta]);
 
   // Measure live floating rounded bottom nav bar top edge so Mini Player always floats cleanly 8px above it
   const [miniPlayerBottomPx, setMiniPlayerBottomPx] = useState<number>(88);
@@ -2363,26 +2381,66 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
     };
 
+    let stallWatchdogTimer: number | null = null;
+    const clearStallWatchdog = () => {
+      if (stallWatchdogTimer !== null) {
+        window.clearTimeout(stallWatchdogTimer);
+        stallWatchdogTimer = null;
+      }
+    };
+
+    const armStallWatchdog = () => {
+      clearStallWatchdog();
+      const track = currentTrackRef.current;
+      if (!track || audio.paused) return;
+      const stalledAtTime = audio.currentTime || 0;
+      stallWatchdogTimer = window.setTimeout(() => {
+        stallWatchdogTimer = null;
+        const activeTrack = currentTrackRef.current;
+        if (!activeTrack || activeTrack.id !== track.id || audio.paused) return;
+        // If playback hasn't progressed after 8.5s of buffering/stalling, nudge or reconnect cleanly
+        if (Math.abs((audio.currentTime || 0) - stalledAtTime) < 0.25 && audio.readyState < 3) {
+          if (webRetryCountRef.current < 3) {
+            webRetryCountRef.current += 1;
+            const resumePos = audio.currentTime || progressMapRef.current[activeTrack.id] || 0;
+            const nextIdx =
+              sourceIdxRef.current + 1 < sourcesRef.current.length ? sourceIdxRef.current + 1 : 0;
+            loadSourceAtIndex(audio, nextIdx, resumePos);
+          }
+        }
+      }, 8500);
+    };
+
     const onCanPlay = () => {
+      clearStallWatchdog();
       setIsBuffering(false);
       setAudioError(null);
     };
 
     const onPlaying = () => {
+      clearStallWatchdog();
+      webRetryCountRef.current = 0;
       setIsPlaying(true);
       setIsBuffering(false);
       setAudioError(null);
     };
 
     const onWaiting = () => {
-      if (currentTrackRef.current) setIsBuffering(true);
+      if (currentTrackRef.current) {
+        setIsBuffering(true);
+        armStallWatchdog();
+      }
     };
 
     const onStalled = () => {
-      if (currentTrackRef.current && !audio.paused) setIsBuffering(true);
+      if (currentTrackRef.current && !audio.paused) {
+        setIsBuffering(true);
+        armStallWatchdog();
+      }
     };
 
     const onPause = () => {
+      clearStallWatchdog();
       setIsPlaying(false);
       setIsBuffering(false);
       const track = currentTrackRef.current;
@@ -2479,6 +2537,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     audio.addEventListener('ended', onEnded);
 
     return () => {
+      clearStallWatchdog();
       audio.removeEventListener('loadstart', onLoadStart);
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('durationchange', onDurationChange);
@@ -2631,7 +2690,7 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }}
     >
       {children}
-      <audio ref={audioRef} preload="metadata" playsInline />
+      <audio ref={audioRef} preload={currentTrack ? 'auto' : 'metadata'} playsInline />
 
       {/* =================================================================
           FLOATING ROUNDED iOS LIQUID GLASS MINI PLAYER (Matched to Bottom Dock)

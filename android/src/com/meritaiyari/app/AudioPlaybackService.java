@@ -23,26 +23,37 @@ import android.os.PowerManager;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Native Android Background Audio Service with:
- * - Uninterrupted playback when screen turns off or app is backgrounded (Foreground Service + WakeLock + AudioFocus)
- * - Automatic smart local disk caching & mid-stream auto-reconnect (eliminates Google Drive dropouts)
- * - Optional Pre-Cache ("Low-Data / Smooth Buffer") mode for slow/flaky mobile networks
- * - Media notification controls (Prev / Play-Pause / Next / Close)
- * - Auto-pause on headphone unplug / phone call, and immediate clean shutdown when app is swiped away (onTaskRemoved)
+ * High-Performance Native Android Audio Playback Service:
+ * 1. Android 12-15 Foreground Service crash-proof contract (EXTRA_STARTED_FOREGROUND always satisfied immediately)
+ * 2. Single-Connection Local Streaming Cache Proxy (127.0.0.1):
+ *    - Eliminates double-bandwidth contention & Google Drive rate-limiting
+ *    - Starts playback in <1s once first 96 KB hits disk, while downloading ahead at full speed
+ *    - Handles tail-moov M4A Range probes directly against resolved CDN URL so prepareAsync() never blocks
+ *    - Auto-resumes dropped mobile connections seamlessly while MediaPlayer keeps playing from disk buffer
+ *    - 140 MB bounded LRU disk cache for instant 0 KB repeat playback
  */
 public class AudioPlaybackService extends Service {
 
@@ -65,11 +76,15 @@ public class AudioPlaybackService extends Service {
     public static final String EXTRA_RESUME_MS = "extra_resume_ms";
     public static final String EXTRA_SPEED = "extra_speed";
     public static final String EXTRA_PRECACHE_FIRST = "extra_precache_first";
+    public static final String EXTRA_STARTED_FOREGROUND = "extra_started_foreground";
 
     private static final String CHANNEL_ID = "audio_playback_v2";
     private static final int NOTIFICATION_ID = 2001;
-    private static final long MAX_CACHE_BYTES = 140L * 1024L * 1024L; // 140 MB bounded LRU cache
+    private static final long MAX_CACHE_BYTES = 140L * 1024L * 1024L;
+    private static final long STARTUP_BUFFER_BYTES = 96L * 1024L; // Start playback as soon as 96 KB is buffered (~0.5s)
     private static final int MAX_AUTO_RETRIES = 4;
+    private static final String BROWSER_UA =
+        "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36";
 
     public interface PlaybackListener {
         void onAudioEvent(String eventJson);
@@ -77,9 +92,14 @@ public class AudioPlaybackService extends Service {
 
     private static volatile PlaybackListener sListener;
     private static volatile AudioPlaybackService sInstance;
+    private static volatile boolean sIsRunning = false;
 
     public static void setPlaybackListener(PlaybackListener listener) {
         sListener = listener;
+    }
+
+    public static boolean isServiceRunning() {
+        return sIsRunning && sInstance != null;
     }
 
     public static String getCurrentStateJson() {
@@ -91,8 +111,8 @@ public class AudioPlaybackService extends Service {
     }
 
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
-    private final ExecutorService mLoadExecutor = Executors.newSingleThreadExecutor();
-    private final ExecutorService mCacheExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService mDownloadExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService mProxyClientExecutor = Executors.newCachedThreadPool();
     private final AtomicInteger mPlayGeneration = new AtomicInteger(0);
 
     private MediaPlayer mMediaPlayer;
@@ -102,6 +122,33 @@ public class AudioPlaybackService extends Service {
     private boolean mHasAudioFocus = false;
     private boolean mPausedByTransientFocusLoss = false;
     private boolean mNoisyReceiverRegistered = false;
+
+    // Localhost single-connection streaming proxy state
+    private volatile ServerSocket mProxyServer;
+    private volatile int mProxyPort = 0;
+    private volatile Thread mProxyAcceptThread;
+
+    private static class StreamSession {
+        final int generation;
+        final File destFile;
+        final File partFile;
+        final Object lock = new Object();
+        volatile long downloadedBytes = 0L;
+        volatile long totalBytes = -1L;
+        volatile String mimeType = "audio/mp4";
+        volatile String resolvedDirectUrl = "";
+        volatile boolean finished = false;
+        volatile boolean failed = false;
+        volatile boolean playbackLaunched = false;
+
+        StreamSession(int generation, File destFile, File partFile) {
+            this.generation = generation;
+            this.destFile = destFile;
+            this.partFile = partFile;
+        }
+    }
+
+    private volatile StreamSession mActiveStreamSession;
 
     private volatile String mTrackId = "";
     private volatile String mAudioUrl = "";
@@ -170,8 +217,8 @@ public class AudioPlaybackService extends Service {
                     if (pos >= 0) mLastKnownPosMs = pos;
                     if (dur > 0) mDurationMs = dur;
 
-                    // Detect prolonged network stall (> 12s) and silently auto-recover from cache or fresh URL
-                    if (mIsBuffering && mLastStallStartMs > 0L && (System.currentTimeMillis() - mLastStallStartMs > 12000L)) {
+                    // Detect prolonged stall (> 14s) and recover cleanly
+                    if (mIsBuffering && mLastStallStartMs > 0L && (System.currentTimeMillis() - mLastStallStartMs > 14000L)) {
                         mLastStallStartMs = 0L;
                         attemptSilentReconnect(mPlayGeneration.get());
                         return;
@@ -189,8 +236,10 @@ public class AudioPlaybackService extends Service {
     public void onCreate() {
         super.onCreate();
         sInstance = this;
+        sIsRunning = true;
         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         ensureChannel();
+        ensureLocalProxyStarted();
         try {
             IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
             if (Build.VERSION.SDK_INT >= 33) {
@@ -205,6 +254,263 @@ public class AudioPlaybackService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    private synchronized int ensureLocalProxyStarted() {
+        if (mProxyServer != null && !mProxyServer.isClosed() && mProxyPort > 0) {
+            return mProxyPort;
+        }
+        try {
+            ServerSocket server = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+            mProxyServer = server;
+            mProxyPort = server.getLocalPort();
+            mProxyAcceptThread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    while (!server.isClosed()) {
+                        try {
+                            final Socket client = server.accept();
+                            mProxyClientExecutor.execute(new Runnable() {
+                                @Override
+                                public void run() {
+                                    handleProxyClient(client);
+                                }
+                            });
+                        } catch (Throwable e) {
+                            if (server.isClosed()) break;
+                        }
+                    }
+                }
+            }, "MT-AudioProxy");
+            mProxyAcceptThread.setDaemon(true);
+            mProxyAcceptThread.start();
+            return mProxyPort;
+        } catch (Throwable t) {
+            mProxyPort = 0;
+            return 0;
+        }
+    }
+
+    private void shutdownLocalProxy() {
+        try {
+            if (mProxyServer != null) {
+                mProxyServer.close();
+            }
+        } catch (Throwable ignored) {}
+        mProxyServer = null;
+        mProxyPort = 0;
+    }
+
+    private void handleProxyClient(Socket socket) {
+        try {
+            socket.setSoTimeout(15000);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+            String requestLine = reader.readLine();
+            if (requestLine == null || requestLine.isEmpty()) {
+                return;
+            }
+            String rangeHeader = null;
+            String line;
+            while ((line = reader.readLine()) != null && !line.isEmpty()) {
+                if (line.toLowerCase(Locale.US).startsWith("range:")) {
+                    rangeHeader = line.substring(6).trim();
+                }
+            }
+
+            StreamSession session = mActiveStreamSession;
+            OutputStream out = socket.getOutputStream();
+            if (session == null || session.generation != mPlayGeneration.get()) {
+                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                return;
+            }
+
+            long total = session.totalBytes;
+            String mime = (session.mimeType != null && !session.mimeType.isEmpty()) ? session.mimeType : "audio/mp4";
+
+            long start = 0L;
+            long end = (total > 0L) ? (total - 1L) : -1L;
+            boolean hasRange = false;
+
+            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                hasRange = true;
+                String spec = rangeHeader.substring(6).trim();
+                int comma = spec.indexOf(',');
+                if (comma != -1) spec = spec.substring(0, comma).trim();
+                int dash = spec.indexOf('-');
+                if (dash != -1) {
+                    String sPart = spec.substring(0, dash).trim();
+                    String ePart = spec.substring(dash + 1).trim();
+                    try {
+                        if (!sPart.isEmpty()) {
+                            start = Long.parseLong(sPart);
+                        } else if (!ePart.isEmpty() && total > 0L) {
+                            long suffix = Long.parseLong(ePart);
+                            start = Math.max(0L, total - suffix);
+                        }
+                        if (!ePart.isEmpty()) {
+                            end = Long.parseLong(ePart);
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+
+            if (total > 0L) {
+                if (start < 0L) start = 0L;
+                if (start >= total) {
+                    out.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + total + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    out.flush();
+                    return;
+                }
+                if (end < start || end >= total) {
+                    end = total - 1L;
+                }
+            }
+
+            // Fast-path for M4A tail-moov probe or far-ahead user seek:
+            // If MediaPlayer asks for bytes far beyond what's downloaded so far, proxy that small Range directly from CDN!
+            if (hasRange && !session.finished && start > session.downloadedBytes + 393216L &&
+                session.resolvedDirectUrl != null && !session.resolvedDirectUrl.isEmpty()) {
+                proxyUpstreamRange(out, session.resolvedDirectUrl, mime, start, end, total, session.generation);
+                return;
+            }
+
+            // Serve from growing local disk file (.part or completed .m4a)
+            StringBuilder hdr = new StringBuilder();
+            if (hasRange && total > 0L) {
+                long contentLen = (end - start) + 1L;
+                hdr.append("HTTP/1.1 206 Partial Content\r\n");
+                hdr.append("Content-Type: ").append(mime).append("\r\n");
+                hdr.append("Accept-Ranges: bytes\r\n");
+                hdr.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(total).append("\r\n");
+                hdr.append("Content-Length: ").append(contentLen).append("\r\n");
+                hdr.append("Connection: close\r\n\r\n");
+            } else {
+                hdr.append("HTTP/1.1 200 OK\r\n");
+                hdr.append("Content-Type: ").append(mime).append("\r\n");
+                hdr.append("Accept-Ranges: bytes\r\n");
+                if (total > 0L) {
+                    hdr.append("Content-Length: ").append(total).append("\r\n");
+                }
+                hdr.append("Connection: close\r\n\r\n");
+            }
+            out.write(hdr.toString().getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+
+            long offset = start;
+            byte[] buf = new byte[32768];
+            RandomAccessFile raf = null;
+            File openedFile = null;
+            try {
+                while (mPlayGeneration.get() == session.generation) {
+                    if (total > 0L && offset > end) break;
+
+                    File activeFile = (session.finished && session.destFile.exists()) ? session.destFile : session.partFile;
+                    long available = session.finished
+                        ? (activeFile.exists() ? activeFile.length() : session.downloadedBytes)
+                        : session.downloadedBytes;
+
+                    if (offset < available) {
+                        if (raf == null || !activeFile.equals(openedFile)) {
+                            if (raf != null) {
+                                try { raf.close(); } catch (Exception ignored) {}
+                            }
+                            if (!activeFile.exists()) {
+                                Thread.sleep(30L);
+                                continue;
+                            }
+                            raf = new RandomAccessFile(activeFile, "r");
+                            openedFile = activeFile;
+                        }
+                        raf.seek(offset);
+                        long maxReadable = available - offset;
+                        if (total > 0L) {
+                            maxReadable = Math.min(maxReadable, (end - offset) + 1L);
+                        }
+                        int toRead = (int) Math.min((long) buf.length, maxReadable);
+                        int read = raf.read(buf, 0, toRead);
+                        if (read > 0) {
+                            out.write(buf, 0, read);
+                            offset += read;
+                        } else if (session.finished) {
+                            break;
+                        } else {
+                            Thread.sleep(25L);
+                        }
+                    } else {
+                        if (session.finished || session.failed) {
+                            break;
+                        }
+                        synchronized (session.lock) {
+                            try {
+                                session.lock.wait(120L);
+                            } catch (InterruptedException ie) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                out.flush();
+            } finally {
+                if (raf != null) {
+                    try { raf.close(); } catch (Exception ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {
+            // Client closed socket (normal during MediaPlayer seek/stop)
+        } finally {
+            try { socket.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void proxyUpstreamRange(OutputStream out, String directUrl, String mime, long start, long end, long knownTotal, int generation) {
+        HttpURLConnection conn = null;
+        InputStream in = null;
+        try {
+            conn = (HttpURLConnection) new URL(directUrl).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", BROWSER_UA);
+            String rangeVal = (end >= start) ? ("bytes=" + start + "-" + end) : ("bytes=" + start + "-");
+            conn.setRequestProperty("Range", rangeVal);
+
+            int code = conn.getResponseCode();
+            if (code != 206 && code != 200) {
+                out.write("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                return;
+            }
+            long cl = conn.getContentLengthLong();
+            String cr = conn.getHeaderField("Content-Range");
+            StringBuilder hdr = new StringBuilder();
+            hdr.append(code == 206 ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n");
+            hdr.append("Content-Type: ").append(mime).append("\r\n");
+            hdr.append("Accept-Ranges: bytes\r\n");
+            if (cr != null && !cr.isEmpty()) {
+                hdr.append("Content-Range: ").append(cr).append("\r\n");
+            } else if (code == 206 && knownTotal > 0L && end >= start) {
+                hdr.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(knownTotal).append("\r\n");
+            }
+            if (cl > 0L) {
+                hdr.append("Content-Length: ").append(cl).append("\r\n");
+            }
+            hdr.append("Connection: close\r\n\r\n");
+            out.write(hdr.toString().getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+
+            in = conn.getInputStream();
+            byte[] buf = new byte[32768];
+            int n;
+            while (mPlayGeneration.get() == generation && (n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+            }
+            out.flush();
+        } catch (Throwable ignored) {
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private void ensureChannel() {
@@ -347,146 +653,18 @@ public class AudioPlaybackService extends Service {
         return new String[] { audioUrl != null ? audioUrl : "" };
     }
 
-    private String resolveDirectAudioUrl(String initialUrl) {
-        String current = initialUrl;
-        int redirects = 0;
-        while (redirects < 6 && current != null && !current.isEmpty()) {
-            HttpURLConnection conn = null;
-            try {
-                conn = (HttpURLConnection) new URL(current).openConnection();
-                conn.setRequestMethod("GET");
-                conn.setInstanceFollowRedirects(false);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(15000);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
-                conn.setRequestProperty("Range", "bytes=0-1");
-                int code = conn.getResponseCode();
-                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                    String loc = conn.getHeaderField("Location");
-                    conn.disconnect();
-                    if (loc == null || loc.isEmpty()) break;
-                    current = loc;
-                    redirects++;
-                    continue;
-                }
-                String contentType = conn.getContentType();
-                conn.disconnect();
-                if ((code == 200 || code == 206) && (contentType == null || !contentType.toLowerCase().contains("text/html"))) {
-                    return current;
-                }
-                return null;
-            } catch (Exception e) {
-                if (conn != null) conn.disconnect();
-                return null;
-            }
+    private String detectMimeFromHeaders(String contentType, String contentDisposition) {
+        if (contentDisposition != null) {
+            String lower = contentDisposition.toLowerCase(Locale.US);
+            if (lower.contains(".mp3")) return "audio/mpeg";
+            if (lower.contains(".ogg")) return "audio/ogg";
+            if (lower.contains(".wav")) return "audio/wav";
+            if (lower.contains(".m4a") || lower.contains(".mp4") || lower.contains(".aac")) return "audio/mp4";
         }
-        return current;
-    }
-
-    /**
-     * Resilient Range-resuming downloader to local cache so playback never drops mid-episode
-     * and repeat listens use 0 KB mobile data.
-     */
-    private boolean downloadToCacheWithResume(String driveId, String audioUrl, File destFile, int generation, boolean emitProgress) {
-        if (destFile.exists() && destFile.length() > 65536L) {
-            destFile.setLastModified(System.currentTimeMillis());
-            return true;
+        if (contentType != null && contentType.toLowerCase(Locale.US).startsWith("audio/")) {
+            return contentType.split(";")[0].trim();
         }
-        File partFile = new File(destFile.getParentFile(), destFile.getName() + ".part");
-        String[] candidates = buildCandidateUrls(driveId, audioUrl);
-
-        for (int attempt = 0; attempt < 4; attempt++) {
-            if (mPlayGeneration.get() != generation) return false;
-            String baseUrl = candidates[attempt % candidates.length];
-            String directUrl = resolveDirectAudioUrl(baseUrl);
-            if (directUrl == null || directUrl.isEmpty()) {
-                directUrl = baseUrl;
-            }
-
-            HttpURLConnection conn = null;
-            InputStream in = null;
-            FileOutputStream fos = null;
-            try {
-                long existingLen = partFile.exists() ? partFile.length() : 0L;
-                conn = (HttpURLConnection) new URL(directUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(20000);
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
-                if (existingLen > 0L) {
-                    conn.setRequestProperty("Range", "bytes=" + existingLen + "-");
-                }
-
-                int code = conn.getResponseCode();
-                String contentType = conn.getContentType();
-                if (contentType != null && contentType.toLowerCase().contains("text/html")) {
-                    conn.disconnect();
-                    partFile.delete();
-                    continue;
-                }
-
-                boolean append = (code == 206 && existingLen > 0L);
-                if (code == 200) {
-                    existingLen = 0L;
-                    append = false;
-                } else if (code != 206) {
-                    conn.disconnect();
-                    continue;
-                }
-
-                long contentLen = conn.getContentLengthLong();
-                long totalExpected = contentLen > 0L ? (append ? existingLen + contentLen : contentLen) : -1L;
-
-                in = conn.getInputStream();
-                fos = new FileOutputStream(partFile, append);
-                byte[] buf = new byte[16384];
-                long written = existingLen;
-                int lastPct = -1;
-                int read;
-                while ((read = in.read(buf)) != -1) {
-                    if (mPlayGeneration.get() != generation) {
-                        return false;
-                    }
-                    fos.write(buf, 0, read);
-                    written += read;
-                    if (totalExpected > 0L) {
-                        int pct = (int) Math.min(99L, (written * 100L) / totalExpected);
-                        if (pct != lastPct && (pct - lastPct >= 3 || pct == 99)) {
-                            lastPct = pct;
-                            mCacheProgressPct = pct;
-                            if (emitProgress) {
-                                emitEvent("cache_progress");
-                            }
-                        }
-                    }
-                }
-                fos.flush();
-                fos.close();
-                fos = null;
-                in.close();
-                in = null;
-                conn.disconnect();
-                conn = null;
-
-                if (written > 32768L && (totalExpected <= 0L || written >= totalExpected - 1024L)) {
-                    if (destFile.exists()) destFile.delete();
-                    if (partFile.renameTo(destFile)) {
-                        destFile.setLastModified(System.currentTimeMillis());
-                        mCacheProgressPct = 100;
-                        pruneCacheIfNeeded(destFile);
-                        emitEvent("cache_ready");
-                        return true;
-                    }
-                }
-            } catch (Exception ignored) {
-                try { Thread.sleep(700L); } catch (InterruptedException ie) { return false; }
-            } finally {
-                try { if (fos != null) fos.close(); } catch (Exception ignored) {}
-                try { if (in != null) in.close(); } catch (Exception ignored) {}
-                try { if (conn != null) conn.disconnect(); } catch (Exception ignored) {}
-            }
-        }
-        return false;
+        return "audio/mp4";
     }
 
     private void releaseMediaPlayerOnly() {
@@ -516,77 +694,254 @@ public class AudioPlaybackService extends Service {
         updateForegroundNotification(true);
         emitEvent("buffering");
 
-        mLoadExecutor.execute(new Runnable() {
+        // Wake any previous proxy waiter cleanly
+        StreamSession prevSession = mActiveStreamSession;
+        if (prevSession != null) {
+            prevSession.failed = true;
+            synchronized (prevSession.lock) {
+                prevSession.lock.notifyAll();
+            }
+        }
+
+        mDownloadExecutor.execute(new Runnable() {
             @Override
             public void run() {
                 if (mPlayGeneration.get() != generation) return;
 
                 final File cacheFile = getCacheFile(driveId, trackId);
-                boolean hasCache = cacheFile.exists() && cacheFile.length() > 65536L;
-
-                if (!hasCache && forcePreCache) {
-                    // Low-Data / Smooth Pre-Cache Mode: download resiliently first, then play locally with 0 dropouts
-                    hasCache = downloadToCacheWithResume(driveId, audioUrl, cacheFile, generation, true);
-                    if (mPlayGeneration.get() != generation) return;
-                }
-
-                String resolvedPlayPath = null;
-                boolean isLocal = false;
-
-                if (hasCache) {
-                    resolvedPlayPath = cacheFile.getAbsolutePath();
-                    isLocal = true;
+                if (cacheFile.exists() && cacheFile.length() > 32768L) {
+                    // Instant 0ms local cache playback!
+                    cacheFile.setLastModified(System.currentTimeMillis());
                     mPlayingFromCache = true;
                     mCacheProgressPct = 100;
-                } else {
-                    mPlayingFromCache = false;
-                    // Kick off silent background cache download so any future seek/drop switches to local file seamlessly!
-                    mCacheExecutor.execute(new Runnable() {
-                        @Override
-                        public void run() {
-                            downloadToCacheWithResume(driveId, audioUrl, cacheFile, generation, false);
-                        }
-                    });
-
-                    String[] candidates = buildCandidateUrls(driveId, audioUrl);
-                    for (String candidate : candidates) {
-                        if (mPlayGeneration.get() != generation) return;
-                        String direct = resolveDirectAudioUrl(candidate);
-                        if (direct != null && !direct.isEmpty()) {
-                            resolvedPlayPath = direct;
-                            break;
-                        }
-                    }
-                    if (resolvedPlayPath == null && candidates.length > 0) {
-                        resolvedPlayPath = candidates[0];
-                    }
-                }
-
-                if (mPlayGeneration.get() != generation) return;
-
-                if (resolvedPlayPath == null || resolvedPlayPath.isEmpty()) {
+                    emitEvent("cache_ready");
                     mMainHandler.post(new Runnable() {
                         @Override
                         public void run() {
                             if (mPlayGeneration.get() != generation) return;
-                            mIsBuffering = false;
-                            mIsPlaying = false;
-                            releaseWakeLock();
-                            emitError("ऑडियो स्ट्रीम लोड नहीं हो सका। कृपया इंटरनेट जांचें या पुनः प्रयास करें।");
+                            prepareAndStartMediaPlayer(cacheFile.getAbsolutePath(), true, resumeMs, generation);
                         }
                     });
                     return;
                 }
 
-                final String finalSource = resolvedPlayPath;
-                final boolean finalIsLocal = isLocal;
-                mMainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (mPlayGeneration.get() != generation) return;
-                        prepareAndStartMediaPlayer(finalSource, finalIsLocal, resumeMs, generation);
+                // Single-Connection Progressive Local Streaming Proxy (ZERO competing downloads!)
+                mPlayingFromCache = false;
+                final int port = ensureLocalProxyStarted();
+                final File partFile = new File(cacheFile.getParentFile(), cacheFile.getName() + ".part");
+                final StreamSession session = new StreamSession(generation, cacheFile, partFile);
+                mActiveStreamSession = session;
+
+                String[] candidates = buildCandidateUrls(driveId, audioUrl);
+                boolean completed = false;
+                int lastEmittedPct = -1;
+
+                for (int attempt = 0; attempt < 5 && !completed; attempt++) {
+                    if (mPlayGeneration.get() != generation) return;
+                    String baseUrl = candidates[attempt % candidates.length];
+                    if (baseUrl == null || baseUrl.isEmpty()) continue;
+
+                    HttpURLConnection conn = null;
+                    InputStream in = null;
+                    FileOutputStream fos = null;
+                    try {
+                        long existingLen = partFile.exists() ? partFile.length() : 0L;
+                        String currentUrl = (session.resolvedDirectUrl != null && !session.resolvedDirectUrl.isEmpty() && attempt > 0)
+                            ? session.resolvedDirectUrl
+                            : baseUrl;
+
+                        // Follow redirects on the EXACT same request (zero extra probe round-trips!)
+                        int redirects = 0;
+                        while (redirects < 6) {
+                            if (mPlayGeneration.get() != generation) return;
+                            conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setConnectTimeout(15000);
+                            conn.setReadTimeout(25000);
+                            conn.setRequestProperty("User-Agent", BROWSER_UA);
+                            if (existingLen > 0L) {
+                                conn.setRequestProperty("Range", "bytes=" + existingLen + "-");
+                            }
+                            int code = conn.getResponseCode();
+                            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                String loc = conn.getHeaderField("Location");
+                                conn.disconnect();
+                                if (loc == null || loc.isEmpty()) break;
+                                currentUrl = loc;
+                                redirects++;
+                                continue;
+                            }
+                            break;
+                        }
+
+                        if (conn == null) continue;
+                        int code = conn.getResponseCode();
+                        String contentType = conn.getContentType();
+                        if (contentType != null && contentType.toLowerCase(Locale.US).contains("text/html")) {
+                            conn.disconnect();
+                            partFile.delete();
+                            session.resolvedDirectUrl = "";
+                            continue;
+                        }
+
+                        boolean append = (code == 206 && existingLen > 0L);
+                        if (code == 200) {
+                            existingLen = 0L;
+                            append = false;
+                        } else if (code != 206) {
+                            conn.disconnect();
+                            continue;
+                        }
+
+                        session.resolvedDirectUrl = currentUrl;
+                        session.mimeType = detectMimeFromHeaders(contentType, conn.getHeaderField("Content-Disposition"));
+
+                        long contentLen = conn.getContentLengthLong();
+                        String cr = conn.getHeaderField("Content-Range");
+                        long totalFromCr = -1L;
+                        if (cr != null && cr.contains("/")) {
+                            try {
+                                totalFromCr = Long.parseLong(cr.substring(cr.indexOf('/') + 1).trim());
+                            } catch (Exception ignored) {}
+                        }
+                        if (totalFromCr > 0L) {
+                            session.totalBytes = totalFromCr;
+                        } else if (contentLen > 0L) {
+                            session.totalBytes = append ? (existingLen + contentLen) : contentLen;
+                        }
+
+                        in = conn.getInputStream();
+                        fos = new FileOutputStream(partFile, append);
+                        session.downloadedBytes = existingLen;
+
+                        byte[] buf = new byte[65536]; // Fast 64 KB read buffer
+                        long written = existingLen;
+                        int read;
+                        long lastNotifyMs = 0L;
+
+                        // If existing partial buffer already has >= 96 KB and not forcing full pre-cache, start immediately!
+                        if (!forcePreCache && !session.playbackLaunched && port > 0 && written >= STARTUP_BUFFER_BYTES) {
+                            launchProxyPlayback(session, port, resumeMs, generation);
+                        }
+
+                        while ((read = in.read(buf)) != -1) {
+                            if (mPlayGeneration.get() != generation) {
+                                return;
+                            }
+                            fos.write(buf, 0, read);
+                            written += read;
+                            session.downloadedBytes = written;
+
+                            long now = System.currentTimeMillis();
+                            if (now - lastNotifyMs >= 35L) {
+                                lastNotifyMs = now;
+                                synchronized (session.lock) {
+                                    session.lock.notifyAll();
+                                }
+                            }
+
+                            if (session.totalBytes > 0L) {
+                                int pct = (int) Math.min(99L, (written * 100L) / session.totalBytes);
+                                if (pct != lastEmittedPct && (pct - lastEmittedPct >= 4 || pct == 99)) {
+                                    lastEmittedPct = pct;
+                                    mCacheProgressPct = pct;
+                                    emitEvent("cache_progress");
+                                }
+                            }
+
+                            // Trigger instant playback as soon as initial 96 KB is on disk!
+                            if (!forcePreCache && !session.playbackLaunched && port > 0 && written >= STARTUP_BUFFER_BYTES) {
+                                fos.flush();
+                                launchProxyPlayback(session, port, resumeMs, generation);
+                            }
+                        }
+
+                        fos.flush();
+                        fos.close();
+                        fos = null;
+                        in.close();
+                        in = null;
+                        conn.disconnect();
+                        conn = null;
+
+                        if (written > 16384L && (session.totalBytes <= 0L || written >= session.totalBytes - 2048L)) {
+                            if (cacheFile.exists()) cacheFile.delete();
+                            if (partFile.renameTo(cacheFile)) {
+                                cacheFile.setLastModified(System.currentTimeMillis());
+                            }
+                            session.downloadedBytes = written;
+                            if (session.totalBytes <= 0L) session.totalBytes = written;
+                            session.finished = true;
+                            synchronized (session.lock) {
+                                session.lock.notifyAll();
+                            }
+                            mCacheProgressPct = 100;
+                            mPlayingFromCache = true;
+                            pruneCacheIfNeeded(cacheFile);
+                            emitEvent("cache_ready");
+                            completed = true;
+
+                            // If playback hasn't started yet (e.g. Pre-Cache mode or very short file < 96 KB), play directly from local file!
+                            if (!session.playbackLaunched && mPlayGeneration.get() == generation) {
+                                session.playbackLaunched = true;
+                                final String localPath = cacheFile.exists() ? cacheFile.getAbsolutePath() : partFile.getAbsolutePath();
+                                mMainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (mPlayGeneration.get() != generation) return;
+                                        prepareAndStartMediaPlayer(localPath, true, resumeMs, generation);
+                                    }
+                                });
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                        try { Thread.sleep(500L); } catch (InterruptedException ie) { return; }
+                    } finally {
+                        try { if (fos != null) fos.close(); } catch (Exception ignored) {}
+                        try { if (in != null) in.close(); } catch (Exception ignored) {}
+                        try { if (conn != null) conn.disconnect(); } catch (Exception ignored) {}
                     }
-                });
+                }
+
+                if (!completed && mPlayGeneration.get() == generation) {
+                    session.failed = true;
+                    synchronized (session.lock) {
+                        session.lock.notifyAll();
+                    }
+                    if (!session.playbackLaunched) {
+                        // Direct fallback if localhost proxy couldn't download
+                        final String fallbackUrl = (session.resolvedDirectUrl != null && !session.resolvedDirectUrl.isEmpty())
+                            ? session.resolvedDirectUrl
+                            : (candidates.length > 0 ? candidates[0] : "");
+                        mMainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (mPlayGeneration.get() != generation) return;
+                                if (fallbackUrl != null && !fallbackUrl.isEmpty()) {
+                                    prepareAndStartMediaPlayer(fallbackUrl, false, resumeMs, generation);
+                                } else {
+                                    mIsBuffering = false;
+                                    mIsPlaying = false;
+                                    releaseWakeLock();
+                                    emitError("ऑडियो लोड नहीं हो सका। कृपया इंटरनेट जांचें या पुनः प्रयास करें।");
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    private void launchProxyPlayback(final StreamSession session, final int port, final int resumeMs, final int generation) {
+        if (session.playbackLaunched) return;
+        session.playbackLaunched = true;
+        final String localStreamUrl = "http://127.0.0.1:" + port + "/audio/" + generation;
+        mMainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (mPlayGeneration.get() != generation) return;
+                prepareAndStartMediaPlayer(localStreamUrl, false, resumeMs, generation);
             }
         });
     }
@@ -614,11 +969,11 @@ public class AudioPlaybackService extends Service {
             mp.setAudioAttributes(attrs);
             mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
 
-            if (isLocal) {
+            if (isLocal || source.startsWith("http://127.0.0.1:")) {
                 mp.setDataSource(source);
             } else {
                 Map<String, String> headers = new HashMap<String, String>();
-                headers.put("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
+                headers.put("User-Agent", BROWSER_UA);
                 mp.setDataSource(getApplicationContext(), android.net.Uri.parse(source), headers);
             }
 
@@ -674,7 +1029,6 @@ public class AudioPlaybackService extends Service {
                     if (mPlayGeneration.get() != generation || mMediaPlayer != player) return;
                     int pos = mLastKnownPosMs;
                     int dur = mDurationMs;
-                    // Guard against premature Google Drive TCP stream cutoff before episode actually finished!
                     if (!mPlayingFromCache && dur > 30000 && pos > 0 && pos < dur - 8000 && mRetryCount < MAX_AUTO_RETRIES) {
                         attemptSilentReconnect(generation);
                         return;
@@ -715,10 +1069,7 @@ public class AudioPlaybackService extends Service {
         final int safeResumePos = resumePos;
 
         final File cacheFile = getCacheFile(mDriveId, mTrackId);
-        boolean cacheReady = cacheFile.exists() && cacheFile.length() > 65536L;
-
-        if (cacheReady && !mPlayingFromCache) {
-            // Instant seamless failover from dropped network stream to completed local cache file!
+        if (cacheFile.exists() && cacheFile.length() > 32768L && !mPlayingFromCache) {
             mRetryCount = 0;
             startPlaybackForGeneration(generation, safeResumePos, false);
             return;
@@ -728,21 +1079,20 @@ public class AudioPlaybackService extends Service {
             mRetryCount++;
             mIsBuffering = true;
             emitEvent("buffering");
-            // On 2nd+ retry, switch to resilient pre-cache download so weak connections stop dropping!
-            final boolean usePreCache = mPreCacheFirst || (mRetryCount >= 2);
+            final boolean usePreCache = mPreCacheFirst || (mRetryCount >= 3);
             mMainHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     if (mPlayGeneration.get() != generation) return;
                     startPlaybackForGeneration(generation, safeResumePos, usePreCache);
                 }
-            }, 900L * mRetryCount);
+            }, 700L * mRetryCount);
         } else {
             releaseMediaPlayerOnly();
             releaseWakeLock();
             abandonAudioFocus();
             updateForegroundNotification(false);
-            emitError("इंटरनेट कनेक्शन कमजोर होने से ऑडियो रुक गया। 'ऑफलाइन बफ़र' मोड चालू करें या पुनः प्रयास दबाएं।");
+            emitError("इंटरनेट कमजोर होने से ऑडियो रुक गया। कृपया पुनः प्रयास करें।");
         }
     }
 
@@ -780,7 +1130,6 @@ public class AudioPlaybackService extends Service {
         if (userStopped) {
             stopAndShutdownSelf(true);
         } else {
-            // Drop foreground lock when paused so user can dismiss or resume cleanly, and playback stays stopped
             updateForegroundNotification(false);
             emitEvent("paused");
         }
@@ -811,6 +1160,14 @@ public class AudioPlaybackService extends Service {
 
     private void stopAndShutdownSelf(boolean notifyJsClosed) {
         mPlayGeneration.incrementAndGet();
+        StreamSession sess = mActiveStreamSession;
+        if (sess != null) {
+            sess.failed = true;
+            synchronized (sess.lock) {
+                sess.lock.notifyAll();
+            }
+            mActiveStreamSession = null;
+        }
         releaseMediaPlayerOnly();
         releaseWakeLock();
         abandonAudioFocus();
@@ -856,7 +1213,7 @@ public class AudioPlaybackService extends Service {
 
             String statusSub = mIsBuffering
                 ? (mCacheProgressPct > 0 && mCacheProgressPct < 100
-                    ? ("स्मार्ट बफ़रिंग " + mCacheProgressPct + "% • " + mSubtitle)
+                    ? ("स्मार्ट बफ़र " + mCacheProgressPct + "% • " + mSubtitle)
                     : ("लोड हो रहा है... • " + mSubtitle))
                 : mSubtitle;
 
@@ -909,7 +1266,6 @@ public class AudioPlaybackService extends Service {
                     startForeground(NOTIFICATION_ID, notification);
                 }
             } else {
-                // Stop foreground priority when paused so user can dismiss or leave paused without draining battery
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                         stopForeground(STOP_FOREGROUND_DETACH);
@@ -988,7 +1344,17 @@ public class AudioPlaybackService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // CRITICAL Android 12-15 crash guard:
+        // If launched via startForegroundService(), satisfy startForeground() IMMEDIATELY before any branch/return!
+        boolean startedForeground = (intent == null) || intent.getBooleanExtra(EXTRA_STARTED_FOREGROUND, false);
+        if (startedForeground) {
+            updateForegroundNotification(true);
+        }
+
         if (intent == null || intent.getAction() == null) {
+            if (!mIsPlaying && !mIsBuffering) {
+                stopAndShutdownSelf(false);
+            }
             return START_NOT_STICKY;
         }
         String action = intent.getAction();
@@ -1027,7 +1393,6 @@ public class AudioPlaybackService extends Service {
 
         if (ACTION_RESUME.equals(action)) {
             mPausedByTransientFocusLoss = false;
-            // Always satisfy Android 12-15 startForegroundService() contract immediately
             updateForegroundNotification(true);
             if ((mMediaPlayer != null && mIsPrepared) || (mAudioUrl != null && !mAudioUrl.isEmpty())) {
                 resumePlaybackInternal();
@@ -1076,7 +1441,6 @@ public class AudioPlaybackService extends Service {
         }
 
         if (ACTION_START_OR_UPDATE.equals(action)) {
-            // Legacy keep-alive update when HTML5 fallback is active
             String title = intent.getStringExtra(EXTRA_TITLE);
             String subtitle = intent.getStringExtra(EXTRA_SUBTITLE);
             if (title != null && !title.trim().isEmpty()) mTitle = title.trim();
@@ -1091,24 +1455,33 @@ public class AudioPlaybackService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // User swiped APK away from Recents -> immediately stop audio & terminate service!
         stopAndShutdownSelf(false);
         super.onTaskRemoved(rootIntent);
     }
 
     @Override
     public void onDestroy() {
+        sIsRunning = false;
         sInstance = null;
         mPlayGeneration.incrementAndGet();
+        StreamSession sess = mActiveStreamSession;
+        if (sess != null) {
+            sess.failed = true;
+            synchronized (sess.lock) {
+                sess.lock.notifyAll();
+            }
+            mActiveStreamSession = null;
+        }
         releaseMediaPlayerOnly();
         releaseWakeLock();
         abandonAudioFocus();
+        shutdownLocalProxy();
         if (mNoisyReceiverRegistered) {
             try { unregisterReceiver(mNoisyReceiver); } catch (Exception ignored) {}
             mNoisyReceiverRegistered = false;
         }
-        try { mLoadExecutor.shutdownNow(); } catch (Exception ignored) {}
-        try { mCacheExecutor.shutdownNow(); } catch (Exception ignored) {}
+        try { mDownloadExecutor.shutdownNow(); } catch (Exception ignored) {}
+        try { mProxyClientExecutor.shutdownNow(); } catch (Exception ignored) {}
         super.onDestroy();
     }
 }

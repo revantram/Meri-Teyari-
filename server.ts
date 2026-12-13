@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -605,7 +606,157 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
     }
   });
 
-  // SSRF-safe Google Drive Audio Stream Proxy (fixes .m4a audio/mp4 MIME type + HTTP Range seeking + inline playback)
+  // SSRF-safe Google Drive Audio Stream Proxy with Direct-URL Cache + Single-Connection Disk LRU Cache
+  // Eliminates repeated Drive redirects & mid-track buffering on web/PWA while never opening competing upstream downloads.
+  const AUDIO_DISK_CACHE_DIR = path.join(os.tmpdir(), 'mt_audio_cache_v1');
+  const AUDIO_DISK_CACHE_MAX_BYTES = 85 * 1024 * 1024; // 85 MB bounded LRU cache
+  const DRIVE_DIRECT_URL_TTL_MS = 10 * 60 * 1000; // 10 minutes
+  const driveDirectUrlCache = new Map<
+    string,
+    { url: string; contentType: string; totalSize: number; expiresAt: number }
+  >();
+  const activeDiskCacheWrites = new Set<string>();
+
+  function ensureAudioCacheDir() {
+    try {
+      fs.mkdirSync(AUDIO_DISK_CACHE_DIR, { recursive: true });
+    } catch {
+      // Ignore directory creation errors
+    }
+  }
+
+  function pruneAudioDiskCache() {
+    try {
+      ensureAudioCacheDir();
+      const entries = fs
+        .readdirSync(AUDIO_DISK_CACHE_DIR)
+        .filter((name) => name.endsWith('.bin'))
+        .map((name) => {
+          const full = path.join(AUDIO_DISK_CACHE_DIR, name);
+          const st = fs.statSync(full);
+          return { full, meta: full.replace(/\.bin$/, '.json'), size: st.size, mtimeMs: st.mtimeMs };
+        });
+      let total = entries.reduce((sum, e) => sum + e.size, 0);
+      if (total <= AUDIO_DISK_CACHE_MAX_BYTES) return;
+      entries.sort((a, b) => a.mtimeMs - b.mtimeMs);
+      for (const item of entries) {
+        if (total <= AUDIO_DISK_CACHE_MAX_BYTES * 0.8) break;
+        try {
+          fs.unlinkSync(item.full);
+          if (fs.existsSync(item.meta)) fs.unlinkSync(item.meta);
+          total -= item.size;
+        } catch {
+          // Ignore individual unlink failures
+        }
+      }
+    } catch {
+      // Non-fatal cache prune failure
+    }
+  }
+
+  function parseByteRangeHeader(
+    rawRange: string,
+    totalSize: number
+  ): { start: number; end: number } | null {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rawRange);
+    if (!match || totalSize <= 0) return null;
+    const [, startStr, endStr] = match;
+    if (!startStr && !endStr) return null;
+    if (!startStr && endStr) {
+      const suffix = Number(endStr);
+      if (!Number.isFinite(suffix) || suffix <= 0) return null;
+      return { start: Math.max(0, totalSize - suffix), end: totalSize - 1 };
+    }
+    const start = Number(startStr);
+    const end = endStr ? Math.min(Number(endStr), totalSize - 1) : totalSize - 1;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= totalSize) {
+      return null;
+    }
+    return { start, end };
+  }
+
+  function serveAudioFromDiskCache(
+    rawId: string,
+    req: Request,
+    res: Response,
+    isHead: boolean
+  ): boolean {
+    const binPath = path.join(AUDIO_DISK_CACHE_DIR, `${rawId}.bin`);
+    const metaPath = path.join(AUDIO_DISK_CACHE_DIR, `${rawId}.json`);
+    if (!fs.existsSync(binPath)) return false;
+
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(binPath);
+      if (!stat.isFile() || stat.size < 4096) return false;
+    } catch {
+      return false;
+    }
+
+    let mimeType = 'audio/mp4';
+    try {
+      if (fs.existsSync(metaPath)) {
+        const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { mimeType?: string };
+        if (parsed.mimeType) mimeType = parsed.mimeType;
+      }
+    } catch {
+      // Fallback to default MIME
+    }
+
+    // Touch mtime for LRU freshness (non-blocking)
+    const now = new Date();
+    fs.utimes(binPath, now, now, () => {});
+
+    const totalSize = stat.size;
+    const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+
+    if (isHead) {
+      res.status(200);
+      res.setHeader('Content-Length', String(totalSize));
+      res.end();
+      return true;
+    }
+
+    if (rawRange) {
+      const parsedRange = parseByteRangeHeader(rawRange, totalSize);
+      if (!parsedRange) {
+        res.status(416);
+        res.setHeader('Content-Range', `bytes */${totalSize}`);
+        res.end();
+        return true;
+      }
+      const { start, end } = parsedRange;
+      const chunkLen = end - start + 1;
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+      res.setHeader('Content-Length', String(chunkLen));
+      const stream = fs.createReadStream(binPath, { start, end, highWaterMark: 64 * 1024 });
+      stream.on('error', () => {
+        if (!res.writableEnded) res.end();
+      });
+      req.on('close', () => stream.destroy());
+      stream.pipe(res);
+      return true;
+    }
+
+    res.status(200);
+    res.setHeader('Content-Length', String(totalSize));
+    const stream = fs.createReadStream(binPath, { highWaterMark: 64 * 1024 });
+    stream.on('error', () => {
+      if (!res.writableEnded) res.end();
+    });
+    req.on('close', () => stream.destroy());
+    stream.pipe(res);
+    return true;
+  }
+
   async function handleAudioProxy(req: Request, res: Response) {
     const abortController = new AbortController();
     req.on('close', () => {
@@ -622,24 +773,48 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
       }
 
       const isHead = req.method === 'HEAD';
-      const targetUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(rawId)}&export=download&confirm=t`;
+
+      // Fast Path: Serve directly from local disk LRU cache (<5ms latency, zero buffering!)
+      if (serveAudioFromDiskCache(rawId, req, res, isHead)) {
+        return;
+      }
+
+      const canonicalUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(rawId)}&export=download&confirm=t`;
+      const cachedDirect = driveDirectUrlCache.get(rawId);
+      const useCachedDirect =
+        cachedDirect && cachedDirect.expiresAt > Date.now() && cachedDirect.url.startsWith('https://');
+      let targetUrl = useCachedDirect ? cachedDirect.url : canonicalUrl;
+
       const forwardHeaders: Record<string, string> = {
-        'User-Agent': 'MeriTaiyari-Audio/6.3',
+        'User-Agent': 'MeriTaiyari-Audio/6.9',
       };
 
       const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+      const isOpenFullStream = !isHead && (!rawRange || rawRange === 'bytes=0-');
       if (/^bytes=\d*-\d*$/.test(rawRange)) {
         forwardHeaders.Range = rawRange;
       } else if (isHead) {
         forwardHeaders.Range = 'bytes=0-15';
       }
 
-      const upstream = await fetch(targetUrl, {
+      let upstream = await fetch(targetUrl, {
         method: 'GET',
         redirect: 'follow',
         headers: forwardHeaders,
         signal: abortController.signal,
       });
+
+      // If cached Google CDN URL expired (403/404/410), evict and retry canonical URL once
+      if (useCachedDirect && !upstream.ok && upstream.status !== 206) {
+        driveDirectUrlCache.delete(rawId);
+        targetUrl = canonicalUrl;
+        upstream = await fetch(targetUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          headers: forwardHeaders,
+          signal: abortController.signal,
+        });
+      }
 
       if (!upstream.ok && upstream.status !== 206) {
         res.status(upstream.status).json({ error: `Audio fetch failed (${upstream.status}).` });
@@ -649,6 +824,7 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
       const upstreamType = upstream.headers.get('content-type');
       const upstreamDisp = upstream.headers.get('content-disposition');
       if (upstreamType && upstreamType.toLowerCase().includes('text/html')) {
+        driveDirectUrlCache.delete(rawId);
         res.status(502).json({
           error: 'Google Drive returned an HTML page instead of audio. Make sure the file is shared as "Anyone with the link".',
         });
@@ -657,6 +833,25 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
 
       const contentLength = upstream.headers.get('content-length');
       const contentRange = upstream.headers.get('content-range');
+      const totalSizeFromHeader = contentRange?.includes('/')
+        ? Number(contentRange.split('/')[1])
+        : contentLength
+          ? Number(contentLength)
+          : 0;
+
+      // Remember resolved Google CDN URL so subsequent Range requests skip Google Drive redirects
+      if (
+        upstream.url &&
+        upstream.url.startsWith('https://') &&
+        /(?:googleusercontent\.com|google\.com)$/i.test(new URL(upstream.url).hostname)
+      ) {
+        driveDirectUrlCache.set(rawId, {
+          url: upstream.url,
+          contentType: upstreamType || 'audio/mp4',
+          totalSize: Number.isFinite(totalSizeFromHeader) ? totalSizeFromHeader : 0,
+          expiresAt: Date.now() + DRIVE_DIRECT_URL_TTL_MS,
+        });
+      }
 
       if (isHead) {
         const probeChunk = Buffer.from(await upstream.arrayBuffer());
@@ -681,15 +876,43 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
         return;
       }
 
+      // Single-Connection Tee-to-Disk: when streaming from byte 0 to EOF, cache to local disk
+      // on the exact same connection (zero extra Drive bandwidth!) for instant future seeks/replays.
+      const shouldTeeToDisk =
+        isOpenFullStream &&
+        !activeDiskCacheWrites.has(rawId) &&
+        (!Number.isFinite(totalSizeFromHeader) || totalSizeFromHeader <= 30 * 1024 * 1024);
+
+      let partPath = '';
+      let diskStream: fs.WriteStream | null = null;
+      let bytesWrittenToDisk = 0;
+      let detectedMimeType = 'audio/mp4';
+
+      if (shouldTeeToDisk) {
+        ensureAudioCacheDir();
+        activeDiskCacheWrites.add(rawId);
+        partPath = path.join(AUDIO_DISK_CACHE_DIR, `${rawId}.${Date.now()}.part`);
+        try {
+          diskStream = fs.createWriteStream(partPath);
+          diskStream.on('error', () => {
+            diskStream = null;
+          });
+        } catch {
+          diskStream = null;
+          activeDiskCacheWrites.delete(rawId);
+        }
+      }
+
       const reader = upstream.body.getReader();
       let headersSent = false;
+      let streamCompletedCleanly = false;
 
       const writeResponseHeaders = (firstChunk?: Uint8Array) => {
         if (headersSent) return;
         headersSent = true;
-        const mimeType = detectAudioMimeType(upstreamType, upstreamDisp, firstChunk);
+        detectedMimeType = detectAudioMimeType(upstreamType, upstreamDisp, firstChunk);
         res.status(upstream.status);
-        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Type', detectedMimeType);
         res.setHeader('Content-Disposition', 'inline');
         res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('Access-Control-Allow-Origin', '*');
@@ -704,15 +927,23 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
           const { done, value } = await reader.read();
           if (done) {
             if (!headersSent) writeResponseHeaders();
+            streamCompletedCleanly = true;
             break;
           }
           if (!headersSent) {
             writeResponseHeaders(value);
           }
-          if (!res.writableEnded && value) {
-            const ok = res.write(Buffer.from(value));
-            if (!ok) {
-              await new Promise<void>((resolve) => res.once('drain', resolve));
+          if (value && value.byteLength > 0) {
+            const buf = Buffer.from(value);
+            if (diskStream) {
+              diskStream.write(buf);
+              bytesWrittenToDisk += buf.byteLength;
+            }
+            if (!res.writableEnded) {
+              const ok = res.write(buf);
+              if (!ok) {
+                await new Promise<void>((resolve) => res.once('drain', resolve));
+              }
             }
           }
         }
@@ -721,6 +952,48 @@ ${existingNote ? `मौजूदा नोट: ${existingNote}` : ''}`,
           reader.releaseLock();
         } catch {
           // Ignore lock release errors on abort
+        }
+        if (shouldTeeToDisk) {
+          const expectedTotal = Number.isFinite(totalSizeFromHeader) ? totalSizeFromHeader : 0;
+          const isExactSize =
+            streamCompletedCleanly &&
+            bytesWrittenToDisk >= 4096 &&
+            (expectedTotal === 0 || bytesWrittenToDisk === expectedTotal);
+          if (diskStream) {
+            const ds = diskStream;
+            diskStream = null;
+            ds.end(() => {
+              try {
+                if (isExactSize && fs.existsSync(partPath)) {
+                  const finalBin = path.join(AUDIO_DISK_CACHE_DIR, `${rawId}.bin`);
+                  const finalMeta = path.join(AUDIO_DISK_CACHE_DIR, `${rawId}.json`);
+                  fs.renameSync(partPath, finalBin);
+                  fs.writeFileSync(
+                    finalMeta,
+                    JSON.stringify({ mimeType: detectedMimeType, size: bytesWrittenToDisk })
+                  );
+                  pruneAudioDiskCache();
+                } else if (partPath && fs.existsSync(partPath)) {
+                  fs.unlinkSync(partPath);
+                }
+              } catch {
+                try {
+                  if (partPath && fs.existsSync(partPath)) fs.unlinkSync(partPath);
+                } catch {
+                  // Ignore cleanup failure
+                }
+              } finally {
+                activeDiskCacheWrites.delete(rawId);
+              }
+            });
+          } else {
+            try {
+              if (partPath && fs.existsSync(partPath)) fs.unlinkSync(partPath);
+            } catch {
+              // Ignore cleanup failure
+            }
+            activeDiskCacheWrites.delete(rawId);
+          }
         }
         if (!res.writableEnded) res.end();
       }

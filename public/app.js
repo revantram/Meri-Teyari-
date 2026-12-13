@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.8';
-  const APP_BUILD_CODE = 69800;
+  const APP_VERSION = '6.9.9';
+  const APP_BUILD_CODE = 69900;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -344,12 +344,22 @@
 
     _lastWrittenMap: {},
 
+    _fastHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = (h * 16777619) >>> 0;
+      }
+      return str.length + ':' + h.toString(36);
+    },
+
     _writeLocalIfChanged(key, obj) {
       try {
         const str = JSON.stringify(obj);
-        if (this._lastWrittenMap[key] === str) return false;
+        const fp = this._fastHash(str);
+        if (this._lastWrittenMap[key] === fp) return false;
         localStorage.setItem(key, str);
-        this._lastWrittenMap[key] = str;
+        this._lastWrittenMap[key] = fp;
         return true;
       } catch (e) {
         return false;
@@ -440,7 +450,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.9.8',
+        schemaVersion: '6.9.9',
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -524,12 +534,76 @@
     DB_NAME: 'mt_static_bank_v1',
     STORE_NAME: 'chunks',
     CACHE_VER_KEY: 'mt_static_cache_ver',
+    MAX_HYDRATED_SUBJECTS: 3,
     _inflight: {},
     _warming: false,
+    _lruOrder: [],
+
+    _isLocalApkFileProto() {
+      return typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+    },
+
+    _makeLazyStub(data, chunkId, chunkFile) {
+      const chapters = Array.isArray(data && data.chapters)
+        ? data.chapters.map((ch) => ({
+            id: ch.id,
+            title: ch.title,
+            name: ch.name,
+            question_count: Array.isArray(ch.questions) && ch.questions.length > 0
+              ? ch.questions.length
+              : Number(ch.question_count || 0),
+            questions: []
+          }))
+        : [];
+      return {
+        ...data,
+        _lazy: true,
+        _chunkId: chunkId,
+        _chunkFile: chunkFile,
+        chapters
+      };
+    },
+
+    _touchLru(section, key) {
+      const ref = `${section}:${key}`;
+      const idx = this._lruOrder.indexOf(ref);
+      if (idx !== -1) this._lruOrder.splice(idx, 1);
+      this._lruOrder.push(ref);
+    },
+
+    evictUnusedSubjects(keepRefs = [], maxKeep = null) {
+      if (!AppState.db) return;
+      const limit = (typeof maxKeep === 'number') ? maxKeep : this.MAX_HYDRATED_SUBJECTS;
+      const keepSet = new Set(Array.isArray(keepRefs) ? keepRefs : []);
+      // Never evict the subject currently open in GK/LSA detail view
+      if (AppState.isInsideGkDetail && AppState.activeGkSubcategory) {
+        keepSet.add(`rajasthan_gk:${AppState.activeGkSubcategory}`);
+      }
+      if (AppState.isInsideSubjectDetail && AppState.activeSubjectId) {
+        keepSet.add(`lsa_subjects:${AppState.activeSubjectId}`);
+      }
+
+      while (this._lruOrder.length > limit) {
+        const candidateIdx = this._lruOrder.findIndex((ref) => !keepSet.has(ref));
+        if (candidateIdx === -1) break;
+        const ref = this._lruOrder.splice(candidateIdx, 1)[0];
+        const parts = ref.split(':');
+        const section = parts[0];
+        const key = parts[1];
+        const subj = AppState.db[section] && AppState.db[section][key];
+        if (subj && !subj._lazy && subj._chunkFile) {
+          const stub = this._makeLazyStub(subj, subj._chunkId, subj._chunkFile);
+          AppState.db[section][key] = stub;
+          if (section === 'rajasthan_gk' && key === 'science') {
+            AppState.db.science = stub;
+          }
+        }
+      }
+    },
 
     _openIdb() {
       return new Promise((resolve) => {
-        if (typeof indexedDB === 'undefined') return resolve(null);
+        if (this._isLocalApkFileProto() || typeof indexedDB === 'undefined') return resolve(null);
         try {
           const req = indexedDB.open(this.DB_NAME, 1);
           req.onupgradeneeded = (ev) => {
@@ -547,6 +621,7 @@
     },
 
     async _getFromIdb(chunkId) {
+      if (this._isLocalApkFileProto()) return null;
       const db = await this._openIdb();
       if (!db) return null;
       return new Promise((resolve) => {
@@ -568,6 +643,7 @@
     },
 
     async _putToIdb(chunkId, data) {
+      if (this._isLocalApkFileProto()) return;
       const db = await this._openIdb();
       if (!db) return;
       return new Promise((resolve) => {
@@ -585,7 +661,7 @@
 
     async _fetchLocalJson(relPath) {
       const url = relPath.startsWith('./') || relPath.startsWith('/') ? relPath : `./${relPath}`;
-      const isFileProto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:');
+      const isFileProto = this._isLocalApkFileProto();
       if (!isFileProto && typeof fetch === 'function') {
         try {
           const res = await fetch(url, { cache: 'default' });
@@ -620,7 +696,7 @@
       return false;
     },
 
-    async ensureSubjectLoaded(section, key, bypassCache = false) {
+    async ensureSubjectLoaded(section, key, bypassCache = false, skipEvict = false) {
       if (!AppState.db) return null;
       let target = null;
       if (section === 'science') {
@@ -631,7 +707,10 @@
         target = AppState.db[section] && AppState.db[section][key];
       }
       if (!target) return null;
-      if (!bypassCache && this._isSubjectHydrated(target)) return target;
+      if (!bypassCache && this._isSubjectHydrated(target)) {
+        this._touchLru(section, key);
+        return target;
+      }
 
       const chunkId = target._chunkId || ((section === 'lsa_subjects' ? 'lsa_' : 'gk_') + key);
       const chunkFile = target._chunkFile || `data/${chunkId}.json`;
@@ -646,8 +725,8 @@
           let data = bypassCache ? null : await this._getFromIdb(chunkId);
           if (!data) {
             data = await this._fetchLocalJson(chunkFile);
-            if (data) {
-              // Persist into IndexedDB silently in background so future opens never re-fetch
+            if (data && !this._isLocalApkFileProto()) {
+              // Persist into IndexedDB silently in background on Web/PWA (APK already reads directly from local flash!)
               this._putToIdb(chunkId, data).catch(() => {});
             }
           }
@@ -659,6 +738,10 @@
             AppState.db[section][key] = data;
             if (section === 'rajasthan_gk' && key === 'science') {
               AppState.db.science = data;
+            }
+            this._touchLru(section, key);
+            if (!skipEvict) {
+              this.evictUnusedSubjects([`${section}:${key}`]);
             }
           }
         } catch (err) {
@@ -680,11 +763,17 @@
         return s && !this._isSubjectHydrated(s);
       });
       if (pending.length === 0) return;
-      await Promise.all(pending.map(k => this.ensureSubjectLoaded(section, k)));
+      // Load in gentle batches of 2 instead of all 10+ simultaneously to prevent Android WebView RAM spikes
+      for (let i = 0; i < pending.length; i += 2) {
+        const slice = pending.slice(i, i + 2);
+        await Promise.all(slice.map(k => this.ensureSubjectLoaded(section, k, false, true)));
+      }
     },
 
     async warmCacheOnceInBackground() {
-      if (this._warming) return;
+      // Inside Android APK (file://), all JSON files are already stored locally on device flash storage —
+      // duplicating 16 MB into IndexedDB wastes RAM & causes low-memory kills, so skip cleanly!
+      if (this._warming || this._isLocalApkFileProto()) return;
       try {
         if (localStorage.getItem(this.CACHE_VER_KEY) === APP_VERSION) return;
       } catch (_) {}
@@ -702,7 +791,7 @@
               if (data) await this._putToIdb(item.id, data);
             } catch (_) {}
             // Yield between chunks so UI/scrolling stays 100% silky smooth
-            await new Promise(r => setTimeout(r, 180));
+            await new Promise(r => setTimeout(r, 240));
           }
         }
         try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
@@ -715,6 +804,8 @@
 
     async clearAndRefreshAll() {
       try { localStorage.removeItem(this.CACHE_VER_KEY); } catch (_) {}
+      this.evictUnusedSubjects([], 0);
+      if (this._isLocalApkFileProto()) return;
       try {
         const db = await this._openIdb();
         if (db) {
@@ -729,7 +820,7 @@
         }
       } catch (_) {}
 
-      // Reload static manifest into fresh cache cleanly
+      // Reload static manifest into fresh cache cleanly on Web/PWA
       try {
         const manifest = await this._fetchLocalJson('data/manifest.json');
         const chunks = (manifest && Array.isArray(manifest.chunks)) ? manifest.chunks : [];
@@ -740,7 +831,6 @@
             const data = await this._fetchLocalJson(item.file);
             if (data) {
               await this._putToIdb(item.id, data);
-              // If already open in memory, update live copy too
               if (AppState.db && AppState.db[item.section] && AppState.db[item.section][item.key] && !AppState.db[item.section][item.key]._lazy) {
                 data._lazy = false;
                 data._chunkId = item.id;
@@ -753,6 +843,20 @@
         try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
       } catch (_) {}
     }
+  };
+
+  // Expose low-memory trimmer so Android onTrimMemory() or closing heavy views immediately frees RAM
+  window.mtReleaseMemoryPressure = function() {
+    try {
+      MT_StaticCache.evictUnusedSubjects([], 1);
+      const wsActive = DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active');
+      if (!wsActive) {
+        const wsMcq = document.getElementById('workspace-mcq-list');
+        if (wsMcq && wsMcq.childElementCount > 0) wsMcq.innerHTML = '';
+        const wsOl = document.getElementById('workspace-oneliner-list');
+        if (wsOl && wsOl.childElementCount > 0) wsOl.innerHTML = '';
+      }
+    } catch (_) {}
   };
 
   // On-demand parser.js loader (saves 463 KB synchronous JS parse on app startup!)
@@ -1663,8 +1767,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.8');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.8');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.9');
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.9');
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -7463,6 +7567,7 @@ async function downloadAllSelectedBundles() {
     }
 
     const selected = sampleAndValidateRapidQuestions(buckets, customTestState.questionCount || 20);
+    MT_StaticCache.evictUnusedSubjects([], 1);
     if (selected.length === 0) {
       showToast('⚠️ चयनित GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -7564,6 +7669,8 @@ async function downloadAllSelectedBundles() {
     }
 
     const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
+    // Immediately release temporarily loaded GK subject chunks from RAM once the 20/50 questions are copied!
+    MT_StaticCache.evictUnusedSubjects([], 1);
     if (selected.length === 0) {
       showToast('⚠️ मुख्य GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -7621,6 +7728,8 @@ async function downloadAllSelectedBundles() {
     }
 
     const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
+    // Immediately release temporarily loaded LSA subject chunks from RAM once sampled!
+    MT_StaticCache.evictUnusedSubjects([], 1);
     if (selected.length === 0) {
       showToast('⚠️ LSA डिप्लोमा विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -8183,6 +8292,7 @@ async function downloadAllSelectedBundles() {
 
     // Instant O(K) sampling — picks and validates ONLY the requested 10/20 questions (<1ms!)
     const selected = sampleAndValidateRapidQuestions(buckets, questionCount);
+    MT_StaticCache.evictUnusedSubjects([], 1);
     if (selected.length === 0) {
       showToast('⚠️ चयनित विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -8717,11 +8827,19 @@ async function downloadAllSelectedBundles() {
     const onelinerContainer = document.getElementById('workspace-oneliner-list');
 
     if (AppState.quizView === 'oneliner') {
-      mcqContainer.style.display = 'none';
+      if (mcqContainer) {
+        mcqContainer._mtRenderToken = (mcqContainer._mtRenderToken || 0) + 1;
+        mcqContainer.innerHTML = '';
+        mcqContainer.style.display = 'none';
+      }
       onelinerContainer.style.display = 'block';
       renderOneLiners(onelinerContainer);
     } else {
-      onelinerContainer.style.display = 'none';
+      if (onelinerContainer) {
+        onelinerContainer._mtOneLinerToken = (onelinerContainer._mtOneLinerToken || 0) + 1;
+        onelinerContainer.innerHTML = '';
+        onelinerContainer.style.display = 'none';
+      }
       mcqContainer.style.display = 'block';
       renderMcqs(mcqContainer);
     }
@@ -9134,10 +9252,47 @@ async function downloadAllSelectedBundles() {
     return html;
   }
 
+  // Progressive Scroll-Based Batch Renderer (keeps DOM small on Android WebView so 150-500 Q chapters never OOM-crash!)
+  let _activeQuizScrollLoader = null;
+  let _quizScrollListenerBound = false;
+
+  function bindQuizProgressiveScrollListener() {
+    if (_quizScrollListenerBound) return;
+    _quizScrollListenerBound = true;
+    let scrollTicking = false;
+    window.addEventListener('scroll', () => {
+      if (!_activeQuizScrollLoader || scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        scrollTicking = false;
+        if (!_activeQuizScrollLoader) return;
+        const docHeight = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
+        const scrollBottom = (window.scrollY || window.pageYOffset || 0) + window.innerHeight;
+        if (docHeight - scrollBottom < 1400) {
+          _activeQuizScrollLoader();
+        }
+      });
+    }, { passive: true });
+  }
+
+  function ensureQuestionRenderedInDom(targetQId) {
+    const mcqContainer = document.getElementById('workspace-mcq-list');
+    if (!mcqContainer || !targetQId) return null;
+    let card = document.getElementById(`card-${targetQId}`);
+    if (card) return card;
+    if (typeof mcqContainer._mtExpandToQId === 'function') {
+      mcqContainer._mtExpandToQId(targetQId);
+      card = document.getElementById(`card-${targetQId}`);
+    }
+    return card;
+  }
+
   function renderMcqs(container) {
     const questions = AppState.activeContext.questions;
     const renderToken = (container._mtRenderToken || 0) + 1;
     container._mtRenderToken = renderToken;
+    container._mtExpandToQId = null;
+    _activeQuizScrollLoader = null;
 
     if (!questions || questions.length === 0) {
       container.innerHTML = `
@@ -9154,33 +9309,43 @@ async function downloadAllSelectedBundles() {
     const answersMap = getActiveAnswersMap();
     const isPractice = (AppState.quizMode === 'practice');
     const totalCount = questions.length;
-    const FIRST_BATCH = 20;
-    const CHUNK_SIZE = 24;
+    const BATCH_SIZE = 25;
 
-    let firstHtml = '';
-    const firstEnd = Math.min(totalCount, FIRST_BATCH);
-    for (let idx = 0; idx < firstEnd; idx++) {
-      firstHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
-    }
-    container.innerHTML = firstHtml;
-
-    if (firstEnd >= totalCount) return;
-
-    let cursor = firstEnd;
-    function appendNextChunk() {
+    let cursor = 0;
+    function appendBatch(upToIndex) {
       if (container._mtRenderToken !== renderToken) return;
-      const end = Math.min(totalCount, cursor + CHUNK_SIZE);
+      if (cursor >= totalCount) {
+        _activeQuizScrollLoader = null;
+        return;
+      }
+      const end = Math.min(totalCount, Math.max(cursor + BATCH_SIZE, upToIndex || 0));
       let chunkHtml = '';
       for (let idx = cursor; idx < end; idx++) {
         chunkHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
       }
-      container.insertAdjacentHTML('beforeend', chunkHtml);
+      if (cursor === 0) {
+        container.innerHTML = chunkHtml;
+      } else {
+        container.insertAdjacentHTML('beforeend', chunkHtml);
+      }
       cursor = end;
-      if (cursor < totalCount) {
-        requestAnimationFrame(appendNextChunk);
+      if (cursor >= totalCount) {
+        _activeQuizScrollLoader = null;
       }
     }
-    requestAnimationFrame(appendNextChunk);
+
+    appendBatch(BATCH_SIZE);
+
+    if (cursor < totalCount) {
+      bindQuizProgressiveScrollListener();
+      _activeQuizScrollLoader = () => appendBatch(cursor + BATCH_SIZE);
+      container._mtExpandToQId = (qId) => {
+        const idx = questions.findIndex((q) => String(q.id) === String(qId));
+        if (idx >= 0 && idx >= cursor) {
+          appendBatch(idx + 8);
+        }
+      };
+    }
   }
 
   function getQuestionOneLinerText(q) {
@@ -9209,6 +9374,7 @@ async function downloadAllSelectedBundles() {
     const questions = AppState.activeContext.questions;
     const renderToken = (container._mtOneLinerToken || 0) + 1;
     container._mtOneLinerToken = renderToken;
+    _activeQuizScrollLoader = null;
 
     if (!questions || questions.length === 0) {
       container.innerHTML = '';
@@ -9216,32 +9382,36 @@ async function downloadAllSelectedBundles() {
     }
 
     const totalCount = questions.length;
-    const FIRST_BATCH = 24;
-    const CHUNK_SIZE = 32;
-    let firstHtml = '';
-    const firstEnd = Math.min(totalCount, FIRST_BATCH);
-    for (let idx = 0; idx < firstEnd; idx++) {
-      firstHtml += buildOneLinerCardHtml(questions[idx], idx);
-    }
-    container.innerHTML = firstHtml;
+    const BATCH_SIZE = 30;
+    let cursor = 0;
 
-    if (firstEnd >= totalCount) return;
-
-    let cursor = firstEnd;
-    function appendNextChunk() {
+    function appendBatch() {
       if (container._mtOneLinerToken !== renderToken) return;
-      const end = Math.min(totalCount, cursor + CHUNK_SIZE);
+      if (cursor >= totalCount) {
+        _activeQuizScrollLoader = null;
+        return;
+      }
+      const end = Math.min(totalCount, cursor + BATCH_SIZE);
       let chunkHtml = '';
       for (let idx = cursor; idx < end; idx++) {
         chunkHtml += buildOneLinerCardHtml(questions[idx], idx);
       }
-      container.insertAdjacentHTML('beforeend', chunkHtml);
+      if (cursor === 0) {
+        container.innerHTML = chunkHtml;
+      } else {
+        container.insertAdjacentHTML('beforeend', chunkHtml);
+      }
       cursor = end;
-      if (cursor < totalCount) {
-        requestAnimationFrame(appendNextChunk);
+      if (cursor >= totalCount) {
+        _activeQuizScrollLoader = null;
       }
     }
-    requestAnimationFrame(appendNextChunk);
+
+    appendBatch();
+    if (cursor < totalCount) {
+      bindQuizProgressiveScrollListener();
+      _activeQuizScrollLoader = appendBatch;
+    }
   }
 
   function renderExamPalette() {
@@ -10139,7 +10309,7 @@ async function downloadAllSelectedBundles() {
       }
       case 'scroll-to-question': {
         const qId = el.getAttribute('data-qid');
-        const targetCard = document.getElementById(`card-${qId}`);
+        const targetCard = ensureQuestionRenderedInDom(qId);
         if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
         break;
       }
@@ -13191,162 +13361,182 @@ ${cardsHtml}  </div>
 
   // ================= NATIVE BACK GESTURE & HARDWARE BACK NAVIGATION (FULL HISTORY STACK) =================
   window.handleNativeBackPressed = function() {
-    // 0. If at Mandatory Login Gate: if on Step 2 (profile), go back to Step 1 (Google); on Step 1 exit app
-    const gateEl = document.getElementById('view-auth-gate');
-    if (gateEl && gateEl.style.display !== 'none') {
-      const stepProfile = document.getElementById('auth-step-profile');
-      if (stepProfile && stepProfile.style.display !== 'none') {
-        showAuthGateStep('google');
-        return true;
-      }
-      return false;
-    }
-
-    // 0.5. If Full Audio Player or Audio Admin Modal or Audio Hierarchy Detail is open -> minimize/step back without stopping audio!
-    if (typeof window.handleAudioBackPressed === 'function' && window.handleAudioBackPressed()) {
-      return true;
-    }
-
-    // 1. If ANY modal/popup is open, close ONLY that top modal
-    const activeModals = document.querySelectorAll('.modal-overlay.active');
-    if (activeModals && activeModals.length > 0) {
-      const topModal = activeModals[activeModals.length - 1];
-      closeModal(topModal);
-      return true;
-    }
-
-    // 2. If Exam Result Modal is open, close it
-    const resultModal = document.getElementById('exam-result-modal');
-    if (resultModal && (resultModal.style.display === 'flex' || resultModal.classList.contains('active'))) {
-      resultModal.style.display = 'none';
-      closeModal(resultModal);
-      return true;
-    }
-
-    // 2.5. If Left Slide-Out Settings Drawer is open -> close it smoothly
-    if (isSettingsDrawerOpen()) {
-      closeSettingsDrawer();
-      return true;
-    }
-
-    // 3. If Test History Detail Review Page is active -> return to Full-Screen Student Dashboard
-    const histDetailView = document.getElementById('view-test-history-detail');
-    if (histDetailView && histDetailView.classList.contains('active')) {
-      openStudentDashboard(false);
-      return true;
-    }
-
-    // 3.5. If Special Info Reader Page is active -> return directly to Special Info Hub (topics list)
-    const specialReaderView = document.getElementById('view-special-info-reader');
-    if (specialReaderView && specialReaderView.classList.contains('active')) {
-      specialReaderView.classList.remove('active');
-      specialReaderView.style.display = '';
-      openSpecialInfoHub(false);
-      return true;
-    }
-
-    // 3.55. If Special Info Hub Page is active -> return directly to Current Affairs Home Hub
-    const specialHubView = document.getElementById('view-special-info-hub');
-    if (specialHubView && specialHubView.classList.contains('active')) {
-      specialHubView.classList.remove('active');
-      specialHubView.style.display = '';
-      AppState.isInsideCaDetail = false;
-      switchTab('tab-ca', false);
-      backToCaHub();
-      return true;
-    }
-
-    // 3.6. If Settings sub-pages (Profile / Admin / Doc Manage / Storage) are active -> return to active main tab
-    const settingsSubPages = ['view-doc-manage', 'view-storage', 'view-admin-login', 'view-profile'];
-    for (const subId of settingsSubPages) {
-      const subEl = document.getElementById(subId);
-      if (subEl && subEl.classList.contains('active')) {
-        subEl.classList.remove('active');
-        subEl.style.display = '';
-        if (subId === 'view-profile') {
-          switchTab(getSafeMainTabId(), false);
-        } else {
-          openSubPage('view-profile', null);
+    try {
+      // 0. If at Mandatory Login Gate: if on Step 2 (profile), go back to Step 1 (Google); on Step 1 exit app
+      const gateEl = document.getElementById('view-auth-gate');
+      if (gateEl && gateEl.style.display !== 'none') {
+        const stepProfile = document.getElementById('auth-step-profile');
+        if (stepProfile && stepProfile.style.display !== 'none') {
+          showAuthGateStep('google');
+          return true;
         }
+        return false;
+      }
+
+      // 0.5. If Full Audio Player or Audio Admin Modal or Audio Hierarchy Detail is open -> minimize/step back without stopping audio!
+      if (typeof window.handleAudioBackPressed === 'function' && window.handleAudioBackPressed()) {
         return true;
       }
-    }
 
-    // 4. If Full-Screen Student Dashboard Page is active -> return to Settings Tab
-    const dashView = document.getElementById('view-student-dashboard');
-    if (dashView && dashView.classList.contains('active')) {
-      closeStudentDashboard();
+      // 1. If ANY modal/popup is open, close ONLY that top modal
+      const activeModals = document.querySelectorAll('.modal-overlay.active');
+      if (activeModals && activeModals.length > 0) {
+        const topModal = activeModals[activeModals.length - 1];
+        closeModal(topModal);
+        return true;
+      }
+
+      // 2. If Exam Result Modal is open, close it
+      const resultModal = document.getElementById('exam-result-modal');
+      if (resultModal && (resultModal.style.display === 'flex' || resultModal.classList.contains('active'))) {
+        resultModal.style.display = 'none';
+        closeModal(resultModal);
+        return true;
+      }
+
+      // 2.5. If Left Slide-Out Settings Drawer is open -> close it smoothly
+      if (isSettingsDrawerOpen()) {
+        closeSettingsDrawer();
+        return true;
+      }
+
+      // 3. If Test History Detail Review Page is active -> return to Full-Screen Student Dashboard
+      const histDetailView = document.getElementById('view-test-history-detail');
+      if (histDetailView && histDetailView.classList.contains('active')) {
+        openStudentDashboard(false);
+        return true;
+      }
+
+      // 3.5. If Special Info Reader Page is active -> return directly to Special Info Hub (topics list)
+      const specialReaderView = document.getElementById('view-special-info-reader');
+      if (specialReaderView && specialReaderView.classList.contains('active')) {
+        specialReaderView.classList.remove('active');
+        specialReaderView.style.display = '';
+        openSpecialInfoHub(false);
+        return true;
+      }
+
+      // 3.55. If Special Info Hub Page is active -> return directly to Current Affairs Home Hub
+      const specialHubView = document.getElementById('view-special-info-hub');
+      if (specialHubView && specialHubView.classList.contains('active')) {
+        specialHubView.classList.remove('active');
+        specialHubView.style.display = '';
+        AppState.isInsideCaDetail = false;
+        switchTab('tab-ca', false);
+        backToCaHub();
+        return true;
+      }
+
+      // 3.6. If Settings sub-pages (Profile / Admin / Doc Manage / Storage) are active -> return to active main tab
+      const settingsSubPages = ['view-doc-manage', 'view-storage', 'view-admin-login', 'view-profile'];
+      for (const subId of settingsSubPages) {
+        const subEl = document.getElementById(subId);
+        if (subEl && subEl.classList.contains('active')) {
+          subEl.classList.remove('active');
+          subEl.style.display = '';
+          if (subId === 'view-profile') {
+            switchTab(getSafeMainTabId(), false);
+          } else {
+            openSubPage('view-profile', null);
+          }
+          return true;
+        }
+      }
+
+      // 4. If Full-Screen Student Dashboard Page is active -> return to Settings Tab
+      const dashView = document.getElementById('view-student-dashboard');
+      if (dashView && dashView.classList.contains('active')) {
+        closeStudentDashboard();
+        return true;
+      }
+
+      // 5. If Custom Test Setup Page is active -> return to GK Tab
+      const customTestView = document.getElementById('view-custom-test');
+      if (customTestView && customTestView.classList.contains('active')) {
+        switchTab('tab-gk', false);
+        return true;
+      }
+
+      // 6. If Quiz Workspace is active -> close workspace cleanly back to exact current tab & detail level!
+      if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
+        _activeQuizScrollLoader = null;
+        DOM.viewWorkspace.classList.remove('active');
+        DOM.viewWorkspace.style.display = '';
+        const wsMcq = document.getElementById('workspace-mcq-list');
+        if (wsMcq) {
+          wsMcq._mtRenderToken = (wsMcq._mtRenderToken || 0) + 1;
+          wsMcq.innerHTML = '';
+        }
+        const wsOneliner = document.getElementById('workspace-oneliner-list');
+        if (wsOneliner) {
+          wsOneliner._mtOneLinerToken = (wsOneliner._mtOneLinerToken || 0) + 1;
+          wsOneliner.innerHTML = '';
+        }
+        stopTimerBar();
+        exitFocusStudyMode();
+        closeAllModals();
+        invalidateTabsCache();
+
+        // Restore current tab WITHOUT resetting isInsideSubjectDetail / isInsideGkDetail / isInsideCaDetail!
+        document.querySelectorAll('.view-section').forEach(v => {
+          v.classList.remove('active');
+          v.style.display = '';
+        });
+        const curTabEl = document.getElementById(AppState.currentTab || 'tab-ca');
+        if (curTabEl) curTabEl.classList.add('active');
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === (AppState.currentTab || 'tab-ca'));
+        });
+        renderCurrentTab();
+        return true;
+      }
+
+      // 7. If inside Notes Subject Reader -> return smoothly to Notes Subject Hub!
+      if (AppState.currentTab === 'tab-notes' && window.MTNotes && window.MTNotes.isInsideReader()) {
+        window.MTNotes.backToHub();
+        return true;
+      }
+
+      // 7.5. If inside Veterinary (LSA) Subject Chapter Detail -> return directly to LSA Subject List!
+      if (AppState.currentTab === 'tab-lsa' && AppState.isInsideSubjectDetail) {
+        closeSubjectDetail();
+        return true;
+      }
+
+      // 8. If inside GK Subject Chapter Detail -> return directly to GK Subject List!
+      if (AppState.currentTab === 'tab-gk' && AppState.isInsideGkDetail) {
+        closeGkSubjectDetail();
+        return true;
+      }
+
+      // 9. If inside Current Affairs Calendar Detail -> return directly to CA Main Hub!
+      if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail) {
+        backToCaHub();
+        return true;
+      }
+
+      // 10. If on another tab (GK, Subject, Settings) -> return to Home Tab ('tab-ca')
+      if (AppState.currentTab !== 'tab-ca') {
+        switchTab('tab-ca', false);
+        initSpecialInfoSection();
+        return true;
+      }
+
+      // 11. Already at Root Home (CA Hub with nothing open) -> return false for double-back-to-exit
+      return false;
+    } catch (err) {
+      console.warn('[BackNav] Safe recovery:', err && err.message);
       return true;
     }
-
-    // 5. If Custom Test Setup Page is active -> return to GK Tab
-    const customTestView = document.getElementById('view-custom-test');
-    if (customTestView && customTestView.classList.contains('active')) {
-      switchTab('tab-gk', false);
-      return true;
-    }
-
-    // 6. If Quiz Workspace is active -> close workspace cleanly back to exact current tab & detail level!
-    if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
-      DOM.viewWorkspace.classList.remove('active');
-      DOM.viewWorkspace.style.display = '';
-      const wsMcq = document.getElementById('workspace-mcq-list');
-      if (wsMcq) wsMcq.innerHTML = '';
-      const wsOneliner = document.getElementById('workspace-oneliner-list');
-      if (wsOneliner) wsOneliner.innerHTML = '';
-      stopTimerBar();
-      exitFocusStudyMode();
-      closeAllModals();
-      invalidateTabsCache();
-
-      // Restore current tab WITHOUT resetting isInsideSubjectDetail / isInsideGkDetail / isInsideCaDetail!
-      document.querySelectorAll('.view-section').forEach(v => {
-        v.classList.remove('active');
-        v.style.display = '';
-      });
-      const curTabEl = document.getElementById(AppState.currentTab || 'tab-ca');
-      if (curTabEl) curTabEl.classList.add('active');
-      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === (AppState.currentTab || 'tab-ca'));
-      });
-      renderCurrentTab();
-      return true;
-    }
-
-    // 7. If inside Notes Subject Reader -> return smoothly to Notes Subject Hub!
-    if (AppState.currentTab === 'tab-notes' && window.MTNotes && window.MTNotes.isInsideReader()) {
-      window.MTNotes.backToHub();
-      return true;
-    }
-
-    // 7.5. If inside Veterinary (LSA) Subject Chapter Detail -> return directly to LSA Subject List!
-    if (AppState.currentTab === 'tab-lsa' && AppState.isInsideSubjectDetail) {
-      closeSubjectDetail();
-      return true;
-    }
-
-    // 8. If inside GK Subject Chapter Detail -> return directly to GK Subject List!
-    if (AppState.currentTab === 'tab-gk' && AppState.isInsideGkDetail) {
-      closeGkSubjectDetail();
-      return true;
-    }
-
-    // 9. If inside Current Affairs Calendar Detail -> return directly to CA Main Hub!
-    if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail) {
-      backToCaHub();
-      return true;
-    }
-
-    // 10. If on another tab (GK, Subject, Settings) -> return to Home Tab ('tab-ca')
-    if (AppState.currentTab !== 'tab-ca') {
-      switchTab('tab-ca', false);
-      initSpecialInfoSection();
-      return true;
-    }
-
-    // 11. Already at Root Home (CA Hub with nothing open) -> return false for double-back-to-exit
-    return false;
   };
+
+  // Global stability shields: never allow a transient async/UI error to leave WebView frozen
+  window.addEventListener('error', function(ev) {
+    if (ev && ev.message) console.warn('[AppShield]', ev.message);
+  });
+  window.addEventListener('unhandledrejection', function(ev) {
+    if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+  });
 
   // Expose checkForAppUpdates globally for native Android notification tap
   window.checkForAppUpdates = checkForAppUpdates;
