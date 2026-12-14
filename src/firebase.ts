@@ -35,11 +35,36 @@ try {
   // Ignore if unsupported in runtime
 }
 
+export function isAndroidFileWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as { AndroidNative?: { chooseGoogleAccount?: () => void } };
+  return (
+    window.location.protocol === 'file:' ||
+    Boolean(win.AndroidNative && typeof win.AndroidNative.chooseGoogleAccount === 'function')
+  );
+}
+
 function initResilientFirestore(): Firestore {
   const transportSettings = {
     experimentalForceLongPolling: true,
     useFetchStreams: false,
   };
+  // Inside Android APK WebView, Native Android Firestore already handles offline persistence;
+  // avoid running a second IndexedDB multi-tab SQLite cache in WebView to prevent RAM/lock spikes.
+  if (isAndroidFileWebView()) {
+    try {
+      return initializeFirestore(
+        app,
+        {
+          ...transportSettings,
+          localCache: memoryLocalCache(),
+        },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
+  }
   try {
     return initializeFirestore(
       app,
@@ -198,7 +223,9 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-void testConnection();
+if (!isAndroidFileWebView()) {
+  void testConnection();
+}
 
 export function initAuthListener(
   onUserChange: (user: User | null) => void
@@ -206,15 +233,6 @@ export function initAuthListener(
   return onAuthStateChanged(auth, (user) => {
     onUserChange(user ?? null);
   });
-}
-
-export function isAndroidFileWebView(): boolean {
-  if (typeof window === 'undefined') return false;
-  const win = window as unknown as { AndroidNative?: { chooseGoogleAccount?: () => void } };
-  return (
-    window.location.protocol === 'file:' ||
-    Boolean(win.AndroidNative && typeof win.AndroidNative.chooseGoogleAccount === 'function')
-  );
 }
 
 export async function googleSignIn(): Promise<{ user: User }> {

@@ -15,6 +15,54 @@ let confettiCanvas: HTMLCanvasElement | null = null;
 let confettiInstance: CreateTypes | null = null;
 let lastBurstAt = 0;
 let secondaryTimerId: number | null = null;
+let cleanupTimerId: number | null = null;
+
+export function cleanupConfettiCanvas(): void {
+  if (secondaryTimerId !== null) {
+    window.clearTimeout(secondaryTimerId);
+    secondaryTimerId = null;
+  }
+  if (cleanupTimerId !== null) {
+    window.clearTimeout(cleanupTimerId);
+    cleanupTimerId = null;
+  }
+  if (confettiInstance) {
+    try {
+      confettiInstance.reset();
+    } catch {
+      // Ignore reset errors
+    }
+    confettiInstance = null;
+  }
+  const canvas =
+    confettiCanvas ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('mt-quiz-confetti-canvas') as HTMLCanvasElement | null)
+      : null);
+  if (canvas) {
+    try {
+      // Explicitly zero backing store to release GPU texture memory immediately in Android WebView
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.remove();
+    } catch {
+      // Ignore DOM removal errors
+    }
+  }
+  confettiCanvas = null;
+}
+
+function scheduleConfettiCleanup(): void {
+  if (typeof window === 'undefined') return;
+  if (cleanupTimerId !== null) {
+    window.clearTimeout(cleanupTimerId);
+  }
+  // Tear down full-screen canvas ~2.9s after last burst so GPU VRAM stays free during scrolling
+  cleanupTimerId = window.setTimeout(() => {
+    cleanupTimerId = null;
+    cleanupConfettiCanvas();
+  }, 2900);
+}
 
 function ensureConfettiInstance(): CreateTypes | null {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null;
@@ -66,6 +114,11 @@ export function triggerCorrectAnswerConfetti(): void {
   }
   lastBurstAt = now;
 
+  if (cleanupTimerId !== null) {
+    window.clearTimeout(cleanupTimerId);
+    cleanupTimerId = null;
+  }
+
   const fire = ensureConfettiInstance();
   if (!fire) return;
 
@@ -76,13 +129,13 @@ export function triggerCorrectAnswerConfetti(): void {
 
   // Primary upward fountain launch from bottom-center (Telegram quiz physics)
   fire({
-    particleCount: 40,
+    particleCount: 36,
     angle: 90,
     spread: 66,
     startVelocity: 49,
     decay: 0.91,
     gravity: 0.94,
-    ticks: 185,
+    ticks: 165,
     scalar: 0.85,
     origin: { x: 0.5, y: 0.88 },
     colors: TELEGRAM_CONFETTI_COLORS,
@@ -93,15 +146,16 @@ export function triggerCorrectAnswerConfetti(): void {
   // Soft follow-up flutter burst for natural side drift & floating paper feel
   secondaryTimerId = window.setTimeout(() => {
     secondaryTimerId = null;
+    if (!confettiInstance) return;
     fire({
-      particleCount: 14,
+      particleCount: 12,
       angle: 78,
       spread: 40,
       startVelocity: 46,
       decay: 0.915,
       gravity: 0.9,
       drift: -0.25,
-      ticks: 170,
+      ticks: 150,
       scalar: 0.72,
       origin: { x: 0.47, y: 0.88 },
       colors: TELEGRAM_CONFETTI_COLORS,
@@ -109,14 +163,14 @@ export function triggerCorrectAnswerConfetti(): void {
       disableForReducedMotion: true,
     });
     fire({
-      particleCount: 14,
+      particleCount: 12,
       angle: 102,
       spread: 40,
       startVelocity: 46,
       decay: 0.915,
       gravity: 0.9,
       drift: 0.25,
-      ticks: 170,
+      ticks: 150,
       scalar: 0.72,
       origin: { x: 0.53, y: 0.88 },
       colors: TELEGRAM_CONFETTI_COLORS,
@@ -124,10 +178,16 @@ export function triggerCorrectAnswerConfetti(): void {
       disableForReducedMotion: true,
     });
   }, 55);
+
+  scheduleConfettiCleanup();
 }
 
 export function initConfettiBridge(): void {
   if (typeof window === 'undefined') return;
-  (window as unknown as { triggerCorrectAnswerConfetti?: () => void }).triggerCorrectAnswerConfetti =
-    triggerCorrectAnswerConfetti;
+  const win = window as unknown as {
+    triggerCorrectAnswerConfetti?: () => void;
+    mtCleanupConfettiCanvas?: () => void;
+  };
+  win.triggerCorrectAnswerConfetti = triggerCorrectAnswerConfetti;
+  win.mtCleanupConfettiCanvas = cleanupConfettiCanvas;
 }

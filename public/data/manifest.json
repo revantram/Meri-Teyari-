@@ -1,6 +1,6 @@
 {
-  "version": "6.9.9",
-  "build_number": 69900,
+  "version": "7.0.0",
+  "build_number": 70000,
   "chunks": [
     {
       "id": "gk_geography",

@@ -34,16 +34,81 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class MainActivity extends Activity {
+
+    private static volatile boolean sCrashShieldInstalled = false;
 
     private WebView mWebView;
     private NativeFirebaseBridge mFirebaseBridge;
     private long mLastBackPress = 0;
     private volatile boolean mIsActivityForeground = false;
+
+    // Bounded background executors prevent unbounded thread-spawning OOM/SIGABRT & keep WebView JavaBridge non-blocking
+    private final ExecutorService mProgressIoExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService mNetExecutor = Executors.newFixedThreadPool(2);
+    private final AtomicReference<String> mPendingProgressJson = new AtomicReference<>(null);
+    private final AtomicBoolean mProgressWriteScheduled = new AtomicBoolean(false);
+
+    private void recordDiagnosticEvent(String tag, Throwable t) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date()));
+            sb.append(" [").append(tag != null ? tag : "ERR").append("] ");
+            if (t != null) {
+                StringWriter sw = new StringWriter();
+                t.printStackTrace(new PrintWriter(sw));
+                String trace = sw.toString();
+                sb.append(trace.length() > 1400 ? trace.substring(0, 1400) : trace);
+            }
+            SharedPreferences prefs = getApplicationContext().getSharedPreferences("mt_crash_prefs", Context.MODE_PRIVATE);
+            prefs.edit().putString("last_crash_log", sb.toString()).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private void installProcessCrashShield() {
+        if (sCrashShieldInstalled) return;
+        sCrashShieldInstalled = true;
+        final Context appCtx = getApplicationContext();
+        final Thread.UncaughtExceptionHandler previousHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread thread, Throwable ex) {
+                boolean isMainThread = (thread == android.os.Looper.getMainLooper().getThread());
+                try {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date()));
+                    sb.append(" [").append(isMainThread ? "MAIN" : ("BG:" + (thread != null ? thread.getName() : "unknown"))).append("] ");
+                    if (ex != null) {
+                        StringWriter sw = new StringWriter();
+                        ex.printStackTrace(new PrintWriter(sw));
+                        String trace = sw.toString();
+                        sb.append(trace.length() > 1600 ? trace.substring(0, 1600) : trace);
+                    }
+                    SharedPreferences prefs = appCtx.getSharedPreferences("mt_crash_prefs", Context.MODE_PRIVATE);
+                    prefs.edit().putString("last_crash_log", sb.toString()).apply();
+                } catch (Throwable ignored) {}
+
+                // Absorb non-fatal background thread exceptions so a transient Firebase/network/audio thread error
+                // NEVER kills the whole app process and kicks the user to the home screen!
+                if (!isMainThread && !(ex instanceof VirtualMachineError)) {
+                    return;
+                }
+                if (previousHandler != null) {
+                    previousHandler.uncaughtException(thread, ex);
+                }
+            }
+        });
+    }
 
     private String jsQuote(String value) {
         return JSONObject.quote(value != null ? value : "")
@@ -328,10 +393,8 @@ public class MainActivity extends Activity {
         public void saveUserSession(final String sessionJson) {
             try {
                 SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
-                prefs.edit().putString("user_profile_json", sessionJson != null ? sessionJson : "").commit();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+                prefs.edit().putString("user_profile_json", sessionJson != null ? sessionJson : "").apply();
+            } catch (Throwable ignored) {}
         }
 
         @JavascriptInterface
@@ -339,7 +402,7 @@ public class MainActivity extends Activity {
             try {
                 SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
                 return prefs.getString("user_profile_json", "");
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 return "";
             }
         }
@@ -348,25 +411,66 @@ public class MainActivity extends Activity {
         public void clearUserSession() {
             try {
                 SharedPreferences prefs = mContext.getSharedPreferences("mt_auth_prefs", Context.MODE_PRIVATE);
-                prefs.edit().remove("user_profile_json").commit();
-            } catch (Exception e) {
-                e.printStackTrace();
+                prefs.edit().remove("user_profile_json").apply();
+            } catch (Throwable ignored) {}
+        }
+
+        @JavascriptInterface
+        public String getLastCrashLog() {
+            try {
+                SharedPreferences prefs = mContext.getSharedPreferences("mt_crash_prefs", Context.MODE_PRIVATE);
+                return prefs.getString("last_crash_log", "");
+            } catch (Throwable e) {
+                return "";
             }
+        }
+
+        @JavascriptInterface
+        public void clearLastCrashLog() {
+            try {
+                SharedPreferences prefs = mContext.getSharedPreferences("mt_crash_prefs", Context.MODE_PRIVATE);
+                prefs.edit().remove("last_crash_log").apply();
+            } catch (Throwable ignored) {}
         }
 
         @JavascriptInterface
         public boolean saveStudyProgress(final String progressJson) {
             if (progressJson == null || progressJson.trim().isEmpty()) return false;
+            // Non-blocking coalesced disk write: never stall WebView JavaBridge thread with synchronous fsync()!
+            mPendingProgressJson.set(progressJson);
+            if (mProgressWriteScheduled.compareAndSet(false, true)) {
+                mProgressIoExecutor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            while (true) {
+                                String latestJson = mPendingProgressJson.getAndSet(null);
+                                if (latestJson == null) {
+                                    mProgressWriteScheduled.set(false);
+                                    if (mPendingProgressJson.get() == null) break;
+                                    if (!mProgressWriteScheduled.compareAndSet(false, true)) break;
+                                    continue;
+                                }
+                                writeStudyProgressFileSafely(latestJson);
+                            }
+                        } catch (Throwable ignored) {
+                            mProgressWriteScheduled.set(false);
+                        }
+                    }
+                });
+            }
+            return true;
+        }
+
+        private void writeStudyProgressFileSafely(final String progressJson) {
             try {
                 java.io.File targetFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json");
                 java.io.File tempFile = new java.io.File(mContext.getFilesDir(), "mt_study_progress.json.tmp");
+                byte[] bytes = progressJson.getBytes(StandardCharsets.UTF_8);
                 java.io.FileOutputStream fos = new java.io.FileOutputStream(tempFile);
                 try {
-                    fos.write(progressJson.getBytes(StandardCharsets.UTF_8));
+                    fos.write(bytes);
                     fos.flush();
-                    try {
-                        fos.getFD().sync();
-                    } catch (Exception ignored) {}
                 } finally {
                     fos.close();
                 }
@@ -374,21 +478,16 @@ public class MainActivity extends Activity {
                     targetFile.delete();
                 }
                 if (!tempFile.renameTo(targetFile)) {
-                    // Direct fallback write if renameTo fails on older filesystems
                     java.io.FileOutputStream directFos = new java.io.FileOutputStream(targetFile);
                     try {
-                        directFos.write(progressJson.getBytes(StandardCharsets.UTF_8));
+                        directFos.write(bytes);
                         directFos.flush();
                     } finally {
                         directFos.close();
                     }
                     tempFile.delete();
                 }
-                return true;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return false;
-            }
+            } catch (Throwable ignored) {}
         }
 
         @JavascriptInterface
@@ -667,24 +766,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void printDocument(String jobName) {
+        public void printDocument(final String jobName) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                        PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                        PrintDocumentAdapter printAdapter = mWebView.createPrintDocumentAdapter();
-                        if (printManager != null && printAdapter != null) {
-                            printManager.print(jobName != null ? jobName : "मेरी तैयारी परीक्षा नोट्स", printAdapter, new PrintAttributes.Builder().build());
+                    try {
+                        if (mWebView == null || isFinishing()) return;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                            PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                            PrintDocumentAdapter printAdapter = mWebView.createPrintDocumentAdapter();
+                            if (printManager != null && printAdapter != null) {
+                                printManager.print(jobName != null ? jobName : "मेरी तैयारी परीक्षा नोट्स", printAdapter, new PrintAttributes.Builder().build());
+                            }
                         }
-                    }
+                    } catch (Throwable ignored) {}
                 }
             });
         }
 
         @JavascriptInterface
         public void fetchGoogleDocNative(final String urlString, final String callbackId) {
-            new Thread(new Runnable() {
+            mNetExecutor.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
@@ -751,7 +853,7 @@ public class MainActivity extends Activity {
                         evalJsOnUi("window.onNativeDocFetched && window.onNativeDocFetched(" + jsQuote(callbackId) + ", false, " + jsQuote(safeErr) + ")");
                     }
                 }
-            }).start();
+            });
         }
 
         @JavascriptInterface
@@ -1009,7 +1111,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void fetchDriveFolderHtmlNative(final String folderId, final String callbackId) {
-            new Thread(new Runnable() {
+            mNetExecutor.execute(new Runnable() {
                 @Override
                 public void run() {
                     HttpURLConnection conn = null;
@@ -1058,13 +1160,14 @@ public class MainActivity extends Activity {
                         in.close();
                         final String b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
                         evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", true, " + jsQuote(b64) + ")");
-                    } catch (final Exception e) {
-                        evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", false, " + jsQuote(e.getMessage()) + ")");
+                    } catch (final Throwable e) {
+                        String msg = (e != null && e.getMessage() != null) ? e.getMessage() : "Drive fetch error";
+                        evalJsOnUi("window.onNativeDriveFolderFetched && window.onNativeDriveFolderFetched(" + jsQuote(callbackId) + ", false, " + jsQuote(msg) + ")");
                     } finally {
                         if (conn != null) conn.disconnect();
                     }
                 }
-            }).start();
+            });
         }
 
         @JavascriptInterface
@@ -1253,6 +1356,13 @@ public class MainActivity extends Activity {
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 // Critical Android 8-15 stability fix:
                 // Synchronously detach & destroy dead WebView BEFORE returning true so OS never SIGABRT-kills the app!
+                boolean didCrash = false;
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && detail != null) {
+                        didCrash = detail.didCrash();
+                    }
+                } catch (Throwable ignored) {}
+                recordDiagnosticEvent("WEBVIEW_RENDER_GONE", new RuntimeException("didCrash=" + didCrash));
                 if (view == mWebView) {
                     mWebView = null;
                     destroyWebViewSafely(view);
@@ -1318,9 +1428,10 @@ public class MainActivity extends Activity {
                         (urlStr.startsWith("https://drive.usercontent.google.com/download?") && urlStr.contains("id=")) ||
                         (urlStr.startsWith("https://drive.google.com/uc?") && urlStr.contains("id="));
                     if (isDriveAudio) {
+                        HttpURLConnection conn = null;
+                        boolean handedOffStream = false;
                         try {
                             String current = urlStr;
-                            HttpURLConnection conn = null;
                             int redirects = 0;
                             String rangeHeader = request.getRequestHeaders() != null ? request.getRequestHeaders().get("Range") : null;
                             while (redirects < 5) {
@@ -1328,7 +1439,7 @@ public class MainActivity extends Activity {
                                 conn.setInstanceFollowRedirects(false);
                                 conn.setConnectTimeout(15000);
                                 conn.setReadTimeout(30000);
-                                conn.setRequestProperty("User-Agent", "MeriTaiyari-Audio/6.3");
+                                conn.setRequestProperty("User-Agent", "MeriTaiyari-Audio/6.9");
                                 if (rangeHeader != null && !rangeHeader.isEmpty()) {
                                     conn.setRequestProperty("Range", rangeHeader);
                                 }
@@ -1336,6 +1447,7 @@ public class MainActivity extends Activity {
                                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                                     String loc = conn.getHeaderField("Location");
                                     conn.disconnect();
+                                    conn = null;
                                     if (loc == null || loc.isEmpty()) break;
                                     current = loc;
                                     redirects++;
@@ -1368,13 +1480,17 @@ public class MainActivity extends Activity {
                                     String cr = conn.getHeaderField("Content-Range");
                                     if (cr != null) headers.put("Content-Range", cr);
                                     String reason = (status == 206) ? "Partial Content" : "OK";
-                                    return new WebResourceResponse(mime, null, status, reason, headers, conn.getInputStream());
-                                } else {
-                                    conn.disconnect();
+                                    InputStream is = conn.getInputStream();
+                                    handedOffStream = true;
+                                    return new WebResourceResponse(mime, null, status, reason, headers, is);
                                 }
                             }
                         } catch (Throwable ignored) {
                             // Fall back to default WebView loader
+                        } finally {
+                            if (!handedOffStream && conn != null) {
+                                try { conn.disconnect(); } catch (Throwable ignored) {}
+                            }
                         }
                     }
                 }
@@ -1395,6 +1511,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installProcessCrashShield();
         try {
             createNotificationChannel();
         } catch (Throwable ignored) {}
@@ -1510,6 +1627,8 @@ public class MainActivity extends Activity {
             mWebView = null;
             destroyWebViewSafely(oldView);
         }
+        try { mNetExecutor.shutdownNow(); } catch (Throwable ignored) {}
+        try { mProgressIoExecutor.shutdown(); } catch (Throwable ignored) {}
         super.onDestroy();
     }
 

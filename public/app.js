@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '6.9.9';
-  const APP_BUILD_CODE = 69900;
+  const APP_VERSION = '7.0.0';
+  const APP_BUILD_CODE = 70000;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -286,6 +286,15 @@
       });
     },
 
+    compactRapidFireHistory(list) {
+      return (Array.isArray(list) ? list : []).slice(0, 30).map((item, idx) => {
+        if (!item || typeof item !== 'object') return item;
+        if (idx < 10 || !item.questionDetails) return item;
+        const { questionDetails, ...summary } = item;
+        return summary;
+      });
+    },
+
     buildSnapshot() {
       return {
         practiceAnswers: AppState.practiceAnswers || {},
@@ -293,7 +302,7 @@
         wrongVault: AppState.wrongVault || {},
         bookmarks: AppState.bookmarks || {},
         masteryStats: AppState.masteryStats || {},
-        rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
+        rapidFireHistory: this.compactRapidFireHistory(AppState.rapidFireHistory || []),
         updatedAt: Date.now()
       };
     },
@@ -450,7 +459,7 @@
       if (!dbObj || typeof dbObj !== 'object') return null;
       const init = window.INITIAL_DATA || {};
       const overlay = {
-        schemaVersion: '6.9.9',
+        schemaVersion: APP_VERSION,
         config: dbObj.config || {},
         national_ca: {
           doc_url: dbObj.national_ca && dbObj.national_ca.doc_url,
@@ -849,6 +858,12 @@
   window.mtReleaseMemoryPressure = function() {
     try {
       MT_StaticCache.evictUnusedSubjects([], 1);
+      if (typeof window.mtCleanupConfettiCanvas === 'function') {
+        window.mtCleanupConfettiCanvas();
+      }
+      if (typeof celebratedCorrectKeys !== 'undefined' && celebratedCorrectKeys.clear) {
+        celebratedCorrectKeys.clear();
+      }
       const wsActive = DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active');
       if (!wsActive) {
         const wsMcq = document.getElementById('workspace-mcq-list');
@@ -1767,8 +1782,8 @@ function init() {
       }
 
       if (idbOverlay && AppState.db) {
-        const isCurrentOverlay = (idbOverlay.schemaVersion === '6.9.9');
-        const needsOverlayHeal = (idbOverlay.schemaVersion !== '6.9.9');
+        const isCurrentOverlay = (idbOverlay.schemaVersion === APP_VERSION);
+        const needsOverlayHeal = (idbOverlay.schemaVersion !== APP_VERSION);
         let healedOverlay = false;
         ['national_ca', 'rajasthan_ca'].forEach((cat) => {
           const ov = idbOverlay[cat];
@@ -2422,24 +2437,24 @@ function init() {
     // Batched via debounced idle MT_ProgressStore.saveSnapshot() so option clicks NEVER stall on synchronous JSON.stringify/localStorage
     MT_ProgressStore.saveSnapshot();
     updateVaultBadge();
-    scheduleCloudSync(1200);
+    scheduleCloudSync(6000);
   }
 
   function saveBookmarks() {
     MT_ProgressStore.saveSnapshot();
     updateBookmarksBadge();
-    scheduleCloudSync(1200);
+    scheduleCloudSync(6000);
   }
 
   function saveMastery() {
     MT_ProgressStore.saveSnapshot();
-    scheduleCloudSync(1500);
+    scheduleCloudSync(6000);
   }
 
   function savePracticeAnswers() {
     MT_ProgressStore.saveSnapshot();
     invalidateTabsCache();
-    scheduleCloudSync(1200);
+    scheduleCloudSync(6000);
   }
 
   // ================= TELEGRAM-STYLE CONFETTI & QUIZ SOUND EFFECTS =================
@@ -5380,9 +5395,12 @@ async function downloadAllSelectedBundles() {
     showToast('✨ स्वागत है, ' + name + '! आपकी प्रोफाइल सुरक्षित की गई।');
   }
 
-  function scheduleCloudSync(delayMs = 1500) {
+  let _lastCloudPayloadHash = '';
+
+  function scheduleCloudSync(delayMs = 6000) {
     if (firestoreSyncTimeout) clearTimeout(firestoreSyncTimeout);
     firestoreSyncTimeout = setTimeout(() => {
+      firestoreSyncTimeout = null;
       saveAllUserDataToFirestore();
     }, delayMs);
   }
@@ -5455,7 +5473,7 @@ async function downloadAllSelectedBundles() {
       })),
       practiceAnswers: AppState.practiceAnswers || {},
       masteryStats: AppState.masteryStats || {},
-      rapidFireHistory: (AppState.rapidFireHistory || []).slice(0, 30),
+      rapidFireHistory: MT_ProgressStore.compactRapidFireHistory(AppState.rapidFireHistory || []),
       wrongVault: compactWrongVaultForCloud(AppState.wrongVault || {}),
       bookmarks: compactBookmarksForCloud(AppState.bookmarks || {}),
       removedVaultIds: Array.from(_sessionRemovedVaultIds),
@@ -5482,17 +5500,30 @@ async function downloadAllSelectedBundles() {
       const nativeUser = getNativeFirebaseUserObj();
       if (nativeBridge && typeof nativeBridge.saveProgressNative === 'function' && nativeUser) {
         const payload = buildCloudSyncPayload();
-        nativeBridge.saveProgressNative(JSON.stringify(payload));
+        const payloadStr = JSON.stringify(payload);
+        const payloadHash = MT_ProgressStore._fastHash(payloadStr);
+        if (payloadHash === _lastCloudPayloadHash) {
+          return;
+        }
+        _lastCloudPayloadHash = payloadHash;
+        nativeBridge.saveProgressNative(payloadStr);
         return;
       }
 
       // 2. Web Firebase Firestore SDK (browser / PWA)
       if (!window.MTCloud || !window.MTCloud.getCurrentUser()) return;
       const payload = buildCloudSyncPayload();
+      const payloadStr = JSON.stringify(payload);
+      const payloadHash = MT_ProgressStore._fastHash(payloadStr);
+      if (payloadHash === _lastCloudPayloadHash) {
+        return;
+      }
+      _lastCloudPayloadHash = payloadHash;
       await window.MTCloud.saveProgress(payload);
       _sessionRemovedVaultIds.clear();
       _sessionRemovedBookmarkIds.clear();
     } catch (e) {
+      _lastCloudPayloadHash = '';
       console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
     }
   }
@@ -9569,9 +9600,9 @@ async function downloadAllSelectedBundles() {
           playWrongAnswerSound();
         }
 
-        // Single coalesced idle snapshot + cloud sync (eliminates 4x synchronous localStorage freezes per tap!)
+        // Single coalesced idle snapshot + debounced cloud sync (eliminates JNI/UI-thread thrashing per tap)
         MT_ProgressStore.saveSnapshot();
-        scheduleCloudSync(1200);
+        scheduleCloudSync(6000);
       });
 
       // In Rapid Fire Mix or Custom Test, check if all questions are completed

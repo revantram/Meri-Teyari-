@@ -1555,41 +1555,33 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   useEffect(() => {
-    // Delay initial Drive sync slightly so app startup UI renders instantaneously with 0 jank
-    const bootTimer = window.setTimeout(() => {
-      void syncFromGoogleDrive(false);
-    }, 1500);
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
+    // Only crawl Google Drive when user actually opens the "ऑडियो" tab (with 10-minute cooldown)
+    // Eliminates startup/background Drive scraping threads & Base64 JS bridge traffic while studying MCQs.
+    const DRIVE_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
+    const maybeSyncWhenAudioActive = () => {
+      const audioTabEl = document.getElementById('tab-audio');
+      if (!audioTabEl || !audioTabEl.classList.contains('active')) return;
+      const elapsed = Date.now() - lastDriveSyncTsRef.current;
+      if (lastDriveSyncTsRef.current === 0 || elapsed >= DRIVE_SYNC_COOLDOWN_MS) {
         void syncFromGoogleDrive(false);
       }
     };
-    document.addEventListener('visibilitychange', onVisibility);
 
-    // Re-sync live whenever user switches to the "ऑडियो" tab
     const audioTabEl = document.getElementById('tab-audio');
     let tabObserver: MutationObserver | null = null;
     if (audioTabEl) {
+      if (audioTabEl.classList.contains('active')) {
+        maybeSyncWhenAudioActive();
+      }
       tabObserver = new MutationObserver(() => {
         if (audioTabEl.classList.contains('active')) {
-          void syncFromGoogleDrive(false);
+          maybeSyncWhenAudioActive();
         }
       });
       tabObserver.observe(audioTabEl, { attributes: true, attributeFilter: ['class'] });
     }
 
-    // Light periodic check every 5 minutes while app is in foreground (prevents WebView CPU spikes)
-    const pollTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void syncFromGoogleDrive(false);
-      }
-    }, 300_000);
-
     return () => {
-      window.clearTimeout(bootTimer);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.clearInterval(pollTimer);
       if (tabObserver) tabObserver.disconnect();
     };
   }, [syncFromGoogleDrive]);

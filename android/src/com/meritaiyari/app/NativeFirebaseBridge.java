@@ -62,7 +62,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Native Android bridge for Firebase Authentication (Google Sign-In) and
@@ -91,6 +95,10 @@ public class NativeFirebaseBridge {
     private GoogleSignInClient mGoogleSignInClient;
     private boolean mFirebaseReady = false;
     private volatile String mLastCloudError = "";
+    private final ExecutorService mSyncExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicReference<String> mPendingSavePayload = new AtomicReference<>(null);
+    private final AtomicReference<SyncCallback> mPendingSaveCallback = new AtomicReference<>(null);
+    private final AtomicBoolean mSaveScheduled = new AtomicBoolean(false);
 
     public NativeFirebaseBridge(Context context) {
         mContext = context.getApplicationContext();
@@ -352,6 +360,40 @@ public class NativeFirebaseBridge {
             return;
         }
 
+        // Coalesce rapid successive saves and run ALL JSON parsing + Map merging off the UI & WebView JavaBridge threads!
+        mPendingSavePayload.set(payloadJson != null ? payloadJson : "{}");
+        mPendingSaveCallback.set(callback);
+        if (mSaveScheduled.compareAndSet(false, true)) {
+            mSyncExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        String nextPayload = mPendingSavePayload.getAndSet(null);
+                        SyncCallback nextCb = mPendingSaveCallback.getAndSet(null);
+                        mSaveScheduled.set(false);
+                        if (nextPayload != null) {
+                            executeSaveProgressOffMainThread(nextPayload, nextCb);
+                        }
+                    } catch (Throwable t) {
+                        mSaveScheduled.set(false);
+                        Log.w(TAG, "saveProgress background guard: " + (t != null ? t.getMessage() : "error"));
+                    }
+                }
+            });
+        }
+    }
+
+    private void executeSaveProgressOffMainThread(final String payloadJson, final SyncCallback callback) {
+        if (!isFirebaseReady()) {
+            if (callback != null) callback.onComplete(false, "Firebase not ready");
+            return;
+        }
+        final FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null || user.getUid() == null || user.getEmail() == null || user.getEmail().trim().isEmpty()) {
+            if (callback != null) callback.onComplete(false, "Not signed in to Firebase Auth");
+            return;
+        }
+
         try {
             final JSONObject payload = (payloadJson != null && payloadJson.trim().startsWith("{"))
                 ? new JSONObject(payloadJson)
@@ -397,7 +439,8 @@ public class NativeFirebaseBridge {
             final Task<DocumentSnapshot> lbTask = lbRef.get();
             final Task<DocumentSnapshot> regTask = regRef.get();
 
-            Tasks.whenAllComplete(userTask, lbTask, regTask).addOnCompleteListener(new OnCompleteListener<List<Task<?>>>() {
+            // Run union-merge & WriteBatch construction on mSyncExecutor (NEVER block Android Main UI Thread!)
+            Tasks.whenAllComplete(userTask, lbTask, regTask).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<List<Task<?>>>() {
                 @Override
                 public void onComplete(Task<List<Task<?>>> allTask) {
                     try {
@@ -637,15 +680,15 @@ public class NativeFirebaseBridge {
                                 });
                             }
                         });
-                    } catch (Exception ex) {
-                        Log.w(TAG, "saveProgress batch build error: " + ex.getMessage());
-                        if (callback != null) callback.onComplete(false, ex.getMessage());
+                    } catch (Throwable ex) {
+                        Log.w(TAG, "saveProgress batch build error: " + (ex != null ? ex.getMessage() : "error"));
+                        if (callback != null) callback.onComplete(false, ex != null && ex.getMessage() != null ? ex.getMessage() : "Sync error");
                     }
                 }
             });
-        } catch (Exception e) {
-            Log.w(TAG, "saveProgress parse error: " + e.getMessage());
-            if (callback != null) callback.onComplete(false, e.getMessage());
+        } catch (Throwable e) {
+            Log.w(TAG, "saveProgress parse error: " + (e != null ? e.getMessage() : "error"));
+            if (callback != null) callback.onComplete(false, e != null && e.getMessage() != null ? e.getMessage() : "Sync parse error");
         }
     }
 

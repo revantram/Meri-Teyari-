@@ -170,40 +170,40 @@ public class AudioPlaybackService extends Service {
     private final BroadcastReceiver mNoisyReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
-                pausePlaybackInternal(false);
-            }
+            try {
+                if (intent != null && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                    pausePlaybackInternal(false);
+                }
+            } catch (Throwable ignored) {}
         }
     };
 
     private final AudioManager.OnAudioFocusChangeListener mFocusChangeListener = new AudioManager.OnAudioFocusChangeListener() {
         @Override
         public void onAudioFocusChange(int focusChange) {
-            if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-                mPausedByTransientFocusLoss = false;
-                pausePlaybackInternal(false);
-            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                if (mIsPlaying) {
-                    mPausedByTransientFocusLoss = true;
+            try {
+                if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+                    mPausedByTransientFocusLoss = false;
                     pausePlaybackInternal(false);
-                }
-            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-                try {
+                } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    if (mIsPlaying) {
+                        mPausedByTransientFocusLoss = true;
+                        pausePlaybackInternal(false);
+                    }
+                } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
                     if (mMediaPlayer != null && mIsPrepared) {
                         mMediaPlayer.setVolume(0.25f, 0.25f);
                     }
-                } catch (Exception ignored) {}
-            } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
-                try {
+                } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
                     if (mMediaPlayer != null && mIsPrepared) {
                         mMediaPlayer.setVolume(1.0f, 1.0f);
                     }
-                } catch (Exception ignored) {}
-                if (mPausedByTransientFocusLoss) {
-                    mPausedByTransientFocusLoss = false;
-                    resumePlaybackInternal();
+                    if (mPausedByTransientFocusLoss) {
+                        mPausedByTransientFocusLoss = false;
+                        resumePlaybackInternal();
+                    }
                 }
-            }
+            } catch (Throwable ignored) {}
         }
     };
 
@@ -1191,9 +1191,16 @@ public class AudioPlaybackService extends Service {
     private PendingIntent buildServiceActionIntent(String action, int reqCode) {
         Intent intent = new Intent(this, AudioPlaybackService.class);
         intent.setAction(action);
+        boolean needsForeground = ACTION_RESUME.equals(action) || ACTION_NEXT.equals(action) || ACTION_PREV.equals(action);
+        intent.putExtra(EXTRA_STARTED_FOREGROUND, needsForeground);
         int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
             ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
             : PendingIntent.FLAG_UPDATE_CURRENT;
+        // Android 12-15 fix: use getForegroundService for playback-starting notification controls so tapping
+        // Play/Next/Prev while paused in background never throws BackgroundServiceStartNotAllowedException!
+        if (needsForeground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return PendingIntent.getForegroundService(this, reqCode, intent, flags);
+        }
         return PendingIntent.getService(this, reqCode, intent, flags);
     }
 
@@ -1344,111 +1351,113 @@ public class AudioPlaybackService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // CRITICAL Android 12-15 crash guard:
-        // If launched via startForegroundService(), satisfy startForeground() IMMEDIATELY before any branch/return!
-        boolean startedForeground = (intent == null) || intent.getBooleanExtra(EXTRA_STARTED_FOREGROUND, false);
-        if (startedForeground) {
-            updateForegroundNotification(true);
-        }
-
-        if (intent == null || intent.getAction() == null) {
-            if (!mIsPlaying && !mIsBuffering) {
-                stopAndShutdownSelf(false);
+        try {
+            // CRITICAL Android 12-15 crash guard:
+            // If launched via startForegroundService(), satisfy startForeground() IMMEDIATELY before any branch/return!
+            boolean startedForeground = (intent == null) || intent.getBooleanExtra(EXTRA_STARTED_FOREGROUND, false);
+            if (startedForeground) {
+                updateForegroundNotification(true);
             }
-            return START_NOT_STICKY;
-        }
-        String action = intent.getAction();
 
-        if (ACTION_STOP.equals(action)) {
-            stopAndShutdownSelf(true);
-            return START_NOT_STICKY;
-        }
-
-        if (ACTION_PLAY_TRACK.equals(action)) {
-            mTrackId = intent.getStringExtra(EXTRA_TRACK_ID);
-            if (mTrackId == null) mTrackId = "";
-            mAudioUrl = intent.getStringExtra(EXTRA_AUDIO_URL);
-            if (mAudioUrl == null) mAudioUrl = "";
-            mDriveId = intent.getStringExtra(EXTRA_DRIVE_ID);
-            if (mDriveId == null) mDriveId = "";
-            String t = intent.getStringExtra(EXTRA_TITLE);
-            String s = intent.getStringExtra(EXTRA_SUBTITLE);
-            mTitle = (t != null && !t.trim().isEmpty()) ? t.trim() : "मेरी तैयारी • ऑडियो";
-            mSubtitle = (s != null && !s.trim().isEmpty()) ? s.trim() : "ऑडियो बैकग्राउंड में चल रहा है";
-            int resumeMs = Math.max(0, intent.getIntExtra(EXTRA_RESUME_MS, 0));
-            mSpeed = intent.getFloatExtra(EXTRA_SPEED, 1.0f);
-            mPreCacheFirst = intent.getBooleanExtra(EXTRA_PRECACHE_FIRST, false);
-            mRetryCount = 0;
-
-            int gen = mPlayGeneration.incrementAndGet();
-            startPlaybackForGeneration(gen, resumeMs, mPreCacheFirst);
-            return START_NOT_STICKY;
-        }
-
-        if (ACTION_PAUSE.equals(action)) {
-            mPausedByTransientFocusLoss = false;
-            pausePlaybackInternal(false);
-            return START_NOT_STICKY;
-        }
-
-        if (ACTION_RESUME.equals(action)) {
-            mPausedByTransientFocusLoss = false;
-            updateForegroundNotification(true);
-            if ((mMediaPlayer != null && mIsPrepared) || (mAudioUrl != null && !mAudioUrl.isEmpty())) {
-                resumePlaybackInternal();
-            } else {
-                stopAndShutdownSelf(false);
+            if (intent == null || intent.getAction() == null) {
+                if (!mIsPlaying && !mIsBuffering) {
+                    stopAndShutdownSelf(false);
+                }
+                return START_NOT_STICKY;
             }
-            return START_NOT_STICKY;
-        }
+            String action = intent.getAction();
 
-        if (ACTION_TOGGLE_PLAY.equals(action)) {
-            if (mIsPlaying) {
+            if (ACTION_STOP.equals(action)) {
+                stopAndShutdownSelf(true);
+                return START_NOT_STICKY;
+            }
+
+            if (ACTION_PLAY_TRACK.equals(action)) {
+                mTrackId = intent.getStringExtra(EXTRA_TRACK_ID);
+                if (mTrackId == null) mTrackId = "";
+                mAudioUrl = intent.getStringExtra(EXTRA_AUDIO_URL);
+                if (mAudioUrl == null) mAudioUrl = "";
+                mDriveId = intent.getStringExtra(EXTRA_DRIVE_ID);
+                if (mDriveId == null) mDriveId = "";
+                String t = intent.getStringExtra(EXTRA_TITLE);
+                String s = intent.getStringExtra(EXTRA_SUBTITLE);
+                mTitle = (t != null && !t.trim().isEmpty()) ? t.trim() : "मेरी तैयारी • ऑडियो";
+                mSubtitle = (s != null && !s.trim().isEmpty()) ? s.trim() : "ऑडियो बैकग्राउंड में चल रहा है";
+                int resumeMs = Math.max(0, intent.getIntExtra(EXTRA_RESUME_MS, 0));
+                mSpeed = intent.getFloatExtra(EXTRA_SPEED, 1.0f);
+                mPreCacheFirst = intent.getBooleanExtra(EXTRA_PRECACHE_FIRST, false);
+                mRetryCount = 0;
+
+                int gen = mPlayGeneration.incrementAndGet();
+                startPlaybackForGeneration(gen, resumeMs, mPreCacheFirst);
+                return START_NOT_STICKY;
+            }
+
+            if (ACTION_PAUSE.equals(action)) {
+                mPausedByTransientFocusLoss = false;
                 pausePlaybackInternal(false);
-            } else {
-                resumePlaybackInternal();
+                return START_NOT_STICKY;
             }
-            return START_NOT_STICKY;
-        }
 
-        if (ACTION_SEEK.equals(action)) {
-            int seekMs = Math.max(0, intent.getIntExtra(EXTRA_RESUME_MS, 0));
-            mLastKnownPosMs = seekMs;
-            if (mMediaPlayer != null && mIsPrepared) {
-                try {
-                    mMediaPlayer.seekTo(seekMs);
-                    emitEvent("timeupdate");
-                } catch (Exception ignored) {}
+            if (ACTION_RESUME.equals(action)) {
+                mPausedByTransientFocusLoss = false;
+                updateForegroundNotification(true);
+                if ((mMediaPlayer != null && mIsPrepared) || (mAudioUrl != null && !mAudioUrl.isEmpty())) {
+                    resumePlaybackInternal();
+                } else {
+                    stopAndShutdownSelf(false);
+                }
+                return START_NOT_STICKY;
             }
-            return START_NOT_STICKY;
-        }
 
-        if (ACTION_SET_SPEED.equals(action)) {
-            mSpeed = intent.getFloatExtra(EXTRA_SPEED, 1.0f);
-            applySpeedInternal(mMediaPlayer, mSpeed);
-            emitEvent("state");
-            return START_NOT_STICKY;
-        }
+            if (ACTION_TOGGLE_PLAY.equals(action)) {
+                if (mIsPlaying) {
+                    pausePlaybackInternal(false);
+                } else {
+                    resumePlaybackInternal();
+                }
+                return START_NOT_STICKY;
+            }
 
-        if (ACTION_NEXT.equals(action)) {
-            emitEvent("next");
-            return START_NOT_STICKY;
-        }
+            if (ACTION_SEEK.equals(action)) {
+                int seekMs = Math.max(0, intent.getIntExtra(EXTRA_RESUME_MS, 0));
+                mLastKnownPosMs = seekMs;
+                if (mMediaPlayer != null && mIsPrepared) {
+                    try {
+                        mMediaPlayer.seekTo(seekMs);
+                        emitEvent("timeupdate");
+                    } catch (Exception ignored) {}
+                }
+                return START_NOT_STICKY;
+            }
 
-        if (ACTION_PREV.equals(action)) {
-            emitEvent("prev");
-            return START_NOT_STICKY;
-        }
+            if (ACTION_SET_SPEED.equals(action)) {
+                mSpeed = intent.getFloatExtra(EXTRA_SPEED, 1.0f);
+                applySpeedInternal(mMediaPlayer, mSpeed);
+                emitEvent("state");
+                return START_NOT_STICKY;
+            }
 
-        if (ACTION_START_OR_UPDATE.equals(action)) {
-            String title = intent.getStringExtra(EXTRA_TITLE);
-            String subtitle = intent.getStringExtra(EXTRA_SUBTITLE);
-            if (title != null && !title.trim().isEmpty()) mTitle = title.trim();
-            if (subtitle != null && !subtitle.trim().isEmpty()) mSubtitle = subtitle.trim();
-            acquireWakeLock();
-            updateForegroundNotification(true);
-            return START_NOT_STICKY;
-        }
+            if (ACTION_NEXT.equals(action)) {
+                emitEvent("next");
+                return START_NOT_STICKY;
+            }
+
+            if (ACTION_PREV.equals(action)) {
+                emitEvent("prev");
+                return START_NOT_STICKY;
+            }
+
+            if (ACTION_START_OR_UPDATE.equals(action)) {
+                String title = intent.getStringExtra(EXTRA_TITLE);
+                String subtitle = intent.getStringExtra(EXTRA_SUBTITLE);
+                if (title != null && !title.trim().isEmpty()) mTitle = title.trim();
+                if (subtitle != null && !subtitle.trim().isEmpty()) mSubtitle = subtitle.trim();
+                acquireWakeLock();
+                updateForegroundNotification(true);
+                return START_NOT_STICKY;
+            }
+        } catch (Throwable ignored) {}
 
         return START_NOT_STICKY;
     }
