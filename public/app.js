@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.0';
-  const APP_BUILD_CODE = 70000;
+  const APP_VERSION = '7.0.1';
+  const APP_BUILD_CODE = 70100;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -455,8 +455,32 @@
       });
     },
 
+    _initialCaFingerprints: null,
+
+    captureInitialCaFingerprints(initData) {
+      if (this._initialCaFingerprints || !initData || typeof initData !== 'object') return;
+      const fp = { national_ca: {}, rajasthan_ca: {} };
+      ['national_ca', 'rajasthan_ca'].forEach((cat) => {
+        const initDates = (initData[cat] && initData[cat].dates) || {};
+        for (const d in initDates) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+          const day = initDates[d];
+          if (!day || !Array.isArray(day.questions)) continue;
+          fp[cat][d] = {
+            len: day.questions.length,
+            firstQ: day.questions[0] ? String(day.questions[0].question || '').trim() : ''
+          };
+        }
+      });
+      this._initialCaFingerprints = fp;
+    },
+
     extractOverlay(dbObj) {
       if (!dbObj || typeof dbObj !== 'object') return null;
+      if (!this._initialCaFingerprints && window.INITIAL_DATA) {
+        this.captureInitialCaFingerprints(window.INITIAL_DATA);
+      }
+      const fpAll = this._initialCaFingerprints || { national_ca: {}, rajasthan_ca: {} };
       const init = window.INITIAL_DATA || {};
       const overlay = {
         schemaVersion: APP_VERSION,
@@ -477,20 +501,30 @@
 
       ['national_ca', 'rajasthan_ca'].forEach((cat) => {
         const curDates = (dbObj[cat] && dbObj[cat].dates) || {};
-        const initDates = (init[cat] && init[cat].dates) || {};
+        const initFp = fpAll[cat] || {};
+        const initDatesFallback = (init[cat] && init[cat].dates) || {};
+        const hasFp = Object.keys(initFp).length > 0;
         for (const d in curDates) {
           if (d === 'parsedDates' || d === 'newlyAddedCount' || d === 'totalDates') continue;
           const curDay = curDates[d];
-          const initDay = initDates[d];
           if (!curDay || !Array.isArray(curDay.questions)) continue;
-          const initLen = initDay && Array.isArray(initDay.questions) ? initDay.questions.length : -1;
           const curFirstQ = curDay.questions[0] ? String(curDay.questions[0].question || '').trim() : '';
-          const initFirstQ = (initDay && initDay.questions && initDay.questions[0]) ? String(initDay.questions[0].question || '').trim() : '';
-          if (!initDay || curDay.questions.length !== initLen || curFirstQ !== initFirstQ) {
-            overlay[cat].extraDates[d] = curDay;
+          if (hasFp) {
+            const ref = initFp[d];
+            if (!ref || curDay.questions.length !== ref.len || curFirstQ !== ref.firstQ) {
+              overlay[cat].extraDates[d] = curDay;
+            }
+          } else {
+            const initDay = initDatesFallback[d];
+            const initLen = initDay && Array.isArray(initDay.questions) ? initDay.questions.length : -1;
+            const initFirstQ = (initDay && initDay.questions && initDay.questions[0]) ? String(initDay.questions[0].question || '').trim() : '';
+            if (!initDay || curDay.questions.length !== initLen || curFirstQ !== initFirstQ) {
+              overlay[cat].extraDates[d] = curDay;
+            }
           }
         }
-        for (const d in initDates) {
+        const refKeys = hasFp ? Object.keys(initFp) : Object.keys(initDatesFallback);
+        for (const d of refKeys) {
           if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!curDates[d] || !Array.isArray(curDates[d].questions) || curDates[d].questions.length === 0)) {
             overlay[cat].removedDates.push(d);
           }
@@ -2206,6 +2240,7 @@ function init() {
       };
 
       if (window.INITIAL_DATA) {
+        MT_DbStore.captureInitialCaFingerprints(window.INITIAL_DATA);
         const fresh = cloneInitialDataLight(window.INITIAL_DATA);
         if (!fresh.config) fresh.config = {};
         fresh.config.version = APP_VERSION;
@@ -2225,6 +2260,15 @@ function init() {
           });
         }
         AppState.db = fresh;
+        // Release duplicate CA date references on window.INITIAL_DATA so GC can reclaim replaced days on low-RAM phones
+        try {
+          if (window.INITIAL_DATA.national_ca && window.INITIAL_DATA.national_ca.dates) {
+            window.INITIAL_DATA.national_ca.dates = null;
+          }
+          if (window.INITIAL_DATA.rajasthan_ca && window.INITIAL_DATA.rajasthan_ca.dates) {
+            window.INITIAL_DATA.rajasthan_ca.dates = null;
+          }
+        } catch (_) {}
       } else if (legacyParsed) {
         AppState.db = legacyParsed;
       } else {
@@ -3019,42 +3063,45 @@ function init() {
         let dbUpdated = false;
         let anySucceeded = false;
 
-        // Fetch both National & Rajasthan Current Affairs Google Docs in parallel
-        const syncResults = await Promise.allSettled(categories.map(async (catKey) => {
-          const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
-          if (!docUrl) return null;
+        // Fetch & parse National and Rajasthan CA Google Docs SEQUENTIALLY with a brief yield
+        // so peak Android WebView RAM stays 50% lower (prevents LMK process kill on low-RAM phones)
+        for (let ci = 0; ci < categories.length; ci++) {
+          const catKey = categories[ci];
+          try {
+            const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
+            if (!docUrl) continue;
 
-          const rawText = await fetchFn(docUrl);
-          if (!rawText || rawText.trim().length === 0) return null;
+            const rawText = await fetchFn(docUrl);
+            if (!rawText || rawText.trim().length === 0) continue;
 
-          const existingMap = {};
-          if (AppState.db[catKey] && AppState.db[catKey].dates) {
-            delete AppState.db[catKey].dates['parsedDates'];
-            delete AppState.db[catKey].dates['newlyAddedCount'];
-            delete AppState.db[catKey].dates['totalDates'];
-            Object.values(AppState.db[catKey].dates).forEach(d => {
-              (d.questions || []).forEach(q => { existingMap[q.id] = q; });
-            });
-          } else {
-            AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
-            AppState.db[catKey].dates = AppState.db[catKey].dates || {};
-          }
-
-          const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
-          const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
-          return { catKey, syncReport: reconcileCategoryDatesFromDoc(catKey, dateMap) };
-        }));
-
-        for (const res of syncResults) {
-          if (res.status === 'fulfilled' && res.value && res.value.syncReport) {
-            anySucceeded = true;
-            const { syncReport } = res.value;
-            if (syncReport.changed) {
-              dbUpdated = true;
-              totalNewQuestions += syncReport.addedCount;
+            const existingMap = {};
+            if (AppState.db[catKey] && AppState.db[catKey].dates) {
+              delete AppState.db[catKey].dates['parsedDates'];
+              delete AppState.db[catKey].dates['newlyAddedCount'];
+              delete AppState.db[catKey].dates['totalDates'];
+              Object.values(AppState.db[catKey].dates).forEach(d => {
+                (d.questions || []).forEach(q => { existingMap[q.id] = q; });
+              });
+            } else {
+              AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
+              AppState.db[catKey].dates = AppState.db[catKey].dates || {};
             }
-          } else if (res.status === 'rejected') {
-            console.log('[CA Sync] Auto-sync skipped for category:', res.reason && res.reason.message);
+
+            const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
+            const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
+            const syncReport = reconcileCategoryDatesFromDoc(catKey, dateMap);
+            if (syncReport) {
+              anySucceeded = true;
+              if (syncReport.changed) {
+                dbUpdated = true;
+                totalNewQuestions += syncReport.addedCount;
+              }
+            }
+          } catch (catErr) {
+            console.log('[CA Sync] Auto-sync skipped for category:', catKey, catErr && catErr.message);
+          }
+          if (ci < categories.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 250));
           }
         }
 
@@ -8963,15 +9010,16 @@ async function downloadAllSelectedBundles() {
     return uniqueLines.join('\n').trim();
   }
 
-  const NOTE_SECTION_WRAPPER_LABELS = 'संबंधित\\s*तथ्य|अन्य\\s*महत्वपूर्ण\\s*तथ्य|अतिरिक्त\\s*जानकारी|अतिरिक्त\\s*तथ्य|महत्वपूर्ण\\s*तथ्य|प्रमुख\\s*तथ्य|मुख्य\\s*तथ्य|प्रमुख\\s*बिंदु|मुख्य\\s*बिंदु|विवरण|व्याख्या|ऐतिहासिक\\s*संदर्भ|संस्थान\\s*पृष्ठभूमि|पृष्ठभूमि|अन्य\\s*प्रमुख\\s*पुरस्कार';
+  const NOTE_SECTION_WRAPPER_LABELS = 'संबंधित\\s*तथ्य|अन्य\\s*महत्वपूर्ण\\s*तथ्य|अतिरिक्त\\s*जानकारी|अतिरिक्त\\s*तथ्य|महत्वपूर्ण\\s*तथ्य|प्रमुख\\s*तथ्य|मुख्य\\s*तथ्य|सही\\s*तथ्य|प्रमुख\\s*बिंदु|मुख्य\\s*बिंदु|विवरण|व्याख्या|ऐतिहासिक\\s*संदर्भ|संस्थान\\s*पृष्ठभूमि|पृष्ठभूमि|अन्य\\s*प्रमुख\\s*पुरस्कार';
   const NOTE_INLINE_EXTRA_SPLIT_RE = new RegExp(
-    `(?<=[।\\.!?])\\s+(?=(?:${NOTE_SECTION_WRAPPER_LABELS}|निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|तकनीकी\\s*विशेषताएं|मार्ग\\s*एवं\\s*प्रमुख\\s*स्टेशन|उद्देश्य|महत्व|उपनाम|अन्य\\s*नाम|लक्षण|उपचार|रोगकारक|प्रकार|उदाहरण|स्रोत|प्रभाव|परिणाम|थीम|उद्घाटन|अध्यक्ष|खोज\\s*का\\s*क्षेत्र|कार्यकाल|विस्तार|संरचना)\\s*[:：—–])`,
+    `(?<=[।\\.!?])\\s+(?=(?:${NOTE_SECTION_WRAPPER_LABELS}|गलत\\s*होने\\s*का\\s*कारण|कथन\\s*\\d+\\s*गलत\\s*क्यों\\s*है\\??|निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|तकनीकी\\s*विशेषताएं|मार्ग\\s*एवं\\s*प्रमुख\\s*स्टेशन|उद्देश्य|महत्व|उपनाम|अन्य\\s*नाम|लक्षण|उपचार|रोगकारक|प्रकार|उदाहरण|स्रोत|प्रभाव|परिणाम|थीम|उद्घाटन|अध्यक्ष|खोज\\s*का\\s*क्षेत्र|कार्यकाल|विस्तार|संरचना)\\s*[:：—–])`,
     'g'
   );
   const NOTE_SECTION_WRAPPER_PREFIX_RE = new RegExp(`^(${NOTE_SECTION_WRAPPER_LABELS})\\s*[:：—–]\\s*([\\s\\S]+)$`);
-  const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-–—&.,]{2,52})\s*[:：]\s*[।.]*$/;
-  const NOTE_LABEL_PREFIX_RE = /^((?:\([ivx\d]+\)\s*)?[A-Za-z0-9\u0900-\u097F\s\/()\-–&.,]{2,58})\s*[:：]\s*([\s\S]+)$/;
-  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,56}&quot;|“[^”\n]{2,56}”|‘[^’\n]{2,56}’|'(?:[^'\n]|(?<=[A-Za-z])'[A-Za-z]){2,64}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|स्वर्ण\s+पदक)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़ों?|लाखों?|हजारों?|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्षों?|सालों?|दिनों?|महीनों?|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़ों?|लाखों?|हजारों?|देशों?|जिलों?|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
+  const NOTE_STANDALONE_HEADING_RE = /^([A-Za-z0-9\u0900-\u097F\s\/()\-–—&.,?]{2,52})\s*[:：]\s*[।.]*$/;
+  const NOTE_LABEL_PREFIX_RE = /^((?:\([ivx\d]+\)\s*)?[A-Za-z0-9\u0900-\u097F\s\/()\-–&.,?]{2,58})\s*[:：]\s*([\s\S]+)$/;
+  const DEVANAGARI_CHAR_RE = /[\u0900-\u097F]/;
+  const VIV_INLINE_HIGHLIGHT_RE = /(&quot;[^&\n]{2,56}&quot;|“[^”\n]{2,56}”|‘[^’\n]{2,56}’|'(?:[^'\n]|(?<=[A-Za-z])'[A-Za-z]){2,64}')|((?:प्रथम|पहला|पहली|शीर्ष|सर्वश्रेष्ठ)\s+(?:स्थान|महिला|व्यक्ति|राज्य|देश|विजेता|जिला|क्रम|पुरस्कार)|(?:स्वर्ण|रजत|कांस्य)\s+पदक(?:ों)?)|(\d{1,2}\s+(?:जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)\s+\d{4}|\d[\d,]*(?:\.\d+)?\s*(?:वां|वाँ|वें|वीं)(?:\s+स्थान)?|₹\s*\d[\d,.]*(?:\s*(?:करोड़ों?|लाखों?|हजारों?|अरब|रुपये))?|\d[\d,]*(?:\.\d+)?(?:\s*[-–—]\s*\d[\d,]*(?:\.\d+)?)?\s*(?:वर्ग\s*(?:किमी|किलोमीटर|कि\.मी\.?)|कि\.मी\.?|%|प्रतिशत|वर्षों?|सालों?|दिनों?|महीनों?|किमी|किलोमीटर|मीटर|मिमी|सेमी|हेक्टेयर|मेगावाट|गीगावाट|करोड़ों?|लाखों?|हजारों?|देशों?|जिलों?|°\s*[CF])|\d{1,3}°\d{1,2}['′]?(?:\d{1,2}["″]?)?|NH-\d+[A-Z]?)/g;
 
   function formatNoteRichText(rawStr, maxHighlights = 3) {
     if (!rawStr) return '';
@@ -9000,24 +9048,30 @@ async function downloadAllSelectedBundles() {
 
       return part.replace(VIV_INLINE_HIGHLIGHT_RE, (match, quotedTitle, mintPhrase, amberMetric, offset, fullStr) => {
         if (highlightCount >= maxHighlights) return match;
+        const prevChar = offset > 0 ? fullStr[offset - 1] : '';
+        const nextChar = (offset + match.length) < fullStr.length ? fullStr[offset + match.length] : '';
 
         if (quotedTitle) {
           // Avoid matching apostrophes inside contractions or coordinates like 23°03'
-          if (quotedTitle.startsWith("'")) {
-            const prevChar = offset > 0 ? fullStr[offset - 1] : '';
-            if (prevChar && /[A-Za-z0-9°\u0900-\u097F]/.test(prevChar)) return match;
+          if (quotedTitle.startsWith("'") && prevChar && /[A-Za-z0-9°\u0900-\u097F]/.test(prevChar)) {
+            return match;
           }
           highlightCount++;
           return `<span class="viv-hl viv-hl-indigo">${quotedTitle}</span>`;
         }
         if (mintPhrase) {
+          // Never split a Devanagari word or detach a combining matra (prevents broken dotted-circle "◌ों"!)
+          if ((prevChar && DEVANAGARI_CHAR_RE.test(prevChar)) || (nextChar && DEVANAGARI_CHAR_RE.test(nextChar))) {
+            return match;
+          }
           highlightCount++;
           return `<span class="viv-hl viv-hl-mint">${mintPhrase}</span>`;
         }
         if (amberMetric) {
-          // Never split inside an existing number (e.g., after digit, comma, or decimal point)
-          const prevChar = offset > 0 ? fullStr[offset - 1] : '';
-          if (prevChar && /[\d,.]/.test(prevChar)) return match;
+          // Never split inside an existing number or detach a Devanagari matra
+          if ((prevChar && /[\d,.]/.test(prevChar)) || (nextChar && DEVANAGARI_CHAR_RE.test(nextChar))) {
+            return match;
+          }
           highlightCount++;
           return `<span class="viv-hl viv-hl-amber">${amberMetric}</span>`;
         }
@@ -9067,6 +9121,83 @@ async function downloadAllSelectedBundles() {
     return parts.length > 0 ? parts : [line];
   }
 
+  function splitTopLevelListItems(str) {
+    // Splits comma-separated and " तथा " / " एवं " separated items OUTSIDE parentheses/brackets
+    const rawItems = [];
+    let buf = '';
+    let depth = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+      if (depth === 0 && (ch === ',' || ch === '،')) {
+        if (buf.trim()) rawItems.push(buf.trim());
+        buf = '';
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf.trim()) rawItems.push(buf.trim());
+
+    // Further split final/top-level segments on " तथा " or " एवं " (only when outside parentheses)
+    const finalItems = [];
+    rawItems.forEach((seg) => {
+      let cur = '';
+      let d = 0;
+      let i = 0;
+      while (i < seg.length) {
+        const ch = seg[i];
+        if (ch === '(' || ch === '[') d++;
+        else if ((ch === ')' || ch === ']') && d > 0) d--;
+        if (d === 0) {
+          const slice = seg.slice(i);
+          const conj = slice.match(/^\s+(?:तथा|एवं)\s+/);
+          if (conj && cur.trim().length >= 8) {
+            finalItems.push(cur.trim());
+            cur = '';
+            i += conj[0].length;
+            continue;
+          }
+        }
+        cur += ch;
+        i++;
+      }
+      if (cur.trim()) finalItems.push(cur.trim());
+    });
+    return finalItems;
+  }
+
+  function splitLongVivaranToSubPoints(text) {
+    const clean = String(text || '').trim();
+    if (clean.length < 90) return null;
+
+    // Case A: Multi-sentence dense block separated by Hindi danda "। " (2+ distinct sentences)
+    const sentences = clean.split(/(?<=।)\s+(?=[^\s])/).map(s => s.trim()).filter(Boolean);
+    if (sentences.length >= 2 && sentences.every(s => s.length >= 20)) {
+      // Check if the first sentence itself is an enumerated list; if just plain 2-4 sentences, return them as clean sub-points
+      return { leadIn: '', subPoints: sentences };
+    }
+
+    // Case B: Enumerated comma / parenthetical list inside a single sentence
+    // Example: "इन 4 स्वर्ण पदकों में 1 किमी व्यक्तिगत टाइम ट्रायल (लोकेश चौधरी), 1 किमी टीम स्पर्धा (...), ... तथा व्यक्तिगत स्प्रिंट (विकास खर्रा) शामिल रहे।"
+    const leadMatch = clean.match(/^(.{8,68}?(?:में|जिसमें|इसमें|अंतर्गत|निम्नलिखित\s*हैं|निम्न\s*हैं))\s+([\s\S]+)$/);
+    const leadIn = leadMatch ? leadMatch[1].trim() : '';
+    let body = leadMatch ? leadMatch[2].trim() : clean;
+    body = body.replace(/\s+(?:शामिल\s*(?:रहे|हैं|थे|किए\s*गए|हुए)|प्रमुख\s*हैं|प्रदान\s*किए\s*गए|जीते\s*गए|चुने\s*गए|दिए\s*गए|रखे\s*गए)[।.]*$/, '').trim();
+    body = body.replace(/[।.]+$/, '').trim();
+
+    const items = splitTopLevelListItems(body).map(x => x.replace(/^[,\s]+|[,\s।.]+$/g, '').trim()).filter(x => x.length >= 6);
+    const parenItemCount = items.filter(x => /\([^)]{2,}\)/.test(x)).length;
+    if ((items.length >= 3 && (leadIn || parenItemCount >= 2)) || (items.length >= 2 && parenItemCount >= 2)) {
+      return {
+        leadIn: leadIn ? `${leadIn}:` : '',
+        subPoints: items
+      };
+    }
+
+    return null;
+  }
+
   function formatNoteBoxInnerHtml(rawNoteText) {
     const cleaned = cleanNoteText(rawNoteText);
     if (!cleaned) return '';
@@ -9099,7 +9230,7 @@ async function downloadAllSelectedBundles() {
         }
       }
 
-      // Check for section wrapper prefix like "संबंधित तथ्य: अच्छी साइलेज: ... | ठीक-ठीक साइलेज: ..."
+      // Check for section wrapper prefix like "सही तथ्य: A | B | C" or "विवरण: ..."
       const wrapMatch = working.match(NOTE_SECTION_WRAPPER_PREFIX_RE);
       if (wrapMatch) {
         const headingLabel = wrapMatch[1].trim();
@@ -9118,7 +9249,7 @@ async function downloadAllSelectedBundles() {
           });
           return;
         }
-        // Single plain-text section like "विवरण: वर्ष 2026 के वर्षा काल में..."
+        // Single plain-text section like "विवरण: इन 4 स्वर्ण पदकों में ..."
         structuredLines.push({ type: 'item', text: `${headingLabel}: ${afterHeading}` });
         return;
       }
@@ -9147,11 +9278,11 @@ async function downloadAllSelectedBundles() {
 
     if (structuredLines.length === 0) return '';
 
-    // 3. If everything ended up as ONE long multi-sentence paragraph (> 150 chars), split sentence 1 as summary + rest as clean bullets
-    if (structuredLines.length === 1 && structuredLines[0].type === 'main' && structuredLines[0].text.length > 150) {
+    // 3. If everything ended up as ONE long multi-sentence paragraph (> 140 chars), split sentence 1 as summary + rest as clean bullets
+    if (structuredLines.length === 1 && structuredLines[0].type === 'main' && structuredLines[0].text.length > 140) {
       const single = structuredLines[0].text;
       const sentences = single.split(/(?<=।)\s+(?=[^\s])/).map(s => s.trim()).filter(Boolean);
-      if (sentences.length >= 2 && sentences[0].length >= 24 && sentences[0].length <= 165) {
+      if (sentences.length >= 2 && sentences[0].length >= 20 && sentences[0].length <= 165) {
         structuredLines.length = 0;
         structuredLines.push({ type: 'main', text: sentences[0] });
         sentences.slice(1).forEach(s => {
@@ -9169,8 +9300,8 @@ async function downloadAllSelectedBundles() {
     const extraEntries = structuredLines.slice(1);
     const hasDetails = extraEntries.length > 0;
 
-    // Render main line (if it's a short topic/title header followed by bullets, style it crisply)
-    let html = `<div class="note-main-line${hasDetails ? ' has-details' : ''}"><span class="note-badge-label">नोट:</span><span class="note-main-text">${formatNoteRichText(mainEntry.text, hasDetails ? 2 : 3)}</span></div>`;
+    // Render clean editorial header + structured point-wise list (no clunky nested card-in-card borders)
+    let html = `<div class="note-main-line${hasDetails ? ' has-details' : ''}"><span class="note-badge-label">नोट</span><span class="note-main-text">${formatNoteRichText(mainEntry.text, hasDetails ? 2 : 3)}</span></div>`;
 
     if (hasDetails) {
       html += `<div class="note-extra-list">`;
@@ -9184,9 +9315,33 @@ async function downloadAllSelectedBundles() {
         if (labelMatch) {
           const lbl = labelMatch[1].trim();
           const val = labelMatch[2].trim();
-          html += `<div class="note-extra-item has-label"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatNoteRichText(val, 3)}</span></div>`;
+          const broken = splitLongVivaranToSubPoints(val);
+          if (broken) {
+            html += `<div class="note-extra-item has-label has-subpoints">`;
+            html += `<div class="note-item-head"><span class="note-extra-label">${escapeHtml(lbl)}:</span>${broken.leadIn ? ` <span class="note-sub-lead">${formatNoteRichText(broken.leadIn, 2)}</span>` : ''}</div>`;
+            html += `<ul class="note-subpoints">`;
+            broken.subPoints.forEach((sp, spIdx) => {
+              html += `<li><span class="note-sub-num">${spIdx + 1}.</span><span class="note-sub-text">${formatNoteRichText(sp, 2)}</span></li>`;
+            });
+            html += `</ul></div>`;
+          } else {
+            html += `<div class="note-extra-item has-label"><span class="note-extra-label">${escapeHtml(lbl)}:</span> <span class="note-extra-text">${formatNoteRichText(val, 3)}</span></div>`;
+          }
         } else {
-          html += `<div class="note-extra-item"><span class="note-extra-text">${formatNoteRichText(line, 3)}</span></div>`;
+          const broken = splitLongVivaranToSubPoints(line);
+          if (broken) {
+            html += `<div class="note-extra-item has-subpoints">`;
+            if (broken.leadIn) {
+              html += `<div class="note-item-head"><span class="note-sub-lead">${formatNoteRichText(broken.leadIn, 2)}</span></div>`;
+            }
+            html += `<ul class="note-subpoints">`;
+            broken.subPoints.forEach((sp, spIdx) => {
+              html += `<li><span class="note-sub-num">${spIdx + 1}.</span><span class="note-sub-text">${formatNoteRichText(sp, 2)}</span></li>`;
+            });
+            html += `</ul></div>`;
+          } else {
+            html += `<div class="note-extra-item"><span class="note-extra-text">${formatNoteRichText(line, 3)}</span></div>`;
+          }
         }
       });
       html += `</div>`;

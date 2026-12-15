@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private final ExecutorService mNetExecutor = Executors.newFixedThreadPool(2);
     private final AtomicReference<String> mPendingProgressJson = new AtomicReference<>(null);
     private final AtomicBoolean mProgressWriteScheduled = new AtomicBoolean(false);
+    // Bounded zero-IPC-overflow handoff buffer for large Google Docs (prevents Android Binder TransactionTooLargeException / evaluateJavascript OOM)
+    private final java.util.concurrent.ConcurrentHashMap<String, String> mNativeDocResults = new java.util.concurrent.ConcurrentHashMap<>();
 
     private void recordDiagnosticEvent(String tag, Throwable t) {
         try {
@@ -843,9 +845,13 @@ public class MainActivity extends Activity {
                         conn.disconnect();
 
                         final String content = new String(out.toByteArray(), StandardCharsets.UTF_8);
-                        final String base64Content = Base64.encodeToString(content.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                        if (mNativeDocResults.size() >= 6) {
+                            mNativeDocResults.clear();
+                        }
+                        mNativeDocResults.put(callbackId, content);
 
-                        evalJsOnUi("window.onNativeDocFetched && window.onNativeDocFetched(" + jsQuote(callbackId) + ", true, " + jsQuote(base64Content) + ")");
+                        // Send tiny 80-byte notification instead of a multi-MB Base64 string over evaluateJavascript() Binder IPC!
+                        evalJsOnUi("window.onNativeDocFetched && window.onNativeDocFetched(" + jsQuote(callbackId) + ", true, '__NATIVE_BUF__')");
                     } catch (final Throwable e) {
                         final String safeErr = (e != null && e.getMessage() != null && !e.getMessage().isEmpty())
                             ? e.getMessage()
@@ -854,6 +860,17 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String consumeNativeDocResult(final String callbackId) {
+            if (callbackId == null || callbackId.isEmpty()) return "";
+            try {
+                String res = mNativeDocResults.remove(callbackId);
+                return res != null ? res : "";
+            } catch (Throwable ignored) {
+                return "";
+            }
         }
 
         @JavascriptInterface
@@ -1276,7 +1293,10 @@ public class MainActivity extends Activity {
     private void startAudioServiceSafely(Intent svcIntent, boolean foreground) {
         if (svcIntent == null) return;
         try {
-            if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Android 12-15 (API 31+) strictly forbids startForegroundService() while app is backgrounded
+            boolean canStartFg = foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || mIsActivityForeground || AudioPlaybackService.isServiceRunning());
+            if (canStartFg) {
                 svcIntent.putExtra(AudioPlaybackService.EXTRA_STARTED_FOREGROUND, true);
                 startForegroundService(svcIntent);
             } else {
@@ -1284,7 +1304,7 @@ public class MainActivity extends Activity {
                 startService(svcIntent);
             }
         } catch (Throwable t) {
-            // Android 12-15 ForegroundServiceStartNotAllowedException fallback: try regular startService or ignore cleanly
+            // Safe fallback: try regular startService or absorb cleanly without crashing ActivityThread
             try {
                 svcIntent.putExtra(AudioPlaybackService.EXTRA_STARTED_FOREGROUND, false);
                 startService(svcIntent);
@@ -1499,7 +1519,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(true)");
+                // Respect 4-hour CA sync cooldown so launching the app never triggers forced multi-doc RAM spikes
+                evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(false)");
             }
         });
         mWebView.addJavascriptInterface(new WebAppInterface(this), "AndroidNative");
@@ -1545,13 +1566,14 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_MODERATE && mWebView != null) {
+        if ((level >= TRIM_MEMORY_RUNNING_MODERATE || level == TRIM_MEMORY_UI_HIDDEN) && mWebView != null) {
             try {
-                // Immediately release idle in-memory subject chunks & hidden DOM so Android LMK never kills the app
+                // Immediately release idle in-memory subject chunks, confetti canvas & hidden DOM so Android LMK never kills the app
                 evalJsOnUi("window.mtReleaseMemoryPressure && window.mtReleaseMemoryPressure()");
             } catch (Throwable ignored) {}
             if (level >= TRIM_MEMORY_RUNNING_LOW) {
                 try {
+                    mNativeDocResults.clear();
                     mWebView.clearCache(false);
                 } catch (Throwable ignored) {}
             }
@@ -1640,6 +1662,7 @@ public class MainActivity extends Activity {
             mWebView = null;
             destroyWebViewSafely(oldView);
         }
+        try { mNativeDocResults.clear(); } catch (Throwable ignored) {}
         try { mNetExecutor.shutdownNow(); } catch (Throwable ignored) {}
         try { mProgressIoExecutor.shutdown(); } catch (Throwable ignored) {}
         super.onDestroy();

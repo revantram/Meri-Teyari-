@@ -2408,6 +2408,73 @@
   "heritage_recognitions": [
     "विश्व धरोहर सिंचाई संरचना", "यूनेस्को विश्व धरोहर स्थल", "रामसर आर्द्रभूमि स्थल",
     "विश्व सांस्कृतिक विरासत स्थल", "अमूर्त सांस्कृतिक धरोहर", "राष्ट्रीय भू-विरासत स्मारक"
+  ],
+  "indian_prime_ministers": [
+    "नरेंद्र मोदी", "डॉ. मनमोहन सिंह", "अटल बिहारी वाजपेयी", "इंदिरा गांधी",
+    "राजीव गांधी", "जवाहरलाल नेहरू", "लाल बहादुर शास्त्री", "पी. वी. नरसिम्हा राव",
+    "मोरारजी देसाई", "एच. डी. देवेगौड़ा"
+  ],
+  "foreign_heads_of_state": [
+    "श्रीलंका के राष्ट्रपति अनुरा कुमार दिसानायके", "फ्रांस के राष्ट्रपति इमैनुएल मैक्रों",
+    "इंडोनेशिया के राष्ट्रपति प्रबोवो सुबियांतो", "मिस्र के राष्ट्रपति अब्देल फतह अल-सिसी",
+    "ब्राजील के राष्ट्रपति लुइज इनासियो लूला दा सिल्वा", "जापान के प्रधानमंत्री शिगेरू इशिबा",
+    "ब्रिटेन के प्रधानमंत्री कीर स्टार्मर", "ऑस्ट्रेलिया के प्रधानमंत्री एंथनी अल्बनीज",
+    "नेपाल के प्रधानमंत्री के. पी. शर्मा ओली", "मलेशिया के प्रधानमंत्री अनवर इब्राहिम",
+    "सिंगापुर के प्रधानमंत्री लॉरेंस वोंग", "वियतनाम के प्रधानमंत्री फाम मिन्ह चिन्ह"
+  ],
+  "animals_wildlife": [
+    "टट्टू पोनी", "संगाई हिरण", "एक सींग वाला गैंडा", "हिम तेंदुआ",
+    "गोडावण (ग्रेट इंडियन बस्टर्ड)", "गंगा डॉल्फिन", "एशियाई शेर", "नीलगिरि तहर",
+    "कश्मीरी हंगुल", "लाल पांडा", "घड़ियाल", "काला हिरण", "बंगाल फ्लोरिकन", "भारतीय जंगली गधा"
+  ],
+  "gases": [
+    "मिथेन गैस", "कार्बन मोनोऑक्साइड गैस", "हाइड्रोजन सल्फाइड गैस", "कार्बन डाइऑक्साइड गैस",
+    "सल्फर डाइऑक्साइड गैस", "अमोनिया गैस", "क्लोरीन गैस", "नाइट्रोजन डाइऑक्साइड गैस",
+    "ब्यूटेन गैस", "प्रोपेन गैस"
+  ],
+  "maharatna_navratna_psus": [
+    "इंडियन रेलवे फाइनेंस कॉरपोरेशन", "रेल विकास निगम लिमिटेड", "हिंदुस्तान एयरोनॉटिक्स लिमिटेड",
+    "भारत इलेक्ट्रॉनिक्स लिमिटेड", "पावर फाइनेंस कॉरपोरेशन", "इंडियन रिन्यूएबल एनर्जी डेवलपमेंट एजेंसी",
+    "मझगांव डॉक शिपबिल्डर्स लिमिटेड", "कंटेनर कॉरपोरेशन ऑफ इंडिया", "भारत हेवी इलेक्ट्रिकल्स लिमिटेड",
+    "गैस अथॉरिटी ऑफ इंडिया लिमिटेड", "ऑयल एंड नेचुरल गैस कॉरपोरेशन", "नेशनल थर्मल पावर कॉरपोरेशन",
+    "कोल इंडिया लिमिटेड", "स्टील अथॉरिटी ऑफ इंडिया लिमिटेड"
+  ],
+  "industrial_maritime_companies": [
+    "प्रिया ब्लू इंडस्ट्रीज", "श्रीराम स्क्रैपर्स लिमिटेड", "लीला वर्ल्डवाइड रिसाइकलर्स",
+    "के. पी. जी. एंटरप्राइजेज", "अलंग मरीन रिसाइकलर्स", "गुजरात मैरीटाइम रिसाइकलर्स",
+    "कोचीन मरीन एंटरप्राइजेज", "मझगांव शिप रिसाइकलर्स", "हिंदुस्तान मरीन लिमिटेड",
+    "भारती शिपयार्ड इंडस्ट्रीज", "YSI रिसाइकलर्स"
+  ],
+  "foreign_universities_short": [
+    "MIT", "Stanford University", "Harvard University", "Caltech",
+    "Oxford University", "Cambridge University", "ETH Zurich",
+    "UC Berkeley", "Carnegie Mellon University", "Yale University"
+  ],
+  "indian_parliamentarians": [
+    "जगदंबिका पाल", "ओम बिरला", "शशि थरूर", "भर्तृहरि महताब",
+    "सुप्रिया सुले", "अनुराग ठाकुर", "रविशंकर प्रसाद", "निशिकांत दुबे",
+    "मनीष तिवारी", "किरेन रिजिजू", "अधीर रंजन चौधरी", "कनिमोझी करुणानिधि"
+  ],
+  "policy_objectives_energy_climate": [
+    "ऊर्जा दक्षता को बढ़ावा देना", "नवीकरणीय ऊर्जा उत्पादन को बढ़ाना",
+    "विद्युत वितरण हानि को कम करना", "स्वच्छ ईंधन उपयोग को प्रोत्साहित करना",
+    "कार्बन उत्सर्जन में कमी लाना", "सौर ऊर्जा ग्रिड क्षमता बढ़ाना",
+    "हरित हाइड्रोजन तकनीक का विस्तार करना", "ऊर्जा आत्मनिर्भरता सुनिश्चित करना"
+  ],
+  "membership_roles": [
+    "कोर मेंबर", "पर्यवेक्षक सदस्य", "सहयोगी सदस्य",
+    "स्थायी संस्थापक सदस्य", "रणनीतिक भागीदार", "आमंत्रित अतिथि सदस्य"
+  ],
+  "raj_universities": [
+    "राजस्थान विश्वविद्यालय, जयपुर", "जयनारायण व्यास विश्वविद्यालय, जोधपुर",
+    "मोहनलाल सुखाड़िया विश्वविद्यालय, उदयपुर", "महर्षि दयानंद सरस्वती विश्वविद्यालय, अजमेर",
+    "महाराजा गंगा सिंह विश्वविद्यालय, बीकानेर", "राजस्थान तकनीकी विश्वविद्यालय, कोटा",
+    "कृषि विश्वविद्यालय, जोधपुर", "डॉ. सर्वपल्ली राधाकृष्णन राजस्थान आयुर्वेद विश्वविद्यालय, जोधपुर"
+  ],
+  "trusts_foundations": [
+    "समली ट्रस्ट", "मरुधरा सेवा संस्थान", "उदयपुर ग्रामीण विकास ट्रस्ट",
+    "राजस्थान महिला कल्याण न्यास", "अरावली सामाजिक उत्थान फाउंडेशन",
+    "जोधपुर शिक्षा एवं सेवा ट्रस्ट", "थार जनकल्याण फाउंडेशन"
   ]
 };
 
@@ -3081,7 +3148,55 @@
       .replace(/\s+/g, ' ')
       .trim();
 
-    // 0. HIGHEST-PRIORITY EXACT DOMAIN MATCHES ON QUESTION & ANSWER (prevent cross-domain traps!)
+    // 0. HIGHEST-PRIORITY INTERROGATIVE-TARGET & EXACT DOMAIN MATCHES (prevent cross-domain traps!)
+    // Gases (STRICTLY FIRST so "किस गैस के कारण ... लिमिटेड में विस्फोट" NEVER matches organizations/companies!)
+    if (/(?:किस\s*गैस|कौन[- ]?सी\s*गैस|गैस\s*के\s*कारण|गैस\s*रिसाव)/.test(qLow) || /गैस$/.test(aCore)) {
+      return "gases";
+    }
+    // Animals / Wildlife Species (STRICTLY BEFORE schemes so "किस जीव के संरक्षण के लिए ... योजना" NEVER gets PM Kisan/PMAY!)
+    if (/(?:किस\s*जीव|किस\s*पशु|किस\s*वन्यजीव|किस\s*जानवर|किस\s*प्राणी|किस\s*स्तनधारी|किस\s*सरीसृप)/.test(qLow) || /(?:टट्टू\s*पोनी|संगाई\s*हिरण|हिम\s*तेंदुआ|गंगा\s*डॉल्फिन|नीलगिरि\s*तहर)/.test(aCore)) {
+      return "animals_wildlife";
+    }
+    // Republic Day Chief Guest & Foreign Heads of State (STRICTLY BEFORE Indian leaders so foreign presidents NEVER get Indian ministers!)
+    if (/(?:गणतंत्र\s*दिवस.*मुख्य\s*अतिथि|मुख्य\s*अतिथि.*गणतंत्र\s*दिवस|सबसे\s*अधिक\s*वेतन.*प्रधानमंत्री)/.test(qLow) ||
+        /^(?:श्रीलंका|फ्रांस|इंडोनेशिया|मिस्र|ब्राजील|जापान|अमेरिका|ब्रिटेन|ऑस्ट्रेलिया|रूस|वियतनाम|सिंगापुर|नेपाल|भूटान|मालदीव|मलेशिया|जर्मनी|इटली|दक्षिण\s*कोरिया)\s*के\s*(?:राष्ट्रपति|प्रधानमंत्री|राजा|सम्राट|शासक)/.test(aCore)) {
+      return "foreign_heads_of_state";
+    }
+    // Indian Prime Ministers (STRICTLY BEFORE generic leaders so "पहले भारतीय प्रधानमंत्री कौन हैं?" NEVER gets VP/Finance/Education ministers!)
+    if (/(?:पहले\s*भारतीय\s*प्रधानमंत्री|प्रथम\s*भारतीय\s*प्रधानमंत्री|भारतीय\s*प्रधानमंत्री\s*कौन|किस\s*भारतीय\s*प्रधानमंत्री)/.test(qLow)) {
+      return "indian_prime_ministers";
+    }
+    // Maharatna / Navratna / Miniratna PSUs (STRICTLY BEFORE policy_objectives & organizations; supports BOTH कॉर्पोरेशन & कॉरपोरेशन!)
+    if (/(?:महारत्न|नवरत्न|मिनीरत्न|किस\s*(?:सार्वजनिक\s*)?उपक्रम|किस\s*सार्वजनिक\s*क्षेत्र)/.test(qLow) ||
+        /(?:इंडियन\s*रेलवे\s*फाइनेंस|रेल\s*विकास\s*निगम|पावर\s*फाइनेंस\s*कॉर?्?पोरेशन|रिन्यूएबल\s*एनर्जी\s*डेवलपमेंट\s*एजेंसी)/.test(aCore)) {
+      return "maharatna_navratna_psus";
+    }
+    // Ship Recycling / Maritime Industrial Companies (STRICTLY BEFORE organizations so Alang/Sosiya yards NEVER get WEF/UNDP/RBI!)
+    if (/(?:जहाज\s*रिसाइक्लिंग|रिसाइक्लिंग\s*केंद्रों|रिसाइक्लिंग\s*केंद्र|शिप\s*रिसाइक्लिंग)/.test(qLow) || /(?:रिसाइकलर्स|स्क्रैपर्स)/.test(aCore)) {
+      return "industrial_maritime_companies";
+    }
+    // Parliamentarians / Whose Speeches (STRICTLY BEFORE organizations so "किसके संसदीय भाषणों" NEVER gets RBI/NHRC/NITI Aayog!)
+    if (/(?:किसके\s*(?:संसदीय\s*)?भाषणों|किसके\s*लेखों|किसके\s*विचारों|किसके\s*नाम\s*पर|किस\s*सांसद|सांसद\s*के\s*भाषणों)/.test(qLow)) {
+      return "indian_parliamentarians";
+    }
+    // Membership Role / Status ("किस रूप में शामिल हुआ है?" -> 'कोर मेंबर')
+    if (/(?:किस\s*रूप\s*में\s*शामिल|किस\s*दर्जे\s*के\s*रूप\s*में)/.test(qLow) || /^(?:['‘]?कोर\s*मेंबर['’]?|पर्यवेक्षक\s*सदस्य|सहयोगी\s*सदस्य|स्थायी\s*सदस्य)$/.test(aCore)) {
+      return "membership_roles";
+    }
+    // Trusts / Foundations / NGOs ("किस ट्रस्ट को" -> समली ट्रस्ट, NEVER Padma awards!)
+    if (/(?:किस\s*ट्रस्ट|किस\s*फाउंडेशन|किस\s*एनजीओ|किस\s*न्यास)/.test(qLow) || /(?:ट्रस्ट|फाउंडेशन|न्यास)$/.test(aCore)) {
+      return "trusts_foundations";
+    }
+    // Energy & Climate Conservation Objectives (concise domain-matched distractors even for short answers!)
+    if (/(?:मुख्य\s*उद्देश्य|प्रमुख\s*उद्देश्य|उद्देश्य\s*क्या)/.test(qLow) && /(?:ऊर्जा|विद्युत|बिजली|सौर|पवन|हाइड्रोजन|ईंधन|संरक्षण\s*दिवस)/.test(qLow + ' ' + aCore)) {
+      return "policy_objectives_energy_climate";
+    }
+    // Global / Foreign Acronym Universities (e.g. Google + MIT -> Stanford/Harvard/Caltech/Oxford, NEVER Rajasthan Univ!)
+    if (/(?:किस\s*संस्थान|किस\s*विश्वविद्यालय|किस\s*यूनिवर्सिटी)/.test(qLow) &&
+        (/^(?:mit|caltech|ucla|cmu|stanford|harvard|oxford|cambridge|yale|eth\s*zurich)\b/i.test(aCore) ||
+         (/(?:google|microsoft|meta|openai|apple|ibm|nvidia|क्वांटम)/i.test(qLow) && /^[A-Za-z][A-Za-z0-9\s\-\.]{1,28}$/.test(aCore)))) {
+      return "foreign_universities_short";
+    }
     // Handicraft / Award Categories (STRICTLY FIRST so "किस श्रेणी में सम्मानित किया गया" NEVER gets politicians!)
     if (/(?:किस\s*श्रेणी\s*में|किस\s*श्रेणी\s*के|कौन[- ]?सी\s*श्रेणी|हस्तशिल्प.*श्रेणी)/.test(qLow) || /श्रेणी$/.test(aCore)) {
       return "handicraft_categories";
@@ -3138,8 +3253,8 @@
     if (/(?:पुलिस\s*थानों|पुलिस\s*थाना|किन\s*दो\s*थानों|किस\s*थाने|सर्वश्रेष्ठ.*थानों)/.test(qLow) || /थाना(?:\s|$|\()/.test(aCore)) {
       return "raj_police_stations";
     }
-    // Defense / Missile Research Complexes & Venues (STRICTLY BEFORE missiles so "मिसाइल कॉम्प्लेक्स, हैदराबाद" NEVER gets missile names!)
-    if (/(?:मिसाइल\s*कॉम्प्लेक्स|एयरोस्पेस\s*कॉम्प्लेक्स|रक्षा\s*अनुसंधान\s*भवन|तकनीकी\s*प्रयोगशाला|अंतरिक्ष\s*केंद्र)/.test(aCore) || (/(?:कहाँ|कहां|किस\s*स्थान)/.test(qLow) && /(?:मिसाइल|डीआरडीओ|रक्षा|स्टार्टअप\s*विलेज|रेंज)/.test(qLow) && /(?:कॉम्प्लेक्स|रेंज|द्वीप|केंद्र|भवन|प्रयोगशाला|हैदराबाद|बेंगलुरु|चांदीपुर)/.test(aCore))) {
+    // Defense / Missile Research Complexes & Venues (ONLY when answer names a complex/lab/range — NEVER for bare city like 'हैदराबाद'!)
+    if (/(?:मिसाइल\s*कॉम्प्लेक्स|एयरोस्पेस\s*कॉम्प्लेक्स|रक्षा\s*अनुसंधान\s*भवन|तकनीकी\s*प्रयोगशाला|अंतरिक्ष\s*केंद्र)/.test(aCore) || (/(?:कहाँ|कहां|किस\s*स्थान)/.test(qLow) && /(?:मिसाइल|डीआरडीओ|रक्षा|स्टार्टअप\s*विलेज|रेंज)/.test(qLow) && /(?:कॉम्प्लेक्स|रेंज|द्वीप|केंद्र|भवन|प्रयोगशाला|संस्थान)/.test(aCore))) {
       return "defense_complexes";
     }
     // Dual / Plural Medals ("रजत और कांस्य पदक") STRICTLY BEFORE single medals
@@ -3693,8 +3808,10 @@
     if (/(?:रक्षा\s*विनिर्माण\s*कंपनि|रक्षा\s*कंपनि|डिफेंस\s*कंपनी|डिफेंस\s*स्टार्टअप|sipri|हिंदुस्तान\s*एयरोनॉटिक्स|भारत\s*इलेक्ट्रॉनिक्स|भारत\s*डायनामिक्स|गार्डन\s*रीच|भारत\s*अर्थ\s*मूवर्स)/i.test(qLow + ' ' + aCore)) {
       return "defense_companies";
     }
-    if (/(?:किस\s*संस्था\s*को|किस\s*संस्था\s*ने|किस\s*संस्था\s*द्वारा|किस\s*निगम|किस\s*उपक्रम|कौन[- ]?सी\s*संस्था)/.test(qLow) || /(?:कॉर्पोरेशन|लिमिटेड|निगम|मिनरल्स|माइंस|जिंक|कोल\s*इंडिया|यूरेनियम\s*कॉर्पोरेशन)/.test(aCore)) {
+    if (/(?:किस\s*(?:[\u0900-\u097F]+\s+){0,2}(?:संस्था|निगम|उपक्रम)|कौन[- ]?सी\s*संस्था)/.test(qLow) || /(?:कॉर्पोरेशन|कॉरपोरेशन|लिमिटेड|निगम|मिनरल्स|माइंस|जिंक|कोल\s*इंडिया|यूरेनियम\s*कॉर्पोरेशन)/.test(aCore)) {
       if (/(?:खनन|यूरेनियम|खनिज|कोयला|जिंक|तांबा|अरावली|मिनरल|माइंस)/.test(qLow + ' ' + aCore)) return "mining_psu_orgs";
+      if (/(?:महारत्न|नवरत्न|मिनीरत्न|रेलवे\s*फाइनेंस|सार्वजनिक\s*उपक्रम)/.test(qLow + ' ' + aCore)) return "maharatna_navratna_psus";
+      if (/(?:रिसाइकलर्स|स्क्रैपर्स|जहाज\s*रिसाइक्लिंग)/.test(qLow + ' ' + aCore)) return "industrial_maritime_companies";
       return "organizations";
     }
     if (/(?:किस\s*कंपनी\s*ने|किस\s*कंपनी\s*द्वारा|किस\s*डिफेंस\s*कंपनी|कौन[- ]?सी\s*कंपनी|किन.*कंपनियों|प्रमुख\s*कंपनियां|प्रमुख\s*कंपनियाँ|किस\s*स्टार्टअप\s*ने)/.test(qLow)) {
@@ -3758,7 +3875,9 @@
 
     // J. Target Institute / University / IIT
     if (qLow.includes("किस संस्थान") || qLow.includes("किस विश्वविद्यालय") || qLow.includes("किस कॉलेज") || qLow.includes("किस आईआईटी") || qLow.includes("किस एम्स") || qLow.includes("कैंपस")) {
-      return aCore.includes("आईआईटी") || qLow.includes("आईआईटी") ? "iit_institutes" : "universities_institutes";
+      if (aCore.includes("आईआईटी") || qLow.includes("आईआईटी")) return "iit_institutes";
+      if (isRajasthan || /राजस्थान/.test(qLow)) return "raj_universities";
+      return "universities_institutes";
     }
 
     // K. Target Ministry / Department
@@ -3869,12 +3988,13 @@
     if ((/(?:योजना|मिशन|प्रोजेक्ट|पहल|कार्यक्रम|प्रणाली)$/.test(aCore) || /^मिशन\s+/.test(aCore) || /(?:किस\s*योजना|कौन[- ]?सी\s*योजना|योजना\s*का\s*नाम|किस\s*मिशन|कौन[- ]?सी\s*पहल|किस\s*पहल)/.test(qLow)) && !/(?:क्या\s*उद्देश्य|क्या\s*संशोधन|कौन[- ]?कौन\s*से\s*खेल|किस\s*संस्थान|किस\s*एयरलाइन|किस\s*शहर|जिला\s*कौन)/.test(qLow)) {
       return "schemes";
     }
-    // STRICT Awards rule: ONLY return "awards" if the answer IS an award name OR the question explicitly asks WHICH award!
-    if (/(?:पुरस्कार|सम्मान|अवार्ड|रत्न|पद्म|प्राइज)$/.test(aCore) || /(?:कौन[- ]?सा\s*(?:पुरस्कार|सम्मान|अवार्ड)|किस\s*(?:पुरस्कार|सम्मान|अवार्ड)\s*(?:से|का)|पुरस्कार\s*का\s*नाम|सम्मान\s*का\s*नाम)/.test(qLow)) {
+    // STRICT Awards rule: ONLY return "awards" if the answer IS an award name OR the question explicitly asks WHICH award (NEVER when asking WHO received an award!)
+    if ((/(?:पुरस्कार|सम्मान|अवार्ड|रत्न|पद्म|प्राइज)$/.test(aCore) || /(?:कौन[- ]?सा\s*(?:पुरस्कार|सम्मान|अवार्ड)|किस\s*(?:पुरस्कार|सम्मान|अवार्ड)\s*(?:से|का)|पुरस्कार\s*का\s*नाम|सम्मान\s*का\s*नाम)/.test(qLow)) &&
+        !/(?:चुने\s*जाने\s*वाले|चुने\s*गए|पहले\s*भारतीय\s*कौन|प्रथम\s*भारतीय\s*कौन|किसे\s*प्रदान|किसे\s*सम्मानित|किन्हें\s*सम्मानित|किस\s*ट्रस्ट)/.test(qLow)) {
       return "awards";
     }
     // Person awardees fallback when question mentions सम्मान / पुरस्कार with person prompt
-    if ((qLow.includes("पुरस्कार") || qLow.includes("सम्मान")) && /(?:किसे|किन्हें|किस\s*भारतीय|किस\s*व्यक्ति|किस\s*वरिष्ठ|कौन|किसको)/.test(qLow)) {
+    if ((qLow.includes("पुरस्कार") || qLow.includes("सम्मान") || qLow.includes("अवार्ड")) && /(?:किसे|किन्हें|किस\s*भारतीय|किस\s*व्यक्ति|किस\s*वरिष्ठ|कौन|किसको|चुने\s*जाने\s*वाले|चुने\s*गए)/.test(qLow)) {
       return isRajasthan ? "raj_scholars_writers" : "personalities";
     }
     if (qLow.includes("कब") || qLow.includes("तारीख")) return "days_dates";
@@ -3884,24 +4004,28 @@
     if ((qLow.includes("अंतरिक्ष यात्री") || qLow.includes("अंतरिक्ष स्टेशन") || qLow.includes("स्पेस स्टेशन")) && (qLow.includes("कौन") || qLow.includes("किसे") || aCore.includes("जीशान"))) return "astronauts";
     if ((qLow.includes("जलवायु") || qLow.includes("पर्यावरण")) && (qLow.includes("किसने") || qLow.includes("भाग लिया") || aCore.includes("मेहता"))) return "environmentalists";
 
-    // Final smart check: if answer looks like an organization/agency/PSU, return organizations instead of city/policy fallback!
-    if (/(?:संस्थान|संस्था|प्राधिकरण|निगम|कॉर्पोरेशन|लिमिटेड|परिषद|बोर्ड|संघ|फेडरेशन|कंपनी|एजेंसी|केंद्र|ब्यूरो|लैब्स|समूह|टीम|नेटवर्क|बल)/.test(aCore)) {
+    // Final smart check: if answer looks like an organization/agency/PSU, return appropriate company/org pool!
+    if (/(?:संस्थान|संस्था|प्राधिकरण|निगम|कॉर्पोरेशन|कॉरपोरेशन|लिमिटेड|परिषद|बोर्ड|संघ|फेडरेशन|कंपनी|एजेंसी|केंद्र|ब्यूरो|लैब्स|समूह|टीम|नेटवर्क|बल)/.test(aCore)) {
+      if (/(?:लिमिटेड|कॉर्पोरेशन|कॉरपोरेशन)/.test(aCore)) return "maharatna_navratna_psus";
       return "organizations";
     }
 
-    // NEVER fall back to city/district for long multi-item or descriptive non-location answers!
+    // NEVER fall back to policy_objectives_general on non-objective questions (prevents 12-word boilerplate on PSU/person/entity answers!)
     const isGenuineLocationQ = /(?:कहाँ|कहां|किस\s*शहर|किन\s*शहरों|किस\s*जिले|किस\s*ज़िले|किन\s*जिलों|किन\s*ज़िलों|कौन[- ]?सा\s*जिला|किस\s*स्थान|किन\s*स्थानों|किस\s*स्थल|किन\s*स्थलों|किस\s*गांव|किस\s*गाँव|किस\s*क्षेत्र)/.test(qLow);
+    const isGenuineObjectiveQ = /(?:उद्देश्य|लक्ष्य|विशेषता|प्रावधान|संशोधन|अर्थ\s*क्या|कारण\s*क्या|क्यों|लाभ|प्रभाव|कार्य\s*क्या)/.test(qLow);
     if (aCore.length > 26 && !isGenuineLocationQ) {
       if ((aCore.match(/,/g) || []).length >= 2) return "tech_domain_lists";
-      return "policy_objectives_general";
+      if (isGenuineObjectiveQ) return "policy_objectives_general";
     }
 
     // IRONCLAD ANTI-DISTRICT-LEAK GUARD: NEVER fall back to raj_district / indian_city on non-location questions!
     if (!isGenuineLocationQ) {
       const knownPlaces = new Set([...(DISTRACTORS.raj_district || []), ...(DISTRACTORS.indian_cities_plain || [])].map(p => p.toLowerCase()));
       if (!knownPlaces.has(aCore)) {
-        if (/(?:योजना|बजट|अभियान|पहल|कार्यक्रम|मिशन|स्टोर|केंद्र|नीति|पॉलिसी)/.test(qLow)) return "schemes";
+        const asksNonSchemeTarget = /(?:किस\s*जीव|किस\s*पशु|किस\s*गैस|किस\s*व्यक्ति|किसके|किस\s*देश|किस\s*राज्य|किस\s*शहर|किस\s*संस्थान|किस\s*उपक्रम|किस\s*कंपनी|कौन\s*हैं|कौन\s*बने)/.test(qLow);
+        if (!asksNonSchemeTarget && /(?:योजना|बजट|अभियान|पहल|कार्यक्रम|मिशन|स्टोर|केंद्र|नीति|पॉलिसी)/.test(qLow)) return "schemes";
         if (/(?:सिस्टम|प्रणाली|तकनीक|पोर्टल|डिजिटल|ऐप|प्लेटफॉर्म|सॉफ्टवेयर|मॉडल)/.test(qLow)) return "govt_systems_tech";
+        if (/(?:किसके|कौन\s*हैं|किसे|किसने|व्यक्ति|नेता|सांसद)/.test(qLow)) return isRajasthan ? "raj_personalities" : "personalities";
         return "organizations";
       }
     }
@@ -5165,7 +5289,16 @@
     let ci = typeof q.correct_index === 'number' ? q.correct_index : (typeof q.correctIndex === 'number' ? q.correctIndex : 0);
     if (ci < 0 || ci >= q.options.length) ci = 0;
 
-    let noteText = String(q.note || q.explanation || '').replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '').trim();
+    let noteText = String(q.note || q.explanation || '')
+      .replace(/[\u200b\u200c\u200d\ufeff\uFFFD]/g, '')
+      .replace(/मार्स\s*गैस/g, 'मार्श गैस')
+      .replace(/(Massachusetts\s+Institute\s+of\s+Technology\s*[—–\-]\s*)UAS\b/gi, '$1USA')
+      .replace(/\(\s*UAS\s*\)/g, '(USA)')
+      .trim();
+    // Strip dangling English copy-paste tails after Hindi purna viram (e.g. "...शून्य होती थी। Batch Processing OS")
+    if (/[\u0900-\u097F]/.test(noteText)) {
+      noteText = noteText.replace(/(।\s*)[A-Z][A-Za-z0-9\s\-&'.]{3,65}$/g, '।').trim();
+    }
     const extractedExtras = [];
 
     // 1. Clean stray chars, wrong-option hints, and unbalanced parens on all 4 options
@@ -5295,6 +5428,11 @@
           healPool = DISTRACTORS.mining_psu_orgs;
         } else if (/(?:ट्रेन|रेल|स्टेशन|शहर|मुंबई\s*से)/.test(qt)) {
           healPool = DISTRACTORS.indian_cities_plain;
+        } else {
+          const autoCatScheme = classifySemanticCategory(qt, curAns, isRajHint);
+          if (autoCatScheme && autoCatScheme !== 'schemes' && Array.isArray(DISTRACTORS[autoCatScheme])) {
+            healPool = DISTRACTORS[autoCatScheme];
+          }
         }
       }
       // (iii) Policy-objective sentences on Organization / PSU / Company questions
@@ -5345,6 +5483,61 @@
           healPool = ["सांगानेर की आंगनबाड़ी", "मालवीय नगर की आंगनबाड़ी", "झोटवाड़ा की आंगनबाड़ी", "मानसरोवर की आंगनबाड़ी", "वैशाली नगर की आंगनबाड़ी"];
         } else {
           healPool = DISTRACTORS.raj_district;
+        }
+      }
+      // (vii) PERMANENT CA QUALITY GUARD: Generic Organization/Regulator fallback (RBI / UNDP / NHRC / WEF / NITI Aayog / CPCB) on non-regulator questions!
+      else if (curWrongs.filter(w => /(?:भारतीय\s*रिजर्व\s*बैंक|संयुक्त\s*राष्ट्र\s*विकास\s*कार्यक्रम|राष्ट्रीय\s*मानवाधिकार\s*आयोग|नीति\s*आयोग|विश्व\s*आर्थिक\s*मंच|केंद्रीय\s*प्रदूषण\s*नियंत्रण\s*बोर्ड|भारतीय\s*दूरसंचार\s*विनियामक)/.test(w)).length >= 2 &&
+               !/(?:आयोग|रिजर्व\s*बैंक|विकास\s*कार्यक्रम|प्रदूषण\s*नियंत्रण|विनियामक\s*प्राधिकरण|आर्थिक\s*मंच)/.test(curAns)) {
+        const autoCat = classifySemanticCategory(qt, curAns, isRajHint);
+        if (autoCat && autoCat !== 'organizations' && Array.isArray(DISTRACTORS[autoCat])) {
+          const rebuiltAuto = pickDistractors(curAns, autoCat, isRajHint, qt);
+          if (rebuiltAuto.length === 3) {
+            let ri = 0;
+            for (let oi = 0; oi < 4; oi++) { if (oi !== ci) opts[oi] = rebuiltAuto[ri++]; }
+          }
+        }
+      }
+      // (viii) PERMANENT CA QUALITY GUARD: Generic 10-14 word Policy Objective boilerplate on PSU/Company/Entity OR Energy-Conservation Objective questions!
+      else if (curWrongs.filter(w => /(?:उद्योगों\s*में\s*स्वदेशी\s*विनिर्माण|स्थानीय\s*निकायों\s*की\s*वित्तीय\s*स्वायत्तता|डिजिटल\s*प्रशासन\s*को\s*सुदृढ़|नवाचार,\s*स्टार्टअप\s*पारिस्थितिकी|अंतर्राष्ट्रीय\s*व्यापार\s*नियमों\s*को\s*सरल|उच्च\s*शिक्षण\s*संस्थानों\s*के\s*बीच|राज्य\s*के\s*स्टार्टअप्स\s*को\s*अंतरराष्ट्रीय|सीमावर्ती\s*जिलों\s*में\s*सड़क|वैश्विक\s*व्यापार\s*के\s*लिए\s*वैकल्पिक)/.test(w) || (w.length > 48 && /करना[।.]?$/.test(w.trim()))).length >= 2) {
+        const isObjQ = /(?:उद्देश्य|लक्ष्य|विशेषता|प्रावधान|संशोधन|कार्य\s*क्या)/.test(qt);
+        const isEnergyQ = /(?:ऊर्जा|विद्युत|बिजली|सौर|पवन|हाइड्रोजन|ईंधन|संरक्षण\s*दिवस)/.test(qt + ' ' + curAns);
+        if (isEnergyQ) {
+          healPool = DISTRACTORS.policy_objectives_energy_climate;
+        } else if (!isObjQ || /(?:कॉर्पोरेशन|कॉरपोरेशन|लिमिटेड|निगम|उपक्रम|महारत्न|नवरत्न)/.test(qt + ' ' + curAns)) {
+          const autoCat = classifySemanticCategory(qt, curAns, isRajHint);
+          healPool = (autoCat && autoCat !== 'policy_objectives_general' && DISTRACTORS[autoCat]) ? DISTRACTORS[autoCat] : DISTRACTORS.maharatna_navratna_psus;
+        }
+      }
+      // (ix) PERMANENT CA QUALITY GUARD: Indian Ministers / VP on Foreign Head of State (Republic Day Chief Guest) OR Indian Prime Ministers questions!
+      else if (curWrongs.filter(w => /(?:उपराष्ट्रपति\s*सी\.?\s*पी\.?\s*राधाकृष्णन|निर्मला\s*सीतारमण|धर्मेंद्र\s*प्रधान|विदेश\s*मंत्री\s*डॉ\.?\s*एस\.?\s*जयशंकर|नितिन\s*गडकरी|पीयूष\s*गोयल|अमित\s*शाह|वी\.?\s*अनंत\s*नागेश्वरन|पी\.?\s*टी\.?\s*उषा)/.test(w)).length >= 2) {
+        if (/(?:गणतंत्र\s*दिवस.*मुख्य\s*अतिथि|सबसे\s*अधिक\s*वेतन.*प्रधानमंत्री)/.test(qt) ||
+            /^(?:श्रीलंका|फ्रांस|इंडोनेशिया|मिस्र|ब्राजील|जापान|अमेरिका|ब्रिटेन|ऑस्ट्रेलिया|रूस|वियतनाम|सिंगापुर)\s*के\s*(?:राष्ट्रपति|प्रधानमंत्री)/.test(curAns)) {
+          healPool = DISTRACTORS.foreign_heads_of_state;
+        } else if (/(?:पहले\s*भारतीय\s*प्रधानमंत्री|प्रथम\s*भारतीय\s*प्रधानमंत्री|भारतीय\s*प्रधानमंत्री\s*कौन)/.test(qt)) {
+          // Normalize leading "प्रधानमंत्री " if question already states "प्रधानमंत्री" so all 4 PM names look uniform
+          if (/^प्रधानमंत्री\s+/.test(opts[ci])) {
+            opts[ci] = opts[ci].replace(/^प्रधानमंत्री\s+/, '').trim();
+          }
+          healPool = DISTRACTORS.indian_prime_ministers;
+        }
+      }
+      // (xi) PERMANENT CA QUALITY GUARD: Long Defense Lab/Org names on Bare City Answer (e.g. हैदराबाद vs DRDL/DRDO/HAL/आयुध अनुसंधान!)
+      else if (curWrongs.filter(w => /(?:आयुध\s*अनुसंधान|एकीकृत\s*परीक्षण\s*रेंज|विक्रम\s*साराभाई\s*अंतरिक्ष|रक्षा\s*अनुसंधान|डिफेंस\s*रिसर्च|एयरोनॉटिक्स\s*लिमिटेड|\(DRDO\)|\(DRDL\)|\(HAL\)|\(ISRO\))/.test(w)).length >= 2 &&
+               !/(?:संस्थान|रेंज|केंद्र|कॉम्प्लेक्स|प्रयोगशाला|अड्डा|द्वीप|संगठन|लिमिटेड|लेबोरेटरी)/.test(curAns)) {
+        healPool = isRajHint ? DISTRACTORS.raj_district : DISTRACTORS.indian_cities_plain;
+      }
+      // (xii) PERMANENT CA QUALITY GUARD: Indian/Rajasthan Universities on Foreign/Acronym University (e.g. Google + MIT!)
+      else if (/^(?:MIT|Caltech|UCLA|CMU|Stanford|Harvard|Oxford|Cambridge|ETH\s*Zurich)/i.test(curAns.trim()) &&
+               curWrongs.filter(w => /(?:विश्वविद्यालय|भारतीय\s*विज्ञान\s*संस्थान|भारतीय\s*प्रौद्योगिकी\s*संस्थान)/.test(w)).length >= 2) {
+        healPool = DISTRACTORS.foreign_universities_short;
+      }
+      // (xiii) PERMANENT CA QUALITY GUARD: Padma Awards on Person or Trust answers (e.g. सुदर्शन पटनायक / समली ट्रस्ट!)
+      else if (curWrongs.filter(w => /^(?:पद्म\s*(?:विभूषण|भूषण|श्री)|भारत\s*रत्न)$/.test(w.trim())).length >= 2 &&
+               !/(?:पद्म|भारत\s*रत्न|पुरस्कार|अवार्ड|सम्मान)$/.test(curAns.trim())) {
+        if (/ट्रस्ट|फाउंडेशन|न्यास/.test(qt + ' ' + curAns)) {
+          healPool = DISTRACTORS.trusts_foundations;
+        } else {
+          healPool = isRajHint ? DISTRACTORS.raj_personalities : DISTRACTORS.personalities;
         }
       }
 
@@ -6552,13 +6745,19 @@
                 delete window._nativeDocCallbacks[cbId];
                 if (success) {
                   try {
+                    // v7.0.1 zero-IPC-overflow mode: pull raw UTF-8 text directly from native buffer (no Base64 Binder spike!)
+                    if (base64OrErr === '__NATIVE_BUF__' && window.AndroidInterface && typeof window.AndroidInterface.consumeNativeDocResult === 'function') {
+                      const rawText = window.AndroidInterface.consumeNativeDocResult(cbId);
+                      cb.resolve(rawText || '');
+                      return;
+                    }
                     const binary = window.atob(base64OrErr);
                     const bytes = new Uint8Array(binary.length);
                     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                     const decoded = new TextDecoder('utf-8').decode(bytes);
                     cb.resolve(decoded);
                   } catch(e) {
-                    cb.resolve(window.atob(base64OrErr));
+                    cb.resolve(typeof base64OrErr === 'string' && base64OrErr !== '__NATIVE_BUF__' ? window.atob(base64OrErr) : '');
                   }
                 } else {
                   cb.reject(new Error(base64OrErr));
@@ -6700,10 +6899,29 @@
       if (dists.filter(d => _rankLeakRe.test(d)).length >= 3 && !_rankLeakRe.test(ans)) {
         reasons.push('rank_prefix_mismatch');
       }
+      // Catch generic Organization / Regulator fallback leaks on non-org answers (e.g. मिथेन गैस / जगदंबिका पाल / YSI रिसाइकलर्स)
+      const _orgLeakRe = /(?:भारतीय\s*रिजर्व\s*बैंक|संयुक्त\s*राष्ट्र\s*विकास\s*कार्यक्रम|राष्ट्रीय\s*मानवाधिकार\s*आयोग|नीति\s*आयोग|विश्व\s*आर्थिक\s*मंच|केंद्रीय\s*प्रदूषण\s*नियंत्रण\s*बोर्ड)/;
+      if (dists.filter(d => _orgLeakRe.test(d)).length >= 2 && !/(?:आयोग|बैंक|कार्यक्रम|प्राधिकरण|मंच|बोर्ड|परिषद)/.test(ans)) {
+        reasons.push('org_fallback_leak');
+      }
+      // Catch generic 12-word Policy Objective boilerplate on non-objective answers (e.g. IRFC)
+      const _objLeakRe = /(?:उद्योगों\s*में\s*स्वदेशी\s*विनिर्माण|स्थानीय\s*निकायों\s*की\s*वित्तीय\s*स्वायत्तता|डिजिटल\s*प्रशासन\s*को\s*सुदृढ़|नवाचार,\s*स्टार्टअप\s*पारिस्थितिकी|अंतर्राष्ट्रीय\s*व्यापार\s*नियमों\s*को\s*सरल)/;
+      if (dists.filter(d => _objLeakRe.test(d)).length >= 2 && !/(?:उद्देश्य|लक्ष्य|विशेषता|प्रावधान|संशोधन|कार्य\s*क्या)/.test(qStr)) {
+        reasons.push('obj_fallback_leak');
+      }
+      // Catch Govt Scheme distractors on Animal/Species/Non-Scheme answers (e.g. टट्टू पोनी)
+      const _schemeLeakRe = /^(?:पीएम\s*किसान\s*सम्मान\s*निधि\s*योजना|पीएम\s*विश्वकर्मा\s*योजना|प्रधानमंत्री\s*आवास\s*योजना|आयुष्मान\s*भारत\s*योजना)$/;
+      if (dists.filter(d => _schemeLeakRe.test(d)).length >= 2 && !/(?:योजना|अभियान|मिशन|कार्यक्रम|प्रोजेक्ट|पहल)$/.test(ans.replace(/['‘’"]/g, '').trim())) {
+        reasons.push('scheme_fallback_leak');
+      }
+      // Skip false-positive synonym duplicate check on structured match-code options like "1-(a), 2-(b), 3-(c), 4-(d)"
+      const isMatchCodeSet = opts.every(o => /^1-\([a-d]\)/i.test(o));
       let _hasSynDup = false;
-      for (let i = 0; i < 4 && !_hasSynDup; i++) {
-        for (let j = i + 1; j < 4; j++) {
-          if (hasProperNounSynonymOverlap(opts[i], opts[j])) { _hasSynDup = true; break; }
+      if (!isMatchCodeSet) {
+        for (let i = 0; i < 4 && !_hasSynDup; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            if (hasProperNounSynonymOverlap(opts[i], opts[j])) { _hasSynDup = true; break; }
+          }
         }
       }
       if (_hasSynDup) reasons.push('synonym_duplicate_option');
