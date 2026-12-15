@@ -48,16 +48,14 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.3';
-  const APP_BUILD_CODE = 70300;
+  const APP_VERSION = '7.0.4';
+  const APP_BUILD_CODE = 70400;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
   // _solvedInCurrentLaunch holds IDs solved DURING this app launch (kept in place until app restarts).
   const _sessionPriorSolvedIds = new Set();
   const _solvedInCurrentLaunch = new Set();
-  let _gkChapterFilter = 'all'; // 'all' | 'solved' | 'unsolved'
-  let _lsaChapterFilter = 'all'; // 'all' | 'solved' | 'unsolved'
 
   function snapshotPriorSolvedIds(answersMap) {
     if (!answersMap || typeof answersMap !== 'object') return;
@@ -117,24 +115,6 @@
           <line x1="12" y1="15" x2="12" y2="3"></line>
         </svg>
       </button>
-    `;
-  }
-
-  function buildChapterFilterBarHtml(section, subjKey, totalCount, solvedCount, activeFilter) {
-    if (solvedCount <= 0) return '';
-    const unsolvedCount = Math.max(0, totalCount - solvedCount);
-    return `
-      <div class="chapter-filter-bar" role="tablist" aria-label="अध्याय फ़िल्टर">
-        <button type="button" class="chapter-filter-btn${activeFilter === 'all' ? ' active' : ''}" data-action="set-chapter-filter" data-section="${section}" data-subcat="${subjKey}" data-filter="all">
-          सभी <span>${totalCount}</span>
-        </button>
-        <button type="button" class="chapter-filter-btn${activeFilter === 'solved' ? ' active' : ''}" data-action="set-chapter-filter" data-section="${section}" data-subcat="${subjKey}" data-filter="solved">
-          ✓ सॉल्व किए गए <span>${solvedCount}</span>
-        </button>
-        <button type="button" class="chapter-filter-btn${activeFilter === 'unsolved' ? ' active' : ''}" data-action="set-chapter-filter" data-section="${section}" data-subcat="${subjKey}" data-filter="unsolved">
-          बाकी <span>${unsolvedCount}</span>
-        </button>
-      </div>
     `;
   }
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
@@ -679,9 +659,15 @@
             id: ch.id,
             title: ch.title,
             name: ch.name,
+            _qCount: Array.isArray(ch.questions) && ch.questions.length > 0
+              ? ch.questions.length
+              : Number(ch._qCount || ch.question_count || 0),
             question_count: Array.isArray(ch.questions) && ch.questions.length > 0
               ? ch.questions.length
-              : Number(ch.question_count || 0),
+              : Number(ch._qCount || ch.question_count || 0),
+            _sizeKB: ch._sizeKB,
+            _topicFile: ch._topicFile,
+            _chunkId: ch._chunkId,
             questions: []
           }))
         : [];
@@ -961,9 +947,9 @@
     },
 
     getChapterStats(section, subjKey, ch) {
-      const totalQ = getChapterQuestionCount(ch);
       const chId = ch && ch.id;
       const meta = chId ? this.getMeta(section, subjKey, chId) : null;
+      const totalQ = getChapterQuestionCount(ch) || (meta ? Number(meta.qCount || 0) : 0);
       let attempted = 0;
       let correct = 0;
       if (ch && Array.isArray(ch.questions) && ch.questions.length > 0) {
@@ -1385,7 +1371,7 @@
   function getChapterQuestionCount(ch) {
     if (!ch) return 0;
     if (Array.isArray(ch.questions) && ch.questions.length > 0) return ch.questions.length;
-    return Number(ch.question_count || 0);
+    return Number(ch._qCount || ch.question_count || 0);
   }
 
   function deriveDisplayNameFromEmail(email) {
@@ -4628,7 +4614,6 @@ async function downloadAllSelectedBundles() {
     AppState.isInsideGkDetail = true;
     AppState.activeGkSubcategory = subcatId;
     currentGkSubcategory = subcatId;
-    _gkChapterFilter = 'all';
     if (pushHistory) {
       try { history.pushState({ screen: 'gk_detail', subcatId }, ''); } catch(e) {}
     }
@@ -4690,60 +4675,54 @@ async function downloadAllSelectedBundles() {
         ch,
         stats: MT_TopicStore.getChapterStats('rajasthan_gk', subcatId, ch)
       }));
-      const solvedCount = chapterEntries.filter(e => e.stats.isSolved).length;
+      const totalSolvedQ = chapterEntries.reduce((acc, e) => acc + e.stats.attempted, 0);
+      const totalCorrectQ = chapterEntries.reduce((acc, e) => acc + e.stats.correct, 0);
       const dlCount = chapterEntries.filter(e => e.stats.isDl).length;
 
-      if (solvedCount === 0 && _gkChapterFilter !== 'all') _gkChapterFilter = 'all';
-
+      if (badgeEl) {
+        badgeEl.textContent = totalSolvedQ > 0
+          ? `${catData.chapters.length} अध्याय • ${totalSolvedQ}/${totalPoolQ} हल`
+          : `${catData.chapters.length} अध्याय • ${totalPoolQ} प्रश्न`;
+      }
       if (descEl) {
-        descEl.textContent = solvedCount > 0
-          ? `कुल ${totalPoolQ} प्रश्न • ${solvedCount} अध्याय सॉल्व किए गए • ${dlCount}/${catData.chapters.length} डाउनलोड`
+        descEl.textContent = totalSolvedQ > 0
+          ? `${totalSolvedQ}/${totalPoolQ} प्रश्न हल किए (${totalCorrectQ} सही) • ${dlCount}/${catData.chapters.length} डाउनलोड`
           : `कुल ${totalPoolQ} प्रश्न • ${dlCount}/${catData.chapters.length} टॉपिक डाउनलोड • अभ्यास के लिए डाउनलोड आइकॉन पर टैप करें`;
       }
 
-      const visibleEntries = chapterEntries.filter(({ stats }) => {
-        if (_gkChapterFilter === 'solved') return stats.isSolved;
-        if (_gkChapterFilter === 'unsolved') return !stats.isSolved;
-        return true;
-      });
+      let html = '';
+      chapterEntries.forEach(({ ch, stats }) => {
+        const { totalQ, attempted, correct, isDl, isSolved } = stats;
+        const percent = (totalQ > 0 && attempted > 0) ? Math.max(1, Math.min(100, Math.round((attempted / totalQ) * 100))) : 0;
+        const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
 
-      let html = buildChapterFilterBarHtml('rajasthan_gk', subcatId, chapterEntries.length, solvedCount, _gkChapterFilter);
-      if (visibleEntries.length === 0) {
-        html += `<div class="chapter-empty-filter">इस श्रेणी में कोई अध्याय नहीं है।</div>`;
-      } else {
-        visibleEntries.forEach(({ ch, stats }) => {
-          const { totalQ, attempted, correct, isDl, isSolved } = stats;
-          const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
-          const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
+        let statusBadge = '';
+        if (attempted >= totalQ && totalQ > 0) {
+          statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+        } else if (attempted > 0) {
+          statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+        }
 
-          let statusBadge = '';
-          if (attempted === totalQ && totalQ > 0) {
-            statusBadge = `<span style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
-          } else if (attempted > 0) {
-            statusBadge = `<span style="font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
-          }
-
-          html += `
-            <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
-              <div class="chapter-info">
-                <h3>${ch.title} ${statusBadge}</h3>
-                <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
-              </div>
-              <div class="chapter-right-col">
-                ${buildTopicIconBtnHtml(isDl, isSolved, 'rajasthan_gk', subcatId, ch.id, sizeLabel)}
-                ${attempted > 0 ? `
-                  <div class="mastery-meter-container">
-                    <div class="meter-bar-bg">
-                      <div class="meter-bar-fill" style="width: ${percent}%;"></div>
-                    </div>
-                    <span class="meter-text">${percent}%</span>
-                  </div>
-                ` : ''}
-              </div>
+        html += `
+          <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
+            <div class="chapter-info">
+              <h3>${ch.title} ${statusBadge}</h3>
+              <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
             </div>
-          `;
-        });
-      }
+            <div class="chapter-right-col">
+              ${buildTopicIconBtnHtml(isDl, isSolved, 'rajasthan_gk', subcatId, ch.id, sizeLabel)}
+              ${attempted > 0 ? `
+                <div class="mastery-meter-container">
+                  <div class="meter-bar-bg">
+                    <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+                  </div>
+                  <span class="meter-text">${percent}%</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      });
       listContainer.innerHTML = html;
     }
   }
@@ -4836,7 +4815,6 @@ async function downloadAllSelectedBundles() {
 
     AppState.isInsideSubjectDetail = true;
     AppState.activeSubjectId = subjId;
-    _lsaChapterFilter = 'all';
     if (pushHistory) {
       try { history.pushState({ screen: 'lsa_detail', subjId }, ''); } catch(e) {}
     }
@@ -4894,62 +4872,55 @@ async function downloadAllSelectedBundles() {
       ch,
       stats: MT_TopicStore.getChapterStats('lsa_subjects', subjId, ch)
     }));
-    const solvedCount = chapterEntries.filter(e => e.stats.isSolved).length;
+    const totalSolvedQ = chapterEntries.reduce((acc, e) => acc + e.stats.attempted, 0);
+    const totalCorrectQ = chapterEntries.reduce((acc, e) => acc + e.stats.correct, 0);
     const dlCount = chapterEntries.filter(e => e.stats.isDl).length;
 
-    if (solvedCount === 0 && _lsaChapterFilter !== 'all') _lsaChapterFilter = 'all';
-
     if (titleEl) titleEl.textContent = subj.title;
-    if (badgeEl) badgeEl.textContent = `${subj.chapters.length} अध्याय • ${totalQCount} प्रश्न`;
+    if (badgeEl) {
+      badgeEl.textContent = totalSolvedQ > 0
+        ? `${subj.chapters.length} अध्याय • ${totalSolvedQ}/${totalQCount} हल`
+        : `${subj.chapters.length} अध्याय • ${totalQCount} प्रश्न`;
+    }
     if (descEl) {
-      descEl.textContent = solvedCount > 0
-        ? `कुल ${totalQCount} प्रश्न • ${solvedCount} अध्याय सॉल्व किए गए • ${dlCount}/${subj.chapters.length} डाउनलोड`
+      descEl.textContent = totalSolvedQ > 0
+        ? `${totalSolvedQ}/${totalQCount} प्रश्न हल किए (${totalCorrectQ} सही) • ${dlCount}/${subj.chapters.length} डाउनलोड`
         : `कुल ${totalQCount} प्रश्न • ${dlCount}/${subj.chapters.length} टॉपिक डाउनलोड • अभ्यास के लिए डाउनलोड आइकॉन पर टैप करें`;
     }
 
-    const visibleEntries = chapterEntries.filter(({ stats }) => {
-      if (_lsaChapterFilter === 'solved') return stats.isSolved;
-      if (_lsaChapterFilter === 'unsolved') return !stats.isSolved;
-      return true;
-    });
+    let html = '';
+    chapterEntries.forEach(({ ch, stats }) => {
+      const { totalQ, attempted, correct, isDl, isSolved } = stats;
+      const percent = (totalQ > 0 && attempted > 0) ? Math.max(1, Math.min(100, Math.round((attempted / totalQ) * 100))) : 0;
+      const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
 
-    let html = buildChapterFilterBarHtml('lsa_subjects', subjId, chapterEntries.length, solvedCount, _lsaChapterFilter);
-    if (visibleEntries.length === 0) {
-      html += `<div class="chapter-empty-filter">इस श्रेणी में कोई अध्याय नहीं है।</div>`;
-    } else {
-      visibleEntries.forEach(({ ch, stats }) => {
-        const { totalQ, attempted, correct, isDl, isSolved } = stats;
-        const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
-        const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
+      let statusBadge = '';
+      if (attempted >= totalQ && totalQ > 0) {
+        statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+      } else if (attempted > 0) {
+        statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+      }
 
-        let statusBadge = '';
-        if (attempted === totalQ && totalQ > 0) {
-          statusBadge = `<span style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
-        } else if (attempted > 0) {
-          statusBadge = `<span style="font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
-        }
-
-        html += `
-          <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
-            <div class="chapter-info">
-              <h3>${ch.title} ${statusBadge}</h3>
-              <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
-            </div>
-            <div class="chapter-right-col">
-              ${buildTopicIconBtnHtml(isDl, isSolved, 'lsa_subjects', subjId, ch.id, sizeLabel)}
-              ${attempted > 0 ? `
-                <div class="mastery-meter-container">
-                  <div class="meter-bar-bg">
-                    <div class="meter-bar-fill" style="width: ${percent}%;"></div>
-                  </div>
-                  <span class="meter-text">${percent}%</span>
-                </div>
-              ` : ''}
-            </div>
+      html += `
+        <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
+          <div class="chapter-info">
+            <h3>${ch.title} ${statusBadge}</h3>
+            <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
           </div>
-        `;
-      });
-    }
+          <div class="chapter-right-col">
+            ${buildTopicIconBtnHtml(isDl, isSolved, 'lsa_subjects', subjId, ch.id, sizeLabel)}
+            ${attempted > 0 ? `
+              <div class="mastery-meter-container">
+                <div class="meter-bar-bg">
+                  <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+                </div>
+                <span class="meter-text">${percent}%</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    });
 
     listContainer.innerHTML = html;
   }
