@@ -948,6 +948,173 @@ body {
   min-width: 32px;
 }
 
+/* Per-Topic On-Demand Download Button & Chapter Row Action Layout */
+.chapter-item.has-topic-dl {
+  gap: 12px;
+  align-items: center;
+}
+
+.chapter-item.has-topic-dl .chapter-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chapter-item.topic-locked {
+  border-color: var(--glass-border);
+}
+
+.chapter-right-col {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.topic-dl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(37, 99, 235, 0.28);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 12.2px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.topic-dl-btn:active {
+  transform: scale(0.95);
+}
+
+.topic-dl-btn .topic-dl-size {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.9;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.topic-dl-btn.downloading {
+  opacity: 0.82;
+  pointer-events: none;
+  background: #475569;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.topic-dl-btn.downloaded {
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.34);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .topic-dl-btn.downloaded,
+[data-theme="oled"] .topic-dl-btn.downloaded {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.topic-dl-btn.pulse-hint {
+  animation: mtTopicPulse 0.55s ease 2;
+}
+
+@keyframes mtTopicPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.24); }
+}
+
+/* Bounded 25-Card Quiz Pagination Bar (Keeps Android WebView DOM lightweight & crash-free) */
+.quiz-pagination-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--glass-card);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 10px 0 14px 0;
+}
+
+.quiz-pagination-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quiz-page-info {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  text-align: center;
+  flex: 1 1 auto;
+}
+
+.quiz-page-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.quiz-page-nav-btn:disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.quiz-page-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.quiz-page-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.quiz-page-pill {
+  flex: 0 0 auto;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quiz-page-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
 /* Empty State / Unlinked Prompt */
 .empty-state-box {
   text-align: center;

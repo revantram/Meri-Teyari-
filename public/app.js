@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.1';
-  const APP_BUILD_CODE = 70100;
+  const APP_VERSION = '7.0.2';
+  const APP_BUILD_CODE = 70200;
   const ADMIN_VERIFIED_EMAIL = 'revantrambhati@gmail.com';
   const ADMIN_VERIFIED_PHONE = '8696663615';
   const EXPLICIT_LOGOUT_KEY = 'mt_explicit_logout';
@@ -814,84 +814,296 @@
     },
 
     async warmCacheOnceInBackground() {
-      // Inside Android APK (file://), all JSON files are already stored locally on device flash storage —
-      // duplicating 16 MB into IndexedDB wastes RAM & causes low-memory kills, so skip cleanly!
-      if (this._warming || this._isLocalApkFileProto()) return;
-      try {
-        if (localStorage.getItem(this.CACHE_VER_KEY) === APP_VERSION) return;
-      } catch (_) {}
-      this._warming = true;
-      try {
-        const manifest = await this._fetchLocalJson('data/manifest.json');
-        const chunks = (manifest && Array.isArray(manifest.chunks)) ? manifest.chunks : [];
-        for (let i = 0; i < chunks.length; i++) {
-          const item = chunks[i];
-          if (!item || !item.id || !item.file) continue;
-          const existing = await this._getFromIdb(item.id);
-          if (!existing) {
-            try {
-              const data = await this._fetchLocalJson(item.file);
-              if (data) await this._putToIdb(item.id, data);
-            } catch (_) {}
-            // Yield between chunks so UI/scrolling stays 100% silky smooth
-            await new Promise(r => setTimeout(r, 240));
-          }
-        }
-        try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
-      } catch (err) {
-        console.warn('[StaticCache] Background warm notice:', err && err.message);
-      } finally {
-        this._warming = false;
-      }
+      // Topics are now downloaded individually on-demand via MT_TopicStore (zero background RAM/storage spikes!)
+      return;
     },
 
     async clearAndRefreshAll() {
       try { localStorage.removeItem(this.CACHE_VER_KEY); } catch (_) {}
       this.evictUnusedSubjects([], 0);
-      if (this._isLocalApkFileProto()) return;
-      try {
-        const db = await this._openIdb();
-        if (db) {
-          await new Promise((resolve) => {
-            try {
-              const tx = db.transaction(this.STORE_NAME, 'readwrite');
-              tx.objectStore(this.STORE_NAME).clear();
-              tx.oncomplete = () => { db.close(); resolve(); };
-              tx.onerror = () => { db.close(); resolve(); };
-            } catch (_) { try { db.close(); } catch (__) {} resolve(); }
-          });
-        }
-      } catch (_) {}
+      if (typeof MT_TopicStore !== 'undefined') {
+        MT_TopicStore.unloadAllTopicsFromMemory();
+      }
+    }
+  };
 
-      // Reload static manifest into fresh cache cleanly on Web/PWA
+  // =========================================================================
+  // PER-TOPIC ON-DEMAND DOWNLOAD STORE (Ultra-Low RAM — Loads ONLY 1 Topic ~70 KB at a time!)
+  // =========================================================================
+  const MT_TopicStore = {
+    DB_NAME: 'MeriTaiyariTopicsV1',
+    STORE_NAME: 'topics',
+    META_KEY: 'mt_downloaded_topics_v1',
+    _inflight: {},
+    _metaCache: null,
+
+    getTopicKey(section, subjKey, chId) {
+      return `${section}:${subjKey}:${chId}`;
+    },
+
+    _readMetaMap() {
+      if (this._metaCache) return this._metaCache;
       try {
-        const manifest = await this._fetchLocalJson('data/manifest.json');
-        const chunks = (manifest && Array.isArray(manifest.chunks)) ? manifest.chunks : [];
-        for (let i = 0; i < chunks.length; i++) {
-          const item = chunks[i];
-          if (!item || !item.id || !item.file) continue;
-          try {
-            const data = await this._fetchLocalJson(item.file);
-            if (data) {
-              await this._putToIdb(item.id, data);
-              if (AppState.db && AppState.db[item.section] && AppState.db[item.section][item.key] && !AppState.db[item.section][item.key]._lazy) {
-                data._lazy = false;
-                data._chunkId = item.id;
-                data._chunkFile = item.file;
-                AppState.db[item.section][item.key] = data;
-              }
-            }
-          } catch (_) {}
-        }
-        try { localStorage.setItem(this.CACHE_VER_KEY, APP_VERSION); } catch (_) {}
+        const parsed = JSON.parse(localStorage.getItem(this.META_KEY) || '{}');
+        this._metaCache = (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        this._metaCache = {};
+      }
+      return this._metaCache;
+    },
+
+    _writeMetaMap(map) {
+      this._metaCache = map;
+      try {
+        localStorage.setItem(this.META_KEY, JSON.stringify(map));
       } catch (_) {}
+    },
+
+    isDownloaded(section, subjKey, chId) {
+      const map = this._readMetaMap();
+      const entry = map[this.getTopicKey(section, subjKey, chId)];
+      return !!(entry && entry.downloaded);
+    },
+
+    getMeta(section, subjKey, chId) {
+      const map = this._readMetaMap();
+      return map[this.getTopicKey(section, subjKey, chId)] || null;
+    },
+
+    _openIdb() {
+      return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        try {
+          const req = indexedDB.open(this.DB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+              db.createObjectStore(this.STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    },
+
+    async _getFromIdb(topicKey) {
+      const db = await this._openIdb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(this.STORE_NAME, 'readonly');
+          const req = tx.objectStore(this.STORE_NAME).get(topicKey);
+          req.onsuccess = () => {
+            const val = req.result;
+            db.close();
+            if (val && val.version === APP_VERSION && Array.isArray(val.questions) && val.questions.length > 0) {
+              resolve(val.questions);
+            } else {
+              resolve(null);
+            }
+          };
+          req.onerror = () => { db.close(); resolve(null); };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(null);
+        }
+      });
+    },
+
+    async _putToIdb(topicKey, questions) {
+      const db = await this._openIdb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(this.STORE_NAME, 'readwrite');
+          tx.objectStore(this.STORE_NAME).put({ version: APP_VERSION, savedAt: Date.now(), questions }, topicKey);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve();
+        }
+      });
+    },
+
+    _findChapterObj(section, subjKey, chId) {
+      if (!AppState.db) return null;
+      const secObj = AppState.db[section];
+      const subj = secObj ? secObj[subjKey] : null;
+      if (!subj || !Array.isArray(subj.chapters)) return null;
+      return subj.chapters.find(c => c && c.id === chId) || null;
+    },
+
+    _resolveTopicFile(section, subjKey, chId, chObj) {
+      if (chObj && chObj._topicFile) return chObj._topicFile;
+      const chunkId = (chObj && chObj._chunkId) || ((section === 'lsa_subjects' ? 'lsa_' : 'gk_') + subjKey);
+      return `data/topics/${chunkId}/${chId}.json`;
+    },
+
+    updateProgressMeta(section, subjKey, chId, questions) {
+      if (!section || !subjKey || !chId || !Array.isArray(questions)) return;
+      const topicKey = this.getTopicKey(section, subjKey, chId);
+      const map = this._readMetaMap();
+      const prev = map[topicKey] || {};
+      let attempted = 0;
+      let correct = 0;
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        if (!q || !q.id) continue;
+        const ans = AppState.practiceAnswers[q.id];
+        if (ans !== undefined) {
+          attempted++;
+          if (ans === q.correct_index) correct++;
+        }
+      }
+      map[topicKey] = {
+        ...prev,
+        downloaded: prev.downloaded !== false,
+        qCount: questions.length,
+        attempted,
+        correct,
+        updatedAt: Date.now()
+      };
+      this._writeMetaMap(map);
+    },
+
+    updateActiveTopicProgress() {
+      try {
+        const ctx = AppState.activeContext;
+        if (!ctx || !ctx.chapterId || !Array.isArray(ctx.questions) || ctx.questions.length === 0) return;
+        if (ctx.type === 'gk' && ctx.subCategory) {
+          this.updateProgressMeta('rajasthan_gk', ctx.subCategory, ctx.chapterId, ctx.questions);
+        } else if ((ctx.type === 'subject' || ctx.type === 'computer') && ctx.subCategory) {
+          this.updateProgressMeta('lsa_subjects', ctx.subCategory, ctx.chapterId, ctx.questions);
+        }
+      } catch (_) {}
+    },
+
+    async downloadTopic(section, subjKey, chId) {
+      const topicKey = this.getTopicKey(section, subjKey, chId);
+      if (this._inflight[topicKey]) return await this._inflight[topicKey];
+
+      const chObj = this._findChapterObj(section, subjKey, chId);
+      const relPath = this._resolveTopicFile(section, subjKey, chId, chObj);
+
+      const job = (async () => {
+        try {
+          let questions = null;
+          if (chObj && Array.isArray(chObj.questions) && chObj.questions.length > 0) {
+            questions = chObj.questions;
+          }
+          if (!questions) {
+            const payload = await MT_StaticCache._fetchLocalJson(relPath);
+            if (payload && Array.isArray(payload.questions) && payload.questions.length > 0) {
+              questions = payload.questions;
+            }
+          }
+          if (!questions || questions.length === 0) return null;
+
+          // Persist offline in IndexedDB (skip failure gracefully) & mark downloaded in localStorage
+          await this._putToIdb(topicKey, questions).catch(() => {});
+          const map = this._readMetaMap();
+          map[topicKey] = {
+            ...(map[topicKey] || {}),
+            downloaded: true,
+            version: APP_VERSION,
+            qCount: questions.length,
+            sizeKB: (chObj && chObj._sizeKB) || 65,
+            downloadedAt: Date.now()
+          };
+          this._writeMetaMap(map);
+          this.updateProgressMeta(section, subjKey, chId, questions);
+          return questions;
+        } catch (err) {
+          console.warn('[TopicStore] Download failed:', topicKey, err && err.message);
+          return null;
+        } finally {
+          delete this._inflight[topicKey];
+        }
+      })();
+
+      this._inflight[topicKey] = job;
+      return await job;
+    },
+
+    async loadTopicQuestions(section, subjKey, chId) {
+      const topicKey = this.getTopicKey(section, subjKey, chId);
+      const chObj = this._findChapterObj(section, subjKey, chId);
+      if (chObj && Array.isArray(chObj.questions) && chObj.questions.length > 0) {
+        return chObj.questions;
+      }
+      let questions = await this._getFromIdb(topicKey);
+      if (!questions || questions.length === 0) {
+        questions = await this.downloadTopic(section, subjKey, chId);
+      } else {
+        this.updateProgressMeta(section, subjKey, chId, questions);
+      }
+      return questions || [];
+    },
+
+    unloadAllTopicsFromMemory() {
+      if (!AppState.db) return;
+      ['rajasthan_gk', 'lsa_subjects'].forEach((sec) => {
+        const secObj = AppState.db[sec];
+        if (!secObj || typeof secObj !== 'object') return;
+        Object.values(secObj).forEach((subj) => {
+          if (!subj || !Array.isArray(subj.chapters)) return;
+          subj.chapters.forEach((ch) => {
+            if (ch && ch._topicFile && Array.isArray(ch.questions) && ch.questions.length > 0) {
+              ch.questions = [];
+            }
+          });
+        });
+      });
+    },
+
+    async sampleRandomQuestionsFromSubjects(sectionSpecs, targetCount) {
+      // Ultra-light Rapid Fire / Custom Test sampler: loads ONLY 5-6 tiny topic files (~350 KB) instead of 16 MB!
+      const candidateChapters = [];
+      (sectionSpecs || []).forEach(({ section, key }) => {
+        const subj = AppState.db && AppState.db[section] && AppState.db[section][key];
+        if (!subj || !Array.isArray(subj.chapters)) return;
+        subj.chapters.forEach((ch) => {
+          if (!ch || !ch.id) return;
+          const cnt = getChapterQuestionCount(ch);
+          if (cnt > 0) {
+            candidateChapters.push({ section, key, ch });
+          }
+        });
+      });
+      if (candidateChapters.length === 0) return [];
+
+      for (let i = candidateChapters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidateChapters[i], candidateChapters[j]] = [candidateChapters[j], candidateChapters[i]];
+      }
+      const maxTopicsToFetch = Math.min(candidateChapters.length, targetCount >= 40 ? 7 : 5);
+      const picked = candidateChapters.slice(0, maxTopicsToFetch);
+
+      const buckets = [];
+      for (let i = 0; i < picked.length; i++) {
+        const { section, key, ch } = picked[i];
+        try {
+          const relPath = this._resolveTopicFile(section, key, ch.id, ch);
+          const payload = await MT_StaticCache._fetchLocalJson(relPath);
+          if (payload && Array.isArray(payload.questions) && payload.questions.length > 0) {
+            buckets.push(payload.questions);
+          }
+        } catch (_) {}
+      }
+      if (buckets.length === 0) return [];
+      return sampleAndValidateRapidQuestions(buckets, targetCount);
     }
   };
 
   // Expose low-memory trimmer so Android onTrimMemory() or closing heavy views immediately frees RAM
-  window.mtReleaseMemoryPressure = function() {
+  function _runMemoryPressureRelease() {
     try {
-      MT_StaticCache.evictUnusedSubjects([], 1);
+      MT_StaticCache.evictUnusedSubjects([], 0);
+      MT_TopicStore.unloadAllTopicsFromMemory();
       if (typeof window.mtCleanupConfettiCanvas === 'function') {
         window.mtCleanupConfettiCanvas();
       }
@@ -906,7 +1118,9 @@
         if (wsOl && wsOl.childElementCount > 0) wsOl.innerHTML = '';
       }
     } catch (_) {}
-  };
+  }
+  window.mtReleaseMemoryPressure = _runMemoryPressureRelease;
+  window.addEventListener('mt-release-memory', _runMemoryPressureRelease);
 
   // On-demand parser.js loader (saves 463 KB synchronous JS parse on app startup!)
   let _parserLoadPromise = null;
@@ -4219,16 +4433,7 @@ async function downloadAllSelectedBundles() {
 
     renderGkSubjectDetail(subcatId);
     window.scrollTo({ top: 0, behavior: 'auto' });
-
-    // Silently hydrate this single subject from IndexedDB/local cache in background for instant chapter opens
-    const subjObj = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[subcatId];
-    if (subjObj && subjObj._lazy) {
-      MT_StaticCache.ensureSubjectLoaded('rajasthan_gk', subcatId).then(() => {
-        if (AppState.isInsideGkDetail && AppState.activeGkSubcategory === subcatId) {
-          renderGkSubjectDetail(subcatId);
-        }
-      });
-    }
+    // Ultra-low RAM mode: do NOT preload all 2,000+ subject questions here — each topic downloads on-demand!
   }
 
   function closeGkSubjectDetail() {
@@ -4274,14 +4479,22 @@ async function downloadAllSelectedBundles() {
       listContainer.style.display = 'block';
 
       const totalPoolQ = catData.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
-      if (descEl) descEl.textContent = `कुल ${totalPoolQ} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
+      const dlCount = catData.chapters.filter(c => MT_TopicStore.isDownloaded('rajasthan_gk', subcatId, c.id)).length;
+      if (descEl) descEl.textContent = `कुल ${totalPoolQ} प्रश्न • ${dlCount}/${catData.chapters.length} टॉपिक डाउनलोड • पहले टॉपिक डाउनलोड करें फिर अभ्यास करें:`;
 
       let html = '';
-      catData.chapters.forEach((ch, idx) => {
+      catData.chapters.forEach((ch) => {
         const totalQ = getChapterQuestionCount(ch);
-        const attempted = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
-        const correct = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+        const isDl = MT_TopicStore.isDownloaded('rajasthan_gk', subcatId, ch.id);
+        const meta = MT_TopicStore.getMeta('rajasthan_gk', subcatId, ch.id);
+        const attempted = (ch.questions && ch.questions.length > 0)
+          ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length
+          : (meta ? Number(meta.attempted || 0) : 0);
+        const correct = (ch.questions && ch.questions.length > 0)
+          ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length
+          : (meta ? Number(meta.correct || 0) : 0);
         const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
+        const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
 
         let statusBadge = '';
         if (attempted === totalQ && totalQ > 0) {
@@ -4291,16 +4504,29 @@ async function downloadAllSelectedBundles() {
         }
 
         html += `
-          <div class="chapter-item" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
+          <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
             <div class="chapter-info">
               <h3>${ch.title} ${statusBadge}</h3>
-              <p>${totalQ} प्रश्न उपलब्ध • ${attempted > 0 ? `${correct} सही उत्तर दर्ज` : 'अध्याय-वार अभ्यास'}</p>
+              <p>${totalQ} प्रश्न • ${isDl ? (attempted > 0 ? `${correct} सही उत्तर • ऑफ़लाइन तैयार` : 'ऑफ़लाइन अभ्यास के लिए तैयार') : `आकार ~${sizeLabel} • डाउनलोड कर अभ्यास करें`}</p>
             </div>
-            <div class="mastery-meter-container">
-              <div class="meter-bar-bg">
-                <div class="meter-bar-fill" style="width: ${percent}%;"></div>
-              </div>
-              <span class="meter-text">${percent}%</span>
+            <div class="chapter-right-col">
+              ${isDl ? `
+                <button type="button" class="topic-dl-btn downloaded" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
+                  ✓ अभ्यास करें
+                </button>
+              ` : `
+                <button type="button" class="topic-dl-btn" data-action="download-topic" data-section="rajasthan_gk" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
+                  📥 डाउनलोड <span class="topic-dl-size">${sizeLabel}</span>
+                </button>
+              `}
+              ${attempted > 0 ? `
+                <div class="mastery-meter-container">
+                  <div class="meter-bar-bg">
+                    <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+                  </div>
+                  <span class="meter-text">${percent}%</span>
+                </div>
+              ` : ''}
             </div>
           </div>
         `;
@@ -4414,15 +4640,7 @@ async function downloadAllSelectedBundles() {
 
     renderSubjectDetailView(subjId);
     window.scrollTo({ top: 0, behavior: 'auto' });
-
-    // Silently hydrate this single LSA subject from IndexedDB/local cache for instant chapter open
-    if (subj._lazy) {
-      MT_StaticCache.ensureSubjectLoaded('lsa_subjects', subjId).then(() => {
-        if (AppState.isInsideSubjectDetail && AppState.activeSubjectId === subjId) {
-          renderSubjectDetailView(subjId);
-        }
-      });
-    }
+    // Ultra-low RAM mode: do NOT preload all subject chapters at once — each topic downloads on-demand!
   }
 
   function closeSubjectDetail() {
@@ -4464,16 +4682,24 @@ async function downloadAllSelectedBundles() {
     listContainer.style.display = 'block';
 
     const totalQCount = subj.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
+    const dlCount = subj.chapters.filter(c => MT_TopicStore.isDownloaded('lsa_subjects', subjId, c.id)).length;
     if (titleEl) titleEl.textContent = subj.title;
     if (badgeEl) badgeEl.textContent = `${subj.chapters.length} अध्याय • ${totalQCount} प्रश्न`;
-    if (descEl) descEl.textContent = `कुल ${totalQCount} प्रश्न उपलब्ध • RPSC / RSSB एग्जाम स्तर • अध्याय चुनें:`;
+    if (descEl) descEl.textContent = `कुल ${totalQCount} प्रश्न • ${dlCount}/${subj.chapters.length} टॉपिक डाउनलोड • पहले टॉपिक डाउनलोड करें फिर अभ्यास करें:`;
 
     let html = '';
-    subj.chapters.forEach((ch, idx) => {
+    subj.chapters.forEach((ch) => {
       const totalQ = getChapterQuestionCount(ch);
-      const attempted = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length : 0;
-      const correct = (ch.questions && ch.questions.length > 0) ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length : 0;
+      const isDl = MT_TopicStore.isDownloaded('lsa_subjects', subjId, ch.id);
+      const meta = MT_TopicStore.getMeta('lsa_subjects', subjId, ch.id);
+      const attempted = (ch.questions && ch.questions.length > 0)
+        ? ch.questions.filter(q => AppState.practiceAnswers[q.id] !== undefined).length
+        : (meta ? Number(meta.attempted || 0) : 0);
+      const correct = (ch.questions && ch.questions.length > 0)
+        ? ch.questions.filter(q => AppState.practiceAnswers[q.id] === q.correct_index).length
+        : (meta ? Number(meta.correct || 0) : 0);
       const percent = totalQ > 0 ? Math.round((attempted / totalQ) * 100) : 0;
+      const sizeLabel = ch._sizeKB ? `${ch._sizeKB} KB` : `${Math.max(25, Math.round(totalQ * 0.9))} KB`;
 
       let statusBadge = '';
       if (attempted === totalQ && totalQ > 0) {
@@ -4483,16 +4709,29 @@ async function downloadAllSelectedBundles() {
       }
 
       html += `
-        <div class="chapter-item" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
+        <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
           <div class="chapter-info">
             <h3>${ch.title} ${statusBadge}</h3>
-            <p>${totalQ} प्रश्न उपलब्ध • ${attempted > 0 ? `${correct} सही उत्तर दर्ज` : 'अध्याय-वार अभ्यास'}</p>
+            <p>${totalQ} प्रश्न • ${isDl ? (attempted > 0 ? `${correct} सही उत्तर • ऑफ़लाइन तैयार` : 'ऑफ़लाइन अभ्यास के लिए तैयार') : `आकार ~${sizeLabel} • डाउनलोड कर अभ्यास करें`}</p>
           </div>
-          <div class="mastery-meter-container">
-            <div class="meter-bar-bg">
-              <div class="meter-bar-fill" style="width: ${percent}%;"></div>
-            </div>
-            <span class="meter-text">${percent}%</span>
+          <div class="chapter-right-col">
+            ${isDl ? `
+              <button type="button" class="topic-dl-btn downloaded" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
+                ✓ अभ्यास करें
+              </button>
+            ` : `
+              <button type="button" class="topic-dl-btn" data-action="download-topic" data-section="lsa_subjects" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
+                📥 डाउनलोड <span class="topic-dl-size">${sizeLabel}</span>
+              </button>
+            `}
+            ${attempted > 0 ? `
+              <div class="mastery-meter-container">
+                <div class="meter-bar-bg">
+                  <div class="meter-bar-fill" style="width: ${percent}%;"></div>
+                </div>
+                <span class="meter-text">${percent}%</span>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -7521,6 +7760,16 @@ async function downloadAllSelectedBundles() {
     durationMinutes: 10
   };
 
+  function getSubjectQuestionCount(key) {
+    if (!GK_CORE_SUBJECT_KEYS.includes(key)) return 0;
+    const db = AppState.db || {};
+    const sub = (db.rajasthan_gk && db.rajasthan_gk[key])
+      || (key === 'computer' ? db.computer : null)
+      || (key === 'science' ? db.science : null);
+    if (!sub || !Array.isArray(sub.chapters)) return 0;
+    return sub.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
+  }
+
   function getQuestionsForSubjectKey(key) {
     if (!GK_CORE_SUBJECT_KEYS.includes(key)) return [];
     const db = AppState.db || {};
@@ -7566,8 +7815,8 @@ async function downloadAllSelectedBundles() {
 
     let html = '';
     CUSTOM_TEST_CATALOG.forEach(item => {
-      const qs = getQuestionsForSubjectKey(item.key);
-      if (qs.length === 0) return; // Show all subjects with available questions
+      const qCount = getSubjectQuestionCount(item.key);
+      if (qCount === 0) return;
       const checked = customTestState.selectedKeys.has(item.key);
       html += `
         <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid ${checked ? '#2563eb' : 'var(--border-color, rgba(148,163,184,0.3))'}; background: ${checked ? 'rgba(37,99,235,0.08)' : 'var(--bg-card)'}; cursor: pointer;">
@@ -7575,7 +7824,7 @@ async function downloadAllSelectedBundles() {
             <input type="checkbox" class="ct-subj-checkbox" data-ct-key="${item.key}" ${checked ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: #2563eb; flex-shrink: 0;">
             <div style="min-width: 0;">
               <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">${item.icon} ${item.name}</div>
-              <div style="font-size: 11px; color: var(--text-muted);">${item.group} • ${qs.length} प्रश्न उपलब्ध</div>
+              <div style="font-size: 11px; color: var(--text-muted);">${item.group} • ${qCount} प्रश्न उपलब्ध</div>
             </div>
           </div>
         </label>
@@ -7603,7 +7852,7 @@ async function downloadAllSelectedBundles() {
 
     let totalPool = 0;
     customTestState.selectedKeys.forEach(k => {
-      totalPool += getQuestionsForSubjectKey(k).length;
+      totalPool += getSubjectQuestionCount(k);
     });
 
     const availBadge = document.getElementById('ct-available-count');
@@ -7616,36 +7865,15 @@ async function downloadAllSelectedBundles() {
       showToast('⚠️ कृपया कम से कम 1 GK विषय चुनें!');
       return;
     }
-    await MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', validKeys);
 
-    const buckets = [];
     const selectedNames = [];
-    const db = AppState.db || {};
-    const gk = db.rajasthan_gk || {};
     validKeys.forEach(k => {
-      const sub = gk[k] || (k === 'science' ? db.science : null) || (k === 'computer' ? db.computer : null);
-      let hasQ = false;
-      if (sub && Array.isArray(sub.chapters)) {
-        sub.chapters.forEach(ch => {
-          if (Array.isArray(ch.questions) && ch.questions.length > 0) {
-            buckets.push(ch.questions);
-            hasQ = true;
-          }
-        });
-      }
-      if (hasQ) {
-        const meta = CUSTOM_TEST_CATALOG.find(m => m.key === k);
-        if (meta) selectedNames.push(meta.name.replace(/^\d+\.\s*/, ''));
-      }
+      const meta = CUSTOM_TEST_CATALOG.find(m => m.key === k);
+      if (meta) selectedNames.push(meta.name.replace(/^\d+\.\s*/, ''));
     });
 
-    if (buckets.length === 0) {
-      showToast('⚠️ चयनित GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
-      return;
-    }
-
-    const selected = sampleAndValidateRapidQuestions(buckets, customTestState.questionCount || 20);
-    MT_StaticCache.evictUnusedSubjects([], 1);
+    const specs = validKeys.map(key => ({ section: 'rajasthan_gk', key }));
+    const selected = await MT_TopicStore.sampleRandomQuestionsFromSubjects(specs, customTestState.questionCount || 20);
     if (selected.length === 0) {
       showToast('⚠️ चयनित GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -7726,29 +7954,8 @@ async function downloadAllSelectedBundles() {
 
   async function startGkRapidFire(questionCount = 20) {
     const safeCount = questionCount === 50 ? 50 : 20;
-    await MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', GK_CORE_SUBJECT_KEYS);
-    const buckets = [];
-
-    // Pull question buckets STRICTLY from the 6 core GK subjects (no CA, no LSA) without copying 10,000+ refs
-    const db = AppState.db || {};
-    const gk = db.rajasthan_gk || {};
-    GK_CORE_SUBJECT_KEYS.forEach(key => {
-      const sub = gk[key] || (key === 'science' ? db.science : null) || (key === 'computer' ? db.computer : null);
-      if (sub && Array.isArray(sub.chapters)) {
-        sub.chapters.forEach(ch => {
-          if (Array.isArray(ch.questions) && ch.questions.length > 0) buckets.push(ch.questions);
-        });
-      }
-    });
-
-    if (buckets.length === 0) {
-      showToast('⚠️ मुख्य GK विषयों में प्रश्न उपलब्ध नहीं हैं।');
-      return;
-    }
-
-    const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
-    // Immediately release temporarily loaded GK subject chunks from RAM once the 20/50 questions are copied!
-    MT_StaticCache.evictUnusedSubjects([], 1);
+    const specs = GK_CORE_SUBJECT_KEYS.map(key => ({ section: 'rajasthan_gk', key }));
+    const selected = await MT_TopicStore.sampleRandomQuestionsFromSubjects(specs, safeCount);
     if (selected.length === 0) {
       showToast('⚠️ मुख्य GK विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -7785,29 +7992,8 @@ async function downloadAllSelectedBundles() {
 
   async function startLsaRapidFire(questionCount = 20) {
     const safeCount = questionCount === 50 ? 50 : 20;
-    await MT_StaticCache.ensureSectionSubjectsLoaded('lsa_subjects', LSA_CORE_SUBJECT_KEYS);
-    const db = AppState.db || {};
-    const lsaSubjects = db.lsa_subjects || {};
-    const buckets = [];
-
-    // Pull question buckets STRICTLY from the 10 LSA Diploma Veterinary subjects without copying 9,600+ refs
-    LSA_CORE_SUBJECT_KEYS.forEach(key => {
-      const sub = lsaSubjects[key];
-      if (sub && Array.isArray(sub.chapters)) {
-        sub.chapters.forEach(ch => {
-          if (Array.isArray(ch.questions) && ch.questions.length > 0) buckets.push(ch.questions);
-        });
-      }
-    });
-
-    if (buckets.length === 0) {
-      showToast('⚠️ LSA डिप्लोमा विषयों में प्रश्न उपलब्ध नहीं हैं।');
-      return;
-    }
-
-    const selected = sampleAndValidateRapidQuestions(buckets, safeCount);
-    // Immediately release temporarily loaded LSA subject chunks from RAM once sampled!
-    MT_StaticCache.evictUnusedSubjects([], 1);
+    const specs = LSA_CORE_SUBJECT_KEYS.map(key => ({ section: 'lsa_subjects', key }));
+    const selected = await MT_TopicStore.sampleRandomQuestionsFromSubjects(specs, safeCount);
     if (selected.length === 0) {
       showToast('⚠️ LSA डिप्लोमा विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -8306,17 +8492,7 @@ async function downloadAllSelectedBundles() {
     const buckets = [];
     const prefs = AppState.rapidFirePrefs || DEFAULT_RAPID_FIRE_SUBJECTS;
 
-    // Ensure only the user's selected static GK/LSA subjects are hydrated from local IndexedDB cache
-    const gkNeed = ['geography', 'history', 'art_culture', 'polity', 'science', 'computer'].filter(k => prefs[k]);
-    const lsaNeed = prefs.lsa_master
-      ? ['anatomy', 'physiology', 'management', 'breeding', 'nutrition', 'pharmacology', 'extension', 'medicine', 'surgery', 'gynaecology'].filter(k => prefs[`lsa_${k}`])
-      : [];
-    await Promise.all([
-      gkNeed.length ? MT_StaticCache.ensureSectionSubjectsLoaded('rajasthan_gk', gkNeed) : Promise.resolve(),
-      lsaNeed.length ? MT_StaticCache.ensureSectionSubjectsLoaded('lsa_subjects', lsaNeed) : Promise.resolve()
-    ]);
-
-    // 1. Current Affairs
+    // 1. Current Affairs (already lightweight in memory)
     if (prefs.national_ca && AppState.db.national_ca?.dates) {
       Object.values(AppState.db.national_ca.dates).forEach(d => {
         if (d && Array.isArray(d.questions) && d.questions.length > 0) buckets.push(d.questions);
@@ -8328,39 +8504,19 @@ async function downloadAllSelectedBundles() {
       });
     }
 
-    // 2. Rajasthan GK
-    ['geography', 'history', 'art_culture', 'polity'].forEach(subKey => {
-      if (prefs[subKey] && AppState.db.rajasthan_gk?.[subKey]?.chapters) {
-        AppState.db.rajasthan_gk[subKey].chapters.forEach(c => {
-          if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
-        });
-      }
+    // 2. Ultra-light sampling from selected GK & LSA subjects (fetches ONLY ~5 tiny topic files instead of 16 MB!)
+    const topicSpecs = [];
+    ['geography', 'history', 'art_culture', 'polity', 'science', 'computer'].forEach(k => {
+      if (prefs[k]) topicSpecs.push({ section: 'rajasthan_gk', key: k });
     });
-
-    // 3. General Science & Computer
-    const sciChapters = AppState.db.rajasthan_gk?.science?.chapters || AppState.db.science?.chapters;
-    if (prefs.science && Array.isArray(sciChapters)) {
-      sciChapters.forEach(c => {
-        if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
+    if (prefs.lsa_master) {
+      ['anatomy', 'physiology', 'management', 'breeding', 'nutrition', 'pharmacology', 'extension', 'medicine', 'surgery', 'gynaecology'].forEach(k => {
+        if (prefs[`lsa_${k}`]) topicSpecs.push({ section: 'lsa_subjects', key: k });
       });
     }
-    const compChapters = AppState.db.rajasthan_gk?.computer?.chapters || AppState.db.computer?.chapters;
-    if (prefs.computer && Array.isArray(compChapters)) {
-      compChapters.forEach(c => {
-        if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
-      });
-    }
-
-    // 4. LSA Veterinary Subjects (10 subjects)
-    if (prefs.lsa_master && AppState.db.lsa_subjects) {
-      const lsaKeys = ['anatomy', 'physiology', 'management', 'breeding', 'nutrition', 'pharmacology', 'extension', 'medicine', 'surgery', 'gynaecology'];
-      lsaKeys.forEach(k => {
-        if (prefs[`lsa_${k}`] && AppState.db.lsa_subjects[k]?.chapters) {
-          AppState.db.lsa_subjects[k].chapters.forEach(c => {
-            if (Array.isArray(c.questions) && c.questions.length > 0) buckets.push(c.questions);
-          });
-        }
-      });
+    if (topicSpecs.length > 0) {
+      const sampledStatic = await MT_TopicStore.sampleRandomQuestionsFromSubjects(topicSpecs, Math.max(questionCount * 2, 24));
+      if (sampledStatic.length > 0) buckets.push(sampledStatic);
     }
 
     if (buckets.length === 0) {
@@ -8368,9 +8524,7 @@ async function downloadAllSelectedBundles() {
       return;
     }
 
-    // Instant O(K) sampling — picks and validates ONLY the requested 10/20 questions (<1ms!)
     const selected = sampleAndValidateRapidQuestions(buckets, questionCount);
-    MT_StaticCache.evictUnusedSubjects([], 1);
     if (selected.length === 0) {
       showToast('⚠️ चयनित विषयों में मान्य प्रश्न उपलब्ध नहीं हैं।');
       return;
@@ -9473,7 +9627,24 @@ async function downloadAllSelectedBundles() {
     return card;
   }
 
-  function renderMcqs(container) {
+  function buildQuizPaginationBarHtml(currentPage, totalPages, startIdx, endIdx, totalCount, targetMode) {
+    let pillsHtml = '';
+    for (let p = 0; p < totalPages; p++) {
+      pillsHtml += `<button type="button" class="quiz-page-pill${p === currentPage ? ' active' : ''}" data-action="quiz-goto-page" data-page="${p}" data-mode="${targetMode}">${p + 1}</button>`;
+    }
+    return `
+      <div class="quiz-pagination-bar">
+        <div class="quiz-pagination-top">
+          <button type="button" class="quiz-page-nav-btn" data-action="quiz-goto-page" data-page="${currentPage - 1}" data-mode="${targetMode}" ${currentPage <= 0 ? 'disabled' : ''}>← पिछला</button>
+          <span class="quiz-page-info">पृष्ठ ${currentPage + 1} / ${totalPages} • प्रश्न ${startIdx + 1}–${endIdx} (${totalCount})</span>
+          <button type="button" class="quiz-page-nav-btn" data-action="quiz-goto-page" data-page="${currentPage + 1}" data-mode="${targetMode}" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>अगला →</button>
+        </div>
+        <div class="quiz-page-pills">${pillsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderMcqs(container, requestedPage = 0) {
     const questions = AppState.activeContext.questions;
     const renderToken = (container._mtRenderToken || 0) + 1;
     container._mtRenderToken = renderToken;
@@ -9495,42 +9666,34 @@ async function downloadAllSelectedBundles() {
     const answersMap = getActiveAnswersMap();
     const isPractice = (AppState.quizMode === 'practice');
     const totalCount = questions.length;
-    const BATCH_SIZE = 25;
+    const PAGE_SIZE = 25;
+    const usePagination = totalCount > 30;
+    const totalPages = usePagination ? Math.ceil(totalCount / PAGE_SIZE) : 1;
+    const currentPage = Math.max(0, Math.min(totalPages - 1, Number(requestedPage) || 0));
+    container._mtCurrentPage = currentPage;
 
-    let cursor = 0;
-    function appendBatch(upToIndex) {
-      if (container._mtRenderToken !== renderToken) return;
-      if (cursor >= totalCount) {
-        _activeQuizScrollLoader = null;
-        return;
-      }
-      const end = Math.min(totalCount, Math.max(cursor + BATCH_SIZE, upToIndex || 0));
-      let chunkHtml = '';
-      for (let idx = cursor; idx < end; idx++) {
-        chunkHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
-      }
-      if (cursor === 0) {
-        container.innerHTML = chunkHtml;
-      } else {
-        container.insertAdjacentHTML('beforeend', chunkHtml);
-      }
-      cursor = end;
-      if (cursor >= totalCount) {
-        _activeQuizScrollLoader = null;
-      }
+    const startIdx = usePagination ? currentPage * PAGE_SIZE : 0;
+    const endIdx = usePagination ? Math.min(totalCount, startIdx + PAGE_SIZE) : totalCount;
+
+    let cardsHtml = '';
+    for (let idx = startIdx; idx < endIdx; idx++) {
+      cardsHtml += buildMcqCardHtml(questions[idx], idx, totalCount, answersMap, isPractice, optionLabels);
     }
 
-    appendBatch(BATCH_SIZE);
-
-    if (cursor < totalCount) {
-      bindQuizProgressiveScrollListener();
-      _activeQuizScrollLoader = () => appendBatch(cursor + BATCH_SIZE);
+    if (usePagination) {
+      const navBar = buildQuizPaginationBarHtml(currentPage, totalPages, startIdx, endIdx, totalCount, 'mcq');
+      container.innerHTML = navBar + cardsHtml + navBar;
       container._mtExpandToQId = (qId) => {
         const idx = questions.findIndex((q) => String(q.id) === String(qId));
-        if (idx >= 0 && idx >= cursor) {
-          appendBatch(idx + 8);
+        if (idx >= 0) {
+          const targetPage = Math.floor(idx / PAGE_SIZE);
+          if (targetPage !== container._mtCurrentPage) {
+            renderMcqs(container, targetPage);
+          }
         }
       };
+    } else {
+      container.innerHTML = cardsHtml;
     }
   }
 
@@ -9556,7 +9719,7 @@ async function downloadAllSelectedBundles() {
     `;
   }
 
-  function renderOneLiners(container) {
+  function renderOneLiners(container, requestedPage = 0) {
     const questions = AppState.activeContext.questions;
     const renderToken = (container._mtOneLinerToken || 0) + 1;
     container._mtOneLinerToken = renderToken;
@@ -9568,35 +9731,25 @@ async function downloadAllSelectedBundles() {
     }
 
     const totalCount = questions.length;
-    const BATCH_SIZE = 30;
-    let cursor = 0;
+    const PAGE_SIZE = 30;
+    const usePagination = totalCount > 35;
+    const totalPages = usePagination ? Math.ceil(totalCount / PAGE_SIZE) : 1;
+    const currentPage = Math.max(0, Math.min(totalPages - 1, Number(requestedPage) || 0));
+    container._mtCurrentPage = currentPage;
 
-    function appendBatch() {
-      if (container._mtOneLinerToken !== renderToken) return;
-      if (cursor >= totalCount) {
-        _activeQuizScrollLoader = null;
-        return;
-      }
-      const end = Math.min(totalCount, cursor + BATCH_SIZE);
-      let chunkHtml = '';
-      for (let idx = cursor; idx < end; idx++) {
-        chunkHtml += buildOneLinerCardHtml(questions[idx], idx);
-      }
-      if (cursor === 0) {
-        container.innerHTML = chunkHtml;
-      } else {
-        container.insertAdjacentHTML('beforeend', chunkHtml);
-      }
-      cursor = end;
-      if (cursor >= totalCount) {
-        _activeQuizScrollLoader = null;
-      }
+    const startIdx = usePagination ? currentPage * PAGE_SIZE : 0;
+    const endIdx = usePagination ? Math.min(totalCount, startIdx + PAGE_SIZE) : totalCount;
+
+    let cardsHtml = '';
+    for (let idx = startIdx; idx < endIdx; idx++) {
+      cardsHtml += buildOneLinerCardHtml(questions[idx], idx);
     }
 
-    appendBatch();
-    if (cursor < totalCount) {
-      bindQuizProgressiveScrollListener();
-      _activeQuizScrollLoader = appendBatch;
+    if (usePagination) {
+      const navBar = buildQuizPaginationBarHtml(currentPage, totalPages, startIdx, endIdx, totalCount, 'oneliner');
+      container.innerHTML = navBar + cardsHtml + navBar;
+    } else {
+      container.innerHTML = cardsHtml;
     }
   }
 
@@ -10076,7 +10229,7 @@ async function downloadAllSelectedBundles() {
       }
       case 'ct-select-all': {
         CUSTOM_TEST_CATALOG.forEach(item => {
-          if (getQuestionsForSubjectKey(item.key).length > 0) customTestState.selectedKeys.add(item.key);
+          if (getSubjectQuestionCount(item.key) > 0) customTestState.selectedKeys.add(item.key);
         });
         renderCustomTestSubjectsUI();
         updateCustomTestSummaryUI();
@@ -10377,9 +10530,60 @@ async function downloadAllSelectedBundles() {
         shareQuestionOnWhatsApp(qId);
         break;
       }
+      case 'download-topic': {
+        const section = el.getAttribute('data-section') || 'rajasthan_gk';
+        const subjKey = el.getAttribute('data-subcat') || el.getAttribute('data-subject-id');
+        const chId = el.getAttribute('data-chapter-id');
+        if (!subjKey || !chId) break;
+        const origHtml = el.innerHTML;
+        el.classList.add('downloading');
+        el.innerHTML = '⏳ डाउनलोड...';
+        (async () => {
+          const questions = await MT_TopicStore.downloadTopic(section, subjKey, chId);
+          if (questions && questions.length > 0) {
+            showToast(`✅ ${questions.length} प्रश्न डाउनलोड हो गए! अब अभ्यास शुरू करें।`);
+            if (section === 'rajasthan_gk') {
+              renderGkSubjectDetail(subjKey);
+              openGkChapterWorkspace(subjKey, chId, questions);
+            } else {
+              renderSubjectDetailView(subjKey);
+              openSubjectChapterWorkspace(subjKey, chId, questions);
+            }
+          } else {
+            el.classList.remove('downloading');
+            el.innerHTML = origHtml;
+            showToast('⚠️ टॉपिक डाउनलोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+          }
+        })();
+        break;
+      }
+      case 'quiz-goto-page': {
+        const pageNum = parseInt(el.getAttribute('data-page') || '0', 10);
+        const mode = el.getAttribute('data-mode') || 'mcq';
+        if (mode === 'oneliner') {
+          const olEl = document.getElementById('workspace-oneliner-list');
+          if (olEl) renderOneLiners(olEl, pageNum);
+        } else {
+          const mcqEl = document.getElementById('workspace-mcq-list');
+          if (mcqEl) renderMcqs(mcqEl, pageNum);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      }
       case 'open-gk-chapter': {
         const subcat = el.getAttribute('data-subcat');
         const chId = el.getAttribute('data-chapter-id');
+        if (!MT_TopicStore.isDownloaded('rajasthan_gk', subcat, chId)) {
+          const row = el.closest('.chapter-item') || el;
+          const dlBtn = row.querySelector('.topic-dl-btn');
+          if (dlBtn) {
+            dlBtn.classList.remove('pulse-hint');
+            void dlBtn.offsetWidth;
+            dlBtn.classList.add('pulse-hint');
+          }
+          showToast('📥 पहले दाईं ओर दिए "डाउनलोड" बटन पर क्लिक करें।');
+          break;
+        }
         openGkChapterWorkspace(subcat, chId);
         break;
       }
@@ -10396,22 +10600,18 @@ async function downloadAllSelectedBundles() {
       case 'open-subject-chapter': {
         const subjId = el.getAttribute('data-subject-id');
         const chId = el.getAttribute('data-chapter-id');
-        (async () => {
-          await MT_StaticCache.ensureSubjectLoaded('lsa_subjects', subjId);
-          const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
-          const ch = subj && subj.chapters ? subj.chapters.find(c => c.id === chId) : null;
-          if (ch && Array.isArray(ch.questions) && ch.questions.length > 0) {
-            openQuizWorkspace({
-              type: subjId === 'computer' ? 'computer' : 'subject',
-              subCategory: subjId,
-              chapterId: chId,
-              title: `${ch.title}`,
-              questions: ch.questions
-            });
-          } else {
-            showToast('⚠️ अध्याय लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+        if (!MT_TopicStore.isDownloaded('lsa_subjects', subjId, chId)) {
+          const row = el.closest('.chapter-item') || el;
+          const dlBtn = row.querySelector('.topic-dl-btn');
+          if (dlBtn) {
+            dlBtn.classList.remove('pulse-hint');
+            void dlBtn.offsetWidth;
+            dlBtn.classList.add('pulse-hint');
           }
-        })();
+          showToast('📥 पहले दाईं ओर दिए "डाउनलोड" बटन पर क्लिक करें।');
+          break;
+        }
+        openSubjectChapterWorkspace(subjId, chId);
         break;
       }
       case 'trigger-install-apk': {
@@ -10444,6 +10644,7 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'close-workspace': {
+        MT_TopicStore.updateActiveTopicProgress();
         stopTimerBar();
         exitFocusStudyMode();
         closeAllModals();
@@ -10456,6 +10657,7 @@ async function downloadAllSelectedBundles() {
         const wsOneliner = document.getElementById('workspace-oneliner-list');
         if (wsOneliner) wsOneliner.innerHTML = '';
         AppState.activeContext = { type: 'ca', subCategory: 'national_ca', dateKey: null, chapterId: null, title: '', questions: [] };
+        MT_TopicStore.unloadAllTopicsFromMemory();
         invalidateTabsCache();
         document.querySelectorAll('.view-section').forEach(v => {
           v.classList.remove('active');
@@ -11306,12 +11508,15 @@ async function downloadAllSelectedBundles() {
     }
   }
 
-  async function openGkChapterWorkspace(subcat, chId) {
-    await MT_StaticCache.ensureSubjectLoaded('rajasthan_gk', subcat);
+  async function openGkChapterWorkspace(subcat, chId, preloadedQuestions = null) {
     const cat = AppState.db.rajasthan_gk && AppState.db.rajasthan_gk[subcat];
     const ch = cat && Array.isArray(cat.chapters) ? cat.chapters.find(c => c.id === chId) : null;
-    if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) {
-      showToast('⚠️ अध्याय लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+    const questions = (Array.isArray(preloadedQuestions) && preloadedQuestions.length > 0)
+      ? preloadedQuestions
+      : await MT_TopicStore.loadTopicQuestions('rajasthan_gk', subcat, chId);
+
+    if (!ch || !Array.isArray(questions) || questions.length === 0) {
+      showToast('⚠️ टॉपिक लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
       return;
     }
 
@@ -11320,7 +11525,28 @@ async function downloadAllSelectedBundles() {
       subCategory: subcat,
       chapterId: chId,
       title: `🏛️ ${cat.title} ➔ ${ch.title}`,
-      questions: ch.questions
+      questions
+    });
+  }
+
+  async function openSubjectChapterWorkspace(subjId, chId, preloadedQuestions = null) {
+    const subj = AppState.db.lsa_subjects ? AppState.db.lsa_subjects[subjId] : null;
+    const ch = subj && Array.isArray(subj.chapters) ? subj.chapters.find(c => c.id === chId) : null;
+    const questions = (Array.isArray(preloadedQuestions) && preloadedQuestions.length > 0)
+      ? preloadedQuestions
+      : await MT_TopicStore.loadTopicQuestions('lsa_subjects', subjId, chId);
+
+    if (!ch || !Array.isArray(questions) || questions.length === 0) {
+      showToast('⚠️ टॉपिक लोड नहीं हो सका, कृपया पुनः प्रयास करें।');
+      return;
+    }
+
+    openQuizWorkspace({
+      type: subjId === 'computer' ? 'computer' : 'subject',
+      subCategory: subjId,
+      chapterId: chId,
+      title: `${ch.title}`,
+      questions
     });
   }
 

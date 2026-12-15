@@ -6,10 +6,14 @@ import { initConfettiBridge } from './confettiEffect';
 
 initConfettiBridge();
 
-// Register native memory-pressure & crash-log bridge handlers
+// Register native memory-pressure & crash-log bridge handlers WITHOUT clobbering app.js's memory trimmer
 if (typeof window !== 'undefined') {
   const win = window as any;
+  const prevReleaseFn = typeof win.mtReleaseMemoryPressure === 'function' ? win.mtReleaseMemoryPressure : null;
   win.mtReleaseMemoryPressure = () => {
+    try {
+      if (prevReleaseFn) prevReleaseFn();
+    } catch {}
     try {
       window.dispatchEvent(new CustomEvent('mt-release-memory'));
     } catch {}

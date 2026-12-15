@@ -1,6 +1,6 @@
 {
-  "version": "7.0.1",
-  "build_number": 70100,
+  "version": "7.0.2",
+  "build_number": 70200,
   "chunks": [
     {
       "id": "gk_geography",
@@ -8,7 +8,9 @@
       "key": "geography",
       "file": "data/gk_geography.json",
       "sizeKB": 2229,
-      "questionCount": 3120
+      "questionCount": 3120,
+      "topicSplit": true,
+      "chapterCount": 23
     },
     {
       "id": "gk_history",
@@ -16,7 +18,9 @@
       "key": "history",
       "file": "data/gk_history.json",
       "sizeKB": 2348,
-      "questionCount": 3008
+      "questionCount": 3008,
+      "topicSplit": true,
+      "chapterCount": 23
     },
     {
       "id": "gk_art_culture",
@@ -24,7 +28,9 @@
       "key": "art_culture",
       "file": "data/gk_art_culture.json",
       "sizeKB": 1834,
-      "questionCount": 2284
+      "questionCount": 2284,
+      "topicSplit": true,
+      "chapterCount": 25
     },
     {
       "id": "gk_polity",
@@ -32,7 +38,9 @@
       "key": "polity",
       "file": "data/gk_polity.json",
       "sizeKB": 308,
-      "questionCount": 366
+      "questionCount": 366,
+      "topicSplit": true,
+      "chapterCount": 17
     },
     {
       "id": "gk_computer",
@@ -40,7 +48,9 @@
       "key": "computer",
       "file": "data/gk_computer.json",
       "sizeKB": 414,
-      "questionCount": 440
+      "questionCount": 440,
+      "topicSplit": true,
+      "chapterCount": 13
     },
     {
       "id": "gk_science",
@@ -48,7 +58,9 @@
       "key": "science",
       "file": "data/gk_science.json",
       "sizeKB": 439,
-      "questionCount": 636
+      "questionCount": 636,
+      "topicSplit": true,
+      "chapterCount": 22
     },
     {
       "id": "lsa_anatomy",
@@ -56,7 +68,9 @@
       "key": "anatomy",
       "file": "data/lsa_anatomy.json",
       "sizeKB": 730,
-      "questionCount": 884
+      "questionCount": 884,
+      "topicSplit": true,
+      "chapterCount": 14
     },
     {
       "id": "lsa_physiology",
@@ -64,7 +78,9 @@
       "key": "physiology",
       "file": "data/lsa_physiology.json",
       "sizeKB": 6,
-      "questionCount": 9
+      "questionCount": 9,
+      "topicSplit": true,
+      "chapterCount": 1
     },
     {
       "id": "lsa_management",
@@ -72,7 +88,9 @@
       "key": "management",
       "file": "data/lsa_management.json",
       "sizeKB": 698,
-      "questionCount": 963
+      "questionCount": 963,
+      "topicSplit": true,
+      "chapterCount": 10
     },
     {
       "id": "lsa_breeding",
@@ -80,7 +98,9 @@
       "key": "breeding",
       "file": "data/lsa_breeding.json",
       "sizeKB": 689,
-      "questionCount": 846
+      "questionCount": 846,
+      "topicSplit": true,
+      "chapterCount": 17
     },
     {
       "id": "lsa_nutrition",
@@ -88,7 +108,9 @@
       "key": "nutrition",
       "file": "data/lsa_nutrition.json",
       "sizeKB": 680,
-      "questionCount": 795
+      "questionCount": 795,
+      "topicSplit": true,
+      "chapterCount": 16
     },
     {
       "id": "lsa_pharmacology",
@@ -96,7 +118,9 @@
       "key": "pharmacology",
       "file": "data/lsa_pharmacology.json",
       "sizeKB": 1016,
-      "questionCount": 922
+      "questionCount": 922,
+      "topicSplit": true,
+      "chapterCount": 12
     },
     {
       "id": "lsa_extension",
@@ -104,7 +128,9 @@
       "key": "extension",
       "file": "data/lsa_extension.json",
       "sizeKB": 838,
-      "questionCount": 718
+      "questionCount": 718,
+      "topicSplit": true,
+      "chapterCount": 12
     },
     {
       "id": "lsa_medicine",
@@ -112,7 +138,9 @@
       "key": "medicine",
       "file": "data/lsa_medicine.json",
       "sizeKB": 1086,
-      "questionCount": 979
+      "questionCount": 979,
+      "topicSplit": true,
+      "chapterCount": 14
     },
     {
       "id": "lsa_surgery",
@@ -120,7 +148,9 @@
       "key": "surgery",
       "file": "data/lsa_surgery.json",
       "sizeKB": 807,
-      "questionCount": 685
+      "questionCount": 685,
+      "topicSplit": true,
+      "chapterCount": 12
     },
     {
       "id": "lsa_gynaecology",
@@ -128,7 +158,11 @@
       "key": "gynaecology",
       "file": "data/lsa_gynaecology.json",
       "sizeKB": 1290,
-      "questionCount": 1071
+      "questionCount": 1071,
+      "topicSplit": true,
+      "chapterCount": 14
     }
-  ]
+  ],
+  "topicSplit": true,
+  "totalTopicFiles": 245
 }
