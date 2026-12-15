@@ -6,6 +6,27 @@ import { initConfettiBridge } from './confettiEffect';
 
 initConfettiBridge();
 
+// Register native memory-pressure & crash-log bridge handlers
+if (typeof window !== 'undefined') {
+  const win = window as any;
+  win.mtReleaseMemoryPressure = () => {
+    try {
+      window.dispatchEvent(new CustomEvent('mt-release-memory'));
+    } catch {}
+  };
+
+  try {
+    const lastCrash = win.Android?.getLastCrashLog?.();
+    if (lastCrash && typeof lastCrash === 'string' && lastCrash.trim()) {
+      console.warn('[NativeCrashLog]', lastCrash);
+      try {
+        localStorage.setItem('mt_last_native_crash', lastCrash);
+      } catch {}
+      win.Android?.clearLastCrashLog?.();
+    }
+  } catch {}
+}
+
 // Register PWA Service Worker only in production web builds (HTTPS/localhost),
 // and clean up any lingering stale SW in dev preview so old cached index.html never serves stale asset hashes.
 if (typeof window !== 'undefined' && window.location.protocol !== 'file:' && 'serviceWorker' in navigator) {

@@ -1559,6 +1559,19 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (mWebView != null) {
+            try {
+                evalJsOnUi("window.mtReleaseMemoryPressure && window.mtReleaseMemoryPressure()");
+            } catch (Throwable ignored) {}
+            try {
+                mWebView.clearCache(false);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent == null) return;
