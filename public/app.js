@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.6';
-  const APP_BUILD_CODE = 70600;
+  const APP_VERSION = '7.1.0';
+  const APP_BUILD_CODE = 71000;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -910,8 +910,22 @@
     ANSWER_INDEX_FILE: 'data/topic_answer_index.json',
     _inflight: {},
     _metaCache: null,
+    _answerIndexTopics: null,
     _lastSyncedAnswerCount: -1,
+    _lastSyncedFingerprint: '',
     _syncSolvedPromise: null,
+
+    _getAnswersFingerprint(answers) {
+      if (!answers || typeof answers !== 'object') return '0:0';
+      const keys = Object.keys(answers);
+      let h = 2166136261;
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        h ^= k.charCodeAt(0) + (k.charCodeAt(k.length - 1) << 8) + Number(answers[k] || 0);
+        h = (h * 16777619) >>> 0;
+      }
+      return keys.length + ':' + h.toString(36);
+    },
 
     getTopicKey(section, subjKey, chId) {
       return `${section}:${subjKey}:${chId}`;
@@ -948,23 +962,42 @@
 
     getChapterStats(section, subjKey, ch) {
       const chId = ch && ch.id;
+      const topicKey = chId ? this.getTopicKey(section, subjKey, chId) : '';
       const meta = chId ? this.getMeta(section, subjKey, chId) : null;
       const totalQ = getChapterQuestionCount(ch) || (meta ? Number(meta.qCount || 0) : 0);
       let attempted = 0;
       let correct = 0;
+      const ans = AppState.practiceAnswers || {};
       if (ch && Array.isArray(ch.questions) && ch.questions.length > 0) {
-        const ans = AppState.practiceAnswers || {};
         for (let i = 0; i < ch.questions.length; i++) {
           const q = ch.questions[i];
           if (!q || !q.id) continue;
-          if (ans[q.id] !== undefined) {
+          if (ans[q.id] !== undefined && ans[q.id] !== null) {
             attempted++;
-            if (ans[q.id] === q.correct_index) correct++;
+            if (Number(ans[q.id]) === Number(q.correct_index)) correct++;
+          }
+        }
+      } else if (topicKey && this._answerIndexTopics && Array.isArray(this._answerIndexTopics[topicKey])) {
+        const entries = this._answerIndexTopics[topicKey];
+        for (let i = 0; i < entries.length; i++) {
+          const pair = entries[i];
+          const sep = pair.lastIndexOf(':');
+          if (sep <= 0) continue;
+          const qId = pair.slice(0, sep);
+          const userAns = ans[qId];
+          if (userAns !== undefined && userAns !== null) {
+            attempted++;
+            const ci = Number(pair.slice(sep + 1));
+            if (Number(userAns) === ci) correct++;
           }
         }
       } else if (meta) {
         attempted = Number(meta.attempted || 0);
         correct = Number(meta.correct || 0);
+      }
+      if (totalQ > 0) {
+        attempted = Math.min(totalQ, attempted);
+        correct = Math.min(attempted, correct);
       }
       const isSolved = attempted > 0;
       const isDl = Boolean((meta && meta.downloaded) || isSolved);
@@ -975,7 +1008,9 @@
       const answers = AppState.practiceAnswers || {};
       const answerKeys = Object.keys(answers);
       if (answerKeys.length === 0) return 0;
-      if (!force && this._lastSyncedAnswerCount === answerKeys.length) return 0;
+      const fp = this._getAnswersFingerprint(answers);
+      const hasMeta = Object.keys(this._readMetaMap()).length > 0;
+      if (!force && this._answerIndexTopics && this._lastSyncedFingerprint === fp && hasMeta) return 0;
       if (this._syncSolvedPromise) return await this._syncSolvedPromise;
 
       const job = (async () => {
@@ -983,6 +1018,7 @@
           const idxPayload = await MT_StaticCache._fetchLocalJson(this.ANSWER_INDEX_FILE);
           const topicsMap = idxPayload && idxPayload.topics;
           if (!topicsMap || typeof topicsMap !== 'object') return 0;
+          this._answerIndexTopics = topicsMap;
 
           const metaMap = { ...this._readMetaMap() };
           let changedCount = 0;
@@ -1034,6 +1070,7 @@
           }
 
           this._lastSyncedAnswerCount = answerKeys.length;
+          this._lastSyncedFingerprint = this._getAnswersFingerprint(AppState.practiceAnswers || {});
           if (changedCount > 0) {
             this._writeMetaMap(metaMap);
             if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
@@ -1043,7 +1080,7 @@
               renderSubjectDetailView(AppState.activeSubjectId);
             } else if (AppState.currentTab === 'tab-gk') {
               renderRajasthanGkTab();
-            } else if (AppState.currentTab === 'tab-subjects') {
+            } else if (AppState.currentTab === 'tab-lsa') {
               renderLsaTab();
             }
             const dashView = document.getElementById('view-student-dashboard');
@@ -2148,11 +2185,14 @@ function init() {
     window._mtLifecycleFlushBound = true;
     const flushNow = () => {
       try {
+        MT_TopicStore.updateActiveTopicProgress();
         MT_ProgressStore.saveSnapshot(true);
       } catch (e) {}
       if (firestoreSyncTimeout) {
         clearTimeout(firestoreSyncTimeout);
         firestoreSyncTimeout = null;
+      }
+      if (hasAnyLocalStudyProgress()) {
         saveAllUserDataToFirestore();
       }
     };
@@ -3260,16 +3300,143 @@ function init() {
   }
 
   // =========================================================================
-  // MODAL OPEN / CLOSE HELPERS (Ensures zero reference errors)
+  // UNIVERSAL iOS-SAFE BACKGROUND SCREEN LOCK (Modals, Drawers, PDF Sheet, React Dialogs)
   // =========================================================================
+  let _mtBgLocked = false;
+  let _mtSavedScrollY = 0;
+  let _mtTouchStartY = 0;
+
+  function _hasAnyVisiblePopupOpen() {
+    if (document.querySelector('.modal-overlay.active')) return true;
+    const drawer = document.getElementById('settings-drawer');
+    if (drawer && drawer.classList.contains('open')) return true;
+    if (document.getElementById('mt-ios-pdf-modal')) return true;
+    const syncOverlay = document.getElementById('view-startup-sync-overlay');
+    if (syncOverlay && syncOverlay.style.display && syncOverlay.style.display !== 'none') return true;
+    const cloudRoot = document.getElementById('mt-cloud-root');
+    if (cloudRoot && cloudRoot.querySelector('[role="dialog"], [aria-modal="true"], .fixed.inset-0')) {
+      return true;
+    }
+    return false;
+  }
+
+  function _setBackgroundChromeInert(locked) {
+    const selectors = ['.main-container', '.app-header', '.bottom-nav-bar', '#app-update-top-banner'];
+    for (let i = 0; i < selectors.length; i++) {
+      const node = document.querySelector(selectors[i]);
+      if (!node) continue;
+      if (locked) {
+        node.setAttribute('inert', '');
+        node.setAttribute('aria-hidden', 'true');
+      } else {
+        node.removeAttribute('inert');
+        node.removeAttribute('aria-hidden');
+      }
+    }
+  }
+
   function syncModalBodyLock() {
-    const activeModal = document.querySelector('.modal-overlay.active');
-    if (activeModal) {
+    const hasModal = Boolean(document.querySelector('.modal-overlay.active'));
+    const shouldLock = _hasAnyVisiblePopupOpen();
+
+    if (hasModal) {
       document.body.classList.add('modal-open');
     } else {
       document.body.classList.remove('modal-open');
     }
+
+    if (shouldLock && !_mtBgLocked) {
+      _mtSavedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      _mtBgLocked = true;
+      document.documentElement.classList.add('mt-bg-locked');
+      document.body.classList.add('mt-bg-locked');
+      document.body.style.top = `-${_mtSavedScrollY}px`;
+      _setBackgroundChromeInert(true);
+    } else if (!shouldLock && _mtBgLocked) {
+      _mtBgLocked = false;
+      document.documentElement.classList.remove('mt-bg-locked');
+      document.body.classList.remove('mt-bg-locked');
+      document.body.style.top = '';
+      _setBackgroundChromeInert(false);
+      window.scrollTo(0, _mtSavedScrollY);
+    }
   }
+  window.syncModalBodyLock = syncModalBodyLock;
+
+  // iOS Safari / PWA Touch-Move Bleed-Through Guard:
+  // Blocks background scrolling & rubber-banding while preserving smooth scroll inside popup sheets.
+  (function initIosPopupTouchGuard() {
+    const POPUP_ROOT_SELECTOR =
+      '.modal-sheet, .settings-drawer, .mt-ios-pdf-sheet, #mt-cloud-root [role="dialog"], #mt-cloud-root [aria-modal="true"], #mt-cloud-root .fixed.inset-0';
+
+    function findScrollableInsidePopup(target, popupRoot) {
+      let el = target;
+      while (el && el !== document.body && el !== document.documentElement) {
+        if (el.nodeType === 1) {
+          const style = window.getComputedStyle(el);
+          const oy = style.overflowY;
+          if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+            return el;
+          }
+        }
+        if (el === popupRoot) break;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (!_mtBgLocked || !e.touches || !e.touches.length) return;
+      _mtTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!_mtBgLocked || !e.touches || !e.touches.length) return;
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') {
+        e.preventDefault();
+        return;
+      }
+      const popupRoot = target.closest(POPUP_ROOT_SELECTOR);
+      if (!popupRoot) {
+        // Touch is on dimmed backdrop or outside active popup -> block all background scrolling
+        e.preventDefault();
+        return;
+      }
+      // Allow native horizontal sliders/inputs inside popups (e.g. audio scrub bar)
+      if (target.tagName === 'INPUT' && target.type === 'range') return;
+
+      const scroller = findScrollableInsidePopup(target, popupRoot);
+      if (!scroller) {
+        e.preventDefault();
+        return;
+      }
+      const dy = e.touches[0].clientY - _mtTouchStartY;
+      const atTop = scroller.scrollTop <= 0;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+      if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    // Auto-sync background lock whenever React mounts/unmounts a dialog in #mt-cloud-root or body adds a popup
+    let _obsTimer = null;
+    const scheduleLockSync = () => {
+      if (_obsTimer) return;
+      _obsTimer = setTimeout(() => {
+        _obsTimer = null;
+        syncModalBodyLock();
+      }, 16);
+    };
+    try {
+      const obs = new MutationObserver(scheduleLockSync);
+      obs.observe(document.body, { childList: true });
+      const cloudRoot = document.getElementById('mt-cloud-root');
+      if (cloudRoot) {
+        obs.observe(cloudRoot, { childList: true, subtree: true });
+      }
+    } catch (_) {}
+  })();
 
   function isSettingsDrawerOpen() {
     const drawer = document.getElementById('settings-drawer');
@@ -3290,6 +3457,7 @@ function init() {
       backdrop.setAttribute('aria-hidden', 'false');
     }
     document.body.classList.add('drawer-open');
+    syncModalBodyLock();
     if (pushHistory) {
       try { history.pushState({ screen: 'settings_drawer' }, ''); } catch (_) {}
     }
@@ -3307,6 +3475,7 @@ function init() {
       backdrop.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('drawer-open');
+    syncModalBodyLock();
   }
 
   function getSafeMainTabId() {
@@ -4625,6 +4794,9 @@ async function downloadAllSelectedBundles() {
 
     renderGkSubjectDetail(subcatId);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    if (Object.keys(AppState.practiceAnswers || {}).length > 0) {
+      MT_TopicStore.syncPreviouslySolvedTopics(false).catch(() => {});
+    }
     // Ultra-low RAM mode: do NOT preload all 2,000+ subject questions here — each topic downloads on-demand!
   }
 
@@ -4670,6 +4842,10 @@ async function downloadAllSelectedBundles() {
       if (emptyState) emptyState.style.display = 'none';
       listContainer.style.display = 'block';
 
+      if (Object.keys(AppState.practiceAnswers || {}).length > 0 && !MT_TopicStore._answerIndexTopics) {
+        MT_TopicStore.syncPreviouslySolvedTopics(false).catch(() => {});
+      }
+
       const totalPoolQ = catData.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
       const chapterEntries = catData.chapters.map((ch) => ({
         ch,
@@ -4698,15 +4874,15 @@ async function downloadAllSelectedBundles() {
 
         let statusBadge = '';
         if (attempted >= totalQ && totalQ > 0) {
-          statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+          statusBadge = `<span class="chapter-progress-pill is-complete">✓ पूर्ण (${correct}/${totalQ})</span>`;
         } else if (attempted > 0) {
-          statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+          statusBadge = `<span class="chapter-progress-pill">${attempted}/${totalQ} हल किए</span>`;
         }
 
         html += `
           <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-gk-chapter" data-subcat="${subcatId}" data-chapter-id="${ch.id}">
             <div class="chapter-info">
-              <h3>${ch.title} ${statusBadge}</h3>
+              <h3 class="chapter-title-flex"><span>${ch.title}</span>${statusBadge}</h3>
               <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
             </div>
             <div class="chapter-right-col">
@@ -4826,6 +5002,9 @@ async function downloadAllSelectedBundles() {
 
     renderSubjectDetailView(subjId);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    if (Object.keys(AppState.practiceAnswers || {}).length > 0) {
+      MT_TopicStore.syncPreviouslySolvedTopics(false).catch(() => {});
+    }
     // Ultra-low RAM mode: do NOT preload all subject chapters at once — each topic downloads on-demand!
   }
 
@@ -4867,6 +5046,10 @@ async function downloadAllSelectedBundles() {
     if (emptyState) emptyState.style.display = 'none';
     listContainer.style.display = 'block';
 
+    if (Object.keys(AppState.practiceAnswers || {}).length > 0 && !MT_TopicStore._answerIndexTopics) {
+      MT_TopicStore.syncPreviouslySolvedTopics(false).catch(() => {});
+    }
+
     const totalQCount = subj.chapters.reduce((acc, c) => acc + getChapterQuestionCount(c), 0);
     const chapterEntries = subj.chapters.map((ch) => ({
       ch,
@@ -4896,15 +5079,15 @@ async function downloadAllSelectedBundles() {
 
       let statusBadge = '';
       if (attempted >= totalQ && totalQ > 0) {
-        statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 6px;">✓ पूर्ण (${correct}/${totalQ})</span>`;
+        statusBadge = `<span class="chapter-progress-pill is-complete">✓ पूर्ण (${correct}/${totalQ})</span>`;
       } else if (attempted > 0) {
-        statusBadge = `<span style="display: inline-block; white-space: nowrap; font-size: 11px; background: rgba(99, 102, 241, 0.12); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">${attempted}/${totalQ} हल किए</span>`;
+        statusBadge = `<span class="chapter-progress-pill">${attempted}/${totalQ} हल किए</span>`;
       }
 
       html += `
         <div class="chapter-item has-topic-dl ${isDl ? 'topic-ready' : 'topic-locked'}${isSolved ? ' topic-solved' : ''}" data-action="open-subject-chapter" data-subject-id="${subjId}" data-chapter-id="${ch.id}">
           <div class="chapter-info">
-            <h3>${ch.title} ${statusBadge}</h3>
+            <h3 class="chapter-title-flex"><span>${ch.title}</span>${statusBadge}</h3>
             <p>${totalQ} प्रश्न • ${isSolved ? `${correct} सही उत्तर` : (isDl ? 'ऑफ़लाइन तैयार' : `${sizeLabel}`)}</p>
           </div>
           <div class="chapter-right-col">
@@ -5573,10 +5756,18 @@ async function downloadAllSelectedBundles() {
 
   window.onNativeCloudSaveResult = function(success, msg) {
     if (success) {
+      if (_inFlightNativeCloudHash) {
+        _lastCloudPayloadHash = _inFlightNativeCloudHash;
+        _inFlightNativeCloudHash = '';
+      }
       _sessionRemovedVaultIds.clear();
       _sessionRemovedBookmarkIds.clear();
-    } else if (msg) {
-      console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
+    } else {
+      _inFlightNativeCloudHash = '';
+      _lastCloudPayloadHash = '';
+      if (msg) {
+        console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
+      }
     }
   };
 
@@ -5869,6 +6060,7 @@ async function downloadAllSelectedBundles() {
   }
 
   let _lastCloudPayloadHash = '';
+  let _inFlightNativeCloudHash = '';
 
   function scheduleCloudSync(delayMs = 6000) {
     if (firestoreSyncTimeout) clearTimeout(firestoreSyncTimeout);
@@ -5957,7 +6149,7 @@ async function downloadAllSelectedBundles() {
     };
   }
 
-  async function saveAllUserDataToFirestore() {
+  async function saveAllUserDataToFirestore(force = false) {
     try {
       // Wait for any in-flight cloud restore before saving so fresh installs never race against restore
       if (_cloudRestorePromise) {
@@ -5975,10 +6167,10 @@ async function downloadAllSelectedBundles() {
         const payload = buildCloudSyncPayload();
         const payloadStr = JSON.stringify(payload);
         const payloadHash = MT_ProgressStore._fastHash(payloadStr);
-        if (payloadHash === _lastCloudPayloadHash) {
+        if (!force && (payloadHash === _lastCloudPayloadHash || payloadHash === _inFlightNativeCloudHash)) {
           return;
         }
-        _lastCloudPayloadHash = payloadHash;
+        _inFlightNativeCloudHash = payloadHash;
         nativeBridge.saveProgressNative(payloadStr);
         return;
       }
@@ -5988,15 +6180,16 @@ async function downloadAllSelectedBundles() {
       const payload = buildCloudSyncPayload();
       const payloadStr = JSON.stringify(payload);
       const payloadHash = MT_ProgressStore._fastHash(payloadStr);
-      if (payloadHash === _lastCloudPayloadHash) {
+      if (!force && payloadHash === _lastCloudPayloadHash) {
         return;
       }
-      _lastCloudPayloadHash = payloadHash;
       await window.MTCloud.saveProgress(payload);
+      _lastCloudPayloadHash = payloadHash;
       _sessionRemovedVaultIds.clear();
       _sessionRemovedBookmarkIds.clear();
     } catch (e) {
       _lastCloudPayloadHash = '';
+      _inFlightNativeCloudHash = '';
       console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
     }
   }
@@ -10105,9 +10298,21 @@ async function downloadAllSelectedBundles() {
           playWrongAnswerSound();
         }
 
-        // Single coalesced idle snapshot + debounced cloud sync (eliminates JNI/UI-thread thrashing per tap)
-        MT_ProgressStore.saveSnapshot();
-        scheduleCloudSync(6000);
+        if (!isSession) {
+          MT_TopicStore.updateActiveTopicProgress();
+        }
+
+        // Single coalesced idle snapshot + debounced cloud sync; flush immediately when chapter finishes
+        const activeList = AppState.activeContext && AppState.activeContext.questions;
+        const chFinishedNow = !isSession && Array.isArray(activeList) && activeList.length > 0 &&
+          activeList.every(item => item && item.id && AppState.practiceAnswers[item.id] !== undefined);
+        if (chFinishedNow) {
+          MT_ProgressStore.saveSnapshot(true);
+          scheduleCloudSync(800);
+        } else {
+          MT_ProgressStore.saveSnapshot();
+          scheduleCloudSync(4500);
+        }
       });
 
       // In Rapid Fire Mix or Custom Test, check if all questions are completed
@@ -10241,8 +10446,6 @@ async function downloadAllSelectedBundles() {
         AppState.rapidFireHistory.forEach((h, i) => { if (i >= 10) delete h.questionDetails; });
         try { localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory)); } catch(err) {}
       }
-      syncUserProfileToFirestore();
-      saveAllUserDataToFirestore();
     }
 
     openModal(DOM.scorecardModal);
@@ -10252,7 +10455,33 @@ async function downloadAllSelectedBundles() {
       Object.assign(AppState.sessionAnswers, AppState.examAnswers);
     } else {
       Object.assign(AppState.practiceAnswers, AppState.examAnswers);
-      savePracticeAnswers();
+      const masterKey = (AppState.activeContext && (AppState.activeContext.chapterId || AppState.activeContext.dateKey)) || AppState.activeCaDateKey || '';
+      if (masterKey && questions.length > 0) {
+        let solvedInCh = 0;
+        let correctInCh = 0;
+        questions.forEach(item => {
+          if (item && item.id && AppState.practiceAnswers[item.id] !== undefined) {
+            solvedInCh++;
+            if (Number(AppState.practiceAnswers[item.id]) === getSafeCorrectIndex(item)) correctInCh++;
+          }
+        });
+        const prevM = AppState.masteryStats[masterKey] || {};
+        AppState.masteryStats[masterKey] = {
+          total: Math.max(Number(prevM.total || 0), solvedInCh),
+          correct: Math.max(Number(prevM.correct || 0), correctInCh)
+        };
+      }
+      MT_TopicStore.updateActiveTopicProgress();
+      invalidateTabsCache();
+    }
+    MT_ProgressStore.saveSnapshot(true);
+    if (questions.length > 0) {
+      if (firestoreSyncTimeout) {
+        clearTimeout(firestoreSyncTimeout);
+        firestoreSyncTimeout = null;
+      }
+      syncUserProfileToFirestore();
+      saveAllUserDataToFirestore();
     }
     renderQuizContent();
     updateWorkspaceHeaderInfo();
@@ -10727,6 +10956,44 @@ async function downloadAllSelectedBundles() {
         shareQuestionOnWhatsApp(qId);
         break;
       }
+      case 'open-ios-share-modal': {
+        openIosShareModal();
+        break;
+      }
+      case 'close-ios-share-modal': {
+        closeModal('modal-ios-share-link');
+        break;
+      }
+      case 'select-ios-share-source': {
+        const srcUrl = el.getAttribute('data-url');
+        if (srcUrl) applyGeneratedIosShareUrl(srcUrl, false);
+        break;
+      }
+      case 'regenerate-ios-share-link': {
+        regenerateIosShareLink();
+        break;
+      }
+      case 'toggle-custom-ios-link': {
+        toggleCustomIosShareInput();
+        break;
+      }
+      case 'reset-ios-share-link': {
+        try { localStorage.removeItem('mt_custom_ios_share_url'); } catch (_) {}
+        regenerateIosShareLink();
+        break;
+      }
+      case 'copy-ios-share-link': {
+        copyGeneratedIosShareLink();
+        break;
+      }
+      case 'whatsapp-ios-share-link': {
+        shareIosAppViaWhatsApp();
+        break;
+      }
+      case 'native-share-ios-link': {
+        shareIosAppViaNativeSheet();
+        break;
+      }
       case 'download-topic': {
         const section = el.getAttribute('data-section') || 'rajasthan_gk';
         const subjKey = el.getAttribute('data-subcat') || el.getAttribute('data-subject-id');
@@ -10842,6 +11109,14 @@ async function downloadAllSelectedBundles() {
       }
       case 'close-workspace': {
         MT_TopicStore.updateActiveTopicProgress();
+        MT_ProgressStore.saveSnapshot(true);
+        if (firestoreSyncTimeout) {
+          clearTimeout(firestoreSyncTimeout);
+          firestoreSyncTimeout = null;
+        }
+        if (hasAnyLocalStudyProgress()) {
+          saveAllUserDataToFirestore();
+        }
         stopTimerBar();
         exitFocusStudyMode();
         closeAllModals();
@@ -11153,12 +11428,15 @@ async function downloadAllSelectedBundles() {
       }
       case 'force-reload-all-data': {
         (async () => {
-          showToast('🔄 पूरा डेटा कैश और करंट अफेयर्स रिफ्रेश हो रहे हैं...');
+          showToast('🔄 पूरा डेटा कैश, क्लाउड प्रगति और करंट अफेयर्स रिफ्रेश हो रहे हैं...');
           await MT_StaticCache.clearAndRefreshAll();
+          await restoreThenSyncCloudData(true);
+          await MT_TopicStore.syncPreviouslySolvedTopics(true);
           await autoSyncCurrentAffairsInBackground(true, { isManual: true });
           if (typeof updateStorageStatsUI === 'function') updateStorageStatsUI();
           if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
-          showToast('✅ पूरा ऑफलाइन डेटा और करंट अफेयर्स सफलतापूर्वक रिफ्रेश हो गए!');
+          renderCurrentTab();
+          showToast('✅ पूरा ऑफलाइन डेटा व क्लाउड प्रगति सफलतापूर्वक सिंक हो गए!');
         })();
         break;
       }
@@ -12597,6 +12875,229 @@ async function downloadAllSelectedBundles() {
 
   window.checkForAppUpdates = checkForAppUpdates;
 
+  // ================= IN-APP iOS APP LINK GENERATOR & SHARE =================
+  const CUSTOM_IOS_SHARE_URL_KEY = 'mt_custom_ios_share_url';
+
+  function getGitHubPagesIosUrl() {
+    const repo = getActiveGithubRepo();
+    const parts = String(repo || 'revantram/Meri-Teyari-').split('/');
+    const owner = (parts[0] || 'revantram').toLowerCase();
+    const repoName = parts[1] || 'Meri-Teyari-';
+    return `https://${owner}.github.io/${repoName}/`;
+  }
+
+  function getLivePublicWebUrl() {
+    if (typeof window === 'undefined' || !window.location) return '';
+    const { protocol, hostname, origin, pathname } = window.location;
+    if (protocol !== 'https:') return '';
+    // Exclude private dev preview hostnames and localhost
+    if (/^(localhost|127\.0\.0\.1)$/i.test(hostname) || /^ais-dev-/i.test(hostname)) {
+      return '';
+    }
+    const cleanPath = (pathname || '/').replace(/\/index\.html$/i, '/');
+    const baseDir = cleanPath.endsWith('/') ? cleanPath : cleanPath.replace(/[^/]*$/, '');
+    return `${origin}${baseDir}`;
+  }
+
+  function getCanonicalIosShareUrl() {
+    try {
+      const custom = (localStorage.getItem(CUSTOM_IOS_SHARE_URL_KEY) || '').trim();
+      if (/^https?:\/\/\S+/i.test(custom)) return custom;
+    } catch (_) {}
+    const livePublic = getLivePublicWebUrl();
+    if (livePublic) return livePublic;
+    return getGitHubPagesIosUrl();
+  }
+
+  function buildIosShareInviteText(url) {
+    return (
+      `📲 *मेरी तैयारी • MCQ Prep (iPhone / iPad ऐप)*\n\n` +
+      `राजस्थान प्रतियोगी परीक्षा (RPSC / RSSB) व पशुधन सहायक (LSA) के डेली करंट अफेयर्स, राजस्थान GK, सम्पूर्ण नोट्स, ऑडियो व टेस्ट सीरीज़ अब iPhone पर चलाएँ:\n\n` +
+      `🔗 *ऐप लिंक:*\n${url}\n\n` +
+      `📌 *iPhone में ऐप इंस्टॉल करने का तरीका:*\n` +
+      `1️⃣ ऊपर दिए लिंक को *Safari* ब्राउज़र में खोलें\n` +
+      `2️⃣ नीचे *Share (⬆️)* आइकन दबाएँ\n` +
+      `3️⃣ *Add to Home Screen* → *Add* दबाएँ ✅`
+    );
+  }
+
+  function getCurrentIosShareInputValue() {
+    const input = document.getElementById('ios-share-link-input');
+    const raw = input ? String(input.value || '').trim() : '';
+    if (/^https?:\/\/\S+/i.test(raw)) return raw;
+    return getCanonicalIosShareUrl();
+  }
+
+  function renderIosShareSourceChips(activeUrl) {
+    const chipsHost = document.getElementById('ios-share-source-chips');
+    if (!chipsHost) return;
+    const ghUrl = getGitHubPagesIosUrl();
+    const liveUrl = getLivePublicWebUrl();
+    const options = [{ label: '🌐 iPhone PWA लिंक (GitHub)', url: ghUrl }];
+    if (liveUrl && liveUrl.replace(/\/+$/, '') !== ghUrl.replace(/\/+$/, '')) {
+      options.unshift({ label: '🔗 वर्तमान लाइव वेब लिंक', url: liveUrl });
+    }
+    chipsHost.innerHTML = options.map((opt) => {
+      const isAct = activeUrl.replace(/\/+$/, '') === opt.url.replace(/\/+$/, '');
+      return `<button type="button" class="ios-share-chip${isAct ? ' active' : ''}" data-action="select-ios-share-source" data-url="${escapeHtml(opt.url)}">${escapeHtml(opt.label)}</button>`;
+    }).join('');
+  }
+
+  function applyGeneratedIosShareUrl(url, isCustomSaved = false) {
+    const input = document.getElementById('ios-share-link-input');
+    const badge = document.getElementById('ios-share-link-badge');
+    const resetBtn = document.getElementById('ios-share-reset-btn');
+    const editBtn = document.getElementById('ios-share-edit-toggle');
+    if (input) {
+      input.value = url;
+      input.readOnly = true;
+    }
+    if (editBtn) editBtn.textContent = '✏️ कस्टम लिंक संपादित करें';
+    if (badge) {
+      badge.textContent = isCustomSaved ? '✅ कस्टम iOS लिंक सेव्ड' : '✅ तैयार iOS लिंक';
+    }
+    if (resetBtn) {
+      let hasCustom = false;
+      try { hasCustom = Boolean((localStorage.getItem(CUSTOM_IOS_SHARE_URL_KEY) || '').trim()); } catch (_) {}
+      resetBtn.style.display = hasCustom ? 'inline-block' : 'none';
+    }
+    renderIosShareSourceChips(url);
+  }
+
+  function openIosShareModal() {
+    let savedCustom = '';
+    try { savedCustom = (localStorage.getItem(CUSTOM_IOS_SHARE_URL_KEY) || '').trim(); } catch (_) {}
+    const url = getCanonicalIosShareUrl();
+    openModal('modal-ios-share-link');
+    applyGeneratedIosShareUrl(url, Boolean(savedCustom));
+  }
+
+  function regenerateIosShareLink() {
+    const liveUrl = getLivePublicWebUrl();
+    const ghUrl = getGitHubPagesIosUrl();
+    let custom = '';
+    try { custom = (localStorage.getItem(CUSTOM_IOS_SHARE_URL_KEY) || '').trim(); } catch (_) {}
+    const url = custom || liveUrl || ghUrl;
+    applyGeneratedIosShareUrl(url, Boolean(custom));
+    showToast('✅ iOS ऐप लिंक जनरेट हो गया!');
+  }
+
+  function toggleCustomIosShareInput() {
+    const input = document.getElementById('ios-share-link-input');
+    const editBtn = document.getElementById('ios-share-edit-toggle');
+    if (!input) return;
+
+    if (input.readOnly) {
+      input.readOnly = false;
+      input.focus();
+      try { input.setSelectionRange(0, input.value.length); } catch (_) {}
+      if (editBtn) editBtn.textContent = '💾 नया लिंक सेव करें';
+    } else {
+      const val = String(input.value || '').trim();
+      if (!/^https?:\/\/\S+\.\S+/i.test(val)) {
+        showToast('⚠️ कृपया मान्य https:// लिंक दर्ज करें।');
+        input.focus();
+        return;
+      }
+      try { localStorage.setItem(CUSTOM_IOS_SHARE_URL_KEY, val); } catch (_) {}
+      applyGeneratedIosShareUrl(val, true);
+      showToast('✅ कस्टम iOS लिंक सेव हो गया!');
+    }
+  }
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function copyGeneratedIosShareLink() {
+    const url = getCurrentIosShareInputValue();
+    const ok = await copyTextSafe(url);
+    if (ok) {
+      showToast('✅ iOS ऐप लिंक कॉपी हो गया! अब किसी भी iPhone यूज़र को भेजें।');
+    } else {
+      const input = document.getElementById('ios-share-link-input');
+      if (input) {
+        input.focus();
+        try { input.setSelectionRange(0, input.value.length); } catch (_) {}
+      }
+      showToast('लिंक चुनें और कॉपी करें।');
+    }
+  }
+
+  function shareIosAppViaWhatsApp() {
+    const url = getCurrentIosShareInputValue();
+    const inviteText = buildIosShareInviteText(url);
+
+    if (window.AndroidNative && typeof window.AndroidNative.shareWhatsApp === 'function') {
+      window.AndroidNative.shareWhatsApp(inviteText);
+      return;
+    }
+    if (window.AndroidInterface && typeof window.AndroidInterface.shareWhatsApp === 'function') {
+      window.AndroidInterface.shareWhatsApp(inviteText);
+      return;
+    }
+
+    const encoded = encodeURIComponent(inviteText);
+    const waUrl = `https://wa.me/?text=${encoded}`;
+    try {
+      const a = document.createElement('a');
+      a.href = waUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (_) {
+      window.location.href = `whatsapp://send?text=${encoded}`;
+    }
+  }
+
+  async function shareIosAppViaNativeSheet() {
+    const url = getCurrentIosShareInputValue();
+    const inviteText = buildIosShareInviteText(url);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'मेरी तैयारी • MCQ Prep (iOS App)',
+          text: inviteText,
+          url
+        });
+        showToast('✅ iOS ऐप लिंक शेयर हो गया!');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    if (window.AndroidNative && typeof window.AndroidNative.shareWhatsApp === 'function') {
+      window.AndroidNative.shareWhatsApp(inviteText);
+      return;
+    }
+
+    await copyGeneratedIosShareLink();
+  }
+
   // ================= PRINT & PDF EXPORT =================
 
   // ================= QUESTION WHATSAPP SHARE & DIRECT PDF =================
@@ -12624,7 +13125,7 @@ async function downloadAllSelectedBundles() {
         shareText += `${optionLabels[idx]} ${opt}\n`;
       });
     }
-    shareText += `\n🎯 *तैयारी करें 'मेरी तैयारी' ऐप के साथ:*\nhttps://github.com/revantram/Meri-Teyari-`;
+    shareText += `\n🎯 *तैयारी करें 'मेरी तैयारी' ऐप के साथ:*\n${getCanonicalIosShareUrl()}`;
 
     // 1. Android Native Interface
     if (window.AndroidNative && typeof window.AndroidNative.shareWhatsApp === 'function') {
@@ -14168,8 +14669,17 @@ ${cardsHtml}  </div>
         return true;
       }
 
-      // 6. If Quiz Workspace is active -> close workspace cleanly back to exact current tab & detail level!
+      // 6. If Quiz Workspace is active -> flush topic progress & close workspace cleanly back to exact current tab & detail level!
       if (DOM.viewWorkspace && DOM.viewWorkspace.classList.contains('active')) {
+        MT_TopicStore.updateActiveTopicProgress();
+        MT_ProgressStore.saveSnapshot(true);
+        if (firestoreSyncTimeout) {
+          clearTimeout(firestoreSyncTimeout);
+          firestoreSyncTimeout = null;
+        }
+        if (hasAnyLocalStudyProgress()) {
+          saveAllUserDataToFirestore();
+        }
         _activeQuizScrollLoader = null;
         DOM.viewWorkspace.classList.remove('active');
         DOM.viewWorkspace.style.display = '';
@@ -14183,6 +14693,8 @@ ${cardsHtml}  </div>
           wsOneliner._mtOneLinerToken = (wsOneliner._mtOneLinerToken || 0) + 1;
           wsOneliner.innerHTML = '';
         }
+        AppState.activeContext = { type: 'ca', subCategory: 'national_ca', dateKey: null, chapterId: null, title: '', questions: [] };
+        MT_TopicStore.unloadAllTopicsFromMemory();
         stopTimerBar();
         exitFocusStudyMode();
         closeAllModals();

@@ -417,16 +417,21 @@ export async function saveAllUserDataToCloud(
       subjectBreakdown,
       rapidFireHistory,
     }).length * 2;
-  if (approxPayloadBytes() > 750000) {
+  if (approxPayloadBytes() > 620000) {
     rapidFireHistory = rapidFireHistory.slice(0, 10).map((r) => {
       const copy = { ...r };
       delete copy.questionDetails;
       return copy;
     });
   }
-  if (approxPayloadBytes() > 750000) {
-    wrongVault = truncateMap(wrongVault, 250);
-    bookmarks = truncateMap(bookmarks, 250);
+  if (approxPayloadBytes() > 620000) {
+    wrongVault = truncateMap(wrongVault, 200);
+    bookmarks = truncateMap(bookmarks, 200);
+  }
+  if (approxPayloadBytes() > 620000) {
+    wrongVault = truncateMap(wrongVault, 50);
+    bookmarks = truncateMap(bookmarks, 50);
+    rapidFireHistory = rapidFireHistory.slice(0, 5);
   }
 
   const wrongVaultCount = clampInt(
@@ -511,7 +516,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('6.9.8', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('7.1.0', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,

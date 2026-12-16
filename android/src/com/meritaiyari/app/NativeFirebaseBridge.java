@@ -543,17 +543,25 @@ public class NativeFirebaseBridge {
                             : 0L;
 
                         // ===============================================================
-                        // 750 KB DOCUMENT SIZE GUARD (Firestore hard limit is 1 MiB)
+                        // 620 KB DOCUMENT SIZE GUARD (Firestore hard limit is 1 MiB)
                         // Always preserves practiceAnswers; compacts history/vault if needed
                         // ===============================================================
                         long approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
-                        if (approxBytes > 750000L) {
+                        if (approxBytes > 620000L) {
                             mergedRapidFireHistory = stripRapidFireDetails(mergedRapidFireHistory);
                             approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
                         }
-                        if (approxBytes > 750000L) {
-                            mergedWrongVault = trimObjectMap(mergedWrongVault, 250);
-                            mergedBookmarks = trimObjectMap(mergedBookmarks, 250);
+                        if (approxBytes > 620000L) {
+                            mergedWrongVault = trimObjectMap(mergedWrongVault, 200);
+                            mergedBookmarks = trimObjectMap(mergedBookmarks, 200);
+                            approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
+                        }
+                        if (approxBytes > 620000L) {
+                            mergedWrongVault = trimObjectMap(mergedWrongVault, 50);
+                            mergedBookmarks = trimObjectMap(mergedBookmarks, 50);
+                            if (mergedRapidFireHistory.size() > 5) {
+                                mergedRapidFireHistory = new ArrayList<>(mergedRapidFireHistory.subList(0, 5));
+                            }
                         }
 
                         long mergedWrongVaultCount = Math.min(2000L, (long) mergedWrongVault.size());
@@ -625,6 +633,12 @@ public class NativeFirebaseBridge {
                             batch.update(regRef, regData);
                         }
 
+                        final Map<String, Object> compactVaultRetry = trimObjectMap(mergedWrongVault, 40);
+                        final Map<String, Object> compactBmRetry = trimObjectMap(mergedBookmarks, 40);
+                        final List<Map<String, Object>> compactRfRetry = stripRapidFireDetails(
+                            mergedRapidFireHistory.size() > 5 ? new ArrayList<>(mergedRapidFireHistory.subList(0, 5)) : mergedRapidFireHistory
+                        );
+
                         batch.commit().addOnCompleteListener(new OnCompleteListener<Void>() {
                             @Override
                             public void onComplete(Task<Void> commitTask) {
@@ -635,24 +649,33 @@ public class NativeFirebaseBridge {
                                 final String err = commitTask.getException() != null
                                     ? commitTask.getException().getMessage()
                                     : "Commit failed";
-                                Log.w(TAG, "Firestore saveProgress primary batch failed: " + err + " — attempting resilient roster sync");
+                                Log.w(TAG, "Firestore saveProgress primary batch failed: " + err + " — retrying with compacted user progress");
 
-                                // Resilient fallback: ensure /leaderboard and /registered_students still sync cleanly
-                                // so student registration & ranking are never silently lost due to large/legacy /users payloads.
+                                // Compacted retry: STILL preserves ALL practiceAnswers + masteryStats + stats on /users/{uid}!
                                 WriteBatch fallbackBatch = mDb.batch();
+                                Map<String, Object> compactUser = new HashMap<>();
+                                compactUser.put("displayName", displayName);
+                                compactUser.put("phone", mergedPhone);
+                                compactUser.put("stats", mergedStatsMap);
+                                compactUser.put("subjectBreakdown", mergedSubjectBreakdown);
+                                compactUser.put("practiceAnswers", mergedPracticeAnswers);
+                                compactUser.put("masteryStats", mergedMasteryStats);
+                                compactUser.put("rapidFireHistory", compactRfRetry);
+                                compactUser.put("wrongVault", compactVaultRetry);
+                                compactUser.put("bookmarks", compactBmRetry);
+                                compactUser.put("wrongVaultCount", Math.min(2000L, (long) compactVaultRetry.size()));
+                                compactUser.put("bookmarksCount", Math.min(2000L, (long) compactBmRetry.size()));
+                                compactUser.put("streak", mergedStreak);
+                                compactUser.put("theme", theme);
+                                compactUser.put("updatedAt", FieldValue.serverTimestamp());
                                 if (!userExists) {
-                                    Map<String, Object> minUser = new HashMap<>();
-                                    minUser.put("uid", uid);
-                                    minUser.put("displayName", displayName);
-                                    minUser.put("email", authEmail);
-                                    minUser.put("phone", mergedPhone);
-                                    minUser.put("role", role);
-                                    minUser.put("stats", mergedStatsMap);
-                                    minUser.put("streak", mergedStreak);
-                                    minUser.put("theme", theme);
-                                    minUser.put("createdAt", FieldValue.serverTimestamp());
-                                    minUser.put("updatedAt", FieldValue.serverTimestamp());
-                                    fallbackBatch.set(userRef, minUser);
+                                    compactUser.put("uid", uid);
+                                    compactUser.put("email", authEmail);
+                                    compactUser.put("role", role);
+                                    compactUser.put("createdAt", FieldValue.serverTimestamp());
+                                    fallbackBatch.set(userRef, compactUser);
+                                } else {
+                                    fallbackBatch.update(userRef, compactUser);
                                 }
                                 if (!lbExists) {
                                     fallbackBatch.set(lbRef, lbData);
@@ -668,7 +691,7 @@ public class NativeFirebaseBridge {
                                     @Override
                                     public void onComplete(Task<Void> fbTask) {
                                         if (fbTask.isSuccessful()) {
-                                            if (callback != null) callback.onComplete(true, "Synced (roster fallback)");
+                                            if (callback != null) callback.onComplete(true, "Synced (compacted)");
                                         } else {
                                             String fbErr = fbTask.getException() != null
                                                 ? fbTask.getException().getMessage()

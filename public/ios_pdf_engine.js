@@ -25,15 +25,47 @@
 
   let activeBlobUrl = null;
 
+  const HINDI_TO_ASCII_SLUGS = [
+    [/राजस्थान\s*भूगोल/g, 'Rajasthan_Bhugol'],
+    [/राजस्थान\s*इतिहास/g, 'Rajasthan_Itihas'],
+    [/कला\s*(?:एवं|व)?\s*संस्कृति/g, 'Kala_Sanskriti'],
+    [/राजव्यवस्था/g, 'Rajvyavastha'],
+    [/सामान्य\s*विज्ञान/g, 'Science'],
+    [/कंप्यूटर/g, 'Computer'],
+    [/राजस्थान\s*करंट\s*अफेयर/g, 'Rajasthan_CA'],
+    [/राष्ट्रीय.*?करंट\s*अफेयर/g, 'National_CA'],
+    [/करंट\s*अफेयर/g, 'Current_Affairs'],
+    [/महत्वपूर्ण\s*जानकारी/g, 'Important_Info'],
+    [/एनाटॉमी/g, 'Anatomy'],
+    [/फिजियोलॉजी/g, 'Physiology'],
+    [/प्रबंधन/g, 'Management'],
+    [/प्रजनन|आनुवंशिकी/g, 'Breeding'],
+    [/पोषण/g, 'Nutrition'],
+    [/फार्माकोलॉजी|औषध/g, 'Pharmacology'],
+    [/प्रसार/g, 'Extension'],
+    [/मेडिसिन|चिकित्सा/g, 'Medicine'],
+    [/सर्जरी|शल्य/g, 'Surgery'],
+    [/प्रसूति/g, 'Gynaecology'],
+    [/अध्याय[\s\-_]*(\d+)/g, 'Ch$1'],
+    [/नोट्स/g, 'Notes']
+  ];
+
+  // iOS WebKit UIActivityViewController strictly needs a pure ASCII filename ending in .pdf
+  // so UTType resolves reliably to com.adobe.pdf (never stripped or misclassified as an image).
   function sanitizePdfFileName(rawName) {
-    const cleaned = String(rawName || 'MeriTaiyari_Document.pdf')
-      .replace(/[\/\\:*?"<>|\r\n\t]+/g, '_')
-      .replace(/\s+/g, '_')
+    let s = String(rawName || 'MeriTaiyari_Document.pdf').replace(/\.pdf$/i, '').replace(/_+/g, ' ');
+    for (let i = 0; i < HINDI_TO_ASCII_SLUGS.length; i++) {
+      s = s.replace(HINDI_TO_ASCII_SLUGS[i][0], HINDI_TO_ASCII_SLUGS[i][1]);
+    }
+    const ascii = s
+      .replace(/[^A-Za-z0-9_-]+/g, '_')
       .replace(/_+/g, '_')
       .replace(/^_+|_+$/g, '')
-      .slice(0, 72);
-    if (!cleaned) return 'MeriTaiyari_Document.pdf';
-    return /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
+      .slice(0, 56);
+    const stem = (ascii && ascii !== 'MeriTaiyari')
+      ? (ascii.startsWith('MeriTaiyari') ? ascii : `MeriTaiyari_${ascii}`)
+      : `MeriTaiyari_Notes_${Date.now().toString().slice(-5)}`;
+    return `${stem}.pdf`;
   }
 
   function dataUrlToUint8Array(dataUrl) {
@@ -100,7 +132,7 @@
       pushStr(
         `${pageObjId} 0 obj\n` +
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PT_W.toFixed(2)} ${PT_H.toFixed(2)}] ` +
-        `/Resources << /XObject << /Im0 ${imageObjId} 0 R >> >> ` +
+        `/Resources << /ProcSet [ /PDF /ImageC ] /XObject << /Im0 ${imageObjId} 0 R >> >> ` +
         `/Contents ${contentObjId} 0 R >>\nendobj\n`
       );
 
@@ -120,7 +152,15 @@
       pushStr('\nendstream\nendobj\n');
     }
 
-    const totalObjs = 2 + numPages * 3 + 1;
+    const infoObjId = 3 + numPages * 3;
+    offsets[infoObjId] = byteLen;
+    pushStr(
+      `${infoObjId} 0 obj\n` +
+      `<< /Title (Meri Taiyari PDF Document) /Creator (Meri Taiyari) /Producer (Meri Taiyari PDF Engine) >>\n` +
+      `endobj\n`
+    );
+
+    const totalObjs = infoObjId + 1;
     const xrefStart = byteLen;
     pushStr(`xref\n0 ${totalObjs}\n`);
     pushStr('0000000000 65535 f \n');
@@ -130,7 +170,7 @@
     }
 
     pushStr(
-      `trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\n` +
+      `trailer\n<< /Size ${totalObjs} /Root 1 0 R /Info ${infoObjId} 0 R >>\n` +
       `startxref\n${xrefStart}\n%%EOF\n`
     );
 
@@ -512,14 +552,19 @@
       ctx.stroke();
     }
 
+    let previewCanvas = null;
     function flushPage() {
       if (pageNum === 0) return;
       drawColumnDivider();
       drawFooter();
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       if (pageNum === 1) {
-        previewDataUrl = dataUrl;
+        previewCanvas = document.createElement('canvas');
+        previewCanvas.width = 238;
+        previewCanvas.height = 337;
+        const pCtx = previewCanvas.getContext('2d');
+        if (pCtx) pCtx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
       }
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       pages.push({
         width: PAGE_W,
         height: PAGE_H,
@@ -837,7 +882,7 @@
     }
 
     flushPage();
-    return { pages, previewDataUrl };
+    return { pages, previewCanvas };
   }
 
   function formatBytesLabel(bytes) {
@@ -854,26 +899,30 @@
       } catch (e) {}
       activeBlobUrl = null;
     }
+    if (typeof window.syncModalBodyLock === 'function') {
+      window.syncModalBodyLock();
+    }
   }
 
-  function triggerNativeShareOrDownload(pdfFile, docTitle, blobUrl, safeFileName, statusEl) {
+  function triggerNativeShareOrDownload(pdfFile, blobUrl, safeFileName, statusEl) {
+    // CRITICAL iOS WebKit fix: pass ONLY { files: [pdfFile] } (no `title` or `text`)
+    // and ensure `pdfFile` has a pure ASCII .pdf filename + type 'application/pdf'
+    // so iOS UIActivityViewController strictly maps it to UTTypePDF (com.adobe.pdf).
+    const sharePayload = { files: [pdfFile] };
     const canShareFiles =
       typeof navigator !== 'undefined' &&
       typeof navigator.share === 'function' &&
-      (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [pdfFile] }));
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare(sharePayload);
 
     if (canShareFiles) {
-      navigator.share({
-        files: [pdfFile],
-        title: docTitle || safeFileName
-      }).then(() => {
+      navigator.share(sharePayload).then(() => {
         if (statusEl) {
-          statusEl.textContent = '✅ PDF सेव / शेयर हो गया!';
+          statusEl.textContent = `✅ ${safeFileName} सेव / शेयर हो गया!`;
           statusEl.style.color = '#15803d';
         }
       }).catch((err) => {
         if (err && err.name === 'AbortError') return;
-        // Fallback: trigger direct anchor download
         const a = document.getElementById('mt-ios-pdf-direct-link');
         if (a) a.click();
       });
@@ -887,7 +936,7 @@
     }
   }
 
-  function showIosPdfReadyModal({ pdfBlob, pdfFile, blobUrl, safeFileName, docTitle, pageCount, previewDataUrl }) {
+  function showIosPdfReadyModal({ pdfBlob, pdfFile, blobUrl, safeFileName, docTitle, pageCount, previewCanvas }) {
     closeIosPdfModal();
     activeBlobUrl = blobUrl;
 
@@ -903,33 +952,31 @@
       <div class="mt-ios-pdf-sheet">
         <div class="mt-ios-pdf-sheet-head">
           <div class="mt-ios-pdf-sheet-title-wrap">
-            <span class="mt-ios-pdf-badge">📄 PDF तैयार है</span>
+            <span class="mt-ios-pdf-badge">📄 PDF डॉक्यूमेंट तैयार (.pdf)</span>
             <h3 class="mt-ios-pdf-title"></h3>
-            <div class="mt-ios-pdf-meta">${pageCount} पृष्ठ • ${sizeLabel} • A4 2-कॉलम</div>
+            <div class="mt-ios-pdf-meta">${pageCount} पृष्ठ • ${sizeLabel} • ${safeFileName}</div>
           </div>
           <button type="button" class="mt-ios-pdf-close" id="mt-ios-pdf-close-btn" aria-label="बंद करें">✕</button>
         </div>
 
-        ${previewDataUrl ? `
-        <div class="mt-ios-pdf-preview-wrap">
-          <img src="${previewDataUrl}" alt="PDF पृष्ठ 1 प्रीव्यू" class="mt-ios-pdf-preview-img" />
-        </div>` : ''}
+        <div class="mt-ios-pdf-preview-wrap" id="mt-ios-pdf-preview-host" aria-hidden="true"></div>
 
         <p class="mt-ios-pdf-hint" id="mt-ios-pdf-status">
-          नीचे <strong>PDF सेव / शेयर करें</strong> दबाएँ और <strong>Save to Files</strong> चुनकर iPhone में PDF सेव करें।
+          नीचे <strong>PDF सेव करें (Save to Files)</strong> दबाएँ — iPhone शेयर शीट में <strong>Save to Files</strong> चुनकर सीधे <strong>.pdf</strong> फ़ाइल सेव करें।
         </p>
 
         <div class="mt-ios-pdf-actions">
           <button type="button" class="mt-ios-pdf-btn-primary" id="mt-ios-pdf-share-btn">
-            📥 PDF सेव / शेयर करें (Save to Files)
+            📥 PDF सेव करें (Save to Files)
           </button>
           <a
             href="${blobUrl}"
             download="${safeFileName}"
+            type="application/pdf"
             class="mt-ios-pdf-btn-secondary"
             id="mt-ios-pdf-direct-link"
           >
-            ⬇️ सीधे PDF डाउनलोड करें
+            ⬇️ सीधे .PDF डाउनलोड करें
           </a>
         </div>
       </div>
@@ -938,7 +985,19 @@
     const titleEl = modal.querySelector('.mt-ios-pdf-title');
     if (titleEl) titleEl.textContent = docTitle || safeFileName;
 
+    // Mount non-interactive canvas preview (never an <img>, so iOS never offers "Save Image"!)
+    const previewHost = modal.querySelector('#mt-ios-pdf-preview-host');
+    if (previewHost && previewCanvas) {
+      previewCanvas.className = 'mt-ios-pdf-preview-img';
+      previewHost.appendChild(previewCanvas);
+    } else if (previewHost) {
+      previewHost.style.display = 'none';
+    }
+
     document.body.appendChild(modal);
+    if (typeof window.syncModalBodyLock === 'function') {
+      window.syncModalBodyLock();
+    }
 
     const statusEl = modal.querySelector('#mt-ios-pdf-status');
     const closeBtn = modal.querySelector('#mt-ios-pdf-close-btn');
@@ -952,7 +1011,7 @@
     });
     if (shareBtn) {
       shareBtn.addEventListener('click', () => {
-        triggerNativeShareOrDownload(pdfFile, docTitle, blobUrl, safeFileName, statusEl);
+        triggerNativeShareOrDownload(pdfFile, blobUrl, safeFileName, statusEl);
       });
     }
 
@@ -961,19 +1020,17 @@
 
   function generateAndPresentIosPdf(cleanHtml, fileName) {
     const safeFileName = sanitizePdfFileName(fileName);
-    const model = parseCleanHtmlToModel(cleanHtml, safeFileName.replace(/\.pdf$/i, ''));
-    const { pages, previewDataUrl } = renderModelToJpegPages(model);
+    const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
+    const { pages, previewCanvas } = renderModelToJpegPages(model);
     if (!pages.length) {
       throw new Error('PDF पृष्ठ तैयार नहीं हो सके।');
     }
 
     const pdfBlob = buildPdfBlobFromJpegs(pages);
-    let pdfFile;
-    try {
-      pdfFile = new File([pdfBlob], safeFileName, { type: 'application/pdf' });
-    } catch (e) {
-      pdfFile = pdfBlob;
-    }
+    const pdfFile = new File([pdfBlob], safeFileName, {
+      type: 'application/pdf',
+      lastModified: Date.now()
+    });
     const blobUrl = URL.createObjectURL(pdfBlob);
 
     const statusEl = showIosPdfReadyModal({
@@ -983,36 +1040,33 @@
       safeFileName,
       docTitle: model.title,
       pageCount: pages.length,
-      previewDataUrl
+      previewCanvas
     });
 
-    // Immediately invoke native iOS Share Sheet inside the same user tap gesture!
-    // If iOS accepts it -> native "Save to Files" sheet pops up in 1 tap.
-    // If transient gesture expired on a huge chapter -> modal is already open for 1-tap save.
+    // Immediately invoke native iOS Share Sheet inside the same tap gesture with ONLY { files: [pdfFile] }
+    const sharePayload = { files: [pdfFile] };
     const canShareFiles =
       typeof navigator !== 'undefined' &&
       typeof navigator.share === 'function' &&
-      (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [pdfFile] }));
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare(sharePayload);
 
     if (canShareFiles) {
       try {
-        navigator.share({
-          files: [pdfFile],
-          title: model.title || safeFileName
-        }).then(() => {
+        navigator.share(sharePayload).then(() => {
           if (statusEl) {
-            statusEl.textContent = '✅ PDF सेव / शेयर हो गया!';
+            statusEl.textContent = `✅ ${safeFileName} सेव / शेयर हो गया!`;
             statusEl.style.color = '#15803d';
           }
         }).catch(() => {
-          // Keep modal visible so user can tap the primary button cleanly
+          // Keep modal visible for clean 1-tap Save to Files
         });
       } catch (e) {
         // Keep modal visible
       }
     }
 
-    return { pageCount: pages.length, sizeBytes: pdfBlob.size };
+    return { pageCount: pages.length, sizeBytes: pdfBlob.size, fileName: safeFileName };
   }
 
   window.MTIosPdf = {

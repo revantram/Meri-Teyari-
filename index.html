@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.0.6">
+  <link rel="stylesheet" href="./app.css?v=7.1.0">
 </head>
 <body class="auth-checking">
   
@@ -1029,6 +1029,18 @@
         <div class="dash-launch-arrow">➔</div>
       </div>
 
+      <!-- 4.4 iOS / iPhone यूज़र के लिए ऐप लिंक जनरेटर व शेयर -->
+      <div class="dashboard-launch-card glass-panel" data-action="open-ios-share-modal" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(37, 99, 235, 0.08)); border-color: rgba(37, 99, 235, 0.28); margin-bottom: 12px;">
+        <div class="dash-launch-left">
+          <div class="dash-launch-icon" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(37, 99, 235, 0.16); font-size: 20px;">📲</div>
+          <div>
+            <div class="dash-launch-title" style="font-weight: 800; font-size: 14px; color: var(--text-main);">iOS ऐप लिंक जनरेट व शेयर करें</div>
+            <div class="dash-launch-sub" style="font-size: 11.5px; color: var(--text-muted);">iPhone / iPad यूज़र के लिए सीधा ऐप लिंक बनाएं व भेजें</div>
+          </div>
+        </div>
+        <div class="dash-launch-arrow">➔</div>
+      </div>
+
       <!-- 4.5 होम स्क्रीन पर इंस्टॉल (iPhone Safari / Android / Desktop PWA) -->
       <div id="mt-pwa-install-slot"></div>
 
@@ -1039,7 +1051,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v6.9.8</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v7.1.0</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1692,6 +1704,64 @@
     </div>
   </div>
 
+  <!-- Modal: In-App iOS App Link Generator & Share -->
+  <div class="modal-overlay" id="modal-ios-share-link">
+    <div class="modal-sheet mt-ios-share-sheet" style="max-width: 450px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #1d4ed8, #0284c7); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">📲</div>
+          <div style="min-width: 0;">
+            <h3 class="modal-title" style="margin: 0; font-size: 16px;">iOS ऐप लिंक जनरेट व शेयर</h3>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">iPhone / iPad यूज़र के लिए सीधा PWA ऐप लिंक</div>
+          </div>
+        </div>
+        <button type="button" class="settings-drawer-close-btn" data-action="close-ios-share-modal" aria-label="बंद करें">✕</button>
+      </div>
+
+      <div id="ios-share-source-chips" class="ios-share-source-chips"></div>
+
+      <div class="ios-share-link-box">
+        <div class="ios-share-link-head">
+          <span class="ios-share-link-badge" id="ios-share-link-badge">✅ तैयार iOS लिंक</span>
+          <button type="button" class="ios-share-regen-btn" data-action="regenerate-ios-share-link">🔄 लिंक जनरेट करें</button>
+        </div>
+        <input
+          type="url"
+          id="ios-share-link-input"
+          class="ios-share-link-input"
+          readonly
+          aria-label="जनरेट किया गया iOS ऐप लिंक"
+          spellcheck="false"
+        />
+        <div class="ios-share-link-tools">
+          <button type="button" class="ios-share-tool-link" id="ios-share-edit-toggle" data-action="toggle-custom-ios-link">✏️ कस्टम लिंक संपादित करें</button>
+          <button type="button" class="ios-share-tool-link" id="ios-share-reset-btn" data-action="reset-ios-share-link" style="display: none;">↩️ डिफ़ॉल्ट लिंक</button>
+        </div>
+      </div>
+
+      <div class="ios-share-actions-stack">
+        <button type="button" class="btn btn-primary btn-full ios-share-action-btn" data-action="copy-ios-share-link">
+          📋 लिंक कॉपी करें (Copy Link)
+        </button>
+        <button type="button" class="btn btn-full ios-share-wa-btn" data-action="whatsapp-ios-share-link">
+          💬 WhatsApp पर iOS यूज़र को भेजें
+        </button>
+        <button type="button" class="btn btn-secondary btn-full ios-share-action-btn" data-action="native-share-ios-link">
+          📤 अन्य ऐप से शेयर करें (Share Sheet)
+        </button>
+      </div>
+
+      <div class="ios-share-guide-card">
+        <div class="ios-share-guide-title">📱 iPhone यूज़र ऐप कैसे इंस्टॉल करेंगे:</div>
+        <div class="ios-share-guide-steps">
+          <div>1. यह लिंक <strong>Safari</strong> ब्राउज़र में खोलें।</div>
+          <div>2. नीचे <strong>Share (⬆️)</strong> बटन दबाएँ → <strong>Add to Home Screen</strong> चुनें।</div>
+          <div>3. <strong>Add</strong> दबाते ही iPhone में पूरा ऐप आइकन के साथ इंस्टॉल हो जाएगा।</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
     <!-- React Cloud, Google Workspace & Gemini AI Overlay Root -->
   <div id="mt-cloud-root"></div>
   <script type="module" src="/src/main.tsx"></script>
@@ -1707,10 +1777,10 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.0.6"></script>
+  <script src="./initial_data.js?v=7.1.0"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.0.6"></script>
-  <script src="./ios_pdf_engine.js?v=7.0.6"></script>
-  <script src="./app.js?v=7.0.6"></script>
+  <script src="./notes_module.js?v=7.1.0"></script>
+  <script src="./ios_pdf_engine.js?v=7.1.0"></script>
+  <script src="./app.js?v=7.1.0"></script>
 </body>
 </html>
