@@ -7,10 +7,10 @@ android {
     namespace 'com.meritaiyari.app'
     compileSdk 34
 
-    def rawVersionCode = (project.findProperty("APP_VERSION_CODE") ?: System.getenv("APP_VERSION_CODE") ?: "71000").toString().trim()
-    def resolvedVersionCode = rawVersionCode.isInteger() ? rawVersionCode.toInteger() : 71000
-    def rawVersionName = (project.findProperty("APP_VERSION_NAME") ?: System.getenv("APP_VERSION_NAME") ?: "7.1.0").toString().trim()
-    def resolvedVersionName = rawVersionName.replaceFirst("(?i)^v", "") ?: "7.1.0"
+    def rawVersionCode = (project.findProperty("APP_VERSION_CODE") ?: System.getenv("APP_VERSION_CODE") ?: "71300").toString().trim()
+    def resolvedVersionCode = rawVersionCode.isInteger() ? rawVersionCode.toInteger() : 71300
+    def rawVersionName = (project.findProperty("APP_VERSION_NAME") ?: System.getenv("APP_VERSION_NAME") ?: "7.1.3").toString().trim()
+    def resolvedVersionName = rawVersionName.replaceFirst("(?i)^v", "") ?: "7.1.3"
 
     defaultConfig {
         // Permanent fixed applicationId (NEVER change so Android & Play Protect recognize seamless updates)

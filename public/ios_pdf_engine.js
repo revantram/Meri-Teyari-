@@ -9,8 +9,9 @@
 (function () {
   'use strict';
 
-  const PAGE_W = 1190; // Exact A4 portrait (210mm @ 144 DPI)
-  const PAGE_H = 1684; // Exact A4 portrait (297mm @ 144 DPI)
+  const PAGE_W = 1190; // Logical A4 layout width (144 DPI coordinate space)
+  const PAGE_H = 1684; // Logical A4 layout height (144 DPI coordinate space)
+  const DEFAULT_SCALE = 1.5; // 1.5x supersampled (1785x2526 = 216 DPI, fast & crisp on iOS)
   const PT_W = 595.28; // A4 width in PDF points
   const PT_H = 841.89; // A4 height in PDF points
   const PAD_X = 44;
@@ -19,7 +20,7 @@
   const COL_GAP = 24;
   const CONTENT_W = PAGE_W - PAD_X * 2;
   const COL_W = Math.floor((CONTENT_W - COL_GAP) / 2);
-  const MAX_PAGES = 65;
+  const MAX_PAGES = 100;
 
   const FONT_FAMILY = "-apple-system, 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hind', sans-serif";
 
@@ -69,8 +70,11 @@
   }
 
   function dataUrlToUint8Array(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== 'string') return new Uint8Array(0);
     const commaIdx = dataUrl.indexOf(',');
-    const b64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+    if (commaIdx < 0) return new Uint8Array(0);
+    const b64 = dataUrl.slice(commaIdx + 1);
+    if (!b64) return new Uint8Array(0);
     const binStr = atob(b64);
     const len = binStr.length;
     const bytes = new Uint8Array(len);
@@ -85,7 +89,7 @@
     const enc = new TextEncoder();
     const parts = [];
     let byteLen = 0;
-    const offsets = [0]; // index 0 unused (object 0 is free head)
+    const offsets = [0];
 
     function pushBytes(u8) {
       parts.push(u8);
@@ -95,27 +99,18 @@
       pushBytes(enc.encode(str));
     }
 
-    // PDF Header + binary marker bytes
     pushStr('%PDF-1.4\n');
     pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
 
     const numPages = pages.length;
-    // Object numbering:
-    // 1 = Catalog, 2 = Pages
-    // For page i (0..numPages-1):
-    //   pageObjId    = 3 + i * 3
-    //   contentObjId = 4 + i * 3
-    //   imageObjId   = 5 + i * 3
     const kidsRefs = [];
     for (let i = 0; i < numPages; i++) {
       kidsRefs.push(`${3 + i * 3} 0 R`);
     }
 
-    // 1: Catalog
     offsets[1] = byteLen;
     pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-    // 2: Pages
     offsets[2] = byteLen;
     pushStr(`2 0 obj\n<< /Type /Pages /Kids [ ${kidsRefs.join(' ')} ] /Count ${numPages} >>\nendobj\n`);
 
@@ -181,8 +176,8 @@
     return String(str || '').replace(/\s+/g, ' ').trim();
   }
 
-  // Extract inline styled text runs (preserving <strong>/<b>) from a DOM node
-  function extractInlineRuns(node, inheritedBold) {
+  // Extract inline styled text runs (preserving <strong>/<b>, skipping explicit marker spans)
+  function extractInlineRuns(node, inheritedBold, skipMarkerSpans) {
     const runs = [];
     function walk(n, isBold) {
       if (!n) return;
@@ -199,15 +194,18 @@
         runs.push({ text: '\n', bold: false, isBreak: true });
         return;
       }
-      if (tag === 'SCRIPT' || tag === 'STYLE') return;
-      const nextBold = isBold || tag === 'STRONG' || tag === 'B' || n.classList.contains('mt-notes-strong') || n.classList.contains('note-label');
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG') return;
+      if (skipMarkerSpans && n.classList && (n.classList.contains('mt-doc-bullet') || n.classList.contains('mt-doc-ol-num'))) {
+        return;
+      }
+      const nextBold = isBold || tag === 'STRONG' || tag === 'B' ||
+        (n.classList && (n.classList.contains('mt-notes-strong') || n.classList.contains('note-label') || n.classList.contains('pdf-stmt-key') || n.classList.contains('pdf-ar-label') || n.classList.contains('pdf-match-idx') || n.classList.contains('si-subcat-key')));
       for (let i = 0; i < n.childNodes.length; i++) {
         walk(n.childNodes[i], nextBold);
       }
     }
     walk(node, Boolean(inheritedBold));
 
-    // Trim leading/trailing whitespace across the whole run array
     while (runs.length && !runs[0].isBreak && !runs[0].text.trim()) runs.shift();
     if (runs.length && !runs[0].isBreak) runs[0].text = runs[0].text.replace(/^\s+/, '');
     while (runs.length && !runs[runs.length - 1].isBreak && !runs[runs.length - 1].text.trim()) runs.pop();
@@ -215,6 +213,95 @@
       runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/\s+$/, '');
     }
     return runs;
+  }
+
+  function parseTableElement(tbl) {
+    const rows = [];
+    tbl.querySelectorAll('tr').forEach((tr) => {
+      const cells = [];
+      let isHeader = false;
+      tr.querySelectorAll('th, td').forEach((cell) => {
+        if (cell.tagName.toUpperCase() === 'TH') isHeader = true;
+        cells.push(cleanText(cell.textContent));
+      });
+      if (cells.length > 0 && cells.some(Boolean)) {
+        rows.push({ isHeader, cells });
+      }
+    });
+    return rows;
+  }
+
+  function parseMcqQuestionEl(qEl) {
+    if (!qEl) {
+      return { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [] };
+    }
+
+    const stmtList = qEl.querySelector('.pdf-stmt-list');
+    const arBox = qEl.querySelector('.pdf-ar-box');
+    const matchWrap = qEl.querySelector('.pdf-match-wrap');
+    const cueEl = qEl.querySelector('.pdf-stmt-cue');
+
+    if (!stmtList && !arBox && !matchWrap && !cueEl) {
+      return {
+        introRuns: extractInlineRuns(qEl, true),
+        stmtRows: [],
+        matchRows: [],
+        cueRuns: []
+      };
+    }
+
+    // Collect intro runs (child nodes before structured block)
+    const introRuns = [];
+    for (let i = 0; i < qEl.childNodes.length; i++) {
+      const child = qEl.childNodes[i];
+      if (child.nodeType === 1 && child.classList && (
+        child.classList.contains('pdf-stmt-list') ||
+        child.classList.contains('pdf-ar-box') ||
+        child.classList.contains('pdf-match-wrap') ||
+        child.classList.contains('pdf-stmt-cue')
+      )) {
+        continue;
+      }
+      const partRuns = extractInlineRuns(child, true);
+      partRuns.forEach((r) => introRuns.push(r));
+    }
+
+    const stmtRows = [];
+    if (stmtList) {
+      stmtList.querySelectorAll('.pdf-stmt-row').forEach((row) => {
+        const numEl = row.querySelector('.pdf-stmt-num');
+        const bodyEl = row.querySelector('.pdf-stmt-body');
+        const numText = numEl ? cleanText(numEl.textContent) : '';
+        const bodyRuns = bodyEl ? extractInlineRuns(bodyEl, false) : extractInlineRuns(row, false);
+        if (numText || bodyRuns.length) {
+          stmtRows.push({ label: numText, runs: bodyRuns });
+        }
+      });
+    } else if (arBox) {
+      arBox.querySelectorAll('.pdf-ar-row').forEach((row) => {
+        const lblEl = row.querySelector('.pdf-ar-label');
+        const lblText = lblEl ? cleanText(lblEl.textContent) : '';
+        const runs = [];
+        for (let i = 0; i < row.childNodes.length; i++) {
+          const ch = row.childNodes[i];
+          if (ch.nodeType === 1 && ch.classList && ch.classList.contains('pdf-ar-label')) continue;
+          extractInlineRuns(ch, false).forEach((r) => runs.push(r));
+        }
+        if (lblText || runs.length) {
+          stmtRows.push({ label: lblText, runs });
+        }
+      });
+    }
+
+    let matchRows = [];
+    if (matchWrap) {
+      const tbl = matchWrap.querySelector('table');
+      if (tbl) matchRows = parseTableElement(tbl);
+    }
+
+    const cueRuns = cueEl ? extractInlineRuns(cueEl, true) : [];
+
+    return { introRuns, stmtRows, matchRows, cueRuns };
   }
 
   // Parse clean HTML from Notes, Special Info, or MCQ Quiz into structured blocks
@@ -258,7 +345,7 @@
     if (questionCards.length > 0) {
       questionCards.forEach((card) => {
         const qEl = card.querySelector('.q-text');
-        const qRuns = qEl ? extractInlineRuns(qEl, true) : [];
+        const qParsed = parseMcqQuestionEl(qEl);
         const options = [];
         card.querySelectorAll('.option-line').forEach((optEl) => {
           const text = cleanText(optEl.textContent);
@@ -271,8 +358,8 @@
         });
         const noteEl = card.querySelector('.note-box');
         const noteRuns = noteEl ? extractInlineRuns(noteEl, false) : [];
-        if (qRuns.length || options.length) {
-          blocks.push({ type: 'mcq', qRuns, options, noteRuns });
+        if (qParsed.introRuns.length || qParsed.stmtRows.length || qParsed.matchRows.length || options.length) {
+          blocks.push({ type: 'mcq', qParsed, options, noteRuns });
         }
       });
       return { kind: 'mcq', brand, subBadge, title, meta, footerText, blocks };
@@ -280,56 +367,75 @@
 
     // CASE 2: Notes Chapter OR Special Info Document
     const bodyRoot = doc.querySelector('.notes-pdf-body, .si-pdf-body') || doc.body;
-    const HEADING_SELECTOR = 'h1, h2, h3, h4, .mt-notes-sec-box, .mt-notes-sub-box, .mt-notes-ch-banner, .si-heading-box, .si-l1-heading, .si-l2-heading, .si-major-banner, .mt-doc-h1, .mt-doc-h2, .mt-doc-h3';
+    const HEADING_SELECTOR = 'h1, h2, h3, h4, .mt-notes-sec-box, .mt-notes-sub-box, .mt-notes-ch-banner, .si-heading-box, .si-l1-heading, .si-l2-heading, .si-l2-subheading, .si-section-heading, .si-major-banner, .mt-doc-h1, .mt-doc-h2, .mt-doc-h3';
 
     function pushElementBlocks(el) {
       if (!el || el.nodeType !== 1) return;
       const tag = (el.tagName || '').toUpperCase();
-      if (tag === 'SCRIPT' || tag === 'STYLE') return;
-      if (el.classList.contains('pdf-header') || el.classList.contains('pdf-footer') || el.classList.contains('mt-notes-toc')) {
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG') return;
+      if (el.classList.contains('pdf-header') || el.classList.contains('pdf-footer') || el.classList.contains('mt-notes-toc') || el.classList.contains('si-divider')) {
         return;
       }
 
       if (tag === 'TABLE') {
-        const rows = [];
-        el.querySelectorAll('tr').forEach((tr) => {
-          const cells = [];
-          let isHeader = false;
-          tr.querySelectorAll('th, td').forEach((cell) => {
-            if (cell.tagName.toUpperCase() === 'TH') isHeader = true;
-            cells.push(cleanText(cell.textContent));
-          });
-          if (cells.length > 0 && cells.some(Boolean)) {
-            rows.push({ isHeader, cells });
-          }
-        });
+        const rows = parseTableElement(el);
         if (rows.length > 0) blocks.push({ type: 'table', rows });
         return;
       }
 
-      if (el.classList.contains('mt-notes-table-wrap') || el.classList.contains('si-table-wrap')) {
+      if (el.classList.contains('mt-notes-table-wrap') || el.classList.contains('si-table-wrap') || el.classList.contains('si-table-card') || el.classList.contains('si-table-scroll')) {
         const tbl = el.querySelector('table');
         if (tbl) pushElementBlocks(tbl);
+        return;
+      }
+
+      if (el.classList.contains('si-point')) {
+        const lblEl = el.querySelector('.si-point-label');
+        const bodyEl = el.querySelector('.si-point-body');
+        const runs = [];
+        if (lblEl && cleanText(lblEl.textContent)) {
+          runs.push({ text: cleanText(lblEl.textContent) + ': ', bold: true });
+        }
+        if (bodyEl) {
+          extractInlineRuns(bodyEl, false).forEach((r) => runs.push(r));
+        } else if (!lblEl) {
+          extractInlineRuns(el, false).forEach((r) => runs.push(r));
+        }
+        if (runs.length) blocks.push({ type: 'bullet', marker: '•', depth: 0, runs });
+        return;
+      }
+
+      if (el.classList.contains('si-subcat-item')) {
+        const runs = extractInlineRuns(el, false);
+        if (runs.length) blocks.push({ type: 'bullet', marker: '•', depth: 0, runs });
+        return;
+      }
+
+      if (el.classList.contains('si-subcat-title') || el.classList.contains('si-subcat-sublabel')) {
+        const text = cleanText(el.textContent);
+        if (text) blocks.push({ type: 'heading3', text });
         return;
       }
 
       if (el.matches && el.matches(HEADING_SELECTOR)) {
         const text = cleanText(el.textContent);
         if (!text) return;
+        if (el.classList.contains('mt-doc-h3') || tag === 'H4') {
+          blocks.push({ type: 'heading3', text });
+          return;
+        }
         const isMajor =
           tag === 'H1' ||
-          tag === 'H2' ||
+          el.classList.contains('mt-doc-h1') ||
           el.classList.contains('mt-notes-sec-box') ||
           el.classList.contains('si-heading-box') ||
           el.classList.contains('si-l1-heading') ||
-          el.classList.contains('si-major-banner') ||
-          el.classList.contains('mt-doc-h1') ||
-          el.classList.contains('mt-doc-h2');
+          el.classList.contains('si-major-banner');
         blocks.push({ type: isMajor ? 'heading1' : 'heading2', text });
         return;
       }
 
-      if (el.classList.contains('mt-notes-callout') || el.classList.contains('si-callout') || el.classList.contains('mt-doc-callout')) {
+      if (el.classList.contains('mt-notes-callout') || el.classList.contains('si-callout') || el.classList.contains('mt-doc-callout') || el.classList.contains('mt-doc-note-box')) {
         const runs = extractInlineRuns(el, false);
         if (runs.length) blocks.push({ type: 'callout', runs });
         return;
@@ -341,11 +447,15 @@
         for (let i = 0; i < el.children.length; i++) {
           const li = el.children[i];
           if (li.tagName.toUpperCase() !== 'LI') continue;
-          const runs = extractInlineRuns(li, false);
+          const olNumEl = li.querySelector('.mt-doc-ol-num');
+          const explicitMarker = olNumEl ? cleanText(olNumEl.textContent) : '';
+          const depth = li.classList.contains('mt-doc-depth-2') ? 2 : (li.classList.contains('mt-doc-depth-1') ? 1 : 0);
+          const runs = extractInlineRuns(li, false, true);
           if (runs.length) {
             blocks.push({
               type: 'bullet',
-              marker: isOrdered ? `${idx}.` : '•',
+              marker: isOrdered ? (explicitMarker || `${idx}.`) : '•',
+              depth,
               runs
             });
             idx++;
@@ -355,12 +465,11 @@
       }
 
       if (tag === 'P' || tag === 'LI' || el.classList.contains('mt-doc-para') || el.classList.contains('mt-notes-kv')) {
-        const runs = extractInlineRuns(el, false);
+        const runs = extractInlineRuns(el, false, true);
         if (runs.length) blocks.push({ type: 'para', runs });
         return;
       }
 
-      // Container div/section/article: recurse into children if it has block children
       let hasBlockChild = false;
       for (let i = 0; i < el.children.length; i++) {
         const cTag = (el.children[i].tagName || '').toUpperCase();
@@ -374,7 +483,7 @@
           pushElementBlocks(el.children[i]);
         }
       } else {
-        const runs = extractInlineRuns(el, false);
+        const runs = extractInlineRuns(el, false, true);
         if (runs.length) blocks.push({ type: 'para', runs });
       }
     }
@@ -392,7 +501,6 @@
     return { kind: 'notes', brand, subBadge, title, meta, footerText, blocks };
   }
 
-  // Round-rect helper compatible with all iOS Safari versions (including iOS 14-15 without ctx.roundRect)
   function drawRoundRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -408,7 +516,6 @@
     ctx.closePath();
   }
 
-  // Measure & wrap inline styled runs into lines of segments: [{ text, bold, width }]
   function wrapStyledRuns(ctx, runs, maxWidth, fontSize) {
     const lines = [];
     let currentLine = [];
@@ -419,7 +526,6 @@
     }
 
     function pushLine() {
-      // Trim trailing whitespace segment
       while (currentLine.length && !currentLine[currentLine.length - 1].text.trim()) {
         currentLine.pop();
       }
@@ -450,7 +556,6 @@
         }
 
         if (!isSpace && w > maxWidth) {
-          // Very long unspaced token (e.g. URL) — safe character split
           let chunk = '';
           for (let c = 0; c < tok.length; c++) {
             const nextChunk = chunk + tok[c];
@@ -484,9 +589,11 @@
     return wrapStyledRuns(ctx, [{ text: String(text || ''), bold: Boolean(bold) }], maxWidth, fontSize);
   }
 
+  // Alphabetic baseline drawing prevents iOS CoreText Devanagari upper-matra clipping
   function drawWrappedLines(ctx, lines, x, startY, fontSize, lineHeight, color, boldColor) {
     let y = startY;
-    ctx.textBaseline = 'top';
+    const baselineOffset = Math.round(fontSize * 0.86);
+    ctx.textBaseline = 'alphabetic';
     for (let i = 0; i < lines.length; i++) {
       const segs = lines[i];
       let cx = x;
@@ -494,7 +601,7 @@
         const seg = segs[s];
         ctx.font = `${seg.bold ? '700' : '400'} ${fontSize}px ${FONT_FAMILY}`;
         ctx.fillStyle = seg.bold ? (boldColor || color) : color;
-        ctx.fillText(seg.text, cx, y);
+        ctx.fillText(seg.text, cx, y + baselineOffset);
         cx += seg.width;
       }
       y += lineHeight;
@@ -502,23 +609,35 @@
     return y;
   }
 
-  // Render entire parsed model into an array of A4 JPEG page buffers
   function renderModelToJpegPages(model) {
+    let scale = DEFAULT_SCALE;
+    let outW = Math.round(PAGE_W * scale);
+    let outH = Math.round(PAGE_H * scale);
+
     const canvas = document.createElement('canvas');
-    canvas.width = PAGE_W;
-    canvas.height = PAGE_H;
+    canvas.width = outW;
+    canvas.height = outH;
     const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     const pages = [];
-    let previewDataUrl = '';
     let pageNum = 0;
     let col = 0;
     let colTopY = PAD_TOP;
     let y = PAD_TOP;
+    let maxCol0Y = PAD_TOP;
+    let maxCol1Y = PAD_TOP;
     const maxY = PAGE_H - PAD_BOTTOM;
 
     function colX() {
       return PAD_X + col * (COL_W + COL_GAP);
+    }
+
+    function recordUsedY(curY) {
+      if (col === 0) maxCol0Y = Math.max(maxCol0Y, curY);
+      else maxCol1Y = Math.max(maxCol1Y, curY);
     }
 
     function drawFooter() {
@@ -530,46 +649,83 @@
       ctx.lineTo(PAGE_W - PAD_X, fy - 8);
       ctx.stroke();
 
-      ctx.textBaseline = 'top';
-      ctx.font = `600 13px ${FONT_FAMILY}`;
-      ctx.fillStyle = '#64748b';
-      ctx.fillText(model.footerText.slice(0, 72), PAD_X, fy);
+      ctx.textBaseline = 'alphabetic';
+      const baselineY = fy + 11;
 
       const pageLabel = `पृष्ठ ${pageNum}`;
+      ctx.font = `700 13px ${FONT_FAMILY}`;
       const lw = ctx.measureText(pageLabel).width;
       ctx.fillStyle = '#1e3a8a';
-      ctx.font = `700 13px ${FONT_FAMILY}`;
-      ctx.fillText(pageLabel, PAGE_W - PAD_X - lw, fy);
+      ctx.fillText(pageLabel, PAGE_W - PAD_X - lw, baselineY);
+
+      const maxFooterW = CONTENT_W - lw - 24;
+      ctx.font = `600 13px ${FONT_FAMILY}`;
+      ctx.fillStyle = '#64748b';
+      let fText = model.footerText || 'मेरी तैयारी • MCQ Prep';
+      while (fText.length > 10 && ctx.measureText(fText).width > maxFooterW) {
+        fText = fText.slice(0, -4) + '...';
+      }
+      ctx.fillText(fText, PAD_X, baselineY);
     }
 
     function drawColumnDivider() {
+      if (col === 0 && maxCol1Y <= colTopY) return;
       const divX = PAD_X + COL_W + Math.floor(COL_GAP / 2);
+      const divBottom = Math.min(maxY, Math.max(maxCol0Y, maxCol1Y));
+      if (divBottom <= colTopY + 20) return;
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(divX, colTopY);
-      ctx.lineTo(divX, maxY);
+      ctx.lineTo(divX, divBottom);
       ctx.stroke();
     }
 
     let previewCanvas = null;
+    function encodeCurrentCanvasToJpeg() {
+      let dataUrl = '';
+      try {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+      } catch (e) {
+        dataUrl = '';
+      }
+      if (!dataUrl || !dataUrl.startsWith('data:image/jpeg;base64,') || dataUrl.length < 256) {
+        // Fallback to 1x canvas if mobile GPU memory prevented 1.5x export
+        const fbCanvas = document.createElement('canvas');
+        fbCanvas.width = PAGE_W;
+        fbCanvas.height = PAGE_H;
+        const fbCtx = fbCanvas.getContext('2d', { alpha: false });
+        if (fbCtx) {
+          fbCtx.fillStyle = '#ffffff';
+          fbCtx.fillRect(0, 0, PAGE_W, PAGE_H);
+          fbCtx.drawImage(canvas, 0, 0, PAGE_W, PAGE_H);
+          dataUrl = fbCanvas.toDataURL('image/jpeg', 0.88);
+          return { width: PAGE_W, height: PAGE_H, jpegBytes: dataUrlToUint8Array(dataUrl) };
+        }
+      }
+      return { width: outW, height: outH, jpegBytes: dataUrlToUint8Array(dataUrl) };
+    }
+
     function flushPage() {
       if (pageNum === 0) return;
+      recordUsedY(y);
       drawColumnDivider();
       drawFooter();
       if (pageNum === 1) {
         previewCanvas = document.createElement('canvas');
-        previewCanvas.width = 238;
-        previewCanvas.height = 337;
+        previewCanvas.width = 476;
+        previewCanvas.height = 674;
         const pCtx = previewCanvas.getContext('2d');
-        if (pCtx) pCtx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        if (pCtx) {
+          pCtx.imageSmoothingEnabled = true;
+          pCtx.imageSmoothingQuality = 'high';
+          pCtx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
       }
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      pages.push({
-        width: PAGE_W,
-        height: PAGE_H,
-        jpegBytes: dataUrlToUint8Array(dataUrl)
-      });
+      const encoded = encodeCurrentCanvasToJpeg();
+      if (encoded && encoded.jpegBytes && encoded.jpegBytes.byteLength > 0) {
+        pages.push(encoded);
+      }
     }
 
     function startNewPage() {
@@ -578,12 +734,11 @@
       pageNum++;
       col = 0;
 
-      // Crisp pure white background
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, PAGE_W, PAGE_H);
 
       if (pageNum === 1) {
-        // Full-width Page 1 textbook header banner
         const bannerX = PAD_X;
         const bannerW = CONTENT_W;
         const titleLines = wrapPlainText(ctx, model.title, bannerW - 44, 24, true);
@@ -596,28 +751,29 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Top left brand pill
-        ctx.textBaseline = 'top';
+        ctx.textBaseline = 'alphabetic';
         ctx.font = `700 13.5px ${FONT_FAMILY}`;
         ctx.fillStyle = '#1d4ed8';
         const topLine = model.subBadge ? `${model.brand}  •  ${model.subBadge}` : model.brand;
-        ctx.fillText(topLine, bannerX + 20, PAD_TOP + 14);
+        ctx.fillText(topLine, bannerX + 20, PAD_TOP + 26);
 
-        // Main title
         drawWrappedLines(ctx, titleLines, bannerX + 20, PAD_TOP + 38, 24, 32, '#0f172a', '#0f172a');
 
-        // Meta line
         ctx.font = `500 13px ${FONT_FAMILY}`;
         ctx.fillStyle = '#475569';
-        ctx.fillText(model.meta, bannerX + 20, PAD_TOP + bannerH - 24);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(model.meta, bannerX + 20, PAD_TOP + bannerH - 12);
 
         colTopY = PAD_TOP + bannerH + 18;
       } else {
-        // Slim running header on Page 2+
-        ctx.textBaseline = 'top';
+        ctx.textBaseline = 'alphabetic';
         ctx.font = `700 13px ${FONT_FAMILY}`;
         ctx.fillStyle = '#1d4ed8';
-        ctx.fillText(model.title.slice(0, 70), PAD_X, PAD_TOP);
+        let runTitle = model.title || '';
+        while (runTitle.length > 10 && ctx.measureText(runTitle).width > CONTENT_W - 20) {
+          runTitle = runTitle.slice(0, -4) + '...';
+        }
+        ctx.fillText(runTitle, PAD_X, PAD_TOP + 13);
 
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 1;
@@ -630,17 +786,84 @@
       }
 
       y = colTopY;
+      maxCol0Y = colTopY;
+      maxCol1Y = colTopY;
       return true;
     }
 
     function ensureSpace(neededH) {
       if (y + neededH <= maxY) return true;
+      recordUsedY(y);
       if (col === 0) {
         col = 1;
         y = colTopY;
         return true;
       }
       return startNewPage();
+    }
+
+    function drawInlineTable(rows, startX, availW, rowStartY, fSize, lh) {
+      if (!rows || !rows.length) return rowStartY;
+      const numCols = Math.max(1, Math.min(6, rows.reduce((m, r) => Math.max(m, r.cells.length), 1)));
+      const cellW = Math.floor(availW / numCols);
+      const headerRow = rows[0] && rows[0].isHeader ? rows[0] : null;
+
+      function measureRow(row) {
+        let maxLines = 1;
+        const wrappedCells = [];
+        for (let c = 0; c < numCols; c++) {
+          const txt = (row.cells && row.cells[c]) ? row.cells[c] : '';
+          const wl = wrapPlainText(ctx, txt, cellW - 10, fSize, row.isHeader);
+          wrappedCells.push(wl);
+          if (wl.length > maxLines) maxLines = wl.length;
+        }
+        return { wrappedCells, height: maxLines * lh + 10 };
+      }
+
+      function renderRow(row, measured) {
+        const x = colX() + (startX - colX());
+        const h = measured.height;
+        ctx.fillStyle = row.isHeader ? '#eff6ff' : '#ffffff';
+        ctx.fillRect(x, y, cellW * numCols, h);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cellW * numCols, h);
+
+        for (let c = 0; c < numCols; c++) {
+          const cx = x + c * cellW;
+          if (c > 0) {
+            ctx.beginPath();
+            ctx.moveTo(cx, y);
+            ctx.lineTo(cx, y + h);
+            ctx.stroke();
+          }
+          drawWrappedLines(
+            ctx,
+            measured.wrappedCells[c],
+            cx + 5,
+            y + 5,
+            fSize,
+            lh,
+            row.isHeader ? '#1e3a8a' : '#1e293b',
+            '#0f172a'
+          );
+        }
+        y += h;
+      }
+
+      const headerMeasured = headerRow ? measureRow(headerRow) : null;
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        const row = rows[rIdx];
+        const m = (rIdx === 0 && headerMeasured) ? headerMeasured : measureRow(row);
+        if (y + m.height > maxY) {
+          if (!ensureSpace(m.height + (headerMeasured ? headerMeasured.height : 0))) break;
+          if (rIdx > 0 && headerRow && headerMeasured) {
+            renderRow(headerRow, headerMeasured);
+          }
+        }
+        renderRow(row, m);
+      }
+      return y;
     }
 
     startNewPage();
@@ -664,7 +887,7 @@
         const padV = isH1 ? 8 : 6;
         const lines = wrapPlainText(ctx, blk.text, COL_W - 22, fSize, true);
         const boxH = lines.length * lh + padV * 2;
-        const keepNext = 54;
+        const keepNext = 52;
         if (!ensureSpace(boxH + keepNext)) break;
 
         if (y > colTopY) y += isH1 ? 8 : 5;
@@ -672,13 +895,12 @@
 
         const pal = isH1
           ? HEADING_PALETTES[headingColorToggle++ % HEADING_PALETTES.length]
-          : { bg: '#f1f5f9', border: '#475569', text: '#1e293b' };
+          : { bg: '#eff6ff', border: '#2563eb', text: '#1e3a8a' };
 
         const x = colX();
         drawRoundRect(ctx, x, y, COL_W, boxH, 7);
         ctx.fillStyle = pal.bg;
         ctx.fill();
-        // Left accent stripe
         ctx.fillStyle = pal.border;
         ctx.fillRect(x, y + 3, 4.5, boxH - 6);
 
@@ -687,45 +909,75 @@
         continue;
       }
 
-      if (blk.type === 'callout') {
+      if (blk.type === 'heading3') {
         const fSize = 14.5;
-        const lh = 21.5;
+        const lh = 20;
+        const lines = wrapPlainText(ctx, blk.text, COL_W - 8, fSize, true);
+        const neededH = lines.length * lh + 26;
+        if (!ensureSpace(neededH)) break;
+        if (y > colTopY) y += 4;
+        const x = colX();
+        y = drawWrappedLines(ctx, lines, x, y, fSize, lh, '#1d4ed8', '#1d4ed8');
+        y += 4;
+        continue;
+      }
+
+      if (blk.type === 'callout') {
+        const fSize = 14.4;
+        const lh = 21;
         const lines = wrapStyledRuns(ctx, blk.runs, COL_W - 24, fSize);
         const boxH = lines.length * lh + 16;
-        if (!ensureSpace(Math.min(boxH, 160))) break;
+        const colCap = maxY - colTopY;
 
-        const x = colX();
-        drawRoundRect(ctx, x, y, COL_W, boxH, 7);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fill();
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(x, y + 3, 4, boxH - 6);
+        if (boxH <= colCap) {
+          if (!ensureSpace(boxH + 4)) break;
+          const x = colX();
+          drawRoundRect(ctx, x, y, COL_W, boxH, 7);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(x, y + 3, 4, boxH - 6);
 
-        drawWrappedLines(ctx, lines, x + 13, y + 8, fSize, lh, '#1e293b', '#0f172a');
-        y += boxH + 8;
+          drawWrappedLines(ctx, lines, x + 13, y + 8, fSize, lh, '#1e293b', '#0f172a');
+          y += boxH + 8;
+        } else {
+          // Very long note box: render line-by-line with left accent stripe across columns
+          for (let li = 0; li < lines.length; li++) {
+            if (!ensureSpace(lh + 4)) break;
+            const x = colX();
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x, y, COL_W, lh + 2);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(x, y, 4, lh + 2);
+            drawWrappedLines(ctx, [lines[li]], x + 12, y + 1, fSize, lh, '#1e293b', '#0f172a');
+            y += lh;
+          }
+          y += 8;
+        }
         continue;
       }
 
       if (blk.type === 'para' || blk.type === 'bullet') {
-        const fSize = 14.8;
+        const fSize = 14.6;
         const lh = 22;
         const isBullet = blk.type === 'bullet';
-        const indent = isBullet ? 18 : 0;
-        const lines = wrapStyledRuns(ctx, blk.runs, COL_W - indent - 4, fSize);
+        const depthIndent = isBullet ? (blk.depth === 2 ? 32 : (blk.depth === 1 ? 22 : 18)) : 0;
+        const markerXOffset = isBullet ? (depthIndent - 16) : 0;
+        const lines = wrapStyledRuns(ctx, blk.runs, COL_W - depthIndent - 4, fSize);
 
         for (let li = 0; li < lines.length; li++) {
           if (!ensureSpace(lh + 2)) break;
           const x = colX();
           if (isBullet && li === 0) {
-            ctx.textBaseline = 'top';
+            ctx.textBaseline = 'alphabetic';
             ctx.font = `800 ${fSize}px ${FONT_FAMILY}`;
             ctx.fillStyle = '#2563eb';
-            ctx.fillText(blk.marker || '•', x + 2, y);
+            ctx.fillText(blk.marker || '•', x + markerXOffset, y + Math.round(fSize * 0.86));
           }
-          drawWrappedLines(ctx, [lines[li]], x + indent, y, fSize, lh, '#1e293b', '#0f172a');
+          drawWrappedLines(ctx, [lines[li]], x + depthIndent, y, fSize, lh, '#1e293b', '#0f172a');
           y += lh;
         }
         y += isBullet ? 4 : 7;
@@ -736,80 +988,53 @@
         const rows = blk.rows || [];
         if (!rows.length) continue;
         const numCols = Math.max(1, Math.min(6, rows.reduce((m, r) => Math.max(m, r.cells.length), 1)));
-        const cellW = Math.floor(COL_W / numCols);
         const fSize = numCols >= 4 ? 12.2 : 13.4;
         const lh = numCols >= 4 ? 17.5 : 19;
-        const headerRow = rows[0] && rows[0].isHeader ? rows[0] : null;
-
-        function measureTableRow(row) {
-          let maxLines = 1;
-          const wrappedCells = [];
-          for (let c = 0; c < numCols; c++) {
-            const txt = (row.cells && row.cells[c]) ? row.cells[c] : '';
-            const wl = wrapPlainText(ctx, txt, cellW - 10, fSize, row.isHeader);
-            wrappedCells.push(wl);
-            if (wl.length > maxLines) maxLines = wl.length;
-          }
-          return { wrappedCells, height: maxLines * lh + 10 };
-        }
-
-        function drawTableRow(row, measured) {
-          const x = colX();
-          const h = measured.height;
-          ctx.fillStyle = row.isHeader ? '#eff6ff' : '#ffffff';
-          ctx.fillRect(x, y, cellW * numCols, h);
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x, y, cellW * numCols, h);
-
-          for (let c = 0; c < numCols; c++) {
-            const cx = x + c * cellW;
-            if (c > 0) {
-              ctx.beginPath();
-              ctx.moveTo(cx, y);
-              ctx.lineTo(cx, y + h);
-              ctx.stroke();
-            }
-            drawWrappedLines(
-              ctx,
-              measured.wrappedCells[c],
-              cx + 5,
-              y + 5,
-              fSize,
-              lh,
-              row.isHeader ? '#1e3a8a' : '#1e293b',
-              '#0f172a'
-            );
-          }
-          y += h;
-        }
-
-        const headerMeasured = headerRow ? measureTableRow(headerRow) : null;
-        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-          const row = rows[rIdx];
-          const m = (rIdx === 0 && headerMeasured) ? headerMeasured : measureTableRow(row);
-          if (y + m.height > maxY) {
-            if (!ensureSpace(m.height + (headerMeasured ? headerMeasured.height : 0))) break;
-            if (rIdx > 0 && headerRow && headerMeasured) {
-              drawTableRow(headerRow, headerMeasured);
-            }
-          }
-          drawTableRow(row, m);
-        }
+        drawInlineTable(rows, colX(), COL_W, y, fSize, lh);
         y += 9;
         continue;
       }
 
       if (blk.type === 'mcq') {
-        const qSize = 14.8;
+        const qSize = 14.6;
         const qLh = 21;
+        const stmtSize = 13.6;
+        const stmtLh = 19;
         const optSize = 13.8;
         const optLh = 19.5;
         const noteSize = 13;
         const noteLh = 18.5;
         const innerW = COL_W - 22;
 
-        const qLines = wrapStyledRuns(ctx, blk.qRuns, innerW, qSize);
+        const qParsed = blk.qParsed || { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [] };
+        const introLines = qParsed.introRuns && qParsed.introRuns.length
+          ? wrapStyledRuns(ctx, qParsed.introRuns, innerW, qSize)
+          : [];
+        const stmtLayouts = (qParsed.stmtRows || []).map((sr) => {
+          const lbl = sr.label ? `${sr.label} ` : '';
+          const combinedRuns = lbl ? [{ text: lbl, bold: true }, ...(sr.runs || [])] : (sr.runs || []);
+          return wrapStyledRuns(ctx, combinedRuns, innerW - 14, stmtSize);
+        });
+        const cueLines = qParsed.cueRuns && qParsed.cueRuns.length
+          ? wrapStyledRuns(ctx, qParsed.cueRuns, innerW, stmtSize)
+          : [];
+
+        // Pre-measure match table height if present
+        let matchH = 0;
+        const matchRows = qParsed.matchRows || [];
+        const matchLayouts = [];
+        if (matchRows.length > 0) {
+          const mCols = 2;
+          const mCellW = Math.floor(innerW / mCols);
+          matchRows.forEach((mr) => {
+            const c0 = wrapPlainText(ctx, (mr.cells && mr.cells[0]) || '', mCellW - 10, 12.5, mr.isHeader);
+            const c1 = wrapPlainText(ctx, (mr.cells && mr.cells[1]) || '', mCellW - 10, 12.5, mr.isHeader);
+            const rh = Math.max(c0.length, c1.length) * 17 + 8;
+            matchLayouts.push({ row: mr, c0, c1, height: rh, cellW: mCellW });
+            matchH += rh;
+          });
+        }
+
         const optLayouts = (blk.options || []).map((opt) => ({
           opt,
           lines: wrapPlainText(ctx, opt.isCorrect ? `${opt.text} ✓` : opt.text, innerW - 14, optSize, opt.isCorrect)
@@ -818,66 +1043,145 @@
           ? wrapStyledRuns(ctx, blk.noteRuns, innerW - 16, noteSize)
           : [];
 
-        let cardH = 14 + qLines.length * qLh + 6;
+        let cardH = 10;
+        if (introLines.length) cardH += introLines.length * qLh + 4;
+        if (stmtLayouts.length) {
+          let sBoxH = 10;
+          stmtLayouts.forEach((sl) => { sBoxH += sl.length * stmtLh + 4; });
+          cardH += sBoxH + 6;
+        }
+        if (matchH > 0) cardH += matchH + 6;
+        if (cueLines.length) cardH += cueLines.length * stmtLh + 5;
+        cardH += 4;
         optLayouts.forEach((ol) => {
           cardH += ol.lines.length * optLh + 6;
         });
         const noteBoxH = noteLines.length ? noteLines.length * noteLh + 12 : 0;
-        if (noteBoxH) cardH += noteBoxH + 8;
+        if (noteBoxH) cardH += noteBoxH + 6;
         cardH += 6;
 
-        // Keep entire MCQ card intact inside one column whenever possible
-        if (cardH <= maxY - colTopY) {
+        const colCap = maxY - colTopY;
+        const fitsWhole = cardH <= colCap;
+        if (fitsWhole) {
           if (!ensureSpace(cardH + 4)) break;
         } else {
-          if (!ensureSpace(120)) break;
+          if (!ensureSpace(Math.min(cardH, 240))) break;
         }
 
         const x = colX();
         const cardTopY = y;
-        const drawH = Math.min(cardH, maxY - cardTopY);
+        const boxDrawH = fitsWhole ? cardH : Math.min(cardH, maxY - cardTopY);
 
-        drawRoundRect(ctx, x, cardTopY, COL_W, drawH, 8);
+        drawRoundRect(ctx, x, cardTopY, COL_W, boxDrawH, 8);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Top subtle blue bar on left
         ctx.fillStyle = '#2563eb';
-        ctx.fillRect(x, cardTopY + 5, 3.5, Math.min(28, drawH - 10));
+        ctx.fillRect(x, cardTopY + 5, 3.5, Math.min(28, boxDrawH - 10));
 
         let cy = cardTopY + 10;
-        cy = drawWrappedLines(ctx, qLines, x + 12, cy, qSize, qLh, '#0f172a', '#0f172a');
-        cy += 5;
+        if (introLines.length) {
+          cy = drawWrappedLines(ctx, introLines, x + 12, cy, qSize, qLh, '#0f172a', '#0f172a');
+          cy += 4;
+        }
+
+        if (stmtLayouts.length) {
+          let sBoxH = 8;
+          stmtLayouts.forEach((sl) => { sBoxH += sl.length * stmtLh + 4; });
+          if (cy + sBoxH <= maxY - 4) {
+            drawRoundRect(ctx, x + 10, cy, innerW + 2, sBoxH, 5);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            let sy = cy + 5;
+            stmtLayouts.forEach((sl) => {
+              sy = drawWrappedLines(ctx, sl, x + 16, sy, stmtSize, stmtLh, '#1e293b', '#1d4ed8');
+              sy += 4;
+            });
+            cy += sBoxH + 6;
+          }
+        }
+
+        if (matchLayouts.length && cy + matchH <= maxY - 4) {
+          matchLayouts.forEach((ml) => {
+            const mx = x + 10;
+            const mw = ml.cellW * 2;
+            ctx.fillStyle = ml.row.isHeader ? '#eff6ff' : '#ffffff';
+            ctx.fillRect(mx, cy, mw, ml.height);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(mx, cy, mw, ml.height);
+            ctx.beginPath();
+            ctx.moveTo(mx + ml.cellW, cy);
+            ctx.lineTo(mx + ml.cellW, cy + ml.height);
+            ctx.stroke();
+            drawWrappedLines(ctx, ml.c0, mx + 5, cy + 4, 12.5, 17, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
+            drawWrappedLines(ctx, ml.c1, mx + ml.cellW + 5, cy + 4, 12.5, 17, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
+            cy += ml.height;
+          });
+          cy += 6;
+        }
+
+        if (cueLines.length && cy + cueLines.length * stmtLh <= maxY - 4) {
+          cy = drawWrappedLines(ctx, cueLines, x + 12, cy, stmtSize, stmtLh, '#0f172a', '#0f172a');
+          cy += 5;
+        }
+
+        cy += 3;
+        y = cy;
 
         for (let oi = 0; oi < optLayouts.length; oi++) {
           const { opt, lines } = optLayouts[oi];
           const oh = lines.length * optLh + 4;
-          if (cy + oh > maxY - 4) break;
+          if (!fitsWhole && y + oh > maxY - 6) {
+            if (!ensureSpace(oh + 8)) break;
+          }
           if (opt.isCorrect) {
-            drawRoundRect(ctx, x + 10, cy - 2, innerW + 2, oh, 5);
+            drawRoundRect(ctx, colX() + 10, y - 2, innerW + 2, oh, 5);
             ctx.fillStyle = '#dcfce7';
             ctx.fill();
           }
-          const optColor = opt.isCorrect ? '#15803d' : (opt.isOptionE ? '#64748b' : '#334155');
-          cy = drawWrappedLines(ctx, lines, x + 16, cy + 1, optSize, optLh, optColor, optColor);
-          cy += 5;
+          const optColor = opt.isCorrect ? '#15803d' : (opt.isOptionE ? '#475569' : '#1e293b');
+          y = drawWrappedLines(ctx, lines, colX() + 16, y + 1, optSize, optLh, optColor, optColor);
+          y += 5;
         }
 
-        if (noteLines.length && cy + noteBoxH <= maxY - 2) {
-          cy += 2;
-          drawRoundRect(ctx, x + 10, cy, innerW + 2, noteBoxH, 6);
-          ctx.fillStyle = '#f0f9ff';
-          ctx.fill();
-          ctx.strokeStyle = '#bae6fd';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          drawWrappedLines(ctx, noteLines, x + 18, cy + 6, noteSize, noteLh, '#0c4a6e', '#0369a1');
+        if (noteLines.length) {
+          const needNoteH = noteLines.length * noteLh + 14;
+          if (fitsWhole || y + needNoteH <= maxY - 4) {
+            y += 2;
+            drawRoundRect(ctx, colX() + 10, y, innerW + 2, noteBoxH, 6);
+            ctx.fillStyle = '#f0f9ff';
+            ctx.fill();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            drawWrappedLines(ctx, noteLines, colX() + 18, y + 6, noteSize, noteLh, '#0c4a6e', '#0369a1');
+            y += noteBoxH;
+          } else {
+            // Long note spills gracefully onto next column/page without losing content
+            if (ensureSpace(noteLh + 16)) {
+              y += 2;
+              for (let ni = 0; ni < noteLines.length; ni++) {
+                if (!ensureSpace(noteLh + 4)) break;
+                const nx = colX();
+                ctx.fillStyle = '#f0f9ff';
+                ctx.fillRect(nx + 10, y, innerW + 2, noteLh + 2);
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(nx + 10, y, 3, noteLh + 2);
+                drawWrappedLines(ctx, [noteLines[ni]], nx + 18, y + 1, noteSize, noteLh, '#0c4a6e', '#0369a1');
+                y += noteLh;
+              }
+            }
+          }
         }
 
-        y = cardTopY + drawH + 9;
+        y = fitsWhole ? (cardTopY + cardH + 9) : (y + 10);
       }
     }
 
@@ -905,9 +1209,6 @@
   }
 
   function triggerNativeShareOrDownload(pdfFile, blobUrl, safeFileName, statusEl) {
-    // CRITICAL iOS WebKit fix: pass ONLY { files: [pdfFile] } (no `title` or `text`)
-    // and ensure `pdfFile` has a pure ASCII .pdf filename + type 'application/pdf'
-    // so iOS UIActivityViewController strictly maps it to UTTypePDF (com.adobe.pdf).
     const sharePayload = { files: [pdfFile] };
     const canShareFiles =
       typeof navigator !== 'undefined' &&
@@ -985,7 +1286,6 @@
     const titleEl = modal.querySelector('.mt-ios-pdf-title');
     if (titleEl) titleEl.textContent = docTitle || safeFileName;
 
-    // Mount non-interactive canvas preview (never an <img>, so iOS never offers "Save Image"!)
     const previewHost = modal.querySelector('#mt-ios-pdf-preview-host');
     if (previewHost && previewCanvas) {
       previewCanvas.className = 'mt-ios-pdf-preview-img';
@@ -1043,7 +1343,6 @@
       previewCanvas
     });
 
-    // Immediately invoke native iOS Share Sheet inside the same tap gesture with ONLY { files: [pdfFile] }
     const sharePayload = { files: [pdfFile] };
     const canShareFiles =
       typeof navigator !== 'undefined' &&

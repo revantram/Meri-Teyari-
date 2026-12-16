@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.1.0';
-  const APP_BUILD_CODE = 71000;
+  const APP_VERSION = '7.1.3';
+  const APP_BUILD_CODE = 71300;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).

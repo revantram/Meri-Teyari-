@@ -240,7 +240,7 @@ body.auth-gate-active {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -249,12 +249,10 @@ body {
   color: var(--text-main);
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
-  padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px)); /* clears floating rounded liquid glass dock & iPhone home bar */
+  padding-bottom: calc(86px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px))); /* clears floating rounded liquid glass dock & iPhone home bar */
   line-height: 1.5;
   user-select: none;
   -webkit-touch-callout: none;
-  overflow-x: hidden;
   overflow-x: clip;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
@@ -404,11 +402,13 @@ body {
   max-width: 720px;
   margin: 0 auto;
   padding: 16px 14px;
+  overflow: visible;
 }
 
 .view-section {
   display: none !important;
-  contain: layout style;
+  contain: none;
+  overflow: visible;
 }
 
 .view-section.active {
@@ -729,13 +729,13 @@ body {
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
   width: 100%;
   text-align: center;
   font-size: 10.5px;
   font-weight: 700;
   color: var(--text-muted);
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   text-transform: uppercase;
   box-sizing: border-box;
 }
@@ -750,7 +750,9 @@ body {
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  column-gap: 5px;
+  row-gap: 7px;
+  padding-top: 5px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -758,19 +760,26 @@ body {
 .calendar-cell {
   min-width: 0;
   width: 100%;
-  min-height: 44px;
+  min-height: 56px;
   background: var(--glass-bg-subtle);
   border: 1px solid var(--glass-border-subtle);
-  border-radius: 11px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 4px 1px;
+  padding: 6px 2px;
   box-sizing: border-box;
   transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   position: relative;
+}
+
+@media (max-width: 560px) {
+  .calendar-cell {
+    aspect-ratio: 1 / 1.08;
+    min-height: 54px;
+  }
 }
 
 .calendar-cell:active {
@@ -812,7 +821,9 @@ body {
 .calendar-cell.is-today {
   border: 2px solid #2563eb !important;
   background: rgba(37, 99, 235, 0.16) !important;
-  box-shadow: 0 0 0 1px #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.3);
+  padding-top: 8px;
+  padding-bottom: 5px;
   position: relative;
 }
 
@@ -825,15 +836,15 @@ body {
   content: "आज";
   position: absolute;
   top: -6px;
-  right: 1px;
+  right: 3px;
   background: #2563eb;
   color: #ffffff;
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 6px;
+  padding: 1.5px 5px;
+  border-radius: 999px;
   line-height: 1.1;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
   letter-spacing: 0.1px;
   z-index: 2;
 }
@@ -841,6 +852,7 @@ body {
 .calendar-cell.is-today.selected {
   background: #2563eb !important;
   border-color: #1d4ed8 !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.42);
 }
 
 .calendar-cell.is-today.selected .cell-day-num {
@@ -850,21 +862,22 @@ body {
 .calendar-cell.is-today.selected::after {
   background: #ffffff;
   color: #2563eb;
+  border: 1.5px solid #2563eb;
 }
 
 .cell-day-num {
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
   color: var(--text-main);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .cell-q-count {
   font-size: 9.5px;
   font-weight: 700;
   color: var(--primary);
-  margin-top: 2px;
-  line-height: 1.1;
+  margin-top: 3px;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
@@ -2507,10 +2520,10 @@ body.drawer-open {
    ========================================================================= */
 .bottom-nav-bar {
   position: fixed;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px));
   left: max(12px, env(safe-area-inset-left, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
-  z-index: 900;
+  z-index: 1002;
   background: var(--glass-dock-bg);
   border: 1px solid var(--glass-dock-border);
   border-radius: 30px;
@@ -3537,7 +3550,7 @@ body {
 /* Floating Toast Notification */
 .app-toast-pill {
   position: fixed;
-  bottom: 84px;
+  bottom: calc(78px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px)));
   left: 50%;
   transform: translateX(-50%) translateY(20px);
   background: rgba(15, 23, 42, 0.96);
@@ -4301,8 +4314,10 @@ body {
 
 /* Allow sticky positioning inside workspace and CA detail without layout clipping */
 #view-workspace,
-#tab-ca {
-  contain: style !important;
+#tab-ca,
+#ca-date-content-container {
+  contain: none !important;
+  overflow: visible !important;
 }
 
 /* 1. Header Timer Pill (Compact persistent badge in top app-header) */
@@ -4354,7 +4369,7 @@ body {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: calc(var(--app-header-height, 68px) + 4px) !important;
-  z-index: 999 !important;
+  z-index: 800 !important;
   background: var(--glass-card-solid, rgba(255, 255, 255, 0.98)) !important;
   border: 1.5px solid var(--primary-border) !important;
   border-radius: var(--radius-md) !important;
@@ -4387,11 +4402,11 @@ body {
   display: contents;
 }
 
-/* In Focus Mode: sticks right to top of mobile screen */
+/* In Focus Mode: sticks right below status bar / safe area top on mobile screen */
 .focus-mode-active .exam-timer-bar,
 .focus-mode-active .live-test-strip,
 .focus-mode-active .date-live-test-strip {
-  top: 6px !important;
+  top: calc(6px + env(safe-area-inset-top, 0px)) !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16) !important;
 }
 
@@ -7903,7 +7918,7 @@ body::-webkit-scrollbar,
 .mt-fast-scroll {
   position: fixed;
   top: calc(var(--app-header-height, 66px) + 54px);
-  bottom: 92px;
+  bottom: calc(82px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 20px)));
   right: 0;
   width: 34px;
   z-index: 980;
@@ -8358,16 +8373,16 @@ body.startup-sync-blocking {
   }
 
   .calendar-cell {
-    min-height: 42px;
-    border-radius: 10px;
+    min-height: 54px;
+    border-radius: 12px;
   }
 
   .cell-day-num {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .cell-q-count {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 }
 

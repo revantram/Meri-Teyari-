@@ -516,7 +516,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('7.1.0', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('7.1.3', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
