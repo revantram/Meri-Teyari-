@@ -70,6 +70,7 @@ export default defineConfig(({ command }) => {
             '**/*.{html,css,ico,png,svg,woff,woff2}',
             'assets/*.js',
             'app.js',
+            'ios_pdf_engine.js',
             'parser.js',
             'notes_module.js',
             'special_info_seed.js',

@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.5';
-  const APP_BUILD_CODE = 70500;
+  const APP_VERSION = '7.0.6';
+  const APP_BUILD_CODE = 70600;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -13222,8 +13222,19 @@ ${cardsHtml}  </div>
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
 
     if (isIOS) {
-      // iOS Safari & iOS Home-Screen PWA silently block 0x0 iframe.contentWindow.print() and setTimeout-delayed print().
-      // Mount an isolated top-level @media print sheet and trigger window.print() SYNCHRONOUSLY inside the user's tap gesture!
+      // iOS Home-Screen PWA (standalone mode) disables window.print() completely, and iOS Safari blocks 0x0 iframe printing.
+      // Generate a real multi-page A4 binary .pdf via Apple CoreText Canvas 2D and deliver via native iOS Share Sheet ("Save to Files") + Blob download!
+      if (window.MTIosPdf && typeof window.MTIosPdf.generateAndPresentIosPdf === 'function') {
+        try {
+          const result = window.MTIosPdf.generateAndPresentIosPdf(cleanHtml, fileName || 'MeriTaiyari.pdf');
+          showToast(`✅ ${result.pageCount} पृष्ठ का PDF तैयार! 'Save to Files' से सेव करें।`);
+          return;
+        } catch (iosPdfErr) {
+          console.warn('[iOS Real PDF] Engine error, falling back:', iosPdfErr);
+        }
+      }
+
+      // Fallback only if MTIosPdf script wasn't loaded
       try {
         const oldSheet = document.getElementById('mt-ios-print-sheet');
         if (oldSheet) oldSheet.remove();
@@ -13237,7 +13248,6 @@ ${cardsHtml}  </div>
         const bodyMatch = cleanHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
         const bodyInner = bodyMatch ? bodyMatch[1] : cleanHtml;
 
-        // Extract @page rules cleanly so they stay top-level while scoping all element styles to @media print
         const pageRules = [];
         const bodyCss = rawCss.replace(/@page\s*\{[\s\S]*?\}/gi, (m) => {
           pageRules.push(m);
@@ -13270,7 +13280,6 @@ ${cardsHtml}  </div>
         };
 
         window.addEventListener('afterprint', cleanup, { once: true });
-        showToast("📄 प्रिंट प्रीव्यू में 'Share' दबाकर 'Save to Files' से PDF सेव करें।");
         window.print();
         return;
       } catch (iosPrintErr) {
