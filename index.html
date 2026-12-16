@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.0.4">
+  <link rel="stylesheet" href="./app.css?v=7.0.5">
 </head>
 <body class="auth-checking">
   
@@ -241,78 +241,57 @@
         </div>
 
         <!-- विकल्प 1: राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर -->
-        <div class="glass-card subject-card" data-action="open-ca-category" data-category="national_ca" style="padding: 20px; cursor: pointer;">
-          <div class="glass-card-header" style="margin-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 14px;">
-              <div style="width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: #595959; padding: 2px; flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
-                <img src="./assets/aistudio/IMG_Image_Preview_20261201_224807_f913be1a.jpg" alt="भारत का नक्शा" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
-              </div>
-              <div>
-                <h3 class="card-title" style="font-size: 17px; margin-bottom: 3px;">
-                  राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर
-                </h3>
-                <p style="font-size: 12px; color: var(--text-muted);">
-                  तारीख-वार कैलेंडर एवं दैनिक समसामयिकी प्रश्न
-                </p>
-              </div>
+        <div class="glass-card subject-card ca-hub-card" data-action="open-ca-category" data-category="national_ca">
+          <div class="ca-hub-top">
+            <div class="ca-hub-thumb ca-hub-thumb-dark">
+              <img src="./assets/aistudio/IMG_Image_Preview_20261201_224807_f913be1a.jpg" alt="भारत का नक्शा" referrerpolicy="no-referrer" />
             </div>
-            <span class="badge-count" id="badge-nat-ca-count">1260 प्रश्न • 126 तारीखें</span>
+            <div class="ca-hub-text">
+              <h3 class="card-title ca-hub-title">राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर</h3>
+              <p class="ca-hub-sub">तारीख-वार कैलेंडर एवं दैनिक समसामयिकी प्रश्न</p>
+            </div>
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--primary); font-weight: 600;">
-            <span>कैलेंडर में तारीख चुनें एवं प्रश्न हल करें →</span>
-            <span>📅</span>
+          <div class="ca-hub-footer">
+            <span class="badge-count" id="badge-nat-ca-count">1260 प्रश्न • 126 तारीखें</span>
+            <span class="ca-hub-cta">कैलेंडर खोलें →</span>
           </div>
         </div>
 
         <!-- विकल्प 2: राजस्थान करंट अफेयर -->
-        <div class="glass-card subject-card" data-action="open-ca-category" data-category="rajasthan_ca" style="padding: 20px; cursor: pointer;">
-          <div class="glass-card-header" style="margin-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 14px;">
-              <div style="width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: #ffffff; padding: 3px; flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
-                <img src="./assets/aistudio/IMG_Image_Preview_20261201_224804_cd6f7aeb.jpg" alt="राजस्थान का नक्शा" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
-              </div>
-              <div>
-                <h3 class="card-title" style="font-size: 17px; margin-bottom: 3px;">
-                  राजस्थान करंट अफेयर
-                </h3>
-                <p style="font-size: 12px; color: var(--text-muted);">
-                  राजस्थान राज्य विशेष दैनिक तारीख-वार समसामयिकी
-                </p>
-              </div>
+        <div class="glass-card subject-card ca-hub-card" data-action="open-ca-category" data-category="rajasthan_ca">
+          <div class="ca-hub-top">
+            <div class="ca-hub-thumb ca-hub-thumb-light">
+              <img src="./assets/aistudio/IMG_Image_Preview_20261201_224804_cd6f7aeb.jpg" alt="राजस्थान का नक्शा" referrerpolicy="no-referrer" />
             </div>
-            <span class="badge-count" id="badge-raj-ca-count">833 प्रश्न • 115 तारीखें</span>
+            <div class="ca-hub-text">
+              <h3 class="card-title ca-hub-title">राजस्थान करंट अफेयर</h3>
+              <p class="ca-hub-sub">राजस्थान राज्य विशेष दैनिक तारीख-वार समसामयिकी</p>
+            </div>
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--primary); font-weight: 600;">
-            <span>कैलेंडर में तारीख चुनें एवं प्रश्न हल करें →</span>
-            <span>📅</span>
+          <div class="ca-hub-footer">
+            <span class="badge-count" id="badge-raj-ca-count">833 प्रश्न • 115 तारीखें</span>
+            <span class="ca-hub-cta">कैलेंडर खोलें →</span>
           </div>
         </div>
 
         <!-- विकल्प 3: महत्वपूर्ण जानकारी (विशेष संग्रह) — अलग डेडिकेटेड कार्ड -->
-        <div class="glass-card subject-card special-info-home-card" data-action="open-special-info-hub" style="padding: 20px; cursor: pointer;">
-          <div class="glass-card-header" style="margin-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 14px;">
-              <div style="width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
-                  <path d="M8 7h8"/>
-                  <path d="M8 11h6"/>
-                </svg>
-              </div>
-              <div>
-                <h3 class="card-title" style="font-size: 17px; margin-bottom: 3px;">
-                  महत्वपूर्ण जानकारी (विशेष संग्रह)
-                </h3>
-                <p style="font-size: 12px; color: var(--text-muted);">
-                  विशेष जानकारी • राजस्थान एवं राष्ट्रीय क्रमवार टॉपिक्स
-                </p>
-              </div>
+        <div class="glass-card subject-card special-info-home-card ca-hub-card" data-action="open-special-info-hub">
+          <div class="ca-hub-top">
+            <div class="ca-hub-thumb ca-hub-thumb-special">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+                <path d="M8 7h8"/>
+                <path d="M8 11h6"/>
+              </svg>
             </div>
-            <span class="badge-count" id="badge-special-info-count">विशेष संग्रह</span>
+            <div class="ca-hub-text">
+              <h3 class="card-title ca-hub-title">महत्वपूर्ण जानकारी (विशेष संग्रह)</h3>
+              <p class="ca-hub-sub">विशेष जानकारी • राजस्थान एवं राष्ट्रीय क्रमवार टॉपिक्स</p>
+            </div>
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--primary); font-weight: 600;">
-            <span>राजस्थान व राष्ट्रीय टॉपिक्स एवं पूरी जानकारी देखें →</span>
-            <span>📚</span>
+          <div class="ca-hub-footer">
+            <span class="badge-count" id="badge-special-info-count">विशेष संग्रह</span>
+            <span class="ca-hub-cta">टॉपिक्स देखें →</span>
           </div>
         </div>
 
@@ -1728,9 +1707,9 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.0.4"></script>
+  <script src="./initial_data.js?v=7.0.5"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.0.4"></script>
-  <script src="./app.js?v=7.0.4"></script>
+  <script src="./notes_module.js?v=7.0.5"></script>
+  <script src="./app.js?v=7.0.5"></script>
 </body>
 </html>

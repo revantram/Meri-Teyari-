@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.0.4';
-  const APP_BUILD_CODE = 70400;
+  const APP_VERSION = '7.0.5';
+  const APP_BUILD_CODE = 70500;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -13217,7 +13217,67 @@ ${cardsHtml}  </div>
 </html>`;
   }
 
-  function printIsolatedCleanHtml(cleanHtml) {
+  function printIsolatedCleanHtml(cleanHtml, fileName = '') {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+
+    if (isIOS) {
+      // iOS Safari & iOS Home-Screen PWA silently block 0x0 iframe.contentWindow.print() and setTimeout-delayed print().
+      // Mount an isolated top-level @media print sheet and trigger window.print() SYNCHRONOUSLY inside the user's tap gesture!
+      try {
+        const oldSheet = document.getElementById('mt-ios-print-sheet');
+        if (oldSheet) oldSheet.remove();
+        const oldStyle = document.getElementById('mt-ios-print-style');
+        if (oldStyle) oldStyle.remove();
+
+        const styleMatches = cleanHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/gi) || [];
+        const rawCss = styleMatches
+          .map(tag => tag.replace(/^<style[^>]*>/i, '').replace(/<\/style>$/i, ''))
+          .join('\n');
+        const bodyMatch = cleanHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+        const bodyInner = bodyMatch ? bodyMatch[1] : cleanHtml;
+
+        // Extract @page rules cleanly so they stay top-level while scoping all element styles to @media print
+        const pageRules = [];
+        const bodyCss = rawCss.replace(/@page\s*\{[\s\S]*?\}/gi, (m) => {
+          pageRules.push(m);
+          return '';
+        });
+
+        const styleEl = document.createElement('style');
+        styleEl.id = 'mt-ios-print-style';
+        styleEl.textContent = `${pageRules.join('\n')}\n@media print {\n${bodyCss}\n}`;
+        document.head.appendChild(styleEl);
+
+        const sheetEl = document.createElement('div');
+        sheetEl.id = 'mt-ios-print-sheet';
+        sheetEl.innerHTML = bodyInner;
+        document.body.appendChild(sheetEl);
+
+        const prevTitle = document.title;
+        if (fileName) {
+          document.title = String(fileName).replace(/\.pdf$/i, '');
+        }
+        document.body.classList.add('mt-ios-print-active');
+
+        const cleanup = () => {
+          document.body.classList.remove('mt-ios-print-active');
+          document.title = prevTitle;
+          const s1 = document.getElementById('mt-ios-print-sheet');
+          if (s1) s1.remove();
+          const s2 = document.getElementById('mt-ios-print-style');
+          if (s2) s2.remove();
+        };
+
+        window.addEventListener('afterprint', cleanup, { once: true });
+        showToast("📄 प्रिंट प्रीव्यू में 'Share' दबाकर 'Save to Files' से PDF सेव करें।");
+        window.print();
+        return;
+      } catch (iosPrintErr) {
+        console.warn('[iOS PDF Print] Fallback notice:', iosPrintErr);
+      }
+    }
+
     let iframe = document.getElementById('pdf-isolated-print-frame');
     if (!iframe) {
       iframe = document.createElement('iframe');
@@ -13262,7 +13322,7 @@ ${cardsHtml}  </div>
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
       window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, title);
     } else {
-      printIsolatedCleanHtml(cleanHtml);
+      printIsolatedCleanHtml(cleanHtml, fileName);
     }
   }
 
@@ -13925,7 +13985,7 @@ ${cardsHtml}  </div>
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
       window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, fullTitle);
     } else {
-      printIsolatedCleanHtml(cleanHtml);
+      printIsolatedCleanHtml(cleanHtml, fileName);
     }
   }
 
@@ -13967,7 +14027,7 @@ ${cardsHtml}  </div>
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
       window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, activeMeta.title);
     } else {
-      printIsolatedCleanHtml(cleanHtml);
+      printIsolatedCleanHtml(cleanHtml, fileName);
     }
   }
 
