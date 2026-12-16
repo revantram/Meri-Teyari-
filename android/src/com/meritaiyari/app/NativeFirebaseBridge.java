@@ -530,14 +530,13 @@ public class NativeFirebaseBridge {
                         mergedStatsMap.put("correct", mergedCorrect);
                         mergedStatsMap.put("wrong", mergedWrong);
 
-                        // 7. Preserve existing subjectBreakdown if incoming is empty
-                        List<Map<String, Object>> mergedSubjectBreakdown = incomingSubjectBreakdown;
-                        if (mergedSubjectBreakdown.isEmpty() && existingData != null && existingData.get("subjectBreakdown") instanceof List) {
-                            mergedSubjectBreakdown = sanitizeExistingSubjectBreakdown(existingData.get("subjectBreakdown"));
-                        }
+                        // 7. Preserve existing subjectBreakdown if incoming is empty (keep final for inner listener capture)
+                        final List<Map<String, Object>> mergedSubjectBreakdownFinal = (incomingSubjectBreakdown.isEmpty() && existingData != null && existingData.get("subjectBreakdown") instanceof List)
+                            ? sanitizeExistingSubjectBreakdown(existingData.get("subjectBreakdown"))
+                            : incomingSubjectBreakdown;
 
                         long prevStreak = existingData != null ? clampLong(toLong(existingData.get("streak")), 0L, 10000L) : 0L;
-                        long mergedStreak = clampLong(Math.max(incomingStreak, prevStreak), 0L, 10000L);
+                        final long mergedStreak = clampLong(Math.max(incomingStreak, prevStreak), 0L, 10000L);
                         long mergedAccuracy = mergedAttempted > 0
                             ? clampLong(Math.round((mergedCorrect * 100.0) / (double) mergedAttempted), 0L, 100L)
                             : 0L;
@@ -574,7 +573,7 @@ public class NativeFirebaseBridge {
                         userData.put("displayName", displayName);
                         userData.put("phone", mergedPhone);
                         userData.put("stats", mergedStatsMap);
-                        userData.put("subjectBreakdown", mergedSubjectBreakdown);
+                        userData.put("subjectBreakdown", mergedSubjectBreakdownFinal);
                         userData.put("practiceAnswers", mergedPracticeAnswers);
                         userData.put("masteryStats", mergedMasteryStats);
                         userData.put("rapidFireHistory", mergedRapidFireHistory);
@@ -597,7 +596,7 @@ public class NativeFirebaseBridge {
                         }
 
                         // 2. /leaderboard/{uid}
-                        Map<String, Object> lbData = new HashMap<>();
+                        final Map<String, Object> lbData = new HashMap<>();
                         lbData.put("displayName", displayName);
                         lbData.put("attempted", mergedAttempted);
                         lbData.put("correct", mergedCorrect);
@@ -615,7 +614,7 @@ public class NativeFirebaseBridge {
                         }
 
                         // 3. /registered_students/{uid}
-                        Map<String, Object> regData = new HashMap<>();
+                        final Map<String, Object> regData = new HashMap<>();
                         regData.put("displayName", displayName);
                         regData.put("phone", mergedPhone);
                         regData.put("attempted", mergedAttempted);
@@ -657,7 +656,7 @@ public class NativeFirebaseBridge {
                                 compactUser.put("displayName", displayName);
                                 compactUser.put("phone", mergedPhone);
                                 compactUser.put("stats", mergedStatsMap);
-                                compactUser.put("subjectBreakdown", mergedSubjectBreakdown);
+                                compactUser.put("subjectBreakdown", mergedSubjectBreakdownFinal);
                                 compactUser.put("practiceAnswers", mergedPracticeAnswers);
                                 compactUser.put("masteryStats", mergedMasteryStats);
                                 compactUser.put("rapidFireHistory", compactRfRetry);
