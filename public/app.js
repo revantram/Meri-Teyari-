@@ -3806,6 +3806,9 @@ function init() {
           }
           if (dbUpdated) {
             saveDatabase();
+            if (totalNewQuestions > 0 && typeof showToast === 'function') {
+              showToast(`✨ ${totalNewQuestions} नए करंट अफेयर प्रश्न जुड़ गए हैं!`, 'success');
+            }
           }
           if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
           if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
