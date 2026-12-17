@@ -32,7 +32,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|bundles/|notes/|sw\\.js|workbox-.*|manifest\\.json|apple-touch-icon\\.png|pwa-.*\\.png|icon.*|app\\.css|app\\.js|parser\\.js|initial_data\\.js|notes_module\\.js|special_info_seed\\.js).*)",
+      "source": "/((?!assets/|bundles/|notes/|sw\\.js|workbox-.*|manifest\\.json|apple-touch-icon\\.png|pwa-.*\\.png|icon.*|app\\.css|app\\.js|parser\\.js|initial_data\\.js|notes_module\\.js|special_info_seed\\.js|ios_pdf_engine\\.js).*)",
       "destination": "/index.html"
     }
   ]

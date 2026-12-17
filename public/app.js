@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.1.3';
-  const APP_BUILD_CODE = 71300;
+  const APP_VERSION = '7.1.4';
+  const APP_BUILD_CODE = 71400;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -13785,6 +13785,18 @@ ${cardsHtml}  </div>
         return;
       } catch (iosPrintErr) {
         console.warn('[iOS PDF Print] Fallback notice:', iosPrintErr);
+      }
+    } else {
+      // Desktop & Android Web: Generate the same 2-column A4 .pdf directly and download it (no Print Dialog!)
+      const pdfEngine = window.MTPdfEngine || window.MTIosPdf;
+      if (pdfEngine && typeof pdfEngine.downloadPdfDirectlyOnWeb === 'function') {
+        try {
+          const result = pdfEngine.downloadPdfDirectlyOnWeb(cleanHtml, fileName || 'MeriTaiyari.pdf');
+          showToast(`✅ ${result.pageCount} पृष्ठ की PDF डाउनलोड हो गई (${result.fileName})`);
+          return;
+        } catch (webPdfErr) {
+          console.warn('[Web Direct PDF] Engine error, falling back to print:', webPdfErr);
+        }
       }
     }
 

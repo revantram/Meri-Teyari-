@@ -1,17 +1,17 @@
 /* =========================================================================
-   MERI TAIYARI — REAL BINARY A4 PDF GENERATOR FOR iOS (PWA & SAFARI)
+   MERI TAIYARI — UNIFIED A4 2-COLUMN PDF ENGINE (WEB & iOS PWA/SAFARI)
    Generates genuine multi-page 2-column A4 PDF (.pdf) binaries directly
-   on-device using Apple CoreText Canvas 2D shaping (100% accurate Hindi
-   Devanagari) + spec-compliant %PDF-1.4 DCTDecode binary packing.
-   Delivers via native iOS Share Sheet ("Save to Files" / WhatsApp / Books)
-   + direct Blob download, bypassing iOS standalone PWA's disabled window.print().
+   in-browser, matching the Android App's exact visual A4 HTML-to-PDF layout
+   for MCQ Practice/CA, Notes Chapters, and Special Info documents.
+   - Desktop & Android Web: 1-click direct .pdf file download (no print dialog)
+   - iOS Safari / Home-Screen PWA: native iOS Share Sheet ("Save to Files")
    ========================================================================= */
 (function () {
   'use strict';
 
   const PAGE_W = 1190; // Logical A4 layout width (144 DPI coordinate space)
   const PAGE_H = 1684; // Logical A4 layout height (144 DPI coordinate space)
-  const DEFAULT_SCALE = 1.5; // 1.5x supersampled (1785x2526 = 216 DPI, fast & crisp on iOS)
+  const DEFAULT_SCALE = 1.5; // 1.5x supersampled (1785x2526 = 216 DPI, crisp & fast)
   const PT_W = 595.28; // A4 width in PDF points
   const PT_H = 841.89; // A4 height in PDF points
   const PAD_X = 44;
@@ -20,11 +20,12 @@
   const COL_GAP = 24;
   const CONTENT_W = PAGE_W - PAD_X * 2;
   const COL_W = Math.floor((CONTENT_W - COL_GAP) / 2);
-  const MAX_PAGES = 100;
+  const MAX_PAGES = 120;
 
-  const FONT_FAMILY = "-apple-system, 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hind', sans-serif";
+  const FONT_FAMILY = "-apple-system, 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Hind', 'Segoe UI', sans-serif";
 
   let activeBlobUrl = null;
+  let activeWebDownloadUrl = null;
 
   const HINDI_TO_ASCII_SLUGS = [
     [/राजस्थान\s*भूगोल/g, 'Rajasthan_Bhugol'],
@@ -37,6 +38,21 @@
     [/राष्ट्रीय.*?करंट\s*अफेयर/g, 'National_CA'],
     [/करंट\s*अफेयर/g, 'Current_Affairs'],
     [/महत्वपूर्ण\s*जानकारी/g, 'Important_Info'],
+    [/रैपिड[\s\-]*फायर/g, 'Rapid_Fire'],
+    [/साप्ताहिक/g, 'Weekly'],
+    [/मासिक/g, 'Monthly'],
+    [/जनवरी/g, 'Jan'],
+    [/फ़रवरी|फरवरी/g, 'Feb'],
+    [/मार्च/g, 'Mar'],
+    [/अप्रैल/g, 'Apr'],
+    [/मई/g, 'May'],
+    [/जून/g, 'Jun'],
+    [/जुलाई/g, 'Jul'],
+    [/अगस्त/g, 'Aug'],
+    [/सितंबर|सितम्बर/g, 'Sep'],
+    [/अक्टूबर/g, 'Oct'],
+    [/नवंबर|नवम्बर/g, 'Nov'],
+    [/दिसंबर|दिसम्बर/g, 'Dec'],
     [/एनाटॉमी/g, 'Anatomy'],
     [/फिजियोलॉजी/g, 'Physiology'],
     [/प्रबंधन/g, 'Management'],
@@ -48,7 +64,8 @@
     [/सर्जरी|शल्य/g, 'Surgery'],
     [/प्रसूति/g, 'Gynaecology'],
     [/अध्याय[\s\-_]*(\d+)/g, 'Ch$1'],
-    [/नोट्स/g, 'Notes']
+    [/नोट्स/g, 'Notes'],
+    [/प्रश्न/g, 'Q']
   ];
 
   // iOS WebKit UIActivityViewController strictly needs a pure ASCII filename ending in .pdf
@@ -62,11 +79,24 @@
       .replace(/[^A-Za-z0-9_-]+/g, '_')
       .replace(/_+/g, '_')
       .replace(/^_+|_+$/g, '')
-      .slice(0, 56);
+      .slice(0, 60);
     const stem = (ascii && ascii !== 'MeriTaiyari')
       ? (ascii.startsWith('MeriTaiyari') ? ascii : `MeriTaiyari_${ascii}`)
-      : `MeriTaiyari_Notes_${Date.now().toString().slice(-5)}`;
+      : `MeriTaiyari_Document_${Date.now().toString().slice(-5)}`;
     return `${stem}.pdf`;
+  }
+
+  // Desktop & Android Chrome support clean UTF-8 Devanagari filenames matching Android APK Save
+  function sanitizeWebPdfFileName(rawName) {
+    let clean = String(rawName || 'MeriTaiyari_Document.pdf').trim();
+    clean = clean.replace(/[^a-zA-Z0-9\u0900-\u097F_.-]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+    if (!clean || clean === 'MeriTaiyari' || clean === 'MeriTaiyari_') {
+      clean = `MeriTaiyari_Document_${Date.now().toString().slice(-5)}`;
+    }
+    if (!/\.pdf$/i.test(clean)) {
+      clean += '.pdf';
+    }
+    return clean;
   }
 
   function dataUrlToUint8Array(dataUrl) {
@@ -176,15 +206,15 @@
     return String(str || '').replace(/\s+/g, ' ').trim();
   }
 
-  // Extract inline styled text runs (preserving <strong>/<b>, skipping explicit marker spans)
-  function extractInlineRuns(node, inheritedBold, skipMarkerSpans) {
+  // Extract inline styled text runs (preserving <strong>/<b>, optional run color, and skipping explicit marker spans)
+  function extractInlineRuns(node, inheritedBold, skipMarkerSpans, boldAccentColor) {
     const runs = [];
-    function walk(n, isBold) {
+    function walk(n, isBold, forcedColor) {
       if (!n) return;
       if (n.nodeType === 3) {
         const val = n.nodeValue || '';
         if (val) {
-          runs.push({ text: val.replace(/\s+/g, ' '), bold: isBold });
+          runs.push({ text: val.replace(/\s+/g, ' '), bold: isBold, color: forcedColor || '' });
         }
         return;
       }
@@ -198,13 +228,30 @@
       if (skipMarkerSpans && n.classList && (n.classList.contains('mt-doc-bullet') || n.classList.contains('mt-doc-ol-num'))) {
         return;
       }
-      const nextBold = isBold || tag === 'STRONG' || tag === 'B' ||
-        (n.classList && (n.classList.contains('mt-notes-strong') || n.classList.contains('note-label') || n.classList.contains('pdf-stmt-key') || n.classList.contains('pdf-ar-label') || n.classList.contains('pdf-match-idx') || n.classList.contains('si-subcat-key')));
+      const isNoteLabel = Boolean(n.classList && n.classList.contains('note-label'));
+      const isSemanticBold =
+        tag === 'STRONG' ||
+        tag === 'B' ||
+        (n.classList && (
+          n.classList.contains('mt-notes-strong') ||
+          isNoteLabel ||
+          n.classList.contains('pdf-stmt-key') ||
+          n.classList.contains('pdf-ar-label') ||
+          n.classList.contains('pdf-match-idx') ||
+          n.classList.contains('si-subcat-key')
+        ));
+      const nextBold = isBold || isSemanticBold;
+      let nextColor = forcedColor || '';
+      if (isNoteLabel) {
+        nextColor = '#0369a1';
+      } else if (isSemanticBold && boldAccentColor && !nextColor) {
+        nextColor = boldAccentColor;
+      }
       for (let i = 0; i < n.childNodes.length; i++) {
-        walk(n.childNodes[i], nextBold);
+        walk(n.childNodes[i], nextBold, nextColor);
       }
     }
-    walk(node, Boolean(inheritedBold));
+    walk(node, Boolean(inheritedBold), '');
 
     while (runs.length && !runs[0].isBreak && !runs[0].text.trim()) runs.shift();
     if (runs.length && !runs[0].isBreak) runs[0].text = runs[0].text.replace(/^\s+/, '');
@@ -233,7 +280,7 @@
 
   function parseMcqQuestionEl(qEl) {
     if (!qEl) {
-      return { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [] };
+      return { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [], isAr: false };
     }
 
     const stmtList = qEl.querySelector('.pdf-stmt-list');
@@ -246,11 +293,11 @@
         introRuns: extractInlineRuns(qEl, true),
         stmtRows: [],
         matchRows: [],
-        cueRuns: []
+        cueRuns: [],
+        isAr: false
       };
     }
 
-    // Collect intro runs (child nodes before structured block)
     const introRuns = [];
     for (let i = 0; i < qEl.childNodes.length; i++) {
       const child = qEl.childNodes[i];
@@ -267,6 +314,7 @@
     }
 
     const stmtRows = [];
+    let isAr = false;
     if (stmtList) {
       stmtList.querySelectorAll('.pdf-stmt-row').forEach((row) => {
         const numEl = row.querySelector('.pdf-stmt-num');
@@ -278,6 +326,7 @@
         }
       });
     } else if (arBox) {
+      isAr = true;
       arBox.querySelectorAll('.pdf-ar-row').forEach((row) => {
         const lblEl = row.querySelector('.pdf-ar-label');
         const lblText = lblEl ? cleanText(lblEl.textContent) : '';
@@ -301,10 +350,10 @@
 
     const cueRuns = cueEl ? extractInlineRuns(cueEl, true) : [];
 
-    return { introRuns, stmtRows, matchRows, cueRuns };
+    return { introRuns, stmtRows, matchRows, cueRuns, isAr };
   }
 
-  // Parse clean HTML from Notes, Special Info, or MCQ Quiz into structured blocks
+  // Parse clean HTML from MCQ, Notes Chapter, or Special Info into structured visual blocks
   function parseCleanHtmlToModel(cleanHtml, fallbackTitle) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(cleanHtml, 'text/html');
@@ -362,10 +411,14 @@
           blocks.push({ type: 'mcq', qParsed, options, noteRuns });
         }
       });
+      footerText = `मेरी तैयारी • MCQ अभ्यास (कुल प्रश्न: ${questionCards.length})`;
       return { kind: 'mcq', brand, subBadge, title, meta, footerText, blocks };
     }
 
     // CASE 2: Notes Chapter OR Special Info Document
+    const isSpecialInfo = Boolean(doc.querySelector('.si-pdf-body'));
+    const docKind = isSpecialInfo ? 'special' : 'notes';
+    const boldColor = isSpecialInfo ? '#1d4ed8' : '';
     const bodyRoot = doc.querySelector('.notes-pdf-body, .si-pdf-body') || doc.body;
     const HEADING_SELECTOR = 'h1, h2, h3, h4, .mt-notes-sec-box, .mt-notes-sub-box, .mt-notes-ch-banner, .si-heading-box, .si-l1-heading, .si-l2-heading, .si-l2-subheading, .si-section-heading, .si-major-banner, .mt-doc-h1, .mt-doc-h2, .mt-doc-h3';
 
@@ -389,24 +442,58 @@
         return;
       }
 
+      // Special Info Pastel Subcategory Card
+      if (el.classList.contains('si-subcat-card')) {
+        let pastelIdx = 0;
+        if (el.classList.contains('si-pastel-1')) pastelIdx = 1;
+        else if (el.classList.contains('si-pastel-2')) pastelIdx = 2;
+        else if (el.classList.contains('si-pastel-3')) pastelIdx = 3;
+
+        const items = [];
+        for (let i = 0; i < el.children.length; i++) {
+          const ch = el.children[i];
+          if (ch.classList.contains('si-subcat-title')) {
+            const t = cleanText(ch.textContent);
+            if (t) items.push({ kind: 'title', text: t });
+          } else if (ch.classList.contains('si-subcat-sublabel')) {
+            const t = cleanText(ch.textContent);
+            if (t) items.push({ kind: 'sublabel', text: t });
+          } else if (ch.classList.contains('si-subcat-item')) {
+            const runs = extractInlineRuns(ch, false, true, boldColor);
+            if (runs.length) items.push({ kind: 'item', runs });
+          } else {
+            const runs = extractInlineRuns(ch, false, true, boldColor);
+            if (runs.length) items.push({ kind: 'item', runs });
+          }
+        }
+        if (items.length > 0) {
+          blocks.push({ type: 'si_subcat_card', pastelIdx, items });
+        }
+        return;
+      }
+
+      // Special Info Point Row
       if (el.classList.contains('si-point')) {
+        let ptColorIdx = 0;
+        if (el.classList.contains('si-pt-1')) ptColorIdx = 1;
+        else if (el.classList.contains('si-pt-2')) ptColorIdx = 2;
+        else if (el.classList.contains('si-pt-3')) ptColorIdx = 3;
+
         const lblEl = el.querySelector('.si-point-label');
         const bodyEl = el.querySelector('.si-point-body');
-        const runs = [];
-        if (lblEl && cleanText(lblEl.textContent)) {
-          runs.push({ text: cleanText(lblEl.textContent) + ': ', bold: true });
+        const labelText = lblEl ? cleanText(lblEl.textContent) : '';
+        const bodyRuns = bodyEl
+          ? extractInlineRuns(bodyEl, false, true, boldColor)
+          : (!lblEl ? extractInlineRuns(el, false, true, boldColor) : []);
+
+        if (labelText || bodyRuns.length) {
+          blocks.push({ type: 'si_point', ptColorIdx, labelText, bodyRuns });
         }
-        if (bodyEl) {
-          extractInlineRuns(bodyEl, false).forEach((r) => runs.push(r));
-        } else if (!lblEl) {
-          extractInlineRuns(el, false).forEach((r) => runs.push(r));
-        }
-        if (runs.length) blocks.push({ type: 'bullet', marker: '•', depth: 0, runs });
         return;
       }
 
       if (el.classList.contains('si-subcat-item')) {
-        const runs = extractInlineRuns(el, false);
+        const runs = extractInlineRuns(el, false, true, boldColor);
         if (runs.length) blocks.push({ type: 'bullet', marker: '•', depth: 0, runs });
         return;
       }
@@ -436,7 +523,7 @@
       }
 
       if (el.classList.contains('mt-notes-callout') || el.classList.contains('si-callout') || el.classList.contains('mt-doc-callout') || el.classList.contains('mt-doc-note-box')) {
-        const runs = extractInlineRuns(el, false);
+        const runs = extractInlineRuns(el, false, true, '#0f172a');
         if (runs.length) blocks.push({ type: 'callout', runs });
         return;
       }
@@ -450,7 +537,7 @@
           const olNumEl = li.querySelector('.mt-doc-ol-num');
           const explicitMarker = olNumEl ? cleanText(olNumEl.textContent) : '';
           const depth = li.classList.contains('mt-doc-depth-2') ? 2 : (li.classList.contains('mt-doc-depth-1') ? 1 : 0);
-          const runs = extractInlineRuns(li, false, true);
+          const runs = extractInlineRuns(li, false, true, boldColor);
           if (runs.length) {
             blocks.push({
               type: 'bullet',
@@ -465,7 +552,7 @@
       }
 
       if (tag === 'P' || tag === 'LI' || el.classList.contains('mt-doc-para') || el.classList.contains('mt-notes-kv')) {
-        const runs = extractInlineRuns(el, false, true);
+        const runs = extractInlineRuns(el, false, true, boldColor);
         if (runs.length) blocks.push({ type: 'para', runs });
         return;
       }
@@ -483,7 +570,7 @@
           pushElementBlocks(el.children[i]);
         }
       } else {
-        const runs = extractInlineRuns(el, false, true);
+        const runs = extractInlineRuns(el, false, true, boldColor);
         if (runs.length) blocks.push({ type: 'para', runs });
       }
     }
@@ -498,7 +585,7 @@
       }
     }
 
-    return { kind: 'notes', brand, subBadge, title, meta, footerText, blocks };
+    return { kind: docKind, brand, subBadge, title, meta, footerText, blocks };
   }
 
   function drawRoundRect(ctx, x, y, w, h, r) {
@@ -516,13 +603,18 @@
     ctx.closePath();
   }
 
-  function wrapStyledRuns(ctx, runs, maxWidth, fontSize) {
+  function buildFontSpec(fontSize, bold, italic) {
+    return `${italic ? 'italic ' : ''}${bold ? '700' : '400'} ${fontSize}px ${FONT_FAMILY}`;
+  }
+
+  function wrapStyledRuns(ctx, runs, maxWidth, fontSize, italic) {
     const lines = [];
     let currentLine = [];
     let currentWidth = 0;
+    const isItalic = Boolean(italic);
 
     function setFont(bold) {
-      ctx.font = `${bold ? '700' : '400'} ${fontSize}px ${FONT_FAMILY}`;
+      ctx.font = buildFontSpec(fontSize, bold, isItalic);
     }
 
     function pushLine() {
@@ -541,6 +633,7 @@
         continue;
       }
       const bold = Boolean(run.bold);
+      const color = run.color || '';
       setFont(bold);
       const tokens = String(run.text || '').split(/(\s+)/);
       for (let t = 0; t < tokens.length; t++) {
@@ -560,7 +653,7 @@
           for (let c = 0; c < tok.length; c++) {
             const nextChunk = chunk + tok[c];
             if (ctx.measureText(nextChunk).width > maxWidth && chunk) {
-              currentLine.push({ text: chunk, bold, width: ctx.measureText(chunk).width });
+              currentLine.push({ text: chunk, bold, color, italic: isItalic, width: ctx.measureText(chunk).width });
               pushLine();
               setFont(bold);
               chunk = tok[c];
@@ -570,11 +663,11 @@
           }
           if (chunk) {
             const cw = ctx.measureText(chunk).width;
-            currentLine.push({ text: chunk, bold, width: cw });
+            currentLine.push({ text: chunk, bold, color, italic: isItalic, width: cw });
             currentWidth += cw;
           }
         } else {
-          currentLine.push({ text: tok, bold, width: w });
+          currentLine.push({ text: tok, bold, color, italic: isItalic, width: w });
           currentWidth += w;
         }
       }
@@ -585,8 +678,8 @@
     return lines;
   }
 
-  function wrapPlainText(ctx, text, maxWidth, fontSize, bold) {
-    return wrapStyledRuns(ctx, [{ text: String(text || ''), bold: Boolean(bold) }], maxWidth, fontSize);
+  function wrapPlainText(ctx, text, maxWidth, fontSize, bold, italic) {
+    return wrapStyledRuns(ctx, [{ text: String(text || ''), bold: Boolean(bold) }], maxWidth, fontSize, italic);
   }
 
   // Alphabetic baseline drawing prevents iOS CoreText Devanagari upper-matra clipping
@@ -599,8 +692,33 @@
       let cx = x;
       for (let s = 0; s < segs.length; s++) {
         const seg = segs[s];
-        ctx.font = `${seg.bold ? '700' : '400'} ${fontSize}px ${FONT_FAMILY}`;
-        ctx.fillStyle = seg.bold ? (boldColor || color) : color;
+        ctx.font = buildFontSpec(fontSize, seg.bold, seg.italic);
+        ctx.fillStyle = seg.color || (seg.bold ? (boldColor || color) : color);
+        ctx.fillText(seg.text, cx, y + baselineOffset);
+        cx += seg.width;
+      }
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  function getLineTotalWidth(segs) {
+    let w = 0;
+    for (let i = 0; i < segs.length; i++) w += segs[i].width || 0;
+    return w;
+  }
+
+  function drawWrappedLinesCentered(ctx, lines, centerX, startY, fontSize, lineHeight, color, boldColor) {
+    let y = startY;
+    const baselineOffset = Math.round(fontSize * 0.86);
+    ctx.textBaseline = 'alphabetic';
+    for (let i = 0; i < lines.length; i++) {
+      const segs = lines[i];
+      let cx = centerX - getLineTotalWidth(segs) / 2;
+      for (let s = 0; s < segs.length; s++) {
+        const seg = segs[s];
+        ctx.font = buildFontSpec(fontSize, seg.bold, seg.italic);
+        ctx.fillStyle = seg.color || (seg.bold ? (boldColor || color) : color);
         ctx.fillText(seg.text, cx, y + baselineOffset);
         cx += seg.width;
       }
@@ -610,9 +728,9 @@
   }
 
   function renderModelToJpegPages(model) {
-    let scale = DEFAULT_SCALE;
-    let outW = Math.round(PAGE_W * scale);
-    let outH = Math.round(PAGE_H * scale);
+    const scale = DEFAULT_SCALE;
+    const outW = Math.round(PAGE_W * scale);
+    const outH = Math.round(PAGE_H * scale);
 
     const canvas = document.createElement('canvas');
     canvas.width = outW;
@@ -653,13 +771,13 @@
       const baselineY = fy + 11;
 
       const pageLabel = `पृष्ठ ${pageNum}`;
-      ctx.font = `700 13px ${FONT_FAMILY}`;
+      ctx.font = buildFontSpec(12.5, true, false);
       const lw = ctx.measureText(pageLabel).width;
-      ctx.fillStyle = '#1e3a8a';
+      ctx.fillStyle = '#475569';
       ctx.fillText(pageLabel, PAGE_W - PAD_X - lw, baselineY);
 
       const maxFooterW = CONTENT_W - lw - 24;
-      ctx.font = `600 13px ${FONT_FAMILY}`;
+      ctx.font = buildFontSpec(12.5, false, false);
       ctx.fillStyle = '#64748b';
       let fText = model.footerText || 'मेरी तैयारी • MCQ Prep';
       while (fText.length > 10 && ctx.measureText(fText).width > maxFooterW) {
@@ -673,7 +791,7 @@
       const divX = PAD_X + COL_W + Math.floor(COL_GAP / 2);
       const divBottom = Math.min(maxY, Math.max(maxCol0Y, maxCol1Y));
       if (divBottom <= colTopY + 20) return;
-      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeStyle = model.kind === 'mcq' ? '#e2e8f0' : '#cbd5e1';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(divX, colTopY);
@@ -690,7 +808,6 @@
         dataUrl = '';
       }
       if (!dataUrl || !dataUrl.startsWith('data:image/jpeg;base64,') || dataUrl.length < 256) {
-        // Fallback to 1x canvas if mobile GPU memory prevented 1.5x export
         const fbCanvas = document.createElement('canvas');
         fbCanvas.width = PAGE_W;
         fbCanvas.height = PAGE_H;
@@ -728,6 +845,111 @@
       }
     }
 
+    function drawPageOneHeader() {
+      if (model.kind === 'mcq') {
+        // Exact Android App MCQ Header: Left Title + Right Date/Count + clean bottom divider
+        ctx.font = buildFontSpec(15, true, false);
+        const metaStr = String(model.meta || '');
+        const metaW = ctx.measureText(metaStr).width;
+        const titleMaxW = Math.max(240, CONTENT_W - metaW - 28);
+        const titleStr = `मेरी तैयारी — ${model.title}`;
+        const titleLines = wrapPlainText(ctx, titleStr, titleMaxW, 22, true);
+        const titleBlockH = titleLines.length * 29;
+
+        drawWrappedLines(ctx, titleLines, PAD_X, PAD_TOP, 22, 29, '#0f172a', '#0f172a');
+
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = buildFontSpec(15, true, false);
+        ctx.fillStyle = '#475569';
+        const metaY = PAD_TOP + Math.round(titleBlockH / 2) + 5;
+        ctx.fillText(metaStr, PAGE_W - PAD_X - metaW, metaY);
+
+        const divY = PAD_TOP + titleBlockH + 10;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, divY);
+        ctx.lineTo(PAGE_W - PAD_X, divY);
+        ctx.stroke();
+
+        return divY + 16;
+      }
+
+      const centerX = PAGE_W / 2;
+      let curY = PAD_TOP;
+
+      // Brand line (centered blue)
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = buildFontSpec(13.5, true, false);
+      ctx.fillStyle = '#1d4ed8';
+      const bw = ctx.measureText(model.brand).width;
+      ctx.fillText(model.brand, centerX - bw / 2, curY + 12);
+      curY += 22;
+
+      if (model.kind === 'notes') {
+        // Centered bordered box: pdf-title-box (border: 1.5px solid #0f172a, bg #f8fafc)
+        const titleLines = wrapPlainText(ctx, model.title, CONTENT_W - 140, 20, true);
+        let maxLineW = 0;
+        titleLines.forEach((l) => { maxLineW = Math.max(maxLineW, getLineTotalWidth(l)); });
+        ctx.font = buildFontSpec(13.5, true, false);
+        const chW = model.subBadge ? ctx.measureText(model.subBadge).width : 0;
+        const boxW = Math.min(CONTENT_W - 40, Math.max(260, Math.max(maxLineW, chW) + 52));
+        const hasSub = Boolean(model.subBadge);
+        const boxH = (hasSub ? 24 : 8) + titleLines.length * 26 + 12;
+        const boxX = centerX - boxW / 2;
+
+        drawRoundRect(ctx, boxX, curY, boxW, boxH, 12);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        let innerY = curY + 8;
+        if (hasSub) {
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = buildFontSpec(13.5, true, false);
+          ctx.fillStyle = '#334155';
+          ctx.fillText(model.subBadge, centerX - chW / 2, innerY + 12);
+          innerY += 20;
+        }
+        drawWrappedLinesCentered(ctx, titleLines, centerX, innerY, 20, 26, '#0f172a', '#0f172a');
+        curY += boxH + 10;
+      } else {
+        // Special Info: Centered dark pill (#0f172a capsule, white text)
+        const titleLines = wrapPlainText(ctx, model.title, CONTENT_W - 120, 20, true);
+        let maxLineW = 0;
+        titleLines.forEach((l) => { maxLineW = Math.max(maxLineW, getLineTotalWidth(l)); });
+        const pillW = Math.min(CONTENT_W - 24, Math.max(240, maxLineW + 48));
+        const pillH = titleLines.length * 26 + 16;
+        const pillX = centerX - pillW / 2;
+
+        drawRoundRect(ctx, pillX, curY, pillW, pillH, Math.min(24, pillH / 2));
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        drawWrappedLinesCentered(ctx, titleLines, centerX, curY + 8, 20, 26, '#ffffff', '#ffffff');
+        curY += pillH + 10;
+      }
+
+      // Meta line (centered muted)
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = buildFontSpec(12.5, false, false);
+      ctx.fillStyle = '#64748b';
+      const mw = ctx.measureText(model.meta).width;
+      ctx.fillText(model.meta, centerX - mw / 2, curY + 11);
+      curY += 20;
+
+      // Royal blue header bottom line
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(PAD_X, curY);
+      ctx.lineTo(PAGE_W - PAD_X, curY);
+      ctx.stroke();
+
+      return curY + 15;
+    }
+
     function startNewPage() {
       if (pageNum > 0) flushPage();
       if (pages.length >= MAX_PAGES) return false;
@@ -739,37 +961,12 @@
       ctx.fillRect(0, 0, PAGE_W, PAGE_H);
 
       if (pageNum === 1) {
-        const bannerX = PAD_X;
-        const bannerW = CONTENT_W;
-        const titleLines = wrapPlainText(ctx, model.title, bannerW - 44, 24, true);
-        const bannerH = 44 + titleLines.length * 32 + 28;
-
-        drawRoundRect(ctx, bannerX, PAD_TOP, bannerW, bannerH, 14);
-        ctx.fillStyle = '#eff6ff';
-        ctx.fill();
-        ctx.strokeStyle = '#bfdbfe';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 13.5px ${FONT_FAMILY}`;
-        ctx.fillStyle = '#1d4ed8';
-        const topLine = model.subBadge ? `${model.brand}  •  ${model.subBadge}` : model.brand;
-        ctx.fillText(topLine, bannerX + 20, PAD_TOP + 26);
-
-        drawWrappedLines(ctx, titleLines, bannerX + 20, PAD_TOP + 38, 24, 32, '#0f172a', '#0f172a');
-
-        ctx.font = `500 13px ${FONT_FAMILY}`;
-        ctx.fillStyle = '#475569';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText(model.meta, bannerX + 20, PAD_TOP + bannerH - 12);
-
-        colTopY = PAD_TOP + bannerH + 18;
+        colTopY = drawPageOneHeader();
       } else {
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 13px ${FONT_FAMILY}`;
-        ctx.fillStyle = '#1d4ed8';
-        let runTitle = model.title || '';
+        ctx.font = buildFontSpec(13, true, false);
+        ctx.fillStyle = model.kind === 'mcq' ? '#0f172a' : '#1d4ed8';
+        let runTitle = model.kind === 'mcq' ? `मेरी तैयारी — ${model.title || ''}` : (model.title || '');
         while (runTitle.length > 10 && ctx.measureText(runTitle).width > CONTENT_W - 20) {
           runTitle = runTitle.slice(0, -4) + '...';
         }
@@ -844,7 +1041,7 @@
             y + 5,
             fSize,
             lh,
-            row.isHeader ? '#1e3a8a' : '#1e293b',
+            row.isHeader ? '#1e3a8a' : '#0f172a',
             '#0f172a'
           );
         }
@@ -866,46 +1063,104 @@
       return y;
     }
 
+    function drawBlueBannerHeading(text, withDot) {
+      const fSize = 15;
+      const lh = 21;
+      const padV = 7;
+      const textOffsetX = withDot ? 22 : 12;
+      const lines = wrapPlainText(ctx, text, COL_W - textOffsetX - 10, fSize, true);
+      const boxH = lines.length * lh + padV * 2;
+      if (!ensureSpace(boxH + 46)) return false;
+
+      if (y > colTopY) y += 7;
+      if (!ensureSpace(boxH + 20)) return false;
+
+      const x = colX();
+      const grad = ctx.createLinearGradient(x, y, x + COL_W, y + boxH);
+      grad.addColorStop(0, '#1d4ed8');
+      grad.addColorStop(1, '#2563eb');
+      drawRoundRect(ctx, x, y, COL_W, boxH, 8);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      if (withDot) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x + 12, y + boxH / 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawWrappedLines(ctx, lines, x + textOffsetX, y + padV, fSize, lh, '#ffffff', '#ffffff');
+      y += boxH + 7;
+      return true;
+    }
+
     startNewPage();
 
-    let headingColorToggle = 0;
-    const HEADING_PALETTES = [
-      { bg: '#dbeafe', border: '#2563eb', text: '#1e3a8a' },
-      { bg: '#e0e7ff', border: '#4f46e5', text: '#312e81' },
-      { bg: '#d1fae5', border: '#059669', text: '#065f46' },
-      { bg: '#fef3c7', border: '#d97706', text: '#92400e' }
+    const SI_PASTELS = [
+      { bg: '#ecfdf5', border: '#a7f3d0' },
+      { bg: '#eff6ff', border: '#bfdbfe' },
+      { bg: '#f5f3ff', border: '#ddd6fe' },
+      { bg: '#fff7ed', border: '#fed7aa' }
     ];
+    const SI_PT_COLORS = ['#1d4ed8', '#7c3aed', '#0f766e', '#b45309'];
 
     for (let bIdx = 0; bIdx < model.blocks.length; bIdx++) {
       if (pages.length >= MAX_PAGES) break;
       const blk = model.blocks[bIdx];
 
-      if (blk.type === 'heading1' || blk.type === 'heading2') {
-        const isH1 = blk.type === 'heading1';
-        const fSize = isH1 ? 16.5 : 15;
-        const lh = isH1 ? 23 : 21;
-        const padV = isH1 ? 8 : 6;
-        const lines = wrapPlainText(ctx, blk.text, COL_W - 22, fSize, true);
-        const boxH = lines.length * lh + padV * 2;
-        const keepNext = 52;
-        if (!ensureSpace(boxH + keepNext)) break;
+      if (blk.type === 'heading1') {
+        if (model.kind === 'notes') {
+          // Notes Major Heading: centered #0f172a capsule pill with white text
+          const fSize = 15.2;
+          const lh = 21;
+          const lines = wrapPlainText(ctx, blk.text, COL_W - 36, fSize, true);
+          let maxLW = 0;
+          lines.forEach((l) => { maxLW = Math.max(maxLW, getLineTotalWidth(l)); });
+          const pillW = Math.min(COL_W, Math.max(180, maxLW + 34));
+          const pillH = lines.length * lh + 12;
+          if (!ensureSpace(pillH + 46)) break;
+          if (y > colTopY) y += 8;
+          if (!ensureSpace(pillH + 20)) break;
 
-        if (y > colTopY) y += isH1 ? 8 : 5;
-        if (!ensureSpace(boxH + 20)) break;
+          const x = colX();
+          const pillX = x + (COL_W - pillW) / 2;
+          drawRoundRect(ctx, pillX, y, pillW, pillH, Math.min(20, pillH / 2));
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          drawWrappedLinesCentered(ctx, lines, x + COL_W / 2, y + 6, fSize, lh, '#ffffff', '#ffffff');
+          y += pillH + 8;
+        } else {
+          // Special Info Major Heading: royal blue gradient banner + white dot
+          if (!drawBlueBannerHeading(blk.text, true)) break;
+        }
+        continue;
+      }
 
-        const pal = isH1
-          ? HEADING_PALETTES[headingColorToggle++ % HEADING_PALETTES.length]
-          : { bg: '#eff6ff', border: '#2563eb', text: '#1e3a8a' };
+      if (blk.type === 'heading2') {
+        if (model.kind === 'notes') {
+          // Notes Section Heading: full-width royal blue banner
+          if (!drawBlueBannerHeading(blk.text, false)) break;
+        } else {
+          // Special Info Subheading: #eff6ff bg + #2563eb left stripe + #1e3a8a text
+          const fSize = 15;
+          const lh = 21;
+          const padV = 6;
+          const lines = wrapPlainText(ctx, blk.text, COL_W - 22, fSize, true);
+          const boxH = lines.length * lh + padV * 2;
+          if (!ensureSpace(boxH + 44)) break;
+          if (y > colTopY) y += 6;
+          if (!ensureSpace(boxH + 18)) break;
 
-        const x = colX();
-        drawRoundRect(ctx, x, y, COL_W, boxH, 7);
-        ctx.fillStyle = pal.bg;
-        ctx.fill();
-        ctx.fillStyle = pal.border;
-        ctx.fillRect(x, y + 3, 4.5, boxH - 6);
-
-        drawWrappedLines(ctx, lines, x + 12, y + padV, fSize, lh, pal.text, pal.text);
-        y += boxH + 7;
+          const x = colX();
+          drawRoundRect(ctx, x, y, COL_W, boxH, 7);
+          ctx.fillStyle = '#eff6ff';
+          ctx.fill();
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(x, y + 2, 4.5, boxH - 4);
+          drawWrappedLines(ctx, lines, x + 12, y + padV, fSize, lh, '#1e3a8a', '#1e3a8a');
+          y += boxH + 7;
+        }
         continue;
       }
 
@@ -922,9 +1177,143 @@
         continue;
       }
 
+      if (blk.type === 'si_subcat_card') {
+        const pal = SI_PASTELS[blk.pastelIdx || 0] || SI_PASTELS[0];
+        const cardInnerW = COL_W - 20;
+        const laidOut = blk.items.map((it) => {
+          if (it.kind === 'title') {
+            return { kind: 'title', lines: wrapPlainText(ctx, it.text, cardInnerW, 14.8, true), fSize: 14.8, lh: 20.5, gapAfter: 4 };
+          }
+          if (it.kind === 'sublabel') {
+            return { kind: 'sublabel', lines: wrapPlainText(ctx, it.text, cardInnerW, 14, true), fSize: 14, lh: 19.5, gapAfter: 3 };
+          }
+          return { kind: 'item', lines: wrapStyledRuns(ctx, it.runs, cardInnerW - 14, 14), fSize: 14, lh: 20, gapAfter: 3 };
+        });
+
+        let totalH = 14;
+        laidOut.forEach((lo) => { totalH += lo.lines.length * lo.lh + lo.gapAfter; });
+        const colCap = maxY - colTopY;
+
+        if (totalH <= colCap) {
+          if (!ensureSpace(totalH + 6)) break;
+          const x = colX();
+          drawRoundRect(ctx, x, y, COL_W, totalH, 8);
+          ctx.fillStyle = pal.bg;
+          ctx.fill();
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          let cy = y + 8;
+          laidOut.forEach((lo) => {
+            if (lo.kind === 'title') {
+              cy = drawWrappedLines(ctx, lo.lines, x + 10, cy, lo.fSize, lo.lh, '#1e293b', '#0f172a');
+            } else if (lo.kind === 'sublabel') {
+              cy = drawWrappedLines(ctx, lo.lines, x + 10, cy, lo.fSize, lo.lh, '#1e3a8a', '#1e3a8a');
+            } else {
+              ctx.textBaseline = 'alphabetic';
+              ctx.font = buildFontSpec(lo.fSize, true, false);
+              ctx.fillStyle = '#2563eb';
+              ctx.fillText('•', x + 10, cy + Math.round(lo.fSize * 0.86));
+              cy = drawWrappedLines(ctx, lo.lines, x + 22, cy, lo.fSize, lo.lh, '#0f172a', '#1d4ed8');
+            }
+            cy += lo.gapAfter;
+          });
+          y += totalH + 8;
+        } else {
+          // Very tall subcategory card: flow lines cleanly across columns
+          for (let i = 0; i < laidOut.length; i++) {
+            const lo = laidOut[i];
+            for (let li = 0; li < lo.lines.length; li++) {
+              if (!ensureSpace(lo.lh + 2)) break;
+              const x = colX();
+              if (lo.kind === 'item' && li === 0) {
+                ctx.textBaseline = 'alphabetic';
+                ctx.font = buildFontSpec(lo.fSize, true, false);
+                ctx.fillStyle = '#2563eb';
+                ctx.fillText('•', x + 4, y + Math.round(lo.fSize * 0.86));
+              }
+              const drawX = lo.kind === 'item' ? x + 16 : x + 4;
+              const c = lo.kind === 'title' ? '#1e293b' : (lo.kind === 'sublabel' ? '#1e3a8a' : '#0f172a');
+              drawWrappedLines(ctx, [lo.lines[li]], drawX, y, lo.fSize, lo.lh, c, '#1d4ed8');
+              y += lo.lh;
+            }
+            y += lo.gapAfter;
+          }
+          y += 5;
+        }
+        continue;
+      }
+
+      if (blk.type === 'si_point') {
+        const ptColor = SI_PT_COLORS[blk.ptColorIdx || 0] || '#1d4ed8';
+        const lblSize = 14.6;
+        const lblLh = 20.5;
+        const bodySize = 14.2;
+        const bodyLh = 21;
+
+        const lblLines = blk.labelText ? wrapPlainText(ctx, blk.labelText, COL_W - 22, lblSize, true) : [];
+        const bodyLines = blk.bodyRuns && blk.bodyRuns.length
+          ? wrapStyledRuns(ctx, blk.bodyRuns, COL_W - 22, bodySize)
+          : [];
+
+        const needH = (lblLines.length * lblLh) + (bodyLines.length ? Math.min(bodyLines.length, 3) * bodyLh : 0) + 10;
+        if (!ensureSpace(Math.min(needH, maxY - colTopY))) break;
+
+        if (lblLines.length) {
+          for (let li = 0; li < lblLines.length; li++) {
+            if (!ensureSpace(lblLh + 2)) break;
+            const x = colX();
+            if (li === 0) {
+              ctx.textBaseline = 'alphabetic';
+              ctx.font = buildFontSpec(16, true, false);
+              ctx.fillStyle = ptColor;
+              ctx.fillText('•', x + 2, y + Math.round(lblSize * 0.86));
+            }
+            drawWrappedLines(ctx, [lblLines[li]], x + 16, y, lblSize, lblLh, ptColor, ptColor);
+            y += lblLh;
+          }
+          y += 2;
+        }
+
+        if (bodyLines.length) {
+          for (let bi = 0; bi < bodyLines.length; bi++) {
+            if (!ensureSpace(bodyLh + 2)) break;
+            const x = colX();
+            if (!lblLines.length && bi === 0) {
+              ctx.textBaseline = 'alphabetic';
+              ctx.font = buildFontSpec(15, true, false);
+              ctx.fillStyle = '#2563eb';
+              ctx.fillText('•', x + 2, y + Math.round(bodySize * 0.86));
+            }
+            drawWrappedLines(ctx, [bodyLines[bi]], x + 16, y, bodySize, bodyLh, '#0f172a', '#1d4ed8');
+            y += bodyLh;
+          }
+        }
+
+        // Light dashed divider between Special Info points (only if next block is also si_point)
+        const nextBlk = model.blocks[bIdx + 1];
+        if (nextBlk && nextBlk.type === 'si_point' && y + 8 <= maxY) {
+          y += 4;
+          ctx.save();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(colX(), y);
+          ctx.lineTo(colX() + COL_W, y);
+          ctx.stroke();
+          ctx.restore();
+          y += 6;
+        } else {
+          y += 7;
+        }
+        continue;
+      }
+
       if (blk.type === 'callout') {
-        const fSize = 14.4;
-        const lh = 21;
+        const fSize = 14.2;
+        const lh = 20.5;
         const lines = wrapStyledRuns(ctx, blk.runs, COL_W - 24, fSize);
         const boxH = lines.length * lh + 16;
         const colCap = maxY - colTopY;
@@ -941,10 +1330,9 @@
           ctx.fillStyle = '#2563eb';
           ctx.fillRect(x, y + 3, 4, boxH - 6);
 
-          drawWrappedLines(ctx, lines, x + 13, y + 8, fSize, lh, '#1e293b', '#0f172a');
+          drawWrappedLines(ctx, lines, x + 13, y + 8, fSize, lh, '#0f172a', '#0f172a');
           y += boxH + 8;
         } else {
-          // Very long note box: render line-by-line with left accent stripe across columns
           for (let li = 0; li < lines.length; li++) {
             if (!ensureSpace(lh + 4)) break;
             const x = colX();
@@ -952,7 +1340,7 @@
             ctx.fillRect(x, y, COL_W, lh + 2);
             ctx.fillStyle = '#2563eb';
             ctx.fillRect(x, y, 4, lh + 2);
-            drawWrappedLines(ctx, [lines[li]], x + 12, y + 1, fSize, lh, '#1e293b', '#0f172a');
+            drawWrappedLines(ctx, [lines[li]], x + 12, y + 1, fSize, lh, '#0f172a', '#0f172a');
             y += lh;
           }
           y += 8;
@@ -961,23 +1349,24 @@
       }
 
       if (blk.type === 'para' || blk.type === 'bullet') {
-        const fSize = 14.6;
-        const lh = 22;
+        const fSize = 14.4;
+        const lh = 21.5;
         const isBullet = blk.type === 'bullet';
         const depthIndent = isBullet ? (blk.depth === 2 ? 32 : (blk.depth === 1 ? 22 : 18)) : 0;
         const markerXOffset = isBullet ? (depthIndent - 16) : 0;
         const lines = wrapStyledRuns(ctx, blk.runs, COL_W - depthIndent - 4, fSize);
+        const defaultBoldColor = model.kind === 'special' ? '#1d4ed8' : '#0f172a';
 
         for (let li = 0; li < lines.length; li++) {
           if (!ensureSpace(lh + 2)) break;
           const x = colX();
           if (isBullet && li === 0) {
             ctx.textBaseline = 'alphabetic';
-            ctx.font = `800 ${fSize}px ${FONT_FAMILY}`;
-            ctx.fillStyle = '#2563eb';
+            ctx.font = buildFontSpec(fSize, true, false);
+            ctx.fillStyle = '#1d4ed8';
             ctx.fillText(blk.marker || '•', x + markerXOffset, y + Math.round(fSize * 0.86));
           }
-          drawWrappedLines(ctx, [lines[li]], x + depthIndent, y, fSize, lh, '#1e293b', '#0f172a');
+          drawWrappedLines(ctx, [lines[li]], x + depthIndent, y, fSize, lh, '#0f172a', defaultBoldColor);
           y += lh;
         }
         y += isBullet ? 4 : 7;
@@ -996,30 +1385,35 @@
       }
 
       if (blk.type === 'mcq') {
-        const qSize = 14.6;
-        const qLh = 21;
-        const stmtSize = 13.6;
-        const stmtLh = 19;
+        // Exact Android App MCQ layout: clean open flow, no outer card box, plain bold green correct answer,
+        // #edf4ff rounded note-box without left blue stripe, dashed #e2e8f0 separator at bottom
+        const qSize = 15;
+        const qLh = 21.5;
+        const stmtSize = 13.8;
+        const stmtLh = 19.5;
         const optSize = 13.8;
-        const optLh = 19.5;
-        const noteSize = 13;
-        const noteLh = 18.5;
-        const innerW = COL_W - 22;
+        const optLh = 20;
+        const noteSize = 13.2;
+        const noteLh = 19.5;
+        const innerW = COL_W - 4;
 
-        const qParsed = blk.qParsed || { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [] };
+        const qParsed = blk.qParsed || { introRuns: [], stmtRows: [], matchRows: [], cueRuns: [], isAr: false };
         const introLines = qParsed.introRuns && qParsed.introRuns.length
           ? wrapStyledRuns(ctx, qParsed.introRuns, innerW, qSize)
           : [];
+
         const stmtLayouts = (qParsed.stmtRows || []).map((sr) => {
           const lbl = sr.label ? `${sr.label} ` : '';
-          const combinedRuns = lbl ? [{ text: lbl, bold: true }, ...(sr.runs || [])] : (sr.runs || []);
-          return wrapStyledRuns(ctx, combinedRuns, innerW - 14, stmtSize);
+          const combinedRuns = lbl
+            ? [{ text: lbl, bold: true, color: '#1d4ed8' }, ...(sr.runs || [])]
+            : (sr.runs || []);
+          return wrapStyledRuns(ctx, combinedRuns, innerW - 18, stmtSize);
         });
+
         const cueLines = qParsed.cueRuns && qParsed.cueRuns.length
           ? wrapStyledRuns(ctx, qParsed.cueRuns, innerW, stmtSize)
           : [];
 
-        // Pre-measure match table height if present
         let matchH = 0;
         const matchRows = qParsed.matchRows || [];
         const matchLayouts = [];
@@ -1027,9 +1421,9 @@
           const mCols = 2;
           const mCellW = Math.floor(innerW / mCols);
           matchRows.forEach((mr) => {
-            const c0 = wrapPlainText(ctx, (mr.cells && mr.cells[0]) || '', mCellW - 10, 12.5, mr.isHeader);
-            const c1 = wrapPlainText(ctx, (mr.cells && mr.cells[1]) || '', mCellW - 10, 12.5, mr.isHeader);
-            const rh = Math.max(c0.length, c1.length) * 17 + 8;
+            const c0 = wrapPlainText(ctx, (mr.cells && mr.cells[0]) || '', mCellW - 10, 12.8, mr.isHeader);
+            const c1 = wrapPlainText(ctx, (mr.cells && mr.cells[1]) || '', mCellW - 10, 12.8, mr.isHeader);
+            const rh = Math.max(c0.length, c1.length) * 17.5 + 8;
             matchLayouts.push({ row: mr, c0, c1, height: rh, cellW: mCellW });
             matchH += rh;
           });
@@ -1037,70 +1431,71 @@
 
         const optLayouts = (blk.options || []).map((opt) => ({
           opt,
-          lines: wrapPlainText(ctx, opt.isCorrect ? `${opt.text} ✓` : opt.text, innerW - 14, optSize, opt.isCorrect)
+          lines: wrapPlainText(ctx, opt.text, innerW - 10, optSize, opt.isCorrect, opt.isOptionE)
         }));
+
         const noteLines = blk.noteRuns && blk.noteRuns.length
-          ? wrapStyledRuns(ctx, blk.noteRuns, innerW - 16, noteSize)
+          ? wrapStyledRuns(ctx, blk.noteRuns, innerW - 24, noteSize)
           : [];
 
-        let cardH = 10;
-        if (introLines.length) cardH += introLines.length * qLh + 4;
+        let blockH = 2;
+        if (introLines.length) blockH += introLines.length * qLh + 5;
         if (stmtLayouts.length) {
           let sBoxH = 10;
-          stmtLayouts.forEach((sl) => { sBoxH += sl.length * stmtLh + 4; });
-          cardH += sBoxH + 6;
+          stmtLayouts.forEach((sl, sIdx) => {
+            sBoxH += sl.length * stmtLh + (qParsed.isAr && sIdx > 0 ? 7 : 4);
+          });
+          blockH += sBoxH + 6;
         }
-        if (matchH > 0) cardH += matchH + 6;
-        if (cueLines.length) cardH += cueLines.length * stmtLh + 5;
-        cardH += 4;
+        if (matchH > 0) blockH += matchH + 7;
+        if (cueLines.length) blockH += cueLines.length * stmtLh + 5;
+        blockH += 3;
         optLayouts.forEach((ol) => {
-          cardH += ol.lines.length * optLh + 6;
+          blockH += ol.lines.length * optLh + 5;
         });
-        const noteBoxH = noteLines.length ? noteLines.length * noteLh + 12 : 0;
-        if (noteBoxH) cardH += noteBoxH + 6;
-        cardH += 6;
+        const noteBoxH = noteLines.length ? noteLines.length * noteLh + 16 : 0;
+        if (noteBoxH) blockH += noteBoxH + 8;
 
         const colCap = maxY - colTopY;
-        const fitsWhole = cardH <= colCap;
+        const fitsWhole = blockH + 12 <= colCap;
         if (fitsWhole) {
-          if (!ensureSpace(cardH + 4)) break;
+          if (!ensureSpace(blockH + 12)) break;
         } else {
-          if (!ensureSpace(Math.min(cardH, 240))) break;
+          if (!ensureSpace(Math.min(blockH, 230))) break;
         }
 
-        const x = colX();
-        const cardTopY = y;
-        const boxDrawH = fitsWhole ? cardH : Math.min(cardH, maxY - cardTopY);
-
-        drawRoundRect(ctx, x, cardTopY, COL_W, boxDrawH, 8);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(x, cardTopY + 5, 3.5, Math.min(28, boxDrawH - 10));
-
-        let cy = cardTopY + 10;
+        let cy = y;
         if (introLines.length) {
-          cy = drawWrappedLines(ctx, introLines, x + 12, cy, qSize, qLh, '#0f172a', '#0f172a');
-          cy += 4;
+          cy = drawWrappedLines(ctx, introLines, colX(), cy, qSize, qLh, '#0f172a', '#0f172a');
+          cy += 5;
         }
 
         if (stmtLayouts.length) {
           let sBoxH = 8;
-          stmtLayouts.forEach((sl) => { sBoxH += sl.length * stmtLh + 4; });
+          stmtLayouts.forEach((sl, sIdx) => {
+            sBoxH += sl.length * stmtLh + (qParsed.isAr && sIdx > 0 ? 7 : 4);
+          });
           if (cy + sBoxH <= maxY - 4) {
-            drawRoundRect(ctx, x + 10, cy, innerW + 2, sBoxH, 5);
+            const bx = colX();
+            drawRoundRect(ctx, bx, cy, innerW, sBoxH, 6);
             ctx.fillStyle = '#f8fafc';
             ctx.fill();
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1;
             ctx.stroke();
+
             let sy = cy + 5;
-            stmtLayouts.forEach((sl) => {
-              sy = drawWrappedLines(ctx, sl, x + 16, sy, stmtSize, stmtLh, '#1e293b', '#1d4ed8');
+            stmtLayouts.forEach((sl, sIdx) => {
+              if (qParsed.isAr && sIdx > 0) {
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(bx, sy - 2);
+                ctx.lineTo(bx + innerW, sy - 2);
+                ctx.stroke();
+                sy += 3;
+              }
+              sy = drawWrappedLines(ctx, sl, bx + 9, sy, stmtSize, stmtLh, '#1e293b', '#0f172a');
               sy += 4;
             });
             cy += sBoxH + 6;
@@ -1108,8 +1503,8 @@
         }
 
         if (matchLayouts.length && cy + matchH <= maxY - 4) {
+          const mx = colX();
           matchLayouts.forEach((ml) => {
-            const mx = x + 10;
             const mw = ml.cellW * 2;
             ctx.fillStyle = ml.row.isHeader ? '#eff6ff' : '#ffffff';
             ctx.fillRect(mx, cy, mw, ml.height);
@@ -1120,68 +1515,77 @@
             ctx.moveTo(mx + ml.cellW, cy);
             ctx.lineTo(mx + ml.cellW, cy + ml.height);
             ctx.stroke();
-            drawWrappedLines(ctx, ml.c0, mx + 5, cy + 4, 12.5, 17, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
-            drawWrappedLines(ctx, ml.c1, mx + ml.cellW + 5, cy + 4, 12.5, 17, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
+            drawWrappedLines(ctx, ml.c0, mx + 5, cy + 4, 12.8, 17.5, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
+            drawWrappedLines(ctx, ml.c1, mx + ml.cellW + 5, cy + 4, 12.8, 17.5, ml.row.isHeader ? '#1e3a8a' : '#1e293b', '#1d4ed8');
             cy += ml.height;
           });
-          cy += 6;
+          cy += 7;
         }
 
         if (cueLines.length && cy + cueLines.length * stmtLh <= maxY - 4) {
-          cy = drawWrappedLines(ctx, cueLines, x + 12, cy, stmtSize, stmtLh, '#0f172a', '#0f172a');
+          cy = drawWrappedLines(ctx, cueLines, colX(), cy, stmtSize, stmtLh, '#0f172a', '#0f172a');
           cy += 5;
         }
 
-        cy += 3;
+        cy += 2;
         y = cy;
 
         for (let oi = 0; oi < optLayouts.length; oi++) {
           const { opt, lines } = optLayouts[oi];
-          const oh = lines.length * optLh + 4;
+          const oh = lines.length * optLh + 3;
           if (!fitsWhole && y + oh > maxY - 6) {
             if (!ensureSpace(oh + 8)) break;
           }
-          if (opt.isCorrect) {
-            drawRoundRect(ctx, colX() + 10, y - 2, innerW + 2, oh, 5);
-            ctx.fillStyle = '#dcfce7';
-            ctx.fill();
-          }
-          const optColor = opt.isCorrect ? '#15803d' : (opt.isOptionE ? '#475569' : '#1e293b');
-          y = drawWrappedLines(ctx, lines, colX() + 16, y + 1, optSize, optLh, optColor, optColor);
+          // Plain green bold text for correct answer (NO green pill & NO checkmark, matching Android App!)
+          const optColor = opt.isCorrect ? '#15803d' : (opt.isOptionE ? '#64748b' : '#1e293b');
+          y = drawWrappedLines(ctx, lines, colX() + 5, y, optSize, optLh, optColor, optColor);
           y += 5;
         }
 
         if (noteLines.length) {
-          const needNoteH = noteLines.length * noteLh + 14;
+          const needNoteH = noteLines.length * noteLh + 16;
           if (fitsWhole || y + needNoteH <= maxY - 4) {
-            y += 2;
-            drawRoundRect(ctx, colX() + 10, y, innerW + 2, noteBoxH, 6);
-            ctx.fillStyle = '#f0f9ff';
+            y += 4;
+            const nx = colX();
+            drawRoundRect(ctx, nx, y, innerW, noteBoxH, 9);
+            ctx.fillStyle = '#edf4ff';
             ctx.fill();
-            ctx.strokeStyle = '#bae6fd';
+            ctx.strokeStyle = '#d4e5ff';
             ctx.lineWidth = 1;
             ctx.stroke();
-            drawWrappedLines(ctx, noteLines, colX() + 18, y + 6, noteSize, noteLh, '#0c4a6e', '#0369a1');
-            y += noteBoxH;
+            drawWrappedLines(ctx, noteLines, nx + 12, y + 8, noteSize, noteLh, '#0f172a', '#0f172a');
+            y += noteBoxH + 2;
           } else {
-            // Long note spills gracefully onto next column/page without losing content
             if (ensureSpace(noteLh + 16)) {
-              y += 2;
+              y += 3;
               for (let ni = 0; ni < noteLines.length; ni++) {
                 if (!ensureSpace(noteLh + 4)) break;
                 const nx = colX();
-                ctx.fillStyle = '#f0f9ff';
-                ctx.fillRect(nx + 10, y, innerW + 2, noteLh + 2);
-                ctx.fillStyle = '#0284c7';
-                ctx.fillRect(nx + 10, y, 3, noteLh + 2);
-                drawWrappedLines(ctx, [noteLines[ni]], nx + 18, y + 1, noteSize, noteLh, '#0c4a6e', '#0369a1');
+                ctx.fillStyle = '#edf4ff';
+                ctx.fillRect(nx, y, innerW, noteLh + 2);
+                drawWrappedLines(ctx, [noteLines[ni]], nx + 12, y + 1, noteSize, noteLh, '#0f172a', '#0f172a');
                 y += noteLh;
               }
             }
           }
         }
 
-        y = fitsWhole ? (cardTopY + cardH + 9) : (y + 10);
+        // Dashed divider line under question (matching Android App's .question-card border-bottom)
+        if (y + 12 <= maxY) {
+          y += 8;
+          ctx.save();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(colX(), y);
+          ctx.lineTo(colX() + innerW, y);
+          ctx.stroke();
+          ctx.restore();
+          y += 12;
+        } else {
+          y += 10;
+        }
       }
     }
 
@@ -1318,6 +1722,7 @@
     return statusEl;
   }
 
+  // iOS Safari / Standalone PWA flow (Share Sheet + Modal)
   function generateAndPresentIosPdf(cleanHtml, fileName) {
     const safeFileName = sanitizePdfFileName(fileName);
     const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
@@ -1368,8 +1773,54 @@
     return { pageCount: pages.length, sizeBytes: pdfBlob.size, fileName: safeFileName };
   }
 
-  window.MTIosPdf = {
+  // Desktop & Android Web direct 1-click .pdf file download (same UX as Android App, no print dialog)
+  function downloadPdfDirectlyOnWeb(cleanHtml, fileName) {
+    const safeFileName = sanitizeWebPdfFileName(fileName);
+    const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
+    const { pages } = renderModelToJpegPages(model);
+    if (!pages.length) {
+      throw new Error('PDF पृष्ठ तैयार नहीं हो सके।');
+    }
+
+    const pdfBlob = buildPdfBlobFromJpegs(pages);
+    if (activeWebDownloadUrl) {
+      try {
+        URL.revokeObjectURL(activeWebDownloadUrl);
+      } catch (e) {}
+      activeWebDownloadUrl = null;
+    }
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    activeWebDownloadUrl = blobUrl;
+
+    const dlLink = document.createElement('a');
+    dlLink.href = blobUrl;
+    dlLink.download = safeFileName;
+    dlLink.type = 'application/pdf';
+    dlLink.rel = 'noopener';
+    dlLink.style.display = 'none';
+    document.body.appendChild(dlLink);
+    dlLink.click();
+    dlLink.remove();
+
+    setTimeout(() => {
+      if (activeWebDownloadUrl === blobUrl) {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch (e) {}
+        activeWebDownloadUrl = null;
+      }
+    }, 60000);
+
+    return { pageCount: pages.length, sizeBytes: pdfBlob.size, fileName: safeFileName };
+  }
+
+  const engineApi = {
     generateAndPresentIosPdf,
+    downloadPdfDirectlyOnWeb,
     closeIosPdfModal
   };
+
+  window.MTIosPdf = engineApi;
+  window.MTPdfEngine = engineApi;
 })();
