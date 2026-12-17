@@ -1383,7 +1383,12 @@
   function canRunAutoCaSyncNow() {
     try {
       const todayStr = new Date().toISOString().slice(0, 10);
+      const natToday = AppState.db?.national_ca?.dates?.[todayStr]?.questions?.length || 0;
+      const rajToday = AppState.db?.rajasthan_ca?.dates?.[todayStr]?.questions?.length || 0;
       const raw = JSON.parse(localStorage.getItem(CA_AUTO_SYNC_META_KEY) || 'null');
+      if (natToday === 0 || rajToday === 0) {
+        if (!raw || !raw.lastTs || (Date.now() - raw.lastTs) > 2 * 60 * 1000) return true;
+      }
       if (!raw || raw.date !== todayStr) return true;
       if ((raw.count || 0) >= CA_AUTO_SYNC_MAX_PER_DAY) return false;
       if (raw.lastTs && (Date.now() - raw.lastTs) < CA_AUTO_SYNC_MIN_GAP_MS) return false;
