@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="मेरी तैयारी">
   <meta name="format-detection" content="telephone=no">
   <title>मेरी तैयारी • MCQ Prep</title>
+  <link rel="canonical" href="https://revantram.github.io/Meri-Teyari-/" />
   <meta name="description" content="राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक सहित MCQ अभ्यास ऐप।" />
   <meta property="og:title" content="मेरी तैयारी • MCQ Prep" />
   <meta property="og:description" content="राजस्थान प्रतियोगी परीक्षाओं (RPSC/RSSB) एवं पशुधन सहायक (LSA) के लिए Firebase क्लाउड सिंक सहित MCQ अभ्यास ऐप।" />
@@ -35,6 +36,16 @@
     <div style="font-size: 20px; font-weight: 800; color: var(--text-main);">मेरी तैयारी</div>
     <div class="auth-loading-spinner" aria-hidden="true"></div>
     <div style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Google खाता सत्र जांचा जा रहा है...</div>
+    <div style="width: min(260px, 78vw); display: flex; flex-direction: column; gap: 8px; margin-top: 10px;" aria-hidden="true">
+      <div style="height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.25);"></div>
+      <div style="height: 10px; width: 72%; margin: 0 auto; border-radius: 999px; background: rgba(148, 163, 184, 0.2);"></div>
+    </div>
+    <div id="auth-loading-retry-wrap" style="display: none; margin-top: 14px; text-align: center;">
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">सत्र जांचने में सामान्य से अधिक समय लग रहा है।</div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="window.location.reload()" style="padding: 8px 16px; border-radius: 10px; font-weight: 700;">
+        🔄 फिर कोशिश करें
+      </button>
+    </div>
   </div>
 
   <!-- Cold-Start Blocking Minimal iOS Liquid Glass Data Sync Overlay -->
@@ -69,7 +80,7 @@
       <div class="auth-gate-info-box">
         <span class="auth-gate-shield">🔐</span>
         <div>
-          <div class="auth-gate-info-title">अनिवार्य Google Gmail लॉगिन</div>
+          <div class="auth-gate-info-title">Google खाते से लॉगिन करें</div>
           <div class="auth-gate-info-sub" id="auth-gate-step-hint">ऐप में प्रवेश के लिए अपने Google (Gmail) खाते से साइन इन करें। आपके Gmail खाते का नाम व प्रोफ़ाइल स्वतः जुड़ जाएगी।</div>
         </div>
       </div>
@@ -88,22 +99,16 @@
                 <path fill="none" d="M0 0h48v48H0z"></path>
               </svg>
             </div>
-            <span class="gsi-material-button-contents">Sign in with Google</span>
-            <span style="display: none;">Sign in with Google</span>
+            <span class="gsi-material-button-contents">Google से साइन इन करें</span>
+            <span style="display: none;">Google से साइन इन करें</span>
           </div>
         </button>
 
-        <div id="gate-auth-error-msg" style="display: none; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #dc2626; background: rgba(239, 68, 68, 0.09); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 9px 12px; text-align: left;"></div>
+        <button type="button" class="btn btn-secondary btn-full" id="btn-gate-guest-mode" data-action="enter-guest-mode" style="margin-bottom: 12px; width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 800; font-size: 13.5px;">
+          🚀 बिना लॉगिन के डेमो / गेस्ट मोड में आज़माएँ
+        </button>
 
-        <div style="margin-bottom: 12px; padding: 11px 12px; border-radius: 12px; background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.16); text-align: left;">
-          <label for="gate-admin-phone-input" style="display: block; font-size: 12px; font-weight: 800; color: var(--text-main); margin-bottom: 6px;">🛡️ एडमिन लॉगिन (मोबाइल नंबर से सीधे एडमिन मोड):</label>
-          <div style="display: flex; gap: 8px;">
-            <input type="tel" id="gate-admin-phone-input" class="form-input" placeholder="10 अंकों का एडमिन मोबाइल नंबर" maxlength="10" inputmode="numeric" style="flex: 1; padding: 9px 11px; font-size: 13px; border-radius: 10px;">
-            <button type="button" class="btn btn-primary btn-sm" data-action="gate-admin-phone-login" style="padding: 9px 12px; border-radius: 10px; font-weight: 800; white-space: nowrap;">
-              एडमिन खोलें
-            </button>
-          </div>
-        </div>
+        <div id="gate-auth-error-msg" style="display: none; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #dc2626; background: rgba(239, 68, 68, 0.09); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 9px 12px; text-align: left;"></div>
 
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5; background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.16); border-radius: 10px; padding: 10px 12px; text-align: left;">
           ✅ <strong>ऑटोमैटिक सुरक्षित सत्र:</strong> एक बार Google Gmail से लॉगिन करने पर आपका नाम व प्रगति स्वतः सुरक्षित रहेगी और ऐप दोबारा खोलने पर सीधे होम डैशबोर्ड खुलेगा।
@@ -141,8 +146,8 @@
         </form>
       </div>
 
-      <div class="auth-gate-footer" style="margin-top: 14px; font-size: 11.5px; color: var(--text-muted);">
-        🔒 आपका नाम, मोबाइल व अध्ययन डेटा 100% सुरक्षित रहेगा।
+      <div class="auth-gate-footer" style="margin-top: 14px; font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+        🔒 डेटा जानकारी: आपका नाम, ईमेल (Google लॉगिन पर) और टेस्ट प्रगति आपकी प्रोफ़ाइल व क्लाउड सिंक के लिए उपयोग होती है। आप सेटिंग्स से कभी भी लॉगआउट या डेटा साफ़ कर सकते हैं।
       </div>
     </div>
   </div>
@@ -245,7 +250,7 @@
               ⚡ 10 प्रश्न (10 मिनट)
             </button>
             <button class="btn-rapid" data-action="start-rapid-mix" data-count="20">
-              🔥 20 प्रश्न (20 मिनट)
+              🔥 20 प्रश्न (10 मिनट • -0.33 नकारात्मक अंक)
             </button>
           </div>
         </div>
@@ -444,7 +449,7 @@
           </p>
           <div class="rapid-actions">
             <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="20">
-              ⚡ 20 प्रश्न (20 मिनट)
+              ⚡ 20 प्रश्न (10 मिनट • -0.33 नकारात्मक अंक)
             </button>
             <button type="button" class="btn-rapid" data-action="start-gk-rapid-fire" data-count="50">
               🔥 50 प्रश्न (50 मिनट)
@@ -507,7 +512,7 @@
           </p>
           <div class="rapid-actions">
             <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="20">
-              ⚡ 20 प्रश्न (20 मिनट)
+              ⚡ 20 प्रश्न (10 मिनट • -0.33 नकारात्मक अंक)
             </button>
             <button type="button" class="btn-rapid" data-action="start-lsa-rapid-fire" data-count="50">
               🔥 50 प्रश्न (50 मिनट)
@@ -1479,7 +1484,7 @@
       </div>
 
       <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.22); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: var(--text-main); line-height: 1.55; margin-bottom: 14px; text-align: left;">
-        🔒 <strong>सुरक्षा नियम:</strong> बिना Google सत्यापन के एडमिन मोड चालू नहीं किया जा सकता। केवल अधिकृत एडमिन Gmail खाते से <strong>Sign in with Google</strong> करने और पंजीकृत मोबाइल नंबर की पुष्टि के बाद ही एडमिन नियंत्रण स्वतः सक्रिय होते हैं।
+        🔒 <strong>सुरक्षा नियम:</strong> बिना Google सत्यापन के एडमिन मोड चालू नहीं किया जा सकता। केवल अधिकृत एडमिन Gmail खाते से <strong>Google से साइन इन करें</strong> करने और पंजीकृत मोबाइल नंबर की पुष्टि के बाद ही एडमिन नियंत्रण स्वतः सक्रिय होते हैं।
       </div>
 
       <div id="admin-login-error" style="display: none; color: #ef4444; font-size: 12.5px; font-weight: 700; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; text-align: left;"></div>
@@ -1504,8 +1509,8 @@
               <path fill="none" d="M0 0h48v48H0z"></path>
             </svg>
           </div>
-          <span class="gsi-material-button-contents">Sign in with Google</span>
-          <span style="display: none;">Sign in with Google</span>
+          <span class="gsi-material-button-contents">Google से साइन इन करें</span>
+          <span style="display: none;">Google से साइन इन करें</span>
         </div>
       </button>
     </div>

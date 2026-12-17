@@ -2380,13 +2380,28 @@ function init() {
   let _coldStartLocalHydratePromise = null;
   let _hasRunColdStartSyncOverlay = false;
 
+  let _authLoadingTimeoutId = null;
+
   function showAuthLoadingOverlay() {
     document.body.classList.add('auth-checking');
     const loader = document.getElementById('view-auth-loading');
+    const retryWrap = document.getElementById('auth-loading-retry-wrap');
+    if (retryWrap) retryWrap.style.display = 'none';
     if (loader) loader.style.display = 'flex';
+    if (_authLoadingTimeoutId) clearTimeout(_authLoadingTimeoutId);
+    _authLoadingTimeoutId = setTimeout(() => {
+      const rw = document.getElementById('auth-loading-retry-wrap');
+      if (rw && document.body.classList.contains('auth-checking')) {
+        rw.style.display = 'block';
+      }
+    }, 8000);
   }
 
   function hideAuthLoadingOverlay() {
+    if (_authLoadingTimeoutId) {
+      clearTimeout(_authLoadingTimeoutId);
+      _authLoadingTimeoutId = null;
+    }
     document.body.classList.remove('auth-checking');
     const loader = document.getElementById('view-auth-loading');
     if (loader) loader.style.display = 'none';
@@ -4716,7 +4731,27 @@ async function downloadAllSelectedBundles() {
     const monthSelectEl = document.getElementById('cal-month-select');
     if (!gridEl) return;
 
+    const catKey = AppState.currentCaCategory || 'national_ca';
+    const activeDates = (AppState.db[catKey] && AppState.db[catKey].dates) || {};
+
     if (monthSelectEl) {
+      const hindiMonths = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+      const monthSet = new Set();
+      Object.keys(activeDates).forEach((d) => {
+        if (/^\d{4}-\d{2}/.test(d)) monthSet.add(d.slice(0, 7));
+      });
+      const now = new Date();
+      for (let i = 0; i < 6; i++) {
+        const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        monthSet.add(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+      }
+      if (selectedCaMonth) monthSet.add(selectedCaMonth);
+      const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+      monthSelectEl.innerHTML = sortedMonths.map((ym) => {
+        const [y, m] = ym.split('-');
+        const mName = hindiMonths[parseInt(m, 10) - 1] || m;
+        return `<option value="${ym}">${mName} ${y}</option>`;
+      }).join('');
       monthSelectEl.value = selectedCaMonth;
     }
 
@@ -4727,9 +4762,6 @@ async function downloadAllSelectedBundles() {
     const daysInMonth = new Date(year, month, 0).getDate();
     const firstDayIndex = new Date(year, month - 1, 1).getDay();
     const startOffset = (firstDayIndex === 0 ? 6 : firstDayIndex - 1);
-
-    const catKey = AppState.currentCaCategory || 'national_ca';
-    const activeDates = (AppState.db[catKey] && AppState.db[catKey].dates) || {};
 
     let html = '';
 
@@ -5876,11 +5908,22 @@ async function downloadAllSelectedBundles() {
     }
   }
 
+  function isGuestModeActive() {
+    return localStorage.getItem('mt_guest_mode') === 'true' && localStorage.getItem(EXPLICIT_LOGOUT_KEY) !== 'true';
+  }
+
   function checkAndEnforceAuthGate() {
     let userProfile = null;
     try {
       userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null');
     } catch(e) {}
+
+    if (isGuestModeActive()) {
+      const guestProfile = (userProfile && userProfile.name) ? userProfile : { name: 'अतिथि विद्यार्थी (Guest)', isGuest: true };
+      hideAuthGate();
+      updateAuthProfileUI(guestProfile);
+      return true;
+    }
 
     if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) === 'true' || !isValidAuthenticatedProfile(userProfile)) {
       showAuthGateStep('google');
@@ -11111,6 +11154,25 @@ async function downloadAllSelectedBundles() {
       }
       case 'submit-admin-login': {
         submitAdminLogin('input-admin-phone');
+        break;
+      }
+      case 'enter-guest-mode': {
+        localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+        localStorage.setItem('mt_guest_mode', 'true');
+        const guestProfile = { name: 'अतिथि विद्यार्थी (Guest)', isGuest: true };
+        try {
+          const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null');
+          if (!existing || !existing.name) {
+            localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(guestProfile));
+          }
+        } catch(e) {
+          localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(guestProfile));
+        }
+        hideAuthGate();
+        updateAuthProfileUI(guestProfile);
+        if (typeof showToast === 'function') {
+          showToast('गेस्ट मोड सक्रिय है। प्रगति सेव करने के लिए बाद में Google से साइन इन करें।', 'info');
+        }
         break;
       }
       case 'gate-admin-phone-login': {
