@@ -13024,9 +13024,17 @@ async function downloadAllSelectedBundles() {
       if (checkBtn) {
         checkBtn.disabled = true;
         checkBtn.style.opacity = '0.78';
-        checkBtn.innerHTML = '<span>⏳ अपडेट की जांच हो रही है...</span>';
+        checkBtn.innerHTML = '<span>⏳ पेज रीफ़्रेश हो रहा है...</span>';
       }
-      setDevUpdateStatusBox('info', '🔍 नए अपडेट की जांच की जा रही है...');
+      setDevUpdateStatusBox('info', '🔄 नया अपडेट लोड करने के लिए पेज फिर से लोड हो रहा है...');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch (_) {}
+      window.location.reload();
+      return;
     }
 
     try {
