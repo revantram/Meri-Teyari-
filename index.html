@@ -805,6 +805,10 @@
 
       <!-- Tab 1: My Stats View -->
       <div id="dash-view-my-stats" class="dash-tab-content active">
+        <div class="dash-sec-header" style="margin-bottom: 10px;">
+          <h3 class="dash-sec-title">मेरा परिणाम</h3>
+          <button type="button" class="dash-refresh-btn" data-action="sync-cloud-progress-now">🔄 अभी सिंक करें</button>
+        </div>
         <!-- Unified Hero Performance Card -->
         <div class="dash-hero-card">
           <div class="dash-hero-top">
@@ -1354,6 +1358,10 @@
         <button class="btn btn-secondary btn-full" data-action="export-backup-json">
           💾 बैकअप JSON एक्सपोर्ट करें
         </button>
+        <button class="btn btn-secondary btn-full" data-action="import-backup-json">
+          📥 बैकअप JSON इम्पोर्ट करें
+        </button>
+        <input type="file" id="import-file-input" accept=".json,application/json" style="display: none;">
         <button class="btn btn-secondary btn-full" data-action="clear-cache" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.4);">
           🗑️ कैश रीसेट करें
         </button>

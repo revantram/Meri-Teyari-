@@ -2508,8 +2508,12 @@ function init() {
 
     if (fbUser && fbUser.email) {
       let cloudData = null;
+      let coldRestoreSucceeded = false;
       if (window.MTCloud && typeof window.MTCloud.restoreProgress === 'function') {
-        try { cloudData = await window.MTCloud.restoreProgress(); } catch (e) {}
+        try {
+          cloudData = await window.MTCloud.restoreProgress();
+          coldRestoreSucceeded = true;
+        } catch (e) {}
       }
       const cleanEmail = fbUser.email.trim().toLowerCase();
       const sameSaved = restoredProfile && String(restoredProfile.email || '').toLowerCase() === cleanEmail;
@@ -2538,12 +2542,18 @@ function init() {
       hideAuthGate();
       updateAuthProfileUI(mergedProfile);
       navigateToMainHomeDashboard();
-      _cloudRestoreCompleted = true;
+      if (coldRestoreSucceeded) {
+        _cloudRestoreCompleted = true;
+      }
       if (cloudData) {
         applyCloudRecordToLocalState(cloudData);
       }
       // Always ensure /users, /leaderboard, and /registered_students exist & stay current (union-merge safe)
-      setTimeout(() => saveAllUserDataToFirestore(), 800);
+      if (coldRestoreSucceeded) {
+        setTimeout(() => saveAllUserDataToFirestore(), 800);
+      } else {
+        setTimeout(() => restoreThenSyncCloudData(true), 800);
+      }
       void runColdStartBlockingSync();
       return;
     }
@@ -4317,6 +4327,18 @@ async function downloadAllSelectedBundles() {
     if (themeSelect) {
       themeSelect.addEventListener('change', function () {
         applyTheme(this.value);
+      });
+    }
+
+    // Backup JSON file import
+    const importFileInput = document.getElementById('import-file-input');
+    if (importFileInput) {
+      importFileInput.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        this.value = '';
+        if (file) {
+          void importBackupJsonFromFile(file);
+        }
       });
     }
 
@@ -10927,6 +10949,34 @@ async function downloadAllSelectedBundles() {
         loadMembersOverview(true);
         break;
       }
+      case 'sync-cloud-progress-now': {
+        (async () => {
+          const hasCloudUser = Boolean(
+            getNativeFirebaseUserObj() ||
+            (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function' && window.MTCloud.getCurrentUser())
+          );
+          if (!hasCloudUser) {
+            showToast('⚠️ क्लाउड सिंक के लिए कृपया अपने Google खाते से साइन इन करें।');
+            return;
+          }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            showToast('⚠️ इंटरनेट कनेक्शन उपलब्ध नहीं है।');
+            return;
+          }
+          showToast('🔄 क्लाउड डेटा सिंक हो रहा है...');
+          try {
+            MT_TopicStore.updateActiveTopicProgress();
+            MT_ProgressStore.saveSnapshot(true);
+            await restoreThenSyncCloudData(true);
+            await MT_TopicStore.syncPreviouslySolvedTopics(true);
+            refreshStudentDashboardMetrics();
+            showToast('✅ सभी प्रश्न और टेस्ट परिणाम क्लाउड से सिंक हो गए!');
+          } catch (err) {
+            showToast('⚠️ सिंक करने में समस्या आई, कृपया पुनः प्रयास करें।');
+          }
+        })();
+        break;
+      }
       case 'trigger-install-apk': {
         if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
           window.AndroidNative.installDownloadedApk('/sdcard/Download/MeriTaiyari_MCQ_Prep.apk');
@@ -11651,7 +11701,8 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'import-backup-json': {
-        document.getElementById('import-file-input').click();
+        const fileInp = document.getElementById('import-file-input');
+        if (fileInp) fileInp.click();
         break;
       }
       case 'force-reload-all-data': {
@@ -14787,19 +14838,63 @@ ${cardsHtml}  </div>
 
   // ================= BACKUP & RESTORE =================
   function exportBackupJson() {
+    const streakObj = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}'); } catch (_) { return {}; }
+    })();
     const fullBackup = {
-      db: AppState.db,
-      vault: AppState.wrongVault,
-      bookmarks: AppState.bookmarks,
-      mastery: AppState.masteryStats,
+      schemaVersion: APP_VERSION,
+      practiceAnswers: AppState.practiceAnswers || {},
+      userStats: AppState.userStats || { attempted: 0, correct: 0, wrong: 0 },
+      rapidFireHistory: mergeRapidFireHistoryArrays(AppState.rapidFireHistory || [], []),
+      wrongVault: AppState.wrongVault || {},
+      vault: AppState.wrongVault || {},
+      bookmarks: AppState.bookmarks || {},
+      masteryStats: AppState.masteryStats || {},
+      mastery: AppState.masteryStats || {},
+      streak: Number(streakObj.count || 0),
       exportedAt: new Date().toISOString()
     };
 
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullBackup, null, 2));
+    const jsonStr = JSON.stringify(fullBackup, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const dlAnchor = document.createElement('a');
-    dlAnchor.setAttribute("href", dataStr);
-    dlAnchor.setAttribute("download", `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`);
+    dlAnchor.href = url;
+    dlAnchor.download = `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(dlAnchor);
     dlAnchor.click();
+    document.body.removeChild(dlAnchor);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('💾 पूरा प्रगति बैकअप JSON डाउनलोड हो गया!');
+  }
+
+  async function importBackupJsonFromFile(file) {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object') {
+        showToast('⚠️ अमान्य बैकअप फ़ाइल।');
+        return;
+      }
+      const incomingStats = parsed.userStats || parsed.stats || null;
+      const incomingVault = parsed.wrongVault || parsed.vault || null;
+      const incomingMastery = parsed.masteryStats || parsed.mastery || null;
+      const normalized = {
+        practiceAnswers: (parsed.practiceAnswers && typeof parsed.practiceAnswers === 'object') ? parsed.practiceAnswers : {},
+        stats: incomingStats,
+        rapidFireHistory: Array.isArray(parsed.rapidFireHistory) ? parsed.rapidFireHistory : [],
+        wrongVault: (incomingVault && typeof incomingVault === 'object') ? incomingVault : {},
+        bookmarks: (parsed.bookmarks && typeof parsed.bookmarks === 'object') ? parsed.bookmarks : {},
+        masteryStats: (incomingMastery && typeof incomingMastery === 'object') ? incomingMastery : {},
+      };
+      applyCloudRecordToLocalState(normalized);
+      markCloudSyncDirty();
+      MT_ProgressStore.saveSnapshot(true);
+      await saveAllUserDataToFirestore(true);
+      showToast('✅ बैकअप डेटा सफलतापूर्वक इम्पोर्ट व सिंक हो गया!');
+    } catch (err) {
+      showToast('⚠️ बैकअप फ़ाइल पढ़ने में त्रुटि आई।');
+    }
   }
 
   // Utility Markdown formatter
