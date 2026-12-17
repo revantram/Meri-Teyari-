@@ -5926,6 +5926,13 @@ async function downloadAllSelectedBundles() {
       userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null');
     } catch(e) {}
 
+    if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) !== 'true' && isValidAuthenticatedProfile(userProfile)) {
+      localStorage.removeItem('mt_guest_mode');
+      hideAuthGate();
+      updateAuthProfileUI(userProfile);
+      return true;
+    }
+
     if (isGuestModeActive()) {
       const guestProfile = (userProfile && userProfile.name) ? userProfile : { name: 'अतिथि विद्यार्थी (Guest)', isGuest: true };
       hideAuthGate();
