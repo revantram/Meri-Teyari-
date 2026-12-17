@@ -4484,13 +4484,6 @@ async function downloadAllSelectedBundles() {
     if (!isReturningFromSubView && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
       return;
     }
-    if (typeof isGuestModeActive === 'function' && isGuestModeActive() && tabId !== 'tab-ca') {
-      if (typeof showToast === 'function') {
-        showToast('इस सेक्शन को खोलने के लिए कृपया Google से लॉगिन करें।', 'info');
-      }
-      showAuthGateStep('google');
-      return;
-    }
     AppState.currentTab = tabId;
     document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
     const isReadingNotes = tabId === 'tab-notes' && Boolean(window.MTNotes && window.MTNotes.isReadingChapter && window.MTNotes.isReadingChapter());
@@ -9657,6 +9650,17 @@ async function downloadAllSelectedBundles() {
   }
 
   function openQuizWorkspace(context, pushHistory = true) {
+    if (typeof isGuestModeActive === 'function' && isGuestModeActive()) {
+      const cat = context && (context.category || context.type || '');
+      const isCa = cat === 'national_ca' || cat === 'rajasthan_ca' || cat === 'ca_date';
+      if (!isCa) {
+        if (typeof showToast === 'function') {
+          showToast('टेस्ट शुरू करने के लिए कृपया Google से साइन इन करें।', 'info');
+        }
+        showAuthGateStep('google');
+        return;
+      }
+    }
     closeSettingsDrawer();
     document.body.classList.remove('special-info-reader-active');
     AppState.activeContext = context;
