@@ -1799,5 +1799,12 @@
   <script src="./notes_module.js?v=7.1.7"></script>
   <script src="./ios_pdf_engine.js?v=7.1.7"></script>
   <script src="./app.js?v=7.1.7"></script>
+  <script>
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
