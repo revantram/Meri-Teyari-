@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   getDocsFromServer,
   limit,
@@ -14,6 +15,8 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -245,6 +248,82 @@ export function sanitizeDocId(raw: string): string {
   return cleaned.length > 0 ? cleaned : `doc_${Date.now()}`;
 }
 
+async function getDocServerFirst(ref: DocumentReference): Promise<DocumentSnapshot> {
+  try {
+    return await getDocFromServer(ref);
+  } catch (err) {
+    if (isOfflineFirestoreError(err)) {
+      return await getDoc(ref);
+    }
+    throw err;
+  }
+}
+
+function utf8ByteLength(obj: unknown): number {
+  const json = JSON.stringify(obj);
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(json).length;
+  }
+  return json.length * 2;
+}
+
+function extractRapidFireTimestampMs(item: Record<string, unknown>): number {
+  if (!item || typeof item !== 'object') return 0;
+  const idMatch = String(item.id || '').match(/(\d{12,15})/);
+  if (idMatch) {
+    const ts = Number(idMatch[1]);
+    if (Number.isFinite(ts) && ts > 0) return ts;
+  }
+  const dateStr = String(item.date || '').trim();
+  const dateMatch = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (dateMatch) {
+    const day = Number(dateMatch[1]);
+    const month = Number(dateMatch[2]) - 1;
+    let year = Number(dateMatch[3]);
+    if (year < 100) year += 2000;
+    let hours = 0;
+    let mins = 0;
+    const timeStr = String(item.time || '').trim().toLowerCase();
+    const timeMatch = timeStr.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/);
+    if (timeMatch) {
+      hours = Number(timeMatch[1]);
+      mins = Number(timeMatch[2]);
+      const meridiem = timeMatch[4] || '';
+      if (meridiem === 'pm' && hours < 12) hours += 12;
+      if (meridiem === 'am' && hours === 12) hours = 0;
+    }
+    const ms = new Date(year, month, day, hours, mins, 0, 0).getTime();
+    if (Number.isFinite(ms)) return ms;
+  }
+  return 0;
+}
+
+function sortRapidFireHistoryNewestFirst(
+  list: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  return [...list].sort((a, b) => extractRapidFireTimestampMs(b) - extractRapidFireTimestampMs(a));
+}
+
+function trimObjectMapByRecency(
+  source: Record<string, unknown>,
+  maxEntries: number
+): Record<string, unknown> {
+  const entries = Object.entries(source);
+  if (entries.length <= maxEntries) return source;
+  entries.sort((a, b) => {
+    const ta =
+      a[1] && typeof a[1] === 'object' ? Number((a[1] as Record<string, unknown>).timestamp || 0) : 0;
+    const tb =
+      b[1] && typeof b[1] === 'object' ? Number((b[1] as Record<string, unknown>).timestamp || 0) : 0;
+    return tb - ta;
+  });
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of entries.slice(0, maxEntries)) {
+    out[k] = v;
+  }
+  return out;
+}
+
 export async function saveAllUserDataToCloud(
   user: User,
   input: UserStudyPayload
@@ -271,9 +350,9 @@ export async function saveAllUserDataToCloud(
 
   try {
     [userSnap, lbSnap, studentSnap] = await Promise.all([
-      getDoc(userRef),
-      getDoc(leaderboardRef),
-      getDoc(studentRef),
+      getDocServerFirst(userRef),
+      getDocServerFirst(leaderboardRef),
+      getDocServerFirst(studentRef),
     ]);
   } catch (error) {
     if (isOfflineFirestoreError(error)) {
@@ -396,42 +475,58 @@ export async function saveAllUserDataToCloud(
 
   const existingRf = sanitizeArrayOfMaps(existingData?.rapidFireHistory, BLUEPRINT_LIMITS.RAPID_FIRE_MAX);
   const incomingRf = sanitizeArrayOfMaps(input.rapidFireHistory, BLUEPRINT_LIMITS.RAPID_FIRE_MAX);
-  const rfSeen = new Set<string>();
-  const mergedRf: Array<Record<string, unknown>> = [];
-  for (const item of [...incomingRf, ...existingRf]) {
-    if (mergedRf.length >= BLUEPRINT_LIMITS.RAPID_FIRE_MAX) break;
+  const rfMap = new Map<string, Record<string, unknown>>();
+  for (const item of [...existingRf, ...incomingRf]) {
     const key = String(item.id || `${item.date || ''}_${item.time || ''}_${item.score || ''}`);
-    if (rfSeen.has(key)) continue;
-    rfSeen.add(key);
-    mergedRf.push(item);
+    const prev = rfMap.get(key);
+    const hasDetails = Array.isArray(item.questionDetails) && item.questionDetails.length > 0;
+    const prevHasDetails = prev ? Array.isArray(prev.questionDetails) && prev.questionDetails.length > 0 : false;
+    if (!prev || hasDetails || !prevHasDetails) {
+      rfMap.set(key, item);
+    }
   }
-  let rapidFireHistory = mergedRf;
+  let rapidFireHistory = sortRapidFireHistoryNewestFirst(Array.from(rfMap.values())).slice(
+    0,
+    BLUEPRINT_LIMITS.RAPID_FIRE_MAX
+  );
 
-  // Enforce Firestore 1 MiB single-document safety ceiling while always prioritizing practiceAnswers
+  // Enforce strict 400 KB UTF-8 ceiling so Firestore's internal protobuf + index overhead stays well below 1 MiB
   const approxPayloadBytes = () =>
-    JSON.stringify({
+    utf8ByteLength({
       practiceAnswers,
       masteryStats,
       wrongVault,
       bookmarks,
       subjectBreakdown,
       rapidFireHistory,
-    }).length * 2;
-  if (approxPayloadBytes() > 620000) {
-    rapidFireHistory = rapidFireHistory.slice(0, 10).map((r) => {
+    });
+  if (approxPayloadBytes() > 400000) {
+    rapidFireHistory = rapidFireHistory.map((r, idx) => {
+      if (idx < 5) return r;
       const copy = { ...r };
       delete copy.questionDetails;
       return copy;
     });
   }
-  if (approxPayloadBytes() > 620000) {
-    wrongVault = truncateMap(wrongVault, 200);
-    bookmarks = truncateMap(bookmarks, 200);
+  if (approxPayloadBytes() > 400000) {
+    rapidFireHistory = rapidFireHistory.map((r) => {
+      const copy = { ...r };
+      delete copy.questionDetails;
+      return copy;
+    });
   }
-  if (approxPayloadBytes() > 620000) {
-    wrongVault = truncateMap(wrongVault, 50);
-    bookmarks = truncateMap(bookmarks, 50);
-    rapidFireHistory = rapidFireHistory.slice(0, 5);
+  if (approxPayloadBytes() > 400000) {
+    wrongVault = trimObjectMapByRecency(wrongVault, 200);
+    bookmarks = trimObjectMapByRecency(bookmarks, 200);
+  }
+  if (approxPayloadBytes() > 400000) {
+    wrongVault = trimObjectMapByRecency(wrongVault, 80);
+    bookmarks = trimObjectMapByRecency(bookmarks, 80);
+  }
+  if (approxPayloadBytes() > 400000) {
+    wrongVault = trimObjectMapByRecency(wrongVault, 25);
+    bookmarks = trimObjectMapByRecency(bookmarks, 25);
+    rapidFireHistory = rapidFireHistory.slice(0, 15);
   }
 
   const wrongVaultCount = clampInt(
@@ -448,97 +543,77 @@ export async function saveAllUserDataToCloud(
   const batch = writeBatch(db);
   const nowTs = serverTimestamp();
 
+  const userUpdatePayload = {
+    displayName,
+    phone,
+    stats,
+    subjectBreakdown,
+    practiceAnswers,
+    masteryStats,
+    rapidFireHistory,
+    wrongVault,
+    bookmarks,
+    wrongVaultCount,
+    bookmarksCount,
+    streak,
+    theme,
+    updatedAt: nowTs,
+  };
+
   // 1. Private User Profile & Full Progress (/users/{uid})
   if (!userSnap.exists()) {
     batch.set(userRef, {
       uid,
-      displayName,
       email,
-      phone,
       role: isAdmin ? 'admin' : 'student',
-      stats,
-      subjectBreakdown,
-      practiceAnswers,
-      masteryStats,
-      rapidFireHistory,
-      wrongVault,
-      bookmarks,
-      wrongVaultCount,
-      bookmarksCount,
-      streak,
-      theme,
+      ...userUpdatePayload,
       createdAt: nowTs,
-      updatedAt: nowTs,
     });
   } else {
-    batch.update(userRef, {
-      displayName,
-      phone,
-      stats,
-      subjectBreakdown,
-      practiceAnswers,
-      masteryStats,
-      rapidFireHistory,
-      wrongVault,
-      bookmarks,
-      wrongVaultCount,
-      bookmarksCount,
-      streak,
-      theme,
-      updatedAt: nowTs,
-    });
+    batch.update(userRef, userUpdatePayload);
   }
 
   // 2. Public Non-PII Leaderboard (/leaderboard/{uid})
   const isPublic = input.isPublicLeaderboard !== false;
+  const lbUpdatePayload = {
+    displayName,
+    attempted: stats.attempted,
+    correct: stats.correct,
+    accuracy,
+    streak,
+    isPublic,
+    updatedAt: nowTs,
+  };
   if (!lbSnap.exists()) {
     batch.set(leaderboardRef, {
       uid,
-      displayName,
-      attempted: stats.attempted,
-      correct: stats.correct,
-      accuracy,
-      streak,
-      isPublic,
+      ...lbUpdatePayload,
       createdAt: nowTs,
-      updatedAt: nowTs,
     });
   } else {
-    batch.update(leaderboardRef, {
-      displayName,
-      attempted: stats.attempted,
-      correct: stats.correct,
-      accuracy,
-      streak,
-      isPublic,
-      updatedAt: nowTs,
-    });
+    batch.update(leaderboardRef, lbUpdatePayload);
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('7.1.4', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('7.1.5', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const studentUpdatePayload = {
+    displayName,
+    phone,
+    attempted: stats.attempted,
+    correct: stats.correct,
+    appVersion,
+    lastActive: nowTs,
+  };
   if (!studentSnap.exists()) {
     batch.set(studentRef, {
       uid,
-      displayName,
       email,
-      phone,
       role: isAdmin ? 'admin' : 'student',
-      attempted: stats.attempted,
-      correct: stats.correct,
-      appVersion,
+      ...studentUpdatePayload,
       createdAt: nowTs,
-      lastActive: nowTs,
     });
   } else {
-    batch.update(studentRef, {
-      displayName,
-      phone,
-      attempted: stats.attempted,
-      correct: stats.correct,
-      appVersion,
-      lastActive: nowTs,
-    });
+    batch.update(studentRef, studentUpdatePayload);
   }
 
   try {
@@ -548,7 +623,68 @@ export async function saveAllUserDataToCloud(
       console.warn('[Firestore] Offline during cloud batch commit; local progress preserved.');
       return;
     }
-    handleFirestoreError(error, OperationType.WRITE, `${userPath},${leaderboardPath},${studentPath}`);
+    // Standalone compacted fallback: prioritize /users/{uid} independently before /leaderboard & /registered_students
+    try {
+      const compactVault = trimObjectMapByRecency(wrongVault, 40);
+      const compactBookmarks = trimObjectMapByRecency(bookmarks, 40);
+      const compactRf = rapidFireHistory.slice(0, 15).map((r) => {
+        const copy = { ...r };
+        delete copy.questionDetails;
+        return copy;
+      });
+      const freshUserSnap = await getDocServerFirst(userRef);
+      const compactUserPayload = {
+        displayName,
+        phone,
+        stats,
+        subjectBreakdown,
+        practiceAnswers,
+        masteryStats,
+        rapidFireHistory: compactRf,
+        wrongVault: compactVault,
+        bookmarks: compactBookmarks,
+        wrongVaultCount: Object.keys(compactVault).length,
+        bookmarksCount: Object.keys(compactBookmarks).length,
+        streak,
+        theme,
+        updatedAt: serverTimestamp(),
+      };
+      if (!freshUserSnap.exists()) {
+        await setDoc(userRef, {
+          uid,
+          email,
+          role: isAdmin ? 'admin' : 'student',
+          ...compactUserPayload,
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(userRef, compactUserPayload);
+      }
+      // Best-effort secondary docs so /users/{uid} sync never gets blocked
+      try {
+        const freshLb = await getDocServerFirst(leaderboardRef);
+        if (!freshLb.exists()) {
+          await setDoc(leaderboardRef, { uid, ...lbUpdatePayload, updatedAt: serverTimestamp(), createdAt: serverTimestamp() });
+        } else {
+          await updateDoc(leaderboardRef, { ...lbUpdatePayload, updatedAt: serverTimestamp() });
+        }
+      } catch (_) {}
+      try {
+        const freshSt = await getDocServerFirst(studentRef);
+        if (!freshSt.exists()) {
+          await setDoc(studentRef, { uid, email, role: isAdmin ? 'admin' : 'student', ...studentUpdatePayload, lastActive: serverTimestamp(), createdAt: serverTimestamp() });
+        } else {
+          await updateDoc(studentRef, { ...studentUpdatePayload, lastActive: serverTimestamp() });
+        }
+      } catch (_) {}
+      return;
+    } catch (fallbackErr) {
+      if (isOfflineFirestoreError(fallbackErr)) {
+        console.warn('[Firestore] Offline during cloud fallback commit; local progress preserved.');
+        return;
+      }
+      handleFirestoreError(fallbackErr, OperationType.WRITE, `${userPath},${leaderboardPath},${studentPath}`);
+    }
   }
 }
 
@@ -558,7 +694,7 @@ export async function restoreUserDataFromCloud(
   const userPath = `users/${user.uid}`;
   try {
     const ref = doc(db, 'users', user.uid);
-    const snap = await getDoc(ref);
+    const snap = await getDocServerFirst(ref);
     if (!snap.exists()) return null;
     const data = snap.data();
     return {
@@ -577,7 +713,9 @@ export async function restoreUserDataFromCloud(
         data.masteryStats && typeof data.masteryStats === 'object'
           ? (data.masteryStats as Record<string, unknown>)
           : {},
-      rapidFireHistory: Array.isArray(data.rapidFireHistory) ? data.rapidFireHistory : [],
+      rapidFireHistory: Array.isArray(data.rapidFireHistory)
+        ? sortRapidFireHistoryNewestFirst(data.rapidFireHistory as Array<Record<string, unknown>>)
+        : [],
       wrongVault:
         data.wrongVault && typeof data.wrongVault === 'object'
           ? (data.wrongVault as Record<string, unknown>)
@@ -630,7 +768,9 @@ export function subscribeToUserCloudData(
           data.masteryStats && typeof data.masteryStats === 'object'
             ? (data.masteryStats as Record<string, unknown>)
             : {},
-        rapidFireHistory: Array.isArray(data.rapidFireHistory) ? data.rapidFireHistory : [],
+        rapidFireHistory: Array.isArray(data.rapidFireHistory)
+          ? sortRapidFireHistoryNewestFirst(data.rapidFireHistory as Array<Record<string, unknown>>)
+          : [],
         wrongVault:
           data.wrongVault && typeof data.wrongVault === 'object'
             ? (data.wrongVault as Record<string, unknown>)

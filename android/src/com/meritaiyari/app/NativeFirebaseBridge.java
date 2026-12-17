@@ -16,6 +16,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
+import com.google.android.gms.tasks.Continuation;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -31,6 +32,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.PersistentCacheSettings;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -435,9 +437,9 @@ public class NativeFirebaseBridge {
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);
             final DocumentReference regRef = mDb.collection("registered_students").document(uid);
 
-            final Task<DocumentSnapshot> userTask = userRef.get();
-            final Task<DocumentSnapshot> lbTask = lbRef.get();
-            final Task<DocumentSnapshot> regTask = regRef.get();
+            final Task<DocumentSnapshot> userTask = getDocServerFirst(userRef);
+            final Task<DocumentSnapshot> lbTask = getDocServerFirst(lbRef);
+            final Task<DocumentSnapshot> regTask = getDocServerFirst(regRef);
 
             // Run union-merge & WriteBatch construction on mSyncExecutor (NEVER block Android Main UI Thread!)
             Tasks.whenAllComplete(userTask, lbTask, regTask).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<List<Task<?>>>() {
@@ -453,32 +455,33 @@ public class NativeFirebaseBridge {
                             } else if (!regTask.isSuccessful() && regTask.getException() != null) {
                                 err = regTask.getException().getMessage();
                             }
-                            if (callback != null) callback.onComplete(false, err != null ? err : "Sync read failed");
+                            mLastCloudError = err != null ? err : "Sync read failed";
+                            if (callback != null) callback.onComplete(false, mLastCloudError);
                             return;
                         }
 
-                        boolean userExists = userTask.getResult() != null && userTask.getResult().exists();
-                        boolean lbExists = lbTask.getResult() != null && lbTask.getResult().exists();
-                        boolean regExists = regTask.getResult() != null && regTask.getResult().exists();
+                        final boolean userExists = userTask.getResult() != null && userTask.getResult().exists();
+                        final boolean lbExists = lbTask.getResult() != null && lbTask.getResult().exists();
+                        final boolean regExists = regTask.getResult() != null && regTask.getResult().exists();
                         Map<String, Object> existingData = userExists ? userTask.getResult().getData() : null;
 
                         // ===============================================================
                         // NON-DESTRUCTIVE UNION MERGE WITH EXISTING CLOUD RECORD
                         // Ensures a fresh install/reinstall NEVER wipes existing progress!
                         // ===============================================================
-                        String mergedPhone = !incomingPhone.isEmpty()
+                        final String mergedPhone = !incomingPhone.isEmpty()
                             ? incomingPhone
                             : sanitizePhone(existingData != null && existingData.get("phone") != null ? String.valueOf(existingData.get("phone")) : "");
 
                         // 1. Merge practiceAnswers (existing cloud + incoming local, capped at 5000)
-                        Map<String, Object> mergedPracticeAnswers = mergeBoundedIntMaps(
+                        final Map<String, Object> mergedPracticeAnswers = mergeBoundedIntMaps(
                             existingData != null ? existingData.get("practiceAnswers") : null,
                             incomingPracticeAnswers,
                             5000
                         );
 
                         // 2. Merge masteryStats (keep max per chapter/date, capped at 500)
-                        Map<String, Object> mergedMasteryStats = mergeMasteryMaps(
+                        final Map<String, Object> mergedMasteryStats = mergeMasteryMaps(
                             existingData != null ? existingData.get("masteryStats") : null,
                             incomingMasteryStats,
                             500
@@ -500,7 +503,7 @@ public class NativeFirebaseBridge {
                             2000
                         );
 
-                        // 5. Merge rapidFireHistory (deduped up to 30)
+                        // 5. Merge rapidFireHistory (deduped up to 30, sorted newest-first)
                         List<Map<String, Object>> mergedRapidFireHistory = mergeRapidFireLists(
                             existingData != null ? existingData.get("rapidFireHistory") : null,
                             incomingRapidFireHistory,
@@ -525,7 +528,7 @@ public class NativeFirebaseBridge {
                         long mergedCorrect = clampLong(Math.max(incomingCorrect, prevCorrect), 0L, mergedAttempted);
                         long mergedWrong = clampLong(Math.max(incomingWrong, prevWrong), 0L, mergedAttempted);
 
-                        Map<String, Object> mergedStatsMap = new HashMap<>();
+                        final Map<String, Object> mergedStatsMap = new HashMap<>();
                         mergedStatsMap.put("attempted", mergedAttempted);
                         mergedStatsMap.put("correct", mergedCorrect);
                         mergedStatsMap.put("wrong", mergedWrong);
@@ -542,24 +545,33 @@ public class NativeFirebaseBridge {
                             : 0L;
 
                         // ===============================================================
-                        // 620 KB DOCUMENT SIZE GUARD (Firestore hard limit is 1 MiB)
+                        // 400 KB UTF-8 DOCUMENT SIZE GUARD (Firestore hard limit is 1 MiB)
                         // Always preserves practiceAnswers; compacts history/vault if needed
                         // ===============================================================
                         long approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
-                        if (approxBytes > 620000L) {
+                        if (approxBytes > 400000L) {
+                            mergedRapidFireHistory = stripRapidFireDetailsAfterIndex(mergedRapidFireHistory, 5);
+                            approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
+                        }
+                        if (approxBytes > 400000L) {
                             mergedRapidFireHistory = stripRapidFireDetails(mergedRapidFireHistory);
                             approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
                         }
-                        if (approxBytes > 620000L) {
+                        if (approxBytes > 400000L) {
                             mergedWrongVault = trimObjectMap(mergedWrongVault, 200);
                             mergedBookmarks = trimObjectMap(mergedBookmarks, 200);
                             approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
                         }
-                        if (approxBytes > 620000L) {
-                            mergedWrongVault = trimObjectMap(mergedWrongVault, 50);
-                            mergedBookmarks = trimObjectMap(mergedBookmarks, 50);
-                            if (mergedRapidFireHistory.size() > 5) {
-                                mergedRapidFireHistory = new ArrayList<>(mergedRapidFireHistory.subList(0, 5));
+                        if (approxBytes > 400000L) {
+                            mergedWrongVault = trimObjectMap(mergedWrongVault, 80);
+                            mergedBookmarks = trimObjectMap(mergedBookmarks, 80);
+                            approxBytes = estimatePayloadBytes(mergedPracticeAnswers, mergedMasteryStats, mergedRapidFireHistory, mergedWrongVault, mergedBookmarks);
+                        }
+                        if (approxBytes > 400000L) {
+                            mergedWrongVault = trimObjectMap(mergedWrongVault, 25);
+                            mergedBookmarks = trimObjectMap(mergedBookmarks, 25);
+                            if (mergedRapidFireHistory.size() > 15) {
+                                mergedRapidFireHistory = new ArrayList<>(mergedRapidFireHistory.subList(0, 15));
                             }
                         }
 
@@ -635,83 +647,142 @@ public class NativeFirebaseBridge {
                         final Map<String, Object> compactVaultRetry = trimObjectMap(mergedWrongVault, 40);
                         final Map<String, Object> compactBmRetry = trimObjectMap(mergedBookmarks, 40);
                         final List<Map<String, Object>> compactRfRetry = stripRapidFireDetails(
-                            mergedRapidFireHistory.size() > 5 ? new ArrayList<>(mergedRapidFireHistory.subList(0, 5)) : mergedRapidFireHistory
+                            mergedRapidFireHistory.size() > 15 ? new ArrayList<>(mergedRapidFireHistory.subList(0, 15)) : mergedRapidFireHistory
                         );
 
-                        batch.commit().addOnCompleteListener(new OnCompleteListener<Void>() {
+                        batch.commit().addOnCompleteListener(mSyncExecutor, new OnCompleteListener<Void>() {
                             @Override
                             public void onComplete(Task<Void> commitTask) {
                                 if (commitTask.isSuccessful()) {
+                                    mLastCloudError = "";
                                     if (callback != null) callback.onComplete(true, "Synced");
                                     return;
                                 }
                                 final String err = commitTask.getException() != null
                                     ? commitTask.getException().getMessage()
                                     : "Commit failed";
-                                Log.w(TAG, "Firestore saveProgress primary batch failed: " + err + " — retrying with compacted user progress");
+                                mLastCloudError = err != null ? err : "Commit failed";
+                                Log.w(TAG, "Firestore saveProgress primary batch failed: " + mLastCloudError + " — retrying /users/{uid} standalone");
 
-                                // Compacted retry: STILL preserves ALL practiceAnswers + masteryStats + stats on /users/{uid}!
-                                WriteBatch fallbackBatch = mDb.batch();
-                                Map<String, Object> compactUser = new HashMap<>();
-                                compactUser.put("displayName", displayName);
-                                compactUser.put("phone", mergedPhone);
-                                compactUser.put("stats", mergedStatsMap);
-                                compactUser.put("subjectBreakdown", mergedSubjectBreakdownFinal);
-                                compactUser.put("practiceAnswers", mergedPracticeAnswers);
-                                compactUser.put("masteryStats", mergedMasteryStats);
-                                compactUser.put("rapidFireHistory", compactRfRetry);
-                                compactUser.put("wrongVault", compactVaultRetry);
-                                compactUser.put("bookmarks", compactBmRetry);
-                                compactUser.put("wrongVaultCount", Math.min(2000L, (long) compactVaultRetry.size()));
-                                compactUser.put("bookmarksCount", Math.min(2000L, (long) compactBmRetry.size()));
-                                compactUser.put("streak", mergedStreak);
-                                compactUser.put("theme", theme);
-                                compactUser.put("updatedAt", FieldValue.serverTimestamp());
-                                if (!userExists) {
-                                    compactUser.put("uid", uid);
-                                    compactUser.put("email", authEmail);
-                                    compactUser.put("role", role);
-                                    compactUser.put("createdAt", FieldValue.serverTimestamp());
-                                    fallbackBatch.set(userRef, compactUser);
-                                } else {
-                                    fallbackBatch.update(userRef, compactUser);
-                                }
-                                if (!lbExists) {
-                                    fallbackBatch.set(lbRef, lbData);
-                                } else {
-                                    fallbackBatch.update(lbRef, lbData);
-                                }
-                                if (!regExists) {
-                                    fallbackBatch.set(regRef, regData);
-                                } else {
-                                    fallbackBatch.update(regRef, regData);
-                                }
-                                fallbackBatch.commit().addOnCompleteListener(new OnCompleteListener<Void>() {
+                                // Standalone compacted write to /users/{uid} first so /leaderboard or /registered_students never block core progress
+                                getDocServerFirst(userRef).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<DocumentSnapshot>() {
                                     @Override
-                                    public void onComplete(Task<Void> fbTask) {
-                                        if (fbTask.isSuccessful()) {
-                                            if (callback != null) callback.onComplete(true, "Synced (compacted)");
+                                    public void onComplete(Task<DocumentSnapshot> freshUserTask) {
+                                        final boolean existsOnServer = freshUserTask.isSuccessful() && freshUserTask.getResult() != null
+                                            ? freshUserTask.getResult().exists()
+                                            : userExists;
+
+                                        Map<String, Object> compactUser = new HashMap<>();
+                                        compactUser.put("displayName", displayName);
+                                        compactUser.put("phone", mergedPhone);
+                                        compactUser.put("stats", mergedStatsMap);
+                                        compactUser.put("subjectBreakdown", mergedSubjectBreakdownFinal);
+                                        compactUser.put("practiceAnswers", mergedPracticeAnswers);
+                                        compactUser.put("masteryStats", mergedMasteryStats);
+                                        compactUser.put("rapidFireHistory", compactRfRetry);
+                                        compactUser.put("wrongVault", compactVaultRetry);
+                                        compactUser.put("bookmarks", compactBmRetry);
+                                        compactUser.put("wrongVaultCount", Math.min(2000L, (long) compactVaultRetry.size()));
+                                        compactUser.put("bookmarksCount", Math.min(2000L, (long) compactBmRetry.size()));
+                                        compactUser.put("streak", mergedStreak);
+                                        compactUser.put("theme", theme);
+                                        compactUser.put("updatedAt", FieldValue.serverTimestamp());
+
+                                        Task<Void> userWriteTask;
+                                        if (!existsOnServer) {
+                                            compactUser.put("uid", uid);
+                                            compactUser.put("email", authEmail);
+                                            compactUser.put("role", role);
+                                            compactUser.put("createdAt", FieldValue.serverTimestamp());
+                                            userWriteTask = userRef.set(compactUser);
                                         } else {
-                                            String fbErr = fbTask.getException() != null
-                                                ? fbTask.getException().getMessage()
-                                                : err;
-                                            Log.w(TAG, "Firestore saveProgress fallback failed: " + fbErr);
-                                            if (callback != null) callback.onComplete(false, fbErr != null ? fbErr : "Commit failed");
+                                            userWriteTask = userRef.update(compactUser);
                                         }
+
+                                        userWriteTask.addOnCompleteListener(mSyncExecutor, new OnCompleteListener<Void>() {
+                                            @Override
+                                            public void onComplete(Task<Void> uTask) {
+                                                if (!uTask.isSuccessful()) {
+                                                    String fbErr = uTask.getException() != null ? uTask.getException().getMessage() : mLastCloudError;
+                                                    mLastCloudError = fbErr != null ? fbErr : "Standalone commit failed";
+                                                    Log.w(TAG, "Firestore saveProgress standalone /users failed: " + mLastCloudError);
+                                                    if (callback != null) callback.onComplete(false, mLastCloudError);
+                                                    return;
+                                                }
+                                                mLastCloudError = "";
+                                                if (callback != null) callback.onComplete(true, "Synced (standalone)");
+
+                                                // Best-effort secondary docs independently
+                                                getDocServerFirst(lbRef).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<DocumentSnapshot>() {
+                                                    @Override
+                                                    public void onComplete(Task<DocumentSnapshot> freshLb) {
+                                                        boolean lbEx = freshLb.isSuccessful() && freshLb.getResult() != null
+                                                            ? freshLb.getResult().exists() : lbExists;
+                                                        Map<String, Object> lbCopy = new HashMap<>(lbData);
+                                                        lbCopy.put("updatedAt", FieldValue.serverTimestamp());
+                                                        if (!lbEx) {
+                                                            lbCopy.put("uid", uid);
+                                                            lbCopy.put("createdAt", FieldValue.serverTimestamp());
+                                                            lbRef.set(lbCopy);
+                                                        } else {
+                                                            lbCopy.remove("uid");
+                                                            lbCopy.remove("createdAt");
+                                                            lbRef.update(lbCopy);
+                                                        }
+                                                    }
+                                                });
+                                                getDocServerFirst(regRef).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<DocumentSnapshot>() {
+                                                    @Override
+                                                    public void onComplete(Task<DocumentSnapshot> freshReg) {
+                                                        boolean regEx = freshReg.isSuccessful() && freshReg.getResult() != null
+                                                            ? freshReg.getResult().exists() : regExists;
+                                                        Map<String, Object> regCopy = new HashMap<>(regData);
+                                                        regCopy.put("lastActive", FieldValue.serverTimestamp());
+                                                        if (!regEx) {
+                                                            regCopy.put("uid", uid);
+                                                            regCopy.put("email", authEmail);
+                                                            regCopy.put("role", role);
+                                                            regCopy.put("createdAt", FieldValue.serverTimestamp());
+                                                            regRef.set(regCopy);
+                                                        } else {
+                                                            regCopy.remove("uid");
+                                                            regCopy.remove("email");
+                                                            regCopy.remove("role");
+                                                            regCopy.remove("createdAt");
+                                                            regRef.update(regCopy);
+                                                        }
+                                                    }
+                                                });
+                                            }
+                                        });
                                     }
                                 });
                             }
                         });
                     } catch (Throwable ex) {
-                        Log.w(TAG, "saveProgress batch build error: " + (ex != null ? ex.getMessage() : "error"));
-                        if (callback != null) callback.onComplete(false, ex != null && ex.getMessage() != null ? ex.getMessage() : "Sync error");
+                        mLastCloudError = ex != null && ex.getMessage() != null ? ex.getMessage() : "Sync error";
+                        Log.w(TAG, "saveProgress batch build error: " + mLastCloudError);
+                        if (callback != null) callback.onComplete(false, mLastCloudError);
                     }
                 }
             });
         } catch (Throwable e) {
-            Log.w(TAG, "saveProgress parse error: " + (e != null ? e.getMessage() : "error"));
-            if (callback != null) callback.onComplete(false, e != null && e.getMessage() != null ? e.getMessage() : "Sync parse error");
+            mLastCloudError = e != null && e.getMessage() != null ? e.getMessage() : "Sync parse error";
+            Log.w(TAG, "saveProgress parse error: " + mLastCloudError);
+            if (callback != null) callback.onComplete(false, mLastCloudError);
         }
+    }
+
+    private Task<DocumentSnapshot> getDocServerFirst(final DocumentReference ref) {
+        return ref.get(Source.SERVER).continueWithTask(mSyncExecutor, new Continuation<DocumentSnapshot, Task<DocumentSnapshot>>() {
+            @Override
+            public Task<DocumentSnapshot> then(Task<DocumentSnapshot> serverTask) {
+                if (serverTask.isSuccessful()) {
+                    return serverTask;
+                }
+                return ref.get();
+            }
+        });
     }
 
     public void restoreProgress(final DataCallback callback) {
@@ -2087,32 +2158,90 @@ public class NativeFirebaseBridge {
         List<Map<String, Object>> incoming,
         int maxItems
     ) {
-        List<Map<String, Object>> merged = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        if (incoming != null) {
-            for (Map<String, Object> item : incoming) {
-                if (merged.size() >= maxItems) break;
-                String id = rapidFireItemKey(item);
-                if (!seen.contains(id)) {
-                    seen.add(id);
-                    merged.add(item);
-                }
-            }
-        }
+        Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
         if (existingObj instanceof List) {
             List<Object> exList = (List<Object>) existingObj;
             for (Object o : exList) {
-                if (merged.size() >= maxItems) break;
                 if (!(o instanceof Map)) continue;
                 Map<String, Object> item = (Map<String, Object>) o;
                 String id = rapidFireItemKey(item);
-                if (!seen.contains(id)) {
-                    seen.add(id);
-                    merged.add(item);
+                if (!byKey.containsKey(id) || hasQuestionDetails(item)) {
+                    byKey.put(id, item);
                 }
             }
         }
+        if (incoming != null) {
+            for (Map<String, Object> item : incoming) {
+                String id = rapidFireItemKey(item);
+                Map<String, Object> prev = byKey.get(id);
+                if (prev == null || hasQuestionDetails(item) || !hasQuestionDetails(prev)) {
+                    byKey.put(id, item);
+                }
+            }
+        }
+        List<Map<String, Object>> merged = new ArrayList<>(byKey.values());
+        Collections.sort(merged, new Comparator<Map<String, Object>>() {
+            @Override
+            public int compare(Map<String, Object> a, Map<String, Object> b) {
+                return Long.compare(extractRapidFireTimestampMs(b), extractRapidFireTimestampMs(a));
+            }
+        });
+        if (merged.size() > maxItems) {
+            return new ArrayList<>(merged.subList(0, maxItems));
+        }
         return merged;
+    }
+
+    private static boolean hasQuestionDetails(Map<String, Object> item) {
+        if (item == null) return false;
+        Object d = item.get("questionDetails");
+        return (d instanceof List) && !((List<?>) d).isEmpty();
+    }
+
+    private static long extractRapidFireTimestampMs(Map<String, Object> item) {
+        if (item == null) return 0L;
+        Object idObj = item.get("id");
+        if (idObj != null) {
+            String id = String.valueOf(idObj);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{12,15})").matcher(id);
+            if (m.find()) {
+                try {
+                    return Long.parseLong(m.group(1));
+                } catch (Exception ignored) {}
+            }
+        }
+        Object dateObj = item.get("date");
+        if (dateObj != null) {
+            String dateStr = String.valueOf(dateObj).trim();
+            java.util.regex.Matcher dm = java.util.regex.Pattern.compile("^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{2,4})").matcher(dateStr);
+            if (dm.find()) {
+                try {
+                    int day = Integer.parseInt(dm.group(1));
+                    int month = Integer.parseInt(dm.group(2)) - 1;
+                    int year = Integer.parseInt(dm.group(3));
+                    if (year < 100) year += 2000;
+                    int hour = 0;
+                    int min = 0;
+                    Object timeObj = item.get("time");
+                    if (timeObj != null) {
+                        String timeStr = String.valueOf(timeObj).trim().toLowerCase(Locale.US);
+                        java.util.regex.Matcher tm = java.util.regex.Pattern.compile("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(am|pm)?").matcher(timeStr);
+                        if (tm.find()) {
+                            hour = Integer.parseInt(tm.group(1));
+                            min = Integer.parseInt(tm.group(2));
+                            String ap = tm.group(4);
+                            if ("pm".equals(ap) && hour < 12) hour += 12;
+                            if ("am".equals(ap) && hour == 12) hour = 0;
+                        }
+                    }
+                    java.util.Calendar cal = java.util.Calendar.getInstance();
+                    cal.set(year, month, day, hour, min, 0);
+                    cal.set(java.util.Calendar.MILLISECOND, 0);
+                    return cal.getTimeInMillis();
+                } catch (Exception ignored) {}
+            }
+        }
+        return 0L;
     }
 
     private static String rapidFireItemKey(Map<String, Object> item) {
@@ -2165,6 +2294,23 @@ public class NativeFirebaseBridge {
         } catch (Exception e) {
             return 0L;
         }
+    }
+
+    private static List<Map<String, Object>> stripRapidFireDetailsAfterIndex(List<Map<String, Object>> list, int keepCount) {
+        List<Map<String, Object>> compact = new ArrayList<>();
+        if (list == null) return compact;
+        for (int i = 0; i < list.size(); i++) {
+            Map<String, Object> item = list.get(i);
+            if (item == null) continue;
+            if (i < keepCount) {
+                compact.add(item);
+            } else {
+                Map<String, Object> copy = new HashMap<>(item);
+                copy.remove("questionDetails");
+                compact.add(copy);
+            }
+        }
+        return compact;
     }
 
     private static List<Map<String, Object>> stripRapidFireDetails(List<Map<String, Object>> list) {

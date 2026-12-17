@@ -78,6 +78,7 @@ declare global {
       isAdmin: () => boolean;
       saveProgress: (payload: UserStudyPayload) => Promise<void>;
       restoreProgress: () => Promise<CloudUserRecord | null>;
+      syncFromServer: () => Promise<CloudUserRecord | null>;
       loadLeaderboard: () => Promise<LeaderboardEntry[]>;
       loadRegisteredStudents: () => Promise<RegisteredStudentRecord[]>;
       loadAllUsersForAdmin: () => Promise<RegisteredStudentRecord[]>;
@@ -371,6 +372,61 @@ function CloudWorkspaceHub() {
     };
   }, [notifyUserChangeToLegacy]);
 
+  // Foreground resume & reconnect sync for Web / iOS PWA (WebChannel streams suspend in background on iOS Safari)
+  useEffect(() => {
+    let lastResumeSyncMs = 0;
+    let inFlight = false;
+
+    const syncOnResumeOrOnline = async () => {
+      const current = auth.currentUser;
+      if (!current || !current.emailVerified || inFlight) return;
+      const now = Date.now();
+      if (now - lastResumeSyncMs < 4000) return;
+      lastResumeSyncMs = now;
+      inFlight = true;
+      try {
+        if (localStorage.getItem('mt_pending_cloud_sync_v1') === '1' && typeof window.triggerMTCloudSaveNow === 'function') {
+          await window.triggerMTCloudSaveNow().catch(() => {});
+        }
+        const record = await restoreUserDataFromCloud(current);
+        if (record) {
+          setLastSyncedTime(new Date().toLocaleTimeString('hi-IN'));
+          if (typeof window.onMTCloudUserDataSynced === 'function') {
+            window.onMTCloudUserDataSynced(record);
+          }
+        }
+      } catch (err) {
+        console.warn('[Firestore resume sync notice]:', err instanceof Error ? err.message : String(err));
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncOnResumeOrOnline();
+      }
+    };
+    const handleOnline = () => {
+      void syncOnResumeOrOnline();
+    };
+    const handleFocus = () => {
+      void syncOnResumeOrOnline();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pageshow', handleFocus);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pageshow', handleFocus);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
   const handleGoogleSignIn = useCallback(async () => {
     const nativeBridge = (window as unknown as {
       AndroidNative?: { signInWithGoogleNative?: () => void; chooseGoogleAccount?: () => void };
@@ -514,6 +570,15 @@ function CloudWorkspaceHub() {
         const current = auth.currentUser;
         if (!current) return null;
         return restoreUserDataFromCloud(current);
+      },
+      syncFromServer: async () => {
+        const current = auth.currentUser;
+        if (!current || !current.emailVerified) return null;
+        const record = await restoreUserDataFromCloud(current);
+        if (record) {
+          setLastSyncedTime(new Date().toLocaleTimeString('hi-IN'));
+        }
+        return record;
       },
       loadLeaderboard: async () => {
         if (!auth.currentUser) return [];

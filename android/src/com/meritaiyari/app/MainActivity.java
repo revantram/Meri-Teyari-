@@ -1625,8 +1625,7 @@ public class MainActivity extends Activity {
         super.onResume();
         mIsActivityForeground = true;
         if (mWebView != null) {
-            evalJsOnUi("window.resumeAppTimers && window.resumeAppTimers()");
-            evalJsOnUi("window.autoSyncCurrentAffairsInBackground && window.autoSyncCurrentAffairsInBackground(false)");
+            evalJsOnUi("if(window.onNativeAppResumed){window.onNativeAppResumed();}else{window.resumeAppTimers&&window.resumeAppTimers();window.autoSyncCurrentAffairsInBackground&&window.autoSyncCurrentAffairsInBackground(false);}");
             String audioState = AudioPlaybackService.getCurrentStateJson();
             if (audioState != null && audioState.contains("\"active\":true")) {
                 evalJsOnUi("window.onNativeAudioEvent && window.onNativeAudioEvent(" + jsQuote(audioState) + ")");
@@ -1639,6 +1638,7 @@ public class MainActivity extends Activity {
         mIsActivityForeground = false;
         super.onPause();
         if (mWebView != null) {
+            evalJsOnUi("window.flushPendingCloudSync && window.flushPendingCloudSync()");
             evalJsOnUi("window.pauseAppTimers && window.pauseAppTimers()");
         }
         try {

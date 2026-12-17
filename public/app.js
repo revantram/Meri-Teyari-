@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.1.4';
-  const APP_BUILD_CODE = 71400;
+  const APP_VERSION = '7.1.5';
+  const APP_BUILD_CODE = 71500;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -1084,8 +1084,9 @@
               renderLsaTab();
             }
             const dashView = document.getElementById('view-student-dashboard');
-            if (dashView && dashView.classList.contains('active') && typeof renderSubjectAccuracyUI === 'function') {
-              renderSubjectAccuracyUI();
+            if (dashView && dashView.classList.contains('active')) {
+              if (typeof refreshStudentDashboardMetrics === 'function') refreshStudentDashboardMetrics();
+              else if (typeof renderSubjectAccuracyUI === 'function') renderSubjectAccuracyUI();
             }
           }
           return changedCount;
@@ -2180,6 +2181,53 @@ function init() {
     }, 1800);
   }
 
+  let _lastForegroundCloudSyncMs = 0;
+  let _foregroundCloudSyncPromise = null;
+
+  async function triggerForegroundCloudRefresh(force = false) {
+    const now = Date.now();
+    if (!force && (now - _lastForegroundCloudSyncMs) < 3500) return false;
+    if (_foregroundCloudSyncPromise) return _foregroundCloudSyncPromise;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+    _lastForegroundCloudSyncMs = now;
+    _foregroundCloudSyncPromise = (async () => {
+      try {
+        if (hasPendingCloudSyncDirty() && hasAnyLocalStudyProgress()) {
+          await saveAllUserDataToFirestore(true);
+        }
+        return await restoreUserDataFromFirestore();
+      } catch (_) {
+        return false;
+      } finally {
+        _foregroundCloudSyncPromise = null;
+      }
+    })();
+    return _foregroundCloudSyncPromise;
+  }
+
+  window.onNativeAppResumed = function () {
+    resumeAppTimers();
+    if (typeof autoSyncCurrentAffairsInBackground === 'function' && canRunAutoCaSyncNow()) {
+      setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1200);
+    }
+    setTimeout(() => { void triggerForegroundCloudRefresh(false); }, 250);
+  };
+
+  window.flushPendingCloudSync = function () {
+    try {
+      MT_TopicStore.updateActiveTopicProgress();
+      MT_ProgressStore.saveSnapshot(true);
+    } catch (e) {}
+    if (firestoreSyncTimeout) {
+      clearTimeout(firestoreSyncTimeout);
+      firestoreSyncTimeout = null;
+    }
+    if (hasPendingCloudSyncDirty() || hasAnyLocalStudyProgress()) {
+      void saveAllUserDataToFirestore(true);
+    }
+  };
+
   function bindPersistenceLifecycleFlush() {
     if (window._mtLifecycleFlushBound) return;
     window._mtLifecycleFlushBound = true;
@@ -2192,7 +2240,7 @@ function init() {
         clearTimeout(firestoreSyncTimeout);
         firestoreSyncTimeout = null;
       }
-      if (hasAnyLocalStudyProgress()) {
+      if (hasAnyLocalStudyProgress() || hasPendingCloudSyncDirty()) {
         saveAllUserDataToFirestore();
       }
     };
@@ -2202,6 +2250,7 @@ function init() {
         flushNow();
       } else {
         resumeAppTimers();
+        void triggerForegroundCloudRefresh(false);
         // Rate-limited auto-sync: runs ONLY if >= 4 hours elapsed and < 4 times today (never every 30s!)
         if (canRunAutoCaSyncNow()) {
           setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1200);
@@ -2209,6 +2258,12 @@ function init() {
       }
     });
     window.addEventListener('online', () => {
+      if (_cloudSyncRetryTimer) {
+        clearTimeout(_cloudSyncRetryTimer);
+        _cloudSyncRetryTimer = null;
+      }
+      _cloudSyncRetryCount = 0;
+      void triggerForegroundCloudRefresh(true);
       if (canRunAutoCaSyncNow()) {
         setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1500);
       }
@@ -2219,12 +2274,14 @@ function init() {
     });
     window.addEventListener('pageshow', () => {
       resumeAppTimers();
+      void triggerForegroundCloudRefresh(false);
     });
     window.addEventListener('blur', () => {
       pauseAppTimers();
     });
     window.addEventListener('focus', () => {
       resumeAppTimers();
+      void triggerForegroundCloudRefresh(false);
     });
   }
 
@@ -2934,24 +2991,28 @@ function init() {
     // Batched via debounced idle MT_ProgressStore.saveSnapshot() so option clicks NEVER stall on synchronous JSON.stringify/localStorage
     MT_ProgressStore.saveSnapshot();
     updateVaultBadge();
-    scheduleCloudSync(6000);
+    markCloudSyncDirty();
+    scheduleCloudSync(2500);
   }
 
   function saveBookmarks() {
     MT_ProgressStore.saveSnapshot();
     updateBookmarksBadge();
-    scheduleCloudSync(6000);
+    markCloudSyncDirty();
+    scheduleCloudSync(2500);
   }
 
   function saveMastery() {
     MT_ProgressStore.saveSnapshot();
-    scheduleCloudSync(6000);
+    markCloudSyncDirty();
+    scheduleCloudSync(2500);
   }
 
   function savePracticeAnswers() {
     MT_ProgressStore.saveSnapshot();
     invalidateTabsCache();
-    scheduleCloudSync(6000);
+    markCloudSyncDirty();
+    scheduleCloudSync(2500);
   }
 
   // ================= TELEGRAM-STYLE CONFETTI & QUIZ SOUND EFFECTS =================
@@ -5121,6 +5182,92 @@ async function downloadAllSelectedBundles() {
   const _sessionRemovedBookmarkIds = new Set();
   let _nativeAuthFallbackReason = '';
 
+  const MT_PENDING_CLOUD_SYNC_KEY = 'mt_pending_cloud_sync_v1';
+  let _cloudSyncRetryTimer = null;
+  let _cloudSyncRetryCount = 0;
+
+  function markCloudSyncDirty() {
+    try { localStorage.setItem(MT_PENDING_CLOUD_SYNC_KEY, '1'); } catch (_) {}
+  }
+
+  function clearCloudSyncDirty() {
+    try { localStorage.removeItem(MT_PENDING_CLOUD_SYNC_KEY); } catch (_) {}
+    _cloudSyncRetryCount = 0;
+    if (_cloudSyncRetryTimer) {
+      clearTimeout(_cloudSyncRetryTimer);
+      _cloudSyncRetryTimer = null;
+    }
+  }
+
+  function hasPendingCloudSyncDirty() {
+    try { return localStorage.getItem(MT_PENDING_CLOUD_SYNC_KEY) === '1'; } catch (_) { return false; }
+  }
+
+  function scheduleCloudSyncRetry() {
+    if (_cloudSyncRetryTimer) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (_cloudSyncRetryCount >= 5) return;
+    const delays = [4000, 10000, 20000, 40000, 60000];
+    const waitMs = delays[Math.min(_cloudSyncRetryCount, delays.length - 1)];
+    _cloudSyncRetryCount++;
+    _cloudSyncRetryTimer = setTimeout(() => {
+      _cloudSyncRetryTimer = null;
+      if (hasPendingCloudSyncDirty() || hasAnyLocalStudyProgress()) {
+        void saveAllUserDataToFirestore(true);
+      }
+    }, waitMs);
+  }
+
+  function extractRapidFireTimestampMs(item) {
+    if (!item || typeof item !== 'object') return 0;
+    const idMatch = String(item.id || '').match(/(\d{12,15})/);
+    if (idMatch) {
+      const ts = Number(idMatch[1]);
+      if (Number.isFinite(ts) && ts > 0) return ts;
+    }
+    const dateStr = String(item.date || '').trim();
+    const dateMatch = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+    if (dateMatch) {
+      const day = Number(dateMatch[1]);
+      const month = Number(dateMatch[2]) - 1;
+      let year = Number(dateMatch[3]);
+      if (year < 100) year += 2000;
+      let hours = 0;
+      let mins = 0;
+      const timeStr = String(item.time || '').trim().toLowerCase();
+      const timeMatch = timeStr.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/);
+      if (timeMatch) {
+        hours = Number(timeMatch[1]);
+        mins = Number(timeMatch[2]);
+        const meridiem = timeMatch[4] || '';
+        if (meridiem === 'pm' && hours < 12) hours += 12;
+        if (meridiem === 'am' && hours === 12) hours = 0;
+      }
+      const ms = new Date(year, month, day, hours, mins, 0, 0).getTime();
+      if (Number.isFinite(ms)) return ms;
+    }
+    return 0;
+  }
+
+  function mergeRapidFireHistoryArrays(localList, cloudList) {
+    const byKey = new Map();
+    const ingest = (item) => {
+      if (!item || typeof item !== 'object') return;
+      const key = String(item.id || ((item.date || '') + '_' + (item.time || '') + '_' + (item.score || '')));
+      const prev = byKey.get(key);
+      const hasDetails = Array.isArray(item.questionDetails) && item.questionDetails.length > 0;
+      const prevHasDetails = prev ? (Array.isArray(prev.questionDetails) && prev.questionDetails.length > 0) : false;
+      if (!prev || (hasDetails && !prevHasDetails)) {
+        byKey.set(key, item);
+      }
+    };
+    (Array.isArray(localList) ? localList : []).forEach(ingest);
+    (Array.isArray(cloudList) ? cloudList : []).forEach(ingest);
+    const merged = Array.from(byKey.values());
+    merged.sort((a, b) => extractRapidFireTimestampMs(b) - extractRapidFireTimestampMs(a));
+    return merged.slice(0, 30);
+  }
+
   function hasAnyLocalStudyProgress() {
     const stats = AppState.userStats || {};
     return (
@@ -5137,6 +5284,10 @@ async function downloadAllSelectedBundles() {
     if (!data) return;
     let hasNewData = false;
 
+    const preLocalAttempted = Number((AppState.userStats && AppState.userStats.attempted) || 0);
+    const preLocalPracticeCount = Object.keys(AppState.practiceAnswers || {}).length;
+    const preLocalRfCount = Array.isArray(AppState.rapidFireHistory) ? AppState.rapidFireHistory.length : 0;
+
     if (data.practiceAnswers && typeof data.practiceAnswers === 'object' && Object.keys(data.practiceAnswers).length > 0) {
       AppState.practiceAnswers = { ...data.practiceAnswers, ...AppState.practiceAnswers };
       snapshotPriorSolvedIds(data.practiceAnswers);
@@ -5145,9 +5296,12 @@ async function downloadAllSelectedBundles() {
     }
 
     if (data.stats) {
-      AppState.userStats.attempted = Math.max(AppState.userStats.attempted || 0, data.stats.attempted || 0);
-      AppState.userStats.correct = Math.max(AppState.userStats.correct || 0, data.stats.correct || 0);
-      AppState.userStats.wrong = Math.max(AppState.userStats.wrong || 0, data.stats.wrong || 0);
+      const mergedAtt = Math.max(AppState.userStats.attempted || 0, Number(data.stats.attempted || 0));
+      const mergedCorr = Math.min(mergedAtt, Math.max(AppState.userStats.correct || 0, Number(data.stats.correct || 0)));
+      const mergedWrong = Math.max(0, mergedAtt - mergedCorr);
+      AppState.userStats.attempted = mergedAtt;
+      AppState.userStats.correct = mergedCorr;
+      AppState.userStats.wrong = mergedWrong;
       localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
       hasNewData = true;
     }
@@ -5189,22 +5343,28 @@ async function downloadAllSelectedBundles() {
       hasNewData = true;
     }
 
-    if (hasNewData) {
-      refreshCachedSavedQuestionsFromDb();
-      MT_TopicStore.syncPreviouslySolvedTopics(true).catch(() => {});
+    if (Array.isArray(data.rapidFireHistory) && data.rapidFireHistory.length > 0) {
+      AppState.rapidFireHistory = mergeRapidFireHistoryArrays(AppState.rapidFireHistory, data.rapidFireHistory);
+      try {
+        localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory));
+      } catch (e) {
+        AppState.rapidFireHistory.forEach((h, i) => { if (i >= 10) delete h.questionDetails; });
+        try { localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory)); } catch (_) {}
+      }
+      hasNewData = true;
+    } else if (Array.isArray(AppState.rapidFireHistory) && AppState.rapidFireHistory.length > 1) {
+      AppState.rapidFireHistory = mergeRapidFireHistoryArrays(AppState.rapidFireHistory, []);
     }
 
-    if (Array.isArray(data.rapidFireHistory) && data.rapidFireHistory.length > 0) {
-      const existingIds = new Set((AppState.rapidFireHistory || []).map(r => r.id || (r.date + '_' + r.time)));
-      data.rapidFireHistory.forEach(rf => {
-        const id = rf.id || (rf.date + '_' + rf.time);
-        if (!existingIds.has(id)) {
-          AppState.rapidFireHistory.push(rf);
-          existingIds.add(id);
-        }
-      });
-      localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory));
-      hasNewData = true;
+    if (hasNewData) {
+      refreshCachedSavedQuestionsFromDb();
+      MT_TopicStore.syncPreviouslySolvedTopics(true)
+        .then((changed) => {
+          if (changed > 0 && document.getElementById('view-student-dashboard')?.classList.contains('active')) {
+            refreshStudentDashboardMetrics();
+          }
+        })
+        .catch(() => {});
     }
 
     if (data.displayName || data.phone || data.email) {
@@ -5238,12 +5398,26 @@ async function downloadAllSelectedBundles() {
       if (typeof updateBookmarksBadge === 'function') updateBookmarksBadge();
       if (typeof updateTestStripScore === 'function') updateTestStripScore();
       const dashActive = document.getElementById('view-student-dashboard')?.classList.contains('active');
-      if (dashActive && typeof updateDashboardStats === 'function') updateDashboardStats();
+      if (dashActive && typeof refreshStudentDashboardMetrics === 'function') refreshStudentDashboardMetrics();
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       const isSubPageOpen = Boolean(
         document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
       );
       if (!isSubPageOpen) renderCurrentTab();
+    }
+
+    // If local device holds unpushed progress ahead of cloud record, upload it immediately
+    const cloudAttempted = Number((data.stats && data.stats.attempted) || 0);
+    const cloudPracticeCount = (data.practiceAnswers && typeof data.practiceAnswers === 'object') ? Object.keys(data.practiceAnswers).length : 0;
+    const cloudRfCount = Array.isArray(data.rapidFireHistory) ? data.rapidFireHistory.length : 0;
+    if (
+      hasPendingCloudSyncDirty() ||
+      preLocalAttempted > cloudAttempted ||
+      preLocalPracticeCount > cloudPracticeCount ||
+      preLocalRfCount > cloudRfCount
+    ) {
+      markCloudSyncDirty();
+      scheduleCloudSync(300);
     }
   }
 
@@ -5762,9 +5936,12 @@ async function downloadAllSelectedBundles() {
       }
       _sessionRemovedVaultIds.clear();
       _sessionRemovedBookmarkIds.clear();
+      clearCloudSyncDirty();
     } else {
       _inFlightNativeCloudHash = '';
       _lastCloudPayloadHash = '';
+      markCloudSyncDirty();
+      scheduleCloudSyncRetry();
       if (msg) {
         console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
       }
@@ -6124,10 +6301,15 @@ async function downloadAllSelectedBundles() {
     const streakObj = (() => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STREAK) || '{}'); } catch(e) { return {}; }
     })();
+    const practiceCount = Object.keys(AppState.practiceAnswers || {}).length;
+    const rawStats = AppState.userStats || { attempted: 0, correct: 0, wrong: 0 };
+    const attempted = Math.max(Number(rawStats.attempted || 0), practiceCount);
+    const correct = Math.min(attempted, Math.max(0, Number(rawStats.correct || 0)));
+    const wrong = Math.max(0, attempted - correct);
     return {
       displayName: prof.displayName || 'विद्यार्थी',
       phone: prof.phone || '',
-      stats: AppState.userStats || { attempted: 0, correct: 0, wrong: 0 },
+      stats: { attempted, correct, wrong },
       subjectBreakdown: (subjectPerf.active || []).slice(0, 20).map(s => ({
         key: s.key,
         name: s.name,
@@ -6138,7 +6320,9 @@ async function downloadAllSelectedBundles() {
       })),
       practiceAnswers: AppState.practiceAnswers || {},
       masteryStats: AppState.masteryStats || {},
-      rapidFireHistory: MT_ProgressStore.compactRapidFireHistory(AppState.rapidFireHistory || []),
+      rapidFireHistory: MT_ProgressStore.compactRapidFireHistory(
+        mergeRapidFireHistoryArrays(AppState.rapidFireHistory || [], [])
+      ),
       wrongVault: compactWrongVaultForCloud(AppState.wrongVault || {}),
       bookmarks: compactBookmarksForCloud(AppState.bookmarks || {}),
       removedVaultIds: Array.from(_sessionRemovedVaultIds),
@@ -6167,7 +6351,7 @@ async function downloadAllSelectedBundles() {
         const payload = buildCloudSyncPayload();
         const payloadStr = JSON.stringify(payload);
         const payloadHash = MT_ProgressStore._fastHash(payloadStr);
-        if (!force && (payloadHash === _lastCloudPayloadHash || payloadHash === _inFlightNativeCloudHash)) {
+        if (!force && !hasPendingCloudSyncDirty() && (payloadHash === _lastCloudPayloadHash || payloadHash === _inFlightNativeCloudHash)) {
           return;
         }
         _inFlightNativeCloudHash = payloadHash;
@@ -6180,16 +6364,19 @@ async function downloadAllSelectedBundles() {
       const payload = buildCloudSyncPayload();
       const payloadStr = JSON.stringify(payload);
       const payloadHash = MT_ProgressStore._fastHash(payloadStr);
-      if (!force && payloadHash === _lastCloudPayloadHash) {
+      if (!force && !hasPendingCloudSyncDirty() && payloadHash === _lastCloudPayloadHash) {
         return;
       }
       await window.MTCloud.saveProgress(payload);
       _lastCloudPayloadHash = payloadHash;
       _sessionRemovedVaultIds.clear();
       _sessionRemovedBookmarkIds.clear();
+      clearCloudSyncDirty();
     } catch (e) {
       _lastCloudPayloadHash = '';
       _inFlightNativeCloudHash = '';
+      markCloudSyncDirty();
+      scheduleCloudSyncRetry();
       console.warn('⚠️ [Firestore Cloud Sync] Notice:', e);
     }
   }
@@ -6245,8 +6432,8 @@ async function downloadAllSelectedBundles() {
     const restored = await restoreUserDataFromFirestore();
     // Always sync back on startup/login (createIfMissing) or when local progress exists
     // Safe because cloud save performs a non-destructive union merge & ensures /leaderboard + /registered_students exist
-    if (createIfMissing || hasAnyLocalStudyProgress() || !restored) {
-      await saveAllUserDataToFirestore();
+    if (createIfMissing || hasAnyLocalStudyProgress() || hasPendingCloudSyncDirty() || !restored) {
+      await saveAllUserDataToFirestore(hasPendingCloudSyncDirty());
     }
   }
 
@@ -7724,26 +7911,11 @@ async function downloadAllSelectedBundles() {
   // =========================================================================
   // STUDENT RESULT & PERFORMANCE DASHBOARD (FULL-SCREEN PAGE) & TEST HISTORY REVIEW
   // =========================================================================
-  function openStudentDashboard(pushHistory = true) {
-    const pageEl = document.getElementById('view-student-dashboard');
-    if (!pageEl) return;
-
-    closeAllModals();
-    stopTimerBar();
-    exitFocusStudyMode();
-
-    document.querySelectorAll('.view-section').forEach(v => {
-      v.classList.remove('active');
-      v.style.display = '';
-    });
-    pageEl.classList.add('active');
-    if (pushHistory) {
-      try { history.pushState({ screen: 'student_dashboard' }, ''); } catch(e) {}
-    }
-    window.scrollTo(0, 0);
-
+  function refreshStudentDashboardMetrics() {
     // 1. User Header (with real Google profile photo fallback to crisp initials)
-    const prof = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}');
+    const prof = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
+    })();
     const dName = prof.displayName || currentFirebaseUser?.displayName || 'विद्यार्थी';
     const dEmail = prof.email || currentFirebaseUser?.email || 'अतिथि (Guest)';
     const dPhoto = String(prof.photoURL || currentFirebaseUser?.photoURL || '').trim();
@@ -7771,7 +7943,8 @@ async function downloadAllSelectedBundles() {
       practiceCorrect += s.correct;
     });
 
-    const rfHistory = AppState.rapidFireHistory || [];
+    const rfHistory = mergeRapidFireHistoryArrays(AppState.rapidFireHistory || [], []);
+    AppState.rapidFireHistory = rfHistory;
     let rfAttempted = 0;
     let rfCorrect = 0;
     rfHistory.forEach(rf => {
@@ -7779,8 +7952,15 @@ async function downloadAllSelectedBundles() {
       rfCorrect += (rf.correct || 0);
     });
 
-    const totalAttempted = Math.max(practiceAttempted + rfAttempted, (AppState.userStats && AppState.userStats.attempted) || 0);
-    const totalCorrect = Math.max(practiceCorrect + rfCorrect, (AppState.userStats && AppState.userStats.correct) || 0);
+    const totalAttempted = Math.max(
+      practiceAttempted + rfAttempted,
+      (AppState.userStats && AppState.userStats.attempted) || 0,
+      Object.keys(AppState.practiceAnswers || {}).length
+    );
+    const totalCorrect = Math.min(
+      totalAttempted,
+      Math.max(practiceCorrect + rfCorrect, (AppState.userStats && AppState.userStats.correct) || 0)
+    );
     const totalWrong = Math.max(0, totalAttempted - totalCorrect);
     const accuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
 
@@ -7834,6 +8014,39 @@ async function downloadAllSelectedBundles() {
     renderRapidFireHistoryUI();
     renderSubjectAccuracyUI();
     syncDashboardAdminTabsVisibility();
+  }
+
+  const updateDashboardStats = refreshStudentDashboardMetrics;
+
+  function openStudentDashboard(pushHistory = true) {
+    const pageEl = document.getElementById('view-student-dashboard');
+    if (!pageEl) return;
+
+    closeAllModals();
+    stopTimerBar();
+    exitFocusStudyMode();
+
+    document.querySelectorAll('.view-section').forEach(v => {
+      v.classList.remove('active');
+      v.style.display = '';
+    });
+    pageEl.classList.add('active');
+    if (pushHistory) {
+      try { history.pushState({ screen: 'student_dashboard' }, ''); } catch(e) {}
+    }
+    window.scrollTo(0, 0);
+
+    refreshStudentDashboardMetrics();
+
+    // Ensure lazy topic stats & latest server cloud data refresh cleanly whenever dashboard opens
+    MT_TopicStore.syncPreviouslySolvedTopics(false)
+      .then((changed) => {
+        if (changed > 0 && document.getElementById('view-student-dashboard')?.classList.contains('active')) {
+          refreshStudentDashboardMetrics();
+        }
+      })
+      .catch(() => {});
+    void triggerForegroundCloudRefresh(true);
 
     document.querySelectorAll('.dash-tab-btn').forEach(btn => {
       btn.onclick = () => {
@@ -7920,7 +8133,7 @@ async function downloadAllSelectedBundles() {
     const listEl = document.getElementById('dash-rf-history-container');
     const countMeta = document.getElementById('dash-rf-count-meta');
     if (!listEl) return;
-    const history = AppState.rapidFireHistory || [];
+    const history = mergeRapidFireHistoryArrays(AppState.rapidFireHistory || [], []);
 
     if (countMeta) {
       countMeta.textContent = history.length > 0 ? `${history.length} टेस्ट · विवरण हेतु टैप करें` : 'विवरण हेतु टैप करें';
@@ -7932,7 +8145,7 @@ async function downloadAllSelectedBundles() {
     }
 
     let html = '';
-    history.slice(0, 25).forEach((item) => {
+    history.slice(0, 30).forEach((item) => {
       const acc = item.accuracy || 0;
       const pctColor = acc >= 75 ? '#059669' : (acc >= 50 ? 'var(--primary)' : '#dc2626');
       const skipped = typeof item.skipped === 'number' ? item.skipped : Math.max(0, (item.total || 0) - (item.correct || 0) - (item.wrong || 0));
@@ -10303,15 +10516,16 @@ async function downloadAllSelectedBundles() {
         }
 
         // Single coalesced idle snapshot + debounced cloud sync; flush immediately when chapter finishes
+        markCloudSyncDirty();
         const activeList = AppState.activeContext && AppState.activeContext.questions;
         const chFinishedNow = !isSession && Array.isArray(activeList) && activeList.length > 0 &&
           activeList.every(item => item && item.id && AppState.practiceAnswers[item.id] !== undefined);
         if (chFinishedNow) {
           MT_ProgressStore.saveSnapshot(true);
-          scheduleCloudSync(800);
+          scheduleCloudSync(400);
         } else {
           MT_ProgressStore.saveSnapshot();
-          scheduleCloudSync(4500);
+          scheduleCloudSync(1200);
         }
       });
 
@@ -10437,8 +10651,8 @@ async function downloadAllSelectedBundles() {
       };
       if (!Array.isArray(AppState.rapidFireHistory)) AppState.rapidFireHistory = [];
       AppState.rapidFireHistory.unshift(testRecord);
-      // Keep up to 25 detailed tests so localStorage remains fast and within quota
-      if (AppState.rapidFireHistory.length > 25) AppState.rapidFireHistory.length = 25;
+      // Keep up to 30 detailed tests matching cloud history limit
+      if (AppState.rapidFireHistory.length > 30) AppState.rapidFireHistory.length = 30;
       try {
         localStorage.setItem(STORAGE_KEYS.RAPID_FIRE_HISTORY, JSON.stringify(AppState.rapidFireHistory));
       } catch(e) {
@@ -10476,12 +10690,12 @@ async function downloadAllSelectedBundles() {
     }
     MT_ProgressStore.saveSnapshot(true);
     if (questions.length > 0) {
+      markCloudSyncDirty();
       if (firestoreSyncTimeout) {
         clearTimeout(firestoreSyncTimeout);
         firestoreSyncTimeout = null;
       }
-      syncUserProfileToFirestore();
-      saveAllUserDataToFirestore();
+      void saveAllUserDataToFirestore(true);
     }
     renderQuizContent();
     updateWorkspaceHeaderInfo();
