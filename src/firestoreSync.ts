@@ -595,7 +595,7 @@ export async function saveAllUserDataToCloud(
   }
 
   // 3. Registered Student Activity (/registered_students/{uid})
-  const appVersion = sanitizeString('7.1.5', BLUEPRINT_LIMITS.APP_VERSION_MAX);
+  const appVersion = sanitizeString('7.1.6', BLUEPRINT_LIMITS.APP_VERSION_MAX);
   const studentUpdatePayload = {
     displayName,
     phone,
