@@ -2604,6 +2604,10 @@ body.is-web-view .settings-drawer {
   margin: 0 auto;
 }
 
+body.is-web-view .bottom-nav-bar {
+  bottom: max(4px, env(safe-area-inset-bottom, 4px)) !important;
+}
+
 .nav-tab-btn {
   background: transparent;
   border: 1px solid transparent;
