@@ -2376,18 +2376,15 @@ body.drawer-open {
 
 .settings-drawer {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  max-width: 100vw;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  width: min(86vw, 372px);
+  max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   z-index: 1200;
-  background: var(--drawer-bg, rgba(255, 255, 255, 0.96));
-  border: none;
-  border-radius: 0;
+  background: var(--drawer-bg, rgba(255, 255, 255, 0.86));
+  border: 1px solid var(--drawer-border, var(--glass-dock-border));
+  border-radius: 28px;
   box-shadow: var(--glass-dock-shadow);
   display: flex;
   flex-direction: column;
@@ -2396,6 +2393,20 @@ body.drawer-open {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
   will-change: transform;
   overflow: hidden;
+}
+
+body.is-web-view .settings-drawer {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  max-width: 100vw;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--drawer-bg, rgba(255, 255, 255, 0.96));
+  border: none;
+  border-radius: 0;
 }
 
 .settings-drawer.open {
