@@ -2376,15 +2376,18 @@ body.drawer-open {
 
 .settings-drawer {
   position: fixed;
-  top: calc(8px + env(safe-area-inset-top, 0px));
-  left: calc(8px + env(safe-area-inset-left, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  width: min(86vw, 372px);
-  max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  max-width: 100vw;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 1200;
-  background: var(--drawer-bg, rgba(255, 255, 255, 0.86));
-  border: 1px solid var(--drawer-border, var(--glass-dock-border));
-  border-radius: 28px;
+  background: var(--drawer-bg, rgba(255, 255, 255, 0.96));
+  border: none;
+  border-radius: 0;
   box-shadow: var(--glass-dock-shadow);
   display: flex;
   flex-direction: column;
