@@ -822,8 +822,12 @@ body.is-web-view #calendar-days-grid {
 body.is-web-view .calendar-cell {
   min-width: 0;
   width: 100%;
+  height: auto;
+  min-height: 44px;
+  max-height: 54px;
+  aspect-ratio: 1 / 1;
   box-sizing: border-box;
-  padding: 6px 2px;
+  padding: 4px 2px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
