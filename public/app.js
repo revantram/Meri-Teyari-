@@ -9651,8 +9651,8 @@ async function downloadAllSelectedBundles() {
 
   function openQuizWorkspace(context, pushHistory = true) {
     if (typeof isGuestModeActive === 'function' && isGuestModeActive()) {
-      const cat = context && (context.category || context.type || '');
-      const isCa = cat === 'national_ca' || cat === 'rajasthan_ca' || cat === 'ca_date';
+      const cat = String((context && (context.category || context.subCategory || context.type || context.id)) || '').toLowerCase();
+      const isCa = AppState.currentTab === 'tab-ca' || cat.includes('ca') || Boolean(context && context.dateKey);
       if (!isCa) {
         if (typeof showToast === 'function') {
           showToast('टेस्ट शुरू करने के लिए कृपया Google से साइन इन करें।', 'info');
