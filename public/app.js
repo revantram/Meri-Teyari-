@@ -4484,6 +4484,13 @@ async function downloadAllSelectedBundles() {
     if (!isReturningFromSubView && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
       return;
     }
+    if (typeof isGuestModeActive === 'function' && isGuestModeActive() && tabId !== 'tab-ca') {
+      if (typeof showToast === 'function') {
+        showToast('इस सेक्शन को खोलने के लिए कृपया Google से लॉगिन करें।', 'info');
+      }
+      showAuthGateStep('google');
+      return;
+    }
     AppState.currentTab = tabId;
     document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
     const isReadingNotes = tabId === 'tab-notes' && Boolean(window.MTNotes && window.MTNotes.isReadingChapter && window.MTNotes.isReadingChapter());
