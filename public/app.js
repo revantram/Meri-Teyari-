@@ -5917,6 +5917,13 @@ async function downloadAllSelectedBundles() {
   }
 
   function isGuestModeActive() {
+    try {
+      const userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || 'null');
+      if (isValidAuthenticatedProfile(userProfile)) {
+        localStorage.removeItem('mt_guest_mode');
+        return false;
+      }
+    } catch (_) {}
     return localStorage.getItem('mt_guest_mode') === 'true' && localStorage.getItem(EXPLICIT_LOGOUT_KEY) !== 'true';
   }
 
