@@ -11263,8 +11263,13 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'select-calendar-date': {
+        const hasQ = el.getAttribute('data-has-q') === 'true';
+        if (!hasQ) break;
         const dateKey = el.getAttribute('data-date');
         handleCalendarDateTap(dateKey);
+        if (AppState.activeContext && Array.isArray(AppState.activeContext.questions) && AppState.activeContext.questions.length > 0) {
+          openQuizWorkspace(AppState.activeContext);
+        }
         break;
       }
       case 'switch-date-view': {
