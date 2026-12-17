@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.1.6';
-  const APP_BUILD_CODE = 71600;
+  const APP_VERSION = '7.1.7';
+  const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -2360,7 +2360,10 @@ function init() {
       }
 
       if (changed) {
+        if (typeof recomputeUserStatsFromState === 'function') recomputeUserStatsFromState();
         MT_ProgressStore.saveSnapshot();
+        markCloudSyncDirty();
+        scheduleCloudSync(500);
         if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
         const isSubPageOpen = Boolean(
           document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
@@ -2449,7 +2452,12 @@ function init() {
   }
 
   async function hydrateSessionOnStartup() {
-    showAuthLoadingOverlay();
+    const startupOverlay = document.getElementById('view-startup-sync-overlay');
+    if (startupOverlay) {
+      startupOverlay.style.display = 'none';
+      startupOverlay.classList.remove('is-fading-out');
+    }
+    document.body.classList.remove('startup-sync-blocking');
 
     const isExplicitLogout = localStorage.getItem(EXPLICIT_LOGOUT_KEY) === 'true';
     if (isExplicitLogout) {
@@ -2486,91 +2494,29 @@ function init() {
         loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
       };
       await MT_SessionStore.save(mergedNativeProfile);
-      showColdStartSyncOverlayImmediate();
       hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(mergedNativeProfile);
       navigateToMainHomeDashboard();
-      setTimeout(() => { restoreThenSyncCloudData(true); }, 350);
+      setTimeout(() => { void restoreThenSyncCloudData(true); }, 250);
       void runColdStartBlockingSync();
       return;
     }
 
-    // 2. Wait for Web Firebase Auth persistence hydration (onAuthStateChanged / authStateReady)
-    let fbUser = null;
-    if (window.MTCloud && typeof window.MTCloud.waitForAuthReady === 'function') {
-      try {
-        fbUser = await window.MTCloud.waitForAuthReady(2200);
-      } catch (e) {}
-    } else if (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function') {
-      fbUser = window.MTCloud.getCurrentUser();
-    }
-
-    if (fbUser && fbUser.email) {
-      let cloudData = null;
-      let coldRestoreSucceeded = false;
-      if (window.MTCloud && typeof window.MTCloud.restoreProgress === 'function') {
-        try {
-          cloudData = await window.MTCloud.restoreProgress();
-          coldRestoreSucceeded = true;
-        } catch (e) {}
-      }
-      const cleanEmail = fbUser.email.trim().toLowerCase();
-      const sameSaved = restoredProfile && String(restoredProfile.email || '').toLowerCase() === cleanEmail;
-      const cleanPhone = String((cloudData && cloudData.phone) || (sameSaved && restoredProfile.phone) || '').replace(/\D/g, '').trim();
-      const cleanName = resolveGoogleDisplayName(
-        fbUser.displayName || (cloudData && cloudData.displayName) || (sameSaved && restoredProfile.displayName) || '',
-        cleanEmail
-      );
-      const photoURL = String(fbUser.photoURL || (sameSaved && restoredProfile.photoURL) || '').trim();
-
-      const mergedProfile = {
-        uid: fbUser.uid,
-        displayName: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        photoURL: photoURL,
-        googleAuth: true,
-        googleAuthVerified: true,
-        authProvider: 'firebase_google',
-        role: (cleanEmail === ADMIN_VERIFIED_EMAIL && cleanPhone === ADMIN_VERIFIED_PHONE) ? 'admin' : 'student',
-        loginAt: (sameSaved && restoredProfile.loginAt) || new Date().toISOString()
-      };
-      await MT_SessionStore.save(mergedProfile);
-      showColdStartSyncOverlayImmediate();
-      hideAuthLoadingOverlay();
-      hideAuthGate();
-      updateAuthProfileUI(mergedProfile);
-      navigateToMainHomeDashboard();
-      if (coldRestoreSucceeded) {
-        _cloudRestoreCompleted = true;
-      }
-      if (cloudData) {
-        applyCloudRecordToLocalState(cloudData);
-      }
-      // Always ensure /users, /leaderboard, and /registered_students exist & stay current (union-merge safe)
-      if (coldRestoreSucceeded) {
-        setTimeout(() => saveAllUserDataToFirestore(), 800);
-      } else {
-        setTimeout(() => restoreThenSyncCloudData(true), 800);
-      }
-      void runColdStartBlockingSync();
-      return;
-    }
-
+    // 2. Instant Cold-Start Path for returning Web / iPhone PWA users with verified cached profile:
+    // Reveal the Home UI immediately (<50ms) and run Firebase Auth + Firestore sync non-blocking in background!
     if (isValidAuthenticatedProfile(restoredProfile)) {
       const cleanEmail = String(restoredProfile.email || '').trim().toLowerCase();
       restoredProfile.email = cleanEmail;
       restoredProfile.displayName = resolveGoogleDisplayName(restoredProfile.displayName, cleanEmail);
       await MT_SessionStore.save(restoredProfile);
-      showColdStartSyncOverlayImmediate();
       hideAuthLoadingOverlay();
       hideAuthGate();
       updateAuthProfileUI(restoredProfile);
       navigateToMainHomeDashboard();
+      void runColdStartBlockingSync();
 
-      // If upgrading from legacy local-only picker to newly enabled Native Firebase Auth (with SHA-1),
-      // prompt once to link real Firebase Auth session so Cloud Firestore sync activates immediately
+      // Prompt Native Firebase upgrade inside Android APK if user had a legacy local-only login
       try {
         const nativeBridge = getNativeAndroidBridge();
         if (
@@ -2589,7 +2535,72 @@ function init() {
         }
       } catch (e) {}
 
-      setTimeout(restoreUserDataFromFirestore, 1200);
+      // Background non-blocking Firebase Auth & Firestore union-sync on iPhone/Web
+      (async () => {
+        let fbUser = null;
+        if (window.MTCloud && typeof window.MTCloud.waitForAuthReady === 'function') {
+          try { fbUser = await window.MTCloud.waitForAuthReady(3500); } catch (_) {}
+        } else if (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function') {
+          fbUser = window.MTCloud.getCurrentUser();
+        }
+        if (fbUser && fbUser.email) {
+          currentFirebaseUser = fbUser;
+          const fbEmail = fbUser.email.trim().toLowerCase();
+          const sameUser = cleanEmail === fbEmail;
+          const fbPhone = String((sameUser && restoredProfile.phone) || '').replace(/\D/g, '').trim();
+          const fbProfile = {
+            uid: fbUser.uid,
+            displayName: resolveGoogleDisplayName(fbUser.displayName || restoredProfile.displayName || '', fbEmail),
+            email: fbEmail,
+            phone: fbPhone,
+            photoURL: String(fbUser.photoURL || restoredProfile.photoURL || '').trim(),
+            googleAuth: true,
+            googleAuthVerified: true,
+            authProvider: 'firebase_google',
+            role: (fbEmail === ADMIN_VERIFIED_EMAIL && fbPhone === ADMIN_VERIFIED_PHONE) ? 'admin' : 'student',
+            loginAt: restoredProfile.loginAt || new Date().toISOString()
+          };
+          await MT_SessionStore.save(fbProfile);
+          updateAuthProfileUI(fbProfile);
+          await restoreThenSyncCloudData(true);
+        }
+      })();
+      return;
+    }
+
+    // 3. No local session cached: briefly check Web Firebase Auth before presenting Login Gate
+    showAuthLoadingOverlay();
+    let fbUser = null;
+    if (window.MTCloud && typeof window.MTCloud.waitForAuthReady === 'function') {
+      try {
+        fbUser = await window.MTCloud.waitForAuthReady(1800);
+      } catch (e) {}
+    } else if (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function') {
+      fbUser = window.MTCloud.getCurrentUser();
+    }
+
+    if (fbUser && fbUser.email) {
+      const cleanEmail = fbUser.email.trim().toLowerCase();
+      const cleanName = resolveGoogleDisplayName(fbUser.displayName || '', cleanEmail);
+      const photoURL = String(fbUser.photoURL || '').trim();
+      const mergedProfile = {
+        uid: fbUser.uid,
+        displayName: cleanName,
+        email: cleanEmail,
+        phone: '',
+        photoURL: photoURL,
+        googleAuth: true,
+        googleAuthVerified: true,
+        authProvider: 'firebase_google',
+        role: 'student',
+        loginAt: new Date().toISOString()
+      };
+      await MT_SessionStore.save(mergedProfile);
+      hideAuthLoadingOverlay();
+      hideAuthGate();
+      updateAuthProfileUI(mergedProfile);
+      navigateToMainHomeDashboard();
+      setTimeout(() => { void restoreThenSyncCloudData(true); }, 200);
       void runColdStartBlockingSync();
       return;
     }
@@ -3301,10 +3312,16 @@ function init() {
       window.dispatchEvent(new CustomEvent('mt-theme-changed', { detail: { theme: normalizedTheme, isDark } }));
     } catch (_) {}
 
-    // Update top header quick toggle button icon (Light -> Dark -> OLED)
+    // Update top header quick toggle button icon with crisp Retina vector SVG (Light -> Dark -> OLED)
     const headerToggle = document.getElementById('header-theme-toggle');
     if (headerToggle) {
-      headerToggle.textContent = normalizedTheme === 'oled' ? '🖤' : (normalizedTheme === 'dark' ? '🌙' : '☀️');
+      if (normalizedTheme === 'oled') {
+        headerToggle.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="currentColor" fill-opacity="0.22"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>`;
+      } else if (normalizedTheme === 'dark') {
+        headerToggle.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+      } else {
+        headerToggle.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+      }
     }
 
     // Update active state in theme picker modal & Settings drawer quick switcher
@@ -5435,9 +5452,13 @@ async function downloadAllSelectedBundles() {
     const cloudAttempted = Number((data.stats && data.stats.attempted) || 0);
     const cloudPracticeCount = (data.practiceAnswers && typeof data.practiceAnswers === 'object') ? Object.keys(data.practiceAnswers).length : 0;
     const cloudRfCount = Array.isArray(data.rapidFireHistory) ? data.rapidFireHistory.length : 0;
+    const cloudVaultCount = (data.wrongVault && typeof data.wrongVault === 'object') ? Object.keys(data.wrongVault).length : 0;
+    const cloudBmCount = (data.bookmarks && typeof data.bookmarks === 'object') ? Object.keys(data.bookmarks).length : 0;
     const postMergedAttempted = Number((AppState.userStats && AppState.userStats.attempted) || 0);
     const postMergedPracticeCount = Object.keys(AppState.practiceAnswers || {}).length;
     const postMergedRfCount = Array.isArray(AppState.rapidFireHistory) ? AppState.rapidFireHistory.length : 0;
+    const postMergedVaultCount = Object.keys(AppState.wrongVault || {}).length;
+    const postMergedBmCount = Object.keys(AppState.bookmarks || {}).length;
     if (
       hasPendingCloudSyncDirty() ||
       preLocalAttempted > cloudAttempted ||
@@ -5445,7 +5466,9 @@ async function downloadAllSelectedBundles() {
       preLocalRfCount > cloudRfCount ||
       postMergedAttempted > cloudAttempted ||
       postMergedPracticeCount > cloudPracticeCount ||
-      postMergedRfCount > cloudRfCount
+      postMergedRfCount > cloudRfCount ||
+      postMergedVaultCount > cloudVaultCount ||
+      postMergedBmCount > cloudBmCount
     ) {
       markCloudSyncDirty();
       scheduleCloudSync(350);
@@ -5959,8 +5982,12 @@ async function downloadAllSelectedBundles() {
     showToast('Google साइन-इन रद्द किया गया। जारी रखने हेतु Google से लॉगिन करें।');
   };
 
+  let _nativeSaveResolver = null;
+  let _lastNativeSaveError = '';
+
   window.onNativeCloudSaveResult = function(success, msg) {
     if (success) {
+      _lastNativeSaveError = '';
       if (_inFlightNativeCloudHash) {
         _lastCloudPayloadHash = _inFlightNativeCloudHash;
         _inFlightNativeCloudHash = '';
@@ -5969,6 +5996,7 @@ async function downloadAllSelectedBundles() {
       _sessionRemovedBookmarkIds.clear();
       clearCloudSyncDirty();
     } else {
+      _lastNativeSaveError = String(msg || 'Native cloud sync failed');
       _inFlightNativeCloudHash = '';
       _lastCloudPayloadHash = '';
       markCloudSyncDirty();
@@ -5976,6 +6004,11 @@ async function downloadAllSelectedBundles() {
       if (msg) {
         console.warn('⚠️ [Native Firestore Sync] Notice:', msg);
       }
+    }
+    if (_nativeSaveResolver) {
+      const fn = _nativeSaveResolver;
+      _nativeSaveResolver = null;
+      fn(Boolean(success), msg || '');
     }
   };
 
@@ -6192,7 +6225,12 @@ async function downloadAllSelectedBundles() {
     await MT_SessionStore.save(userObj);
     pendingVerifiedGoogleAuth = null;
 
-    showColdStartSyncOverlayImmediate();
+    const startupOverlay = document.getElementById('view-startup-sync-overlay');
+    if (startupOverlay) {
+      startupOverlay.style.display = 'none';
+      startupOverlay.classList.remove('is-fading-out');
+    }
+    document.body.classList.remove('startup-sync-blocking');
     hideAuthLoadingOverlay();
     hideAuthGate();
     closeModal('modal-user-name-onboarding');
@@ -6383,11 +6421,21 @@ async function downloadAllSelectedBundles() {
         const payloadStr = JSON.stringify(payload);
         const payloadHash = MT_ProgressStore._fastHash(payloadStr);
         if (!force && !hasPendingCloudSyncDirty() && (payloadHash === _lastCloudPayloadHash || payloadHash === _inFlightNativeCloudHash)) {
-          return;
+          return true;
         }
         _inFlightNativeCloudHash = payloadHash;
-        nativeBridge.saveProgressNative(payloadStr);
-        return;
+        const nativeResult = await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            _nativeSaveResolver = null;
+            resolve({ ok: false, msg: 'Sync timeout' });
+          }, 12000);
+          _nativeSaveResolver = (ok, msg) => {
+            clearTimeout(timer);
+            resolve({ ok: Boolean(ok), msg: msg || '' });
+          };
+          nativeBridge.saveProgressNative(payloadStr);
+        });
+        return nativeResult.ok;
       }
 
       // 2. Web Firebase Firestore SDK (browser / PWA)
@@ -10951,11 +10999,17 @@ async function downloadAllSelectedBundles() {
       }
       case 'sync-cloud-progress-now': {
         (async () => {
+          const nativeBridge = getNativeAndroidBridge();
           const hasCloudUser = Boolean(
             getNativeFirebaseUserObj() ||
             (window.MTCloud && typeof window.MTCloud.getCurrentUser === 'function' && window.MTCloud.getCurrentUser())
           );
           if (!hasCloudUser) {
+            if (nativeBridge && typeof nativeBridge.signInWithGoogleNative === 'function') {
+              showToast('🔐 क्लाउड सिंक चालू करने हेतु Google खाता चुनें...');
+              try { nativeBridge.signInWithGoogleNative(); } catch (_) {}
+              return;
+            }
             showToast('⚠️ क्लाउड सिंक के लिए कृपया अपने Google खाते से साइन इन करें।');
             return;
           }
@@ -10967,10 +11021,15 @@ async function downloadAllSelectedBundles() {
           try {
             MT_TopicStore.updateActiveTopicProgress();
             MT_ProgressStore.saveSnapshot(true);
-            await restoreThenSyncCloudData(true);
+            await restoreUserDataFromFirestore();
+            const pushedOk = await saveAllUserDataToFirestore(true);
             await MT_TopicStore.syncPreviouslySolvedTopics(true);
             refreshStudentDashboardMetrics();
-            showToast('✅ सभी प्रश्न और टेस्ट परिणाम क्लाउड से सिंक हो गए!');
+            if (pushedOk === false || hasPendingCloudSyncDirty()) {
+              showToast('⚠️ सिंक पूर्ण नहीं हुआ — कृपया इंटरनेट जांचें और पुनः प्रयास करें।');
+            } else {
+              showToast('✅ सभी प्रश्न और टेस्ट परिणाम क्लाउड से सिंक हो गए!');
+            }
           } catch (err) {
             showToast('⚠️ सिंक करने में समस्या आई, कृपया पुनः प्रयास करें।');
           }

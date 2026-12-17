@@ -223,8 +223,10 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-if (!isAndroidFileWebView()) {
-  void testConnection();
+if (!isAndroidFileWebView() && typeof window !== 'undefined') {
+  window.setTimeout(() => {
+    void testConnection();
+  }, 2500);
 }
 
 export function initAuthListener(

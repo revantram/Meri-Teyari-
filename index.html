@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.1.6">
+  <link rel="stylesheet" href="./app.css?v=7.1.7">
 </head>
 <body class="auth-checking">
   
@@ -152,13 +152,13 @@
   <!-- Top App Header with Clickable Taiyari Logo (Opens Left Slide-Out Settings Drawer) -->
   <header class="app-header">
     <div class="brand-wrapper brand-drawer-trigger" data-action="open-settings-drawer" role="button" tabindex="0" aria-label="तैयारी सेटिंग्स ड्रॉअर खोलें" title="सेटिंग्स एवं प्रोफ़ाइल खोलें">
-      <div class="brand-logo-badge taiyari-icon-badge" style="width: 44px; height: 44px; border-radius: 13px; background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32); flex-shrink: 0; padding: 2px; position: relative;">
-        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="तैयारी आइकन">
+      <div class="brand-logo-badge taiyari-icon-badge">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" aria-hidden="true" style="position: absolute; inset: 2px; pointer-events: none;">
           <path d="M12 20C12 17.79 13.79 16 16 16H30C31.1 16 32 16.9 32 18V42C32 40.9 31.1 40 30 40H16C13.79 40 12 38.21 12 36V20Z" fill="rgba(255,255,255,0.22)"/>
           <path d="M52 20C52 17.79 50.21 16 48 16H34C32.9 16 32 16.9 32 18V42C32 40.9 32.9 40 34 40H48C50.21 40 52 38.21 52 36V20Z" fill="rgba(255,255,255,0.16)"/>
-          <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="18.5" font-weight="900" font-family="system-ui, -apple-system, sans-serif">तैयारी</text>
           <rect x="17" y="46" width="30" height="3.5" rx="1.75" fill="#fde047"/>
         </svg>
+        <span class="taiyari-badge-label">तैयारी</span>
         <span class="logo-menu-dot" aria-hidden="true">☰</span>
       </div>
       <div class="brand-text">
@@ -191,8 +191,18 @@
         <button type="button" class="header-font-btn" id="header-font-dec" data-action="font-size-dec" title="फ़ॉन्ट छोटा करें" aria-label="फ़ॉन्ट छोटा करें">A-</button>
         <button type="button" class="header-font-btn" id="header-font-inc" data-action="font-size-inc" title="फ़ॉन्ट बड़ा करें" aria-label="फ़ॉन्ट बड़ा करें">A+</button>
       </div>
-      <button class="theme-quick-toggle-btn" id="header-theme-toggle" data-action="quick-toggle-theme" title="लाइट / क्रीम / OLED ब्लैक थीम स्विच करें">
-        ☀️
+      <button type="button" class="theme-quick-toggle-btn" id="header-theme-toggle" data-action="quick-toggle-theme" title="लाइट / क्रीम / OLED ब्लैक थीम स्विच करें" aria-label="थीम बदलें">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2"/>
+          <path d="M12 20v2"/>
+          <path d="m4.93 4.93 1.41 1.41"/>
+          <path d="m17.66 17.66 1.41 1.41"/>
+          <path d="M2 12h2"/>
+          <path d="M20 12h2"/>
+          <path d="m6.34 17.66-1.41 1.41"/>
+          <path d="m19.07 4.93-1.41 1.41"/>
+        </svg>
       </button>
     </div>
   </header>
@@ -201,7 +211,7 @@
     <div class="update-banner-content">
       <span class="update-banner-icon">🚀</span>
       <div class="update-banner-text">
-        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v6.9.4</span>)</strong>
+        <strong>नया अपडेट उपलब्ध है! (<span id="banner-update-version">v7.1.7</span>)</strong>
         <span>एक क्लिक में नवीनतम संस्करण अपडेट करें</span>
       </div>
     </div>
@@ -1055,7 +1065,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v7.1.6</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">APK v7.1.7</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1785,10 +1795,10 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.1.6"></script>
+  <script src="./initial_data.js?v=7.1.7"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.1.6"></script>
-  <script src="./ios_pdf_engine.js?v=7.1.6"></script>
-  <script src="./app.js?v=7.1.6"></script>
+  <script src="./notes_module.js?v=7.1.7"></script>
+  <script src="./ios_pdf_engine.js?v=7.1.7"></script>
+  <script src="./app.js?v=7.1.7"></script>
 </body>
 </html>

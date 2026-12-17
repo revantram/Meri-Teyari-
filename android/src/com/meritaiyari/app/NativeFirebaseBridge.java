@@ -102,7 +102,7 @@ public class NativeFirebaseBridge {
     private volatile String mLastCloudError = "";
     private final ExecutorService mSyncExecutor = Executors.newSingleThreadExecutor();
     private final AtomicReference<String> mPendingSavePayload = new AtomicReference<>(null);
-    private final AtomicReference<SyncCallback> mPendingSaveCallback = new AtomicReference<>(null);
+    private final java.util.List<SyncCallback> mPendingSaveCallbacks = new java.util.ArrayList<>();
     private final AtomicBoolean mSaveScheduled = new AtomicBoolean(false);
     private ListenerRegistration mUserCloudListener;
     private volatile String mListeningUid = "";
@@ -403,17 +403,37 @@ public class NativeFirebaseBridge {
 
         // Coalesce rapid successive saves and run ALL JSON parsing + Map merging off the UI & WebView JavaBridge threads!
         mPendingSavePayload.set(payloadJson != null ? payloadJson : "{}");
-        mPendingSaveCallback.set(callback);
+        if (callback != null) {
+            synchronized (mPendingSaveCallbacks) {
+                mPendingSaveCallbacks.add(callback);
+            }
+        }
         if (mSaveScheduled.compareAndSet(false, true)) {
             mSyncExecutor.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         String nextPayload = mPendingSavePayload.getAndSet(null);
-                        SyncCallback nextCb = mPendingSaveCallback.getAndSet(null);
+                        final java.util.List<SyncCallback> batchCallbacks;
+                        synchronized (mPendingSaveCallbacks) {
+                            batchCallbacks = new java.util.ArrayList<>(mPendingSaveCallbacks);
+                            mPendingSaveCallbacks.clear();
+                        }
                         mSaveScheduled.set(false);
+                        SyncCallback fanoutCb = new SyncCallback() {
+                            @Override
+                            public void onComplete(boolean success, String message) {
+                                for (SyncCallback cb : batchCallbacks) {
+                                    if (cb != null) {
+                                        try { cb.onComplete(success, message); } catch (Throwable ignored) {}
+                                    }
+                                }
+                            }
+                        };
                         if (nextPayload != null) {
-                            executeSaveProgressOffMainThread(nextPayload, nextCb);
+                            executeSaveProgressOffMainThread(nextPayload, fanoutCb);
+                        } else {
+                            fanoutCb.onComplete(true, "Coalesced");
                         }
                     } catch (Throwable t) {
                         mSaveScheduled.set(false);
@@ -562,7 +582,7 @@ public class NativeFirebaseBridge {
                             0L, 1000000L
                         );
                         long mergedCorrect = clampLong(Math.max(incomingCorrect, prevCorrect), 0L, mergedAttempted);
-                        long mergedWrong = clampLong(Math.max(incomingWrong, prevWrong), 0L, mergedAttempted);
+                        long mergedWrong = clampLong(Math.max(0L, mergedAttempted - mergedCorrect), 0L, mergedAttempted);
 
                         final Map<String, Object> mergedStatsMap = new HashMap<>();
                         mergedStatsMap.put("attempted", mergedAttempted);
