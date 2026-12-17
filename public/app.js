@@ -13020,7 +13020,7 @@ async function downloadAllSelectedBundles() {
     const bannerVer = document.getElementById('banner-update-version');
     const checkBtn = document.getElementById('btn-check-update');
 
-    if (isManual) {
+    if (isManual && window.location.protocol.startsWith('http')) {
       if (checkBtn) {
         checkBtn.disabled = true;
         checkBtn.style.opacity = '0.78';
@@ -13035,6 +13035,15 @@ async function downloadAllSelectedBundles() {
       } catch (_) {}
       window.location.reload();
       return;
+    }
+
+    if (isManual) {
+      if (checkBtn) {
+        checkBtn.disabled = true;
+        checkBtn.style.opacity = '0.78';
+        checkBtn.innerHTML = '<span>⏳ अपडेट की जांच हो रही है...</span>';
+      }
+      setDevUpdateStatusBox('info', '🔍 नए अपडेट की जांच की जा रही है...');
     }
 
     try {
