@@ -5393,6 +5393,9 @@ async function downloadAllSelectedBundles() {
     }
 
     if (hasNewData) {
+      if (typeof recomputeUserStatsFromState === 'function') {
+        recomputeUserStatsFromState();
+      }
       MT_ProgressStore.saveSnapshot();
       if (typeof updateVaultBadge === 'function') updateVaultBadge();
       if (typeof updateBookmarksBadge === 'function') updateBookmarksBadge();
@@ -5406,18 +5409,24 @@ async function downloadAllSelectedBundles() {
       if (!isSubPageOpen) renderCurrentTab();
     }
 
-    // If local device holds unpushed progress ahead of cloud record, upload it immediately
+    // If local device holds unpushed progress OR merged union grew ahead of incoming cloud record, upload it
     const cloudAttempted = Number((data.stats && data.stats.attempted) || 0);
     const cloudPracticeCount = (data.practiceAnswers && typeof data.practiceAnswers === 'object') ? Object.keys(data.practiceAnswers).length : 0;
     const cloudRfCount = Array.isArray(data.rapidFireHistory) ? data.rapidFireHistory.length : 0;
+    const postMergedAttempted = Number((AppState.userStats && AppState.userStats.attempted) || 0);
+    const postMergedPracticeCount = Object.keys(AppState.practiceAnswers || {}).length;
+    const postMergedRfCount = Array.isArray(AppState.rapidFireHistory) ? AppState.rapidFireHistory.length : 0;
     if (
       hasPendingCloudSyncDirty() ||
       preLocalAttempted > cloudAttempted ||
       preLocalPracticeCount > cloudPracticeCount ||
-      preLocalRfCount > cloudRfCount
+      preLocalRfCount > cloudRfCount ||
+      postMergedAttempted > cloudAttempted ||
+      postMergedPracticeCount > cloudPracticeCount ||
+      postMergedRfCount > cloudRfCount
     ) {
       markCloudSyncDirty();
-      scheduleCloudSync(300);
+      scheduleCloudSync(350);
     }
   }
 
@@ -7911,30 +7920,7 @@ async function downloadAllSelectedBundles() {
   // =========================================================================
   // STUDENT RESULT & PERFORMANCE DASHBOARD (FULL-SCREEN PAGE) & TEST HISTORY REVIEW
   // =========================================================================
-  function refreshStudentDashboardMetrics() {
-    // 1. User Header (with real Google profile photo fallback to crisp initials)
-    const prof = (() => {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
-    })();
-    const dName = prof.displayName || currentFirebaseUser?.displayName || 'विद्यार्थी';
-    const dEmail = prof.email || currentFirebaseUser?.email || 'अतिथि (Guest)';
-    const dPhoto = String(prof.photoURL || currentFirebaseUser?.photoURL || '').trim();
-    const avatarText = dName.slice(0, 2).toUpperCase();
-
-    const nameEl = document.getElementById('dash-display-name');
-    const emailEl = document.getElementById('dash-display-email');
-    const avEl = document.getElementById('dash-avatar-initials');
-    if (nameEl) nameEl.textContent = dName;
-    if (emailEl) emailEl.textContent = dEmail;
-    if (avEl) {
-      if (dPhoto && /^https?:\/\//i.test(dPhoto)) {
-        avEl.innerHTML = `<img src="${escapeHtml(dPhoto)}" alt="${escapeHtml(dName)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.parentElement.textContent='${escapeHtml(avatarText)}'">`;
-      } else {
-        avEl.textContent = avatarText;
-      }
-    }
-
-    // 2. Compute metrics dynamically from actual questions answered
+  function recomputeUserStatsFromState() {
     const breakdown = getActualSubjectPerformance();
     let practiceAttempted = 0;
     let practiceCorrect = 0;
@@ -7968,6 +7954,34 @@ async function downloadAllSelectedBundles() {
     try {
       localStorage.setItem(STORAGE_KEYS.USER_STATS, JSON.stringify(AppState.userStats));
     } catch(e) {}
+    return { totalAttempted, totalCorrect, totalWrong, accuracy };
+  }
+
+  function refreshStudentDashboardMetrics() {
+    // 1. User Header (with real Google profile photo fallback to crisp initials)
+    const prof = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_PROFILE) || '{}'); } catch (e) { return {}; }
+    })();
+    const dName = prof.displayName || currentFirebaseUser?.displayName || 'विद्यार्थी';
+    const dEmail = prof.email || currentFirebaseUser?.email || 'अतिथि (Guest)';
+    const dPhoto = String(prof.photoURL || currentFirebaseUser?.photoURL || '').trim();
+    const avatarText = dName.slice(0, 2).toUpperCase();
+
+    const nameEl = document.getElementById('dash-display-name');
+    const emailEl = document.getElementById('dash-display-email');
+    const avEl = document.getElementById('dash-avatar-initials');
+    if (nameEl) nameEl.textContent = dName;
+    if (emailEl) emailEl.textContent = dEmail;
+    if (avEl) {
+      if (dPhoto && /^https?:\/\//i.test(dPhoto)) {
+        avEl.innerHTML = `<img src="${escapeHtml(dPhoto)}" alt="${escapeHtml(dName)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.parentElement.textContent='${escapeHtml(avatarText)}'">`;
+      } else {
+        avEl.textContent = avatarText;
+      }
+    }
+
+    // 2. Compute metrics dynamically from actual questions answered + merged tests
+    const { totalAttempted, totalCorrect, totalWrong, accuracy } = recomputeUserStatsFromState();
 
     const elAtt = document.getElementById('dash-stat-attempted');
     const elCorr = document.getElementById('dash-stat-correct');

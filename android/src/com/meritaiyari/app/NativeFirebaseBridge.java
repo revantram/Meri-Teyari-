@@ -30,10 +30,13 @@ import com.google.firebase.auth.GetTokenResult;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.EventListener;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.FirebaseFirestoreSettings;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.PersistentCacheSettings;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
@@ -101,6 +104,8 @@ public class NativeFirebaseBridge {
     private final AtomicReference<String> mPendingSavePayload = new AtomicReference<>(null);
     private final AtomicReference<SyncCallback> mPendingSaveCallback = new AtomicReference<>(null);
     private final AtomicBoolean mSaveScheduled = new AtomicBoolean(false);
+    private ListenerRegistration mUserCloudListener;
+    private volatile String mListeningUid = "";
 
     public NativeFirebaseBridge(Context context) {
         mContext = context.getApplicationContext();
@@ -338,7 +343,41 @@ public class NativeFirebaseBridge {
         }
     }
 
+    public void startCloudListener(final DataCallback callback) {
+        if (callback == null || !isFirebaseReady() || mAuth.getCurrentUser() == null) {
+            return;
+        }
+        final FirebaseUser user = mAuth.getCurrentUser();
+        final String uid = user.getUid();
+        if (uid == null || uid.trim().isEmpty()) return;
+        if (mUserCloudListener != null && uid.equals(mListeningUid)) {
+            return;
+        }
+        stopCloudListener();
+        mListeningUid = uid;
+        final DocumentReference userRef = mDb.collection("users").document(uid);
+        mUserCloudListener = userRef.addSnapshotListener(MetadataChanges.EXCLUDE, new EventListener<DocumentSnapshot>() {
+            @Override
+            public void onEvent(DocumentSnapshot snap, FirebaseFirestoreException error) {
+                if (error != null || snap == null || !snap.exists()) return;
+                if (snap.getMetadata().hasPendingWrites()) return;
+                emitDocumentSnapshot(snap, callback);
+            }
+        });
+    }
+
+    public void stopCloudListener() {
+        mListeningUid = "";
+        if (mUserCloudListener != null) {
+            try {
+                mUserCloudListener.remove();
+            } catch (Exception ignored) {}
+            mUserCloudListener = null;
+        }
+    }
+
     public void signOut() {
+        stopCloudListener();
         try {
             if (mAuth != null) {
                 mAuth.signOut();
@@ -446,23 +485,20 @@ public class NativeFirebaseBridge {
                 @Override
                 public void onComplete(Task<List<Task<?>>> allTask) {
                     try {
-                        if (!userTask.isSuccessful() || !lbTask.isSuccessful() || !regTask.isSuccessful()) {
-                            String err = "Pre-read failed";
-                            if (!userTask.isSuccessful() && userTask.getException() != null) {
-                                err = userTask.getException().getMessage();
-                            } else if (!lbTask.isSuccessful() && lbTask.getException() != null) {
-                                err = lbTask.getException().getMessage();
-                            } else if (!regTask.isSuccessful() && regTask.getException() != null) {
-                                err = regTask.getException().getMessage();
-                            }
+                        if (!userTask.isSuccessful()) {
+                            String err = userTask.getException() != null
+                                ? userTask.getException().getMessage()
+                                : "Pre-read failed";
                             mLastCloudError = err != null ? err : "Sync read failed";
                             if (callback != null) callback.onComplete(false, mLastCloudError);
                             return;
                         }
 
                         final boolean userExists = userTask.getResult() != null && userTask.getResult().exists();
-                        final boolean lbExists = lbTask.getResult() != null && lbTask.getResult().exists();
-                        final boolean regExists = regTask.getResult() != null && regTask.getResult().exists();
+                        final boolean lbReadOk = lbTask.isSuccessful();
+                        final boolean regReadOk = regTask.isSuccessful();
+                        final boolean lbExists = lbReadOk && lbTask.getResult() != null && lbTask.getResult().exists();
+                        final boolean regExists = regReadOk && regTask.getResult() != null && regTask.getResult().exists();
                         Map<String, Object> existingData = userExists ? userTask.getResult().getData() : null;
 
                         // ===============================================================
@@ -617,12 +653,14 @@ public class NativeFirebaseBridge {
                         lbData.put("isPublic", isPublic);
                         lbData.put("updatedAt", FieldValue.serverTimestamp());
 
-                        if (!lbExists) {
-                            lbData.put("uid", uid);
-                            lbData.put("createdAt", FieldValue.serverTimestamp());
-                            batch.set(lbRef, lbData);
-                        } else {
-                            batch.update(lbRef, lbData);
+                        if (lbReadOk) {
+                            if (!lbExists) {
+                                lbData.put("uid", uid);
+                                lbData.put("createdAt", FieldValue.serverTimestamp());
+                                batch.set(lbRef, lbData);
+                            } else {
+                                batch.update(lbRef, lbData);
+                            }
                         }
 
                         // 3. /registered_students/{uid}
@@ -634,14 +672,16 @@ public class NativeFirebaseBridge {
                         regData.put("appVersion", appVersion);
                         regData.put("lastActive", FieldValue.serverTimestamp());
 
-                        if (!regExists) {
-                            regData.put("uid", uid);
-                            regData.put("email", authEmail);
-                            regData.put("role", role);
-                            regData.put("createdAt", FieldValue.serverTimestamp());
-                            batch.set(regRef, regData);
-                        } else {
-                            batch.update(regRef, regData);
+                        if (regReadOk) {
+                            if (!regExists) {
+                                regData.put("uid", uid);
+                                regData.put("email", authEmail);
+                                regData.put("role", role);
+                                regData.put("createdAt", FieldValue.serverTimestamp());
+                                batch.set(regRef, regData);
+                            } else {
+                                batch.update(regRef, regData);
+                            }
                         }
 
                         final Map<String, Object> compactVaultRetry = trimObjectMap(mergedWrongVault, 40);

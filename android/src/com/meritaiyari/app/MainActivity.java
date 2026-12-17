@@ -1247,6 +1247,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onSuccess(String userJson) {
                     evalJsOnUi("window.onNativeFirebaseAuthSuccess && window.onNativeFirebaseAuthSuccess(" + jsQuote(userJson) + ")");
+                    startNativeCloudListener();
                 }
 
                 @Override
@@ -1620,10 +1621,24 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    private void startNativeCloudListener() {
+        if (mFirebaseBridge != null && mFirebaseBridge.isFirebaseReady()) {
+            mFirebaseBridge.startCloudListener(new NativeFirebaseBridge.DataCallback() {
+                @Override
+                public void onResult(String jsonData) {
+                    if (mIsActivityForeground && mWebView != null && jsonData != null && !jsonData.isEmpty()) {
+                        evalJsOnUi("window.onNativeCloudRestored && window.onNativeCloudRestored(" + jsQuote(jsonData) + ")");
+                    }
+                }
+            });
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         mIsActivityForeground = true;
+        startNativeCloudListener();
         if (mWebView != null) {
             evalJsOnUi("if(window.onNativeAppResumed){window.onNativeAppResumed();}else{window.resumeAppTimers&&window.resumeAppTimers();window.autoSyncCurrentAffairsInBackground&&window.autoSyncCurrentAffairsInBackground(false);}");
             String audioState = AudioPlaybackService.getCurrentStateJson();
@@ -1637,6 +1652,9 @@ public class MainActivity extends Activity {
     protected void onPause() {
         mIsActivityForeground = false;
         super.onPause();
+        if (mFirebaseBridge != null) {
+            mFirebaseBridge.stopCloudListener();
+        }
         if (mWebView != null) {
             evalJsOnUi("window.flushPendingCloudSync && window.flushPendingCloudSync()");
             evalJsOnUi("window.pauseAppTimers && window.pauseAppTimers()");
@@ -1650,6 +1668,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (mFirebaseBridge != null) {
+            mFirebaseBridge.stopCloudListener();
+        }
         AudioPlaybackService.setPlaybackListener(null);
         if (isFinishing() && AudioPlaybackService.isServiceRunning()) {
             try {
