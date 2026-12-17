@@ -7,6 +7,7 @@ import {
   onAuthStateChanged,
   setPersistence,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
   type User,
@@ -242,10 +243,24 @@ export async function googleSignIn(): Promise<{ user: User }> {
     throw new Error('ANDROID_WEBVIEW_NATIVE_PICKER');
   }
   await authPersistenceReady;
-  const result = await signInWithPopup(auth, googleProvider);
-  return {
-    user: result.user,
-  };
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return {
+      user: result.user,
+    };
+  } catch (err: unknown) {
+    const code = (err && typeof err === 'object' && 'code' in err) ? String((err as { code?: unknown }).code) : '';
+    const isIos = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (
+      isIos ||
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return new Promise(() => {});
+    }
+    throw err;
+  }
 }
 
 export async function firebaseLogout(): Promise<void> {
