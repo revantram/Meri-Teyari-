@@ -5918,7 +5918,32 @@
           displayAns = cleanAnsStep.cleaned || s;
 
           const cat = classifySemanticCategory(qText, displayAns, isRajasthan);
-          const dists = pickDistractors(displayAns, cat, isRajasthan, qText);
+          let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
+
+          // Guard: if the answer is an amount/number/percentage/fine, ensure distractors are also matching numbers/amounts (never cities or players)
+          const numMatch = displayAns.match(/^([^\d]*)(\d+(?:[,\.]\d+)?)(.*)$/);
+          const isNumericOrAmountAns = Boolean(numMatch) && (
+            /^\s*(?:₹|Rs\.?)?\s*\d[\d,\.]*\s*(?:करोड़|लाख|हजार|रुपये|%|प्रतिशत|वर्ष|साल|दिन|माह|महीने|पदक|सीटें|अंक|किमी|मीटर|टन)?\s*$/i.test(displayAns) ||
+            /₹|रुपये|करोड़|लाख|हजार|%/.test(displayAns)
+          );
+          if (isNumericOrAmountAns && numMatch) {
+            const prefix = numMatch[1] || '';
+            const rawNum = parseFloat(numMatch[2].replace(/,/g, ''));
+            const suffix = numMatch[3] || '';
+            if (!Number.isNaN(rawNum) && rawNum > 0) {
+              const deltas = rawNum >= 1000 ? [-0.5, 0.5, 1.0, -0.25, 2.0] : (rawNum >= 10 ? [-5, 5, 10, -2, 15] : [-1, 1, 2, 3, -2]);
+              const numDists = [];
+              for (const d of deltas) {
+                const val = rawNum >= 1000 ? Math.round(rawNum * (1 + d)) : Math.round((rawNum + d) * 100) / 100;
+                if (val > 0 && val !== rawNum) {
+                  const formatted = Number.isInteger(val) ? val.toLocaleString('en-IN') : String(val);
+                  numDists.push(`${prefix}${formatted}${suffix}`.trim());
+                }
+                if (numDists.length >= 3) break;
+              }
+              if (numDists.length >= 3) dists = numDists;
+            }
+          }
           const uniqueOpts = [displayAns];
           const seen = new Set([cleanBase(displayAns)]);
           dists.forEach(d => {
