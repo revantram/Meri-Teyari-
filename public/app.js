@@ -3724,76 +3724,6 @@ function init() {
 
   let _activeCaSyncPromise = null;
 
-  // Shared Daily Current Affairs JSON Auto-Sync (from revantram/Current-affair)
-  // To customize the source, set window.SHARED_CA_JSON_BASE_URL or edit the URL below:
-  const SHARED_CA_JSON_BASE_URL =
-    (typeof window !== 'undefined' && window.SHARED_CA_JSON_BASE_URL) ||
-    'https://raw.githubusercontent.com/revantram/Current-affair/main/data/daily';
-
-  async function syncSharedCurrentAffairsJson(dateKey) {
-    if (!navigator.onLine || !dateKey) return { added: 0 };
-    try {
-      const url = `${SHARED_CA_JSON_BASE_URL}/${dateKey}.json?t=${Date.now()}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) return { added: 0 };
-      const payload = await res.json();
-      const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.questions) ? payload.questions : []);
-      if (!items.length) return { added: 0 };
-
-      let added = 0;
-      const byCat = { national_ca: [], rajasthan_ca: [] };
-      items.forEach((q, idx) => {
-        if (!q || !q.question || !Array.isArray(q.options)) return;
-        const scopeStr = String(q.scope || q.category || '').toLowerCase();
-        const cat = (scopeStr === 'rajasthan' || scopeStr === 'rajasthan_ca' || q.isRajasthan) ? 'rajasthan_ca' : 'national_ca';
-        const qId = String(q.id || `${dateKey}_${idx}_${cat}`);
-        const ansIdx = typeof q.answerIndex === 'number' ? q.answerIndex : (typeof q.correctIndex === 'number' ? q.correctIndex : 0);
-        byCat[cat].push({
-          ...q,
-          id: qId,
-          date: q.date || dateKey,
-          correctIndex: ansIdx,
-          answerIndex: ansIdx,
-          note: q.explanation || q.note || ''
-        });
-      });
-
-      ['national_ca', 'rajasthan_ca'].forEach((catKey) => {
-        const incoming = byCat[catKey];
-        if (!incoming.length) return;
-        AppState.db[catKey] = AppState.db[catKey] || { linked: true, dates: {} };
-        AppState.db[catKey].dates = AppState.db[catKey].dates || {};
-        const existingDay = AppState.db[catKey].dates[dateKey] || { questions: [] };
-        const existingMap = new Map((existingDay.questions || []).map((q) => [String(q.id), q]));
-
-        incoming.forEach((q) => {
-          const prev = existingMap.get(String(q.id));
-          if (!prev) {
-            added++;
-            existingMap.set(String(q.id), q);
-          } else if (q.updatedAt && (!prev.updatedAt || String(q.updatedAt) > String(prev.updatedAt))) {
-            existingMap.set(String(q.id), q);
-          }
-        });
-
-        const deduped = Array.from(existingMap.values());
-        AppState.db[catKey].dates[dateKey] = {
-          ...existingDay,
-          questions: deduped,
-          count: deduped.length,
-          lastSyncedAt: Date.now()
-        };
-      });
-
-      if (added > 0) {
-        saveDatabase();
-      }
-      return { added };
-    } catch (_) {
-      return { added: 0 };
-    }
-  }
-
   async function autoSyncCurrentAffairsInBackground(force = false, options = {}) {
     if (_activeCaSyncPromise) return _activeCaSyncPromise;
     if (isAutoSyncing) return;
@@ -3822,16 +3752,6 @@ function init() {
         let totalNewQuestions = 0;
         let dbUpdated = false;
         let anySucceeded = false;
-
-        try {
-          const istTodayKey = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
-          const sharedRes = await syncSharedCurrentAffairsJson(istTodayKey);
-          if (sharedRes && sharedRes.added > 0) {
-            totalNewQuestions += sharedRes.added;
-            dbUpdated = true;
-            anySucceeded = true;
-          }
-        } catch (_) {}
 
         // Fetch & parse National and Rajasthan CA Google Docs SEQUENTIALLY with a brief yield
         // so peak Android WebView RAM stays 50% lower (prevents LMK process kill on low-RAM phones)
