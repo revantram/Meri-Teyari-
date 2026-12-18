@@ -2420,6 +2420,11 @@ body.drawer-open {
   overflow: hidden;
 }
 
+body.is-web-view [data-action="open-rapid-fire-prefs"],
+body.is-web-view #mt-pwa-install-slot {
+  display: none !important;
+}
+
 body.is-web-view .settings-drawer {
   top: 0;
   left: 0;
