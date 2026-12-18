@@ -3767,8 +3767,13 @@ function init() {
         const existingMap = new Map((existingDay.questions || []).map((q) => [String(q.id), q]));
 
         incoming.forEach((q) => {
-          if (!existingMap.has(String(q.id))) added++;
-          existingMap.set(String(q.id), q);
+          const prev = existingMap.get(String(q.id));
+          if (!prev) {
+            added++;
+            existingMap.set(String(q.id), q);
+          } else if (q.updatedAt && (!prev.updatedAt || String(q.updatedAt) > String(prev.updatedAt))) {
+            existingMap.set(String(q.id), q);
+          }
         });
 
         const deduped = Array.from(existingMap.values());
@@ -3819,8 +3824,8 @@ function init() {
         let anySucceeded = false;
 
         try {
-          const todayKey = (typeof getTodayDateKey === 'function') ? getTodayDateKey() : new Date().toISOString().slice(0, 10);
-          const sharedRes = await syncSharedCurrentAffairsJson(todayKey);
+          const istTodayKey = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+          const sharedRes = await syncSharedCurrentAffairsJson(istTodayKey);
           if (sharedRes && sharedRes.added > 0) {
             totalNewQuestions += sharedRes.added;
             dbUpdated = true;
