@@ -2201,7 +2201,13 @@ function init() {
         if (hasPendingCloudSyncDirty() && hasAnyLocalStudyProgress()) {
           await saveAllUserDataToFirestore(true);
         }
-        return await restoreUserDataFromFirestore();
+        const restored = await restoreUserDataFromFirestore();
+        if (restored) {
+          if (AppState.currentTab === 'tab-gk' && typeof renderRajasthanGkTab === 'function') renderRajasthanGkTab();
+          else if (AppState.currentTab === 'tab-lsa' && typeof renderLsaTab === 'function') renderLsaTab();
+          else if (AppState.currentTab === 'tab-ca' && typeof renderInteractiveCalendar === 'function') renderInteractiveCalendar();
+        }
+        return restored;
       } catch (_) {
         return false;
       } finally {
