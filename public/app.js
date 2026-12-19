@@ -2217,6 +2217,13 @@ function init() {
     return _foregroundCloudSyncPromise;
   }
 
+  // Periodic background cloud sync every 30s while app/tab is active & online
+  setInterval(() => {
+    if (typeof document !== 'undefined' && !document.hidden && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+      void triggerForegroundCloudRefresh(false);
+    }
+  }, 30000);
+
   window.onNativeAppResumed = function () {
     resumeAppTimers();
     if (typeof autoSyncCurrentAffairsInBackground === 'function' && canRunAutoCaSyncNow()) {
