@@ -2217,9 +2217,14 @@ function init() {
     return _foregroundCloudSyncPromise;
   }
 
-  // Periodic background cloud sync every 30s while app/tab is active & online
-  setInterval(() => {
+  // Periodic background cloud sync (upload + download) every 30s while app/tab is active & online
+  setInterval(async () => {
     if (typeof document !== 'undefined' && !document.hidden && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+      try {
+        if (typeof hasAnyLocalStudyProgress === 'function' && hasAnyLocalStudyProgress() && typeof saveAllUserDataToFirestore === 'function') {
+          await saveAllUserDataToFirestore(true);
+        }
+      } catch (_) {}
       void triggerForegroundCloudRefresh(false);
     }
   }, 30000);
@@ -11200,34 +11205,6 @@ async function downloadAllSelectedBundles() {
       }
       case 'submit-admin-login': {
         submitAdminLogin('input-admin-phone');
-        break;
-      }
-      case 'manual-cloud-sync-now': {
-        (async () => {
-          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            if (typeof showToast === 'function') showToast('इंटरनेट कनेक्शन नहीं है।', 'error');
-            return;
-          }
-          const btn = document.getElementById('header-cloud-sync-btn');
-          if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
-          if (typeof showToast === 'function') showToast('☁️ डेटा क्लाउड पर अपलोड और सिंक हो रहा है...', 'info');
-          try {
-            if (typeof saveAllUserDataToFirestore === 'function') {
-              await saveAllUserDataToFirestore(true);
-            }
-            if (typeof restoreUserDataFromFirestore === 'function') {
-              await restoreUserDataFromFirestore();
-            }
-            if (AppState.currentTab === 'tab-gk' && typeof renderRajasthanGkTab === 'function') renderRajasthanGkTab();
-            else if (AppState.currentTab === 'tab-lsa' && typeof renderLsaTab === 'function') renderLsaTab();
-            else if (AppState.currentTab === 'tab-ca' && typeof renderInteractiveCalendar === 'function') renderInteractiveCalendar();
-            if (typeof showToast === 'function') showToast('✅ डेटा क्लाउड पर सफलतापूर्वक अपलोड और सिंक हो गया!', 'success');
-          } catch (_) {
-            if (typeof showToast === 'function') showToast('⚠️ सिंक में त्रुटि आई, कृपया पुनः प्रयास करें।', 'error');
-          } finally {
-            if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
-          }
-        })();
         break;
       }
       case 'enter-guest-mode': {
