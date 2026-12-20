@@ -5917,7 +5917,10 @@
           const cleanAnsStep = cleanOptionText(s, qText);
           displayAns = cleanAnsStep.cleaned || s;
 
-          const cat = classifySemanticCategory(qText, displayAns, isRajasthan);
+          let cat = classifySemanticCategory(qText, displayAns, isRajasthan);
+          if (/World Cup|विश्व कप|चैंपियनशिप|टूर्नामेंट|हराकर/i.test(qText) || /ने\s+.+\s+को\s+हराकर/i.test(displayAns)) {
+            if (cat === 'leaders' || cat === 'athletes') cat = 'country';
+          }
           let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
 
           // Guard: if the answer is an amount/number/percentage/fine, ensure distractors are also matching numbers/amounts (never cities or players)
