@@ -5922,6 +5922,10 @@
             if (cat === 'leaders' || cat === 'athletes') cat = 'country';
           } else if (/Village|गाँव|शहर|जिला|स्थल|स्थान/i.test(qText) && cat === 'leaders') {
             cat = 'indian_city';
+          } else if (/एयरलाइन|Airbus|Air India|IndiGo|Akasa/i.test(qText + ' ' + displayAns)) {
+            cat = 'organizations';
+          } else if (/कंपनी|Bank|Limited|Ltd|Guard|Force|Commission|Board/i.test(qText + ' ' + displayAns) && (cat === 'leaders' || cat === 'schemes')) {
+            cat = 'organizations';
           }
           let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
 
