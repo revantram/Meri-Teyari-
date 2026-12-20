@@ -5918,7 +5918,7 @@
           displayAns = cleanAnsStep.cleaned || s;
 
           let cat = classifySemanticCategory(qText, displayAns, isRajasthan);
-          if (/World Cup|विश्व कप|चैंपियनशिप|टूर्नामेंट|हराकर/i.test(qText) || /ने\s+.+\s+को\s+हराकर/i.test(displayAns)) {
+          if (/World Cup|विश्व कप|चैंपियनशिप|टूर्नामेंट|हराकर|देश|देशों|राष्ट्र/i.test(qText) || /ने\s+.+\s+को\s+हराकर/i.test(displayAns)) {
             if (cat === 'leaders' || cat === 'athletes') cat = 'country';
           } else if (/Village|गाँव|शहर|जिला|स्थल|स्थान/i.test(qText) && cat === 'leaders') {
             cat = 'indian_city';
