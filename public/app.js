@@ -6533,10 +6533,12 @@ async function downloadAllSelectedBundles() {
         const nativeResult = await new Promise((resolve) => {
           const timer = setTimeout(() => {
             _nativeSaveResolver = null;
-            resolve({ ok: false, msg: 'Sync timeout' });
-          }, 12000);
+            window._lastCloudSyncError = 'Sync timeout (25s)';
+            resolve({ ok: false, msg: 'Sync timeout (25s)' });
+          }, 25000);
           _nativeSaveResolver = (ok, msg) => {
             clearTimeout(timer);
+            if (!ok) window._lastCloudSyncError = msg || 'Native sync failed';
             resolve({ ok: Boolean(ok), msg: msg || '' });
           };
           nativeBridge.saveProgressNative(payloadStr);
@@ -11143,12 +11145,15 @@ async function downloadAllSelectedBundles() {
             await MT_TopicStore.syncPreviouslySolvedTopics(true);
             refreshStudentDashboardMetrics();
             if (pushedOk === false || hasPendingCloudSyncDirty()) {
-              showToast('⚠️ सिंक पूर्ण नहीं हुआ — कृपया इंटरनेट जांचें और पुनः प्रयास करें।');
+              const reason = window._lastCloudSyncError ? ` (${String(window._lastCloudSyncError).slice(0, 60)})` : '';
+              showToast(`⚠️ सिंक पूर्ण नहीं हुआ${reason}।`);
             } else {
+              window._lastCloudSyncError = '';
               showToast('✅ सभी प्रश्न और टेस्ट परिणाम क्लाउड से सिंक हो गए!');
             }
           } catch (err) {
-            showToast('⚠️ सिंक करने में समस्या आई, कृपया पुनः प्रयास करें।');
+            const msg = (err && err.message) ? String(err.message).slice(0, 60) : '';
+            showToast(`⚠️ सिंक त्रुटि${msg ? `: ${msg}` : ' — कृपया पुनः प्रयास करें।'}`);
           }
         })();
         break;
