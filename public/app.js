@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.3.2';
+  const APP_VERSION = '7.3.3';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -6543,7 +6543,8 @@ async function downloadAllSelectedBundles() {
           };
           nativeBridge.saveProgressNative(payloadStr);
         });
-        return nativeResult.ok;
+        if (nativeResult.ok) return true;
+        // Fallback to Web SDK (window.MTCloud) below if native Firestore bridge timed out or failed
       }
 
       // 2. Web Firebase Firestore SDK (browser / PWA)
