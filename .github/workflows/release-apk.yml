@@ -45,7 +45,7 @@ jobs:
         env:
           VITE_GITHUB_REPO: ${{ github.repository }}
         run: |
-          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps --no-audit --no-fund || npm install --legacy-peer-deps --prefer-online --no-audit --no-fund
           npx vite build --base=./
           # Ensure root-relative asset paths work under file:///android_asset/
           sed -i 's|href="/app.css|href="./app.css|g' dist/index.html
