@@ -506,9 +506,9 @@ public class NativeFirebaseBridge {
             final DocumentReference lbRef = mDb.collection("leaderboard").document(uid);
             final DocumentReference regRef = mDb.collection("registered_students").document(uid);
 
-            final Task<DocumentSnapshot> userTask = getDocServerFirst(userRef);
-            final Task<DocumentSnapshot> lbTask = getDocServerFirst(lbRef);
-            final Task<DocumentSnapshot> regTask = getDocServerFirst(regRef);
+            final Task<DocumentSnapshot> userTask = userRef.get(com.google.firebase.firestore.Source.DEFAULT);
+            final Task<DocumentSnapshot> lbTask = lbRef.get(com.google.firebase.firestore.Source.DEFAULT);
+            final Task<DocumentSnapshot> regTask = regRef.get(com.google.firebase.firestore.Source.DEFAULT);
 
             // Run union-merge & WriteBatch construction on mSyncExecutor (NEVER block Android Main UI Thread!)
             Tasks.whenAllComplete(userTask, lbTask, regTask).addOnCompleteListener(mSyncExecutor, new OnCompleteListener<List<Task<?>>>() {
