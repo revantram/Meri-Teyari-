@@ -437,7 +437,17 @@ public class NativeFirebaseBridge {
                         }
                     } catch (Throwable t) {
                         mSaveScheduled.set(false);
-                        Log.w(TAG, "saveProgress background guard: " + (t != null ? t.getMessage() : "error"));
+                        String errMsg = (t != null && t.getMessage() != null) ? t.getMessage() : "Native save error";
+                        Log.w(TAG, "saveProgress background guard: " + errMsg);
+                        synchronized (mPendingSaveCallbacks) {
+                            java.util.List<SyncCallback> failed = new java.util.ArrayList<>(mPendingSaveCallbacks);
+                            mPendingSaveCallbacks.clear();
+                            for (SyncCallback cb : failed) {
+                                if (cb != null) {
+                                    try { cb.onComplete(false, errMsg); } catch (Throwable ignored) {}
+                                }
+                            }
+                        }
                     }
                 }
             });
