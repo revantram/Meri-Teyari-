@@ -5928,6 +5928,8 @@
             cat = 'organizations';
           } else if (/कौन थे|निधन|निवेशक|पूर्व प्रमुख|अभिनेता|लेखक|वैज्ञानिक/i.test(qText) && cat === 'organizations') {
             cat = 'leaders';
+          } else if (/कांस्य\s*पदक|स्वर्ण\s*पदक|रजत\s*पदक|ब्रॉन्ज़|गोल्ड|सिल्वर|कौन\s*सा\s*पदक/i.test(qText + ' ' + displayAns)) {
+            cat = 'medals';
           }
           let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
 
