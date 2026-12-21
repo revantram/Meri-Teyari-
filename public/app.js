@@ -3158,6 +3158,7 @@ function init() {
   let wrongAnswerAudioEl = null;
   function playWrongAnswerSound() {
     if (!AppState.quizSoundEnabled) return;
+    if (typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent)) return;
     try {
       const soundSrc = './assets/aistudio/duolingo-wrong-sound-effect_2d711c81.mp3';
       if (!wrongAnswerAudioEl) {
