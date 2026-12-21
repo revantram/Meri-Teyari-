@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.3.3';
+  const APP_VERSION = '7.3.4';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -6442,7 +6442,9 @@ async function downloadAllSelectedBundles() {
   function compactWrongVaultForCloud(vaultMap) {
     const out = {};
     if (!vaultMap || typeof vaultMap !== 'object') return out;
-    Object.keys(vaultMap).forEach((k) => {
+    // Send only the 50 most recent wrongVault items to stay well under Firestore's 1 MB limit (all stay locally)
+    const keys = Object.keys(vaultMap).sort((a, b) => Number((vaultMap[b] && vaultMap[b].timestamp) || 0) - Number((vaultMap[a] && vaultMap[a].timestamp) || 0)).slice(0, 50);
+    keys.forEach((k) => {
       const entry = vaultMap[k];
       if (!entry || typeof entry !== 'object') return;
       const qObj = entry.questionObj ? compactQuestionForCloud(entry.questionObj) : compactQuestionForCloud(entry);
@@ -6459,7 +6461,7 @@ async function downloadAllSelectedBundles() {
   function compactBookmarksForCloud(bmMap) {
     const out = {};
     if (!bmMap || typeof bmMap !== 'object') return out;
-    Object.keys(bmMap).forEach((k) => {
+    Object.keys(bmMap).slice(-50).forEach((k) => {
       const qObj = compactQuestionForCloud(bmMap[k]);
       if (qObj) out[k] = qObj;
     });
