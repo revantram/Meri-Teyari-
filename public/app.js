@@ -3806,6 +3806,28 @@ function init() {
                 totalNewQuestions += syncReport.addedCount;
               }
             }
+
+            // 2027+ separate Google Docs (explicit 4-option MCQs)
+            const docUrl2027 = catKey === 'rajasthan_ca'
+              ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
+              : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
+            if (docUrl2027 && docUrl2027 !== docUrl) {
+              try {
+                const rawText2027 = await fetchFn(docUrl2027);
+                if (rawText2027 && rawText2027.trim().length > 0) {
+                  const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca');
+                  const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
+                  const syncReport2027 = reconcileCategoryDatesFromDoc(catKey, dateMap2027);
+                  if (syncReport2027) {
+                    anySucceeded = true;
+                    if (syncReport2027.changed) {
+                      dbUpdated = true;
+                      totalNewQuestions += syncReport2027.addedCount;
+                    }
+                  }
+                }
+              } catch (_) {}
+            }
           } catch (catErr) {
             console.log('[CA Sync] Auto-sync skipped for category:', catKey, catErr && catErr.message);
           }
