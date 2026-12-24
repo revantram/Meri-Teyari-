@@ -5924,7 +5924,7 @@
             cat = 'indian_city';
           } else if (/एयरलाइन|Airbus|Air India|IndiGo|Akasa/i.test(qText + ' ' + displayAns)) {
             cat = 'organizations';
-          } else if (/कंपनी|Bank|Limited|Ltd|Guard|Force|Commission|Board/i.test(qText + ' ' + displayAns) && (cat === 'leaders' || cat === 'schemes')) {
+          } else if (/कंपनी|Bank|Limited|Ltd|Guard|Force|Commission|Board|फेडरेशन|अधिग्रहण|स्पोर्ट्स|फाउंडेशन|संगठन/i.test(qText + ' ' + displayAns) && (cat === 'leaders' || cat === 'raj_leaders' || cat === 'schemes')) {
             cat = 'organizations';
           } else if (/कौन थे|निधन|निवेशक|पूर्व प्रमुख|अभिनेता|लेखक|वैज्ञानिक/i.test(qText) && cat === 'organizations') {
             cat = 'leaders';
