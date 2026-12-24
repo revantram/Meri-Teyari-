@@ -699,11 +699,7 @@ public class MainActivity extends Activity {
                                         cleanFileName += ".pdf";
                                     }
 
-                                    java.io.File downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-                                    if (!downloadDir.exists()) {
-                                        downloadDir.mkdirs();
-                                    }
-                                    final java.io.File destFile = new java.io.File(downloadDir, cleanFileName);
+                                    final java.io.File destFile = new java.io.File(getCacheDir(), cleanFileName);
 
                                     PrintAttributes printAttributes = new PrintAttributes.Builder()
                                         .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
@@ -724,15 +720,53 @@ public class MainActivity extends Activity {
                                             runOnUiThread(new Runnable() {
                                                 @Override
                                                 public void run() {
-                                                    Toast.makeText(MainActivity.this, "✅ PDF डाउनलोड हो गई है: Download/" + file.getName(), Toast.LENGTH_LONG).show();
+                                                    android.net.Uri openUri = null;
                                                     try {
-                                                        android.media.MediaScannerConnection.scanFile(
-                                                            MainActivity.this,
-                                                            new String[]{file.getAbsolutePath()},
-                                                            new String[]{"application/pdf"},
-                                                            null
-                                                        );
-                                                    } catch (Exception ignored) {}
+                                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                                            android.content.ContentValues cv = new android.content.ContentValues();
+                                                            cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.getName());
+                                                            cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                                                            cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                                                            android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                                                            if (uri != null) {
+                                                                try (java.io.InputStream in = new java.io.FileInputStream(file);
+                                                                     java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                                                                    byte[] buf = new byte[8192];
+                                                                    int len;
+                                                                    while ((len = in.read(buf)) > 0) {
+                                                                        out.write(buf, 0, len);
+                                                                    }
+                                                                }
+                                                                openUri = uri;
+                                                            }
+                                                        } else {
+                                                            java.io.File downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                                                            if (!downloadDir.exists()) downloadDir.mkdirs();
+                                                            java.io.File pubFile = new java.io.File(downloadDir, file.getName());
+                                                            try (java.io.InputStream in = new java.io.FileInputStream(file);
+                                                                 java.io.OutputStream out = new java.io.FileOutputStream(pubFile)) {
+                                                                byte[] buf = new byte[8192];
+                                                                int len;
+                                                                while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                                                            }
+                                                            android.media.MediaScannerConnection.scanFile(
+                                                                MainActivity.this,
+                                                                new String[]{pubFile.getAbsolutePath()},
+                                                                new String[]{"application/pdf"},
+                                                                null
+                                                            );
+                                                            openUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", pubFile);
+                                                        }
+                                                        Toast.makeText(MainActivity.this, "✅ PDF डाउनलोड हो गई है: Download/" + file.getName(), Toast.LENGTH_LONG).show();
+                                                        if (openUri != null) {
+                                                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                                                            viewIntent.setDataAndType(openUri, "application/pdf");
+                                                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                                            startActivity(Intent.createChooser(viewIntent, "PDF खोलें"));
+                                                        }
+                                                    } catch (Exception e) {
+                                                        Toast.makeText(MainActivity.this, "PDF खोलने में त्रुटि: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                                    }
                                                     try {
                                                         pdfWebView.destroy();
                                                     } catch (Exception ignored) {}
