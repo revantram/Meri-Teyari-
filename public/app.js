@@ -1377,8 +1377,8 @@
 
   // Daily Rate-Limited Auto-Sync Budget (Max 4 automatic syncs/day, min 4 hours apart)
   const CA_AUTO_SYNC_META_KEY = 'mt_ca_auto_sync_meta_v1';
-  const CA_AUTO_SYNC_MIN_GAP_MS = 4 * 60 * 60 * 1000; // 4 hours
-  const CA_AUTO_SYNC_MAX_PER_DAY = 4;
+  const CA_AUTO_SYNC_MIN_GAP_MS = 15 * 60 * 1000; // 15 minutes
+  const CA_AUTO_SYNC_MAX_PER_DAY = 24;
 
   function canRunAutoCaSyncNow() {
     try {
