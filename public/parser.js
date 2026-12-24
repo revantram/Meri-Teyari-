@@ -5930,6 +5930,8 @@
             cat = 'leaders';
           } else if (/कांस्य\s*पदक|स्वर्ण\s*पदक|रजत\s*पदक|ब्रॉन्ज़|गोल्ड|सिल्वर|कौन\s*सा\s*पदक/i.test(qText + ' ' + displayAns)) {
             cat = 'medals';
+          } else if (/फिल्म|फ़िल्म|मूवी|ऑस्कर/i.test(qText) && cat === 'leaders') {
+            cat = 'awards';
           }
           let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
 
