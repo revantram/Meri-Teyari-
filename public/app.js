@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.3.4';
+  const APP_VERSION = '7.3.5';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -10113,6 +10113,8 @@ async function downloadAllSelectedBundles() {
   }
 
   function splitLongVivaranToSubPoints(text) {
+    // Keep विवरण sentences intact so numbers (e.g. 2,300) and Hindi clauses are never mangled at commas.
+    return null;
     const clean = String(text || '').trim();
     if (clean.length < 90) return null;
 

@@ -5932,6 +5932,8 @@
             cat = 'medals';
           } else if (/फिल्म|फ़िल्म|मूवी|ऑस्कर/i.test(qText) && cat === 'leaders') {
             cat = 'awards';
+          } else if (/GI\s*टैग|जीआई\s*टैग/i.test(qText) && cat === 'schemes') {
+            cat = 'indian_city';
           }
           let dists = pickDistractors(displayAns, cat, isRajasthan, qText);
 
