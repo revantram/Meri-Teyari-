@@ -1778,6 +1778,25 @@
   // Desktop & Android Web direct 1-click .pdf file download (same UX as Android App, no print dialog)
   function downloadPdfDirectlyOnWeb(cleanHtml, fileName) {
     const safeFileName = sanitizeWebPdfFileName(fileName);
+    const isIos = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIos) {
+      try {
+        const printWin = window.open('', '_blank');
+        if (printWin && printWin.document) {
+          printWin.document.open();
+          const withPrint = String(cleanHtml || '').replace(
+            /<\/body>/i,
+            '<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print();}catch(e){}},250);});<\/script></body>'
+          );
+          printWin.document.write(withPrint);
+          printWin.document.close();
+          printWin.document.title = safeFileName.replace(/\.pdf$/i, '');
+          return;
+        }
+      } catch (_) {}
+      // Fallback if popups are blocked on iOS: print current window
+      try { window.print(); return; } catch (_) {}
+    }
     try {
       const iframe = document.createElement('iframe');
       iframe.style.position = 'fixed';
