@@ -7552,7 +7552,7 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   border-radius: 10px;
   color: var(--text-main);
   line-height: 1.68;
-  text-align: left;
+  text-align: center;
   word-break: break-word;
 }
 
