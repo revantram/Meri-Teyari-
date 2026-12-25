@@ -7501,7 +7501,8 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
 }
 
 .mt-doc-h2 {
-  display: inline-block;
+  display: inline-block !important;
+  width: auto !important;
   max-width: 100%;
   background: #0b46e5;
   color: #ffffff;
