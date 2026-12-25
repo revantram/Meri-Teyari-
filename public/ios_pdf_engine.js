@@ -1776,6 +1776,31 @@
   // Desktop & Android Web direct 1-click .pdf file download (same UX as Android App, no print dialog)
   function downloadPdfDirectlyOnWeb(cleanHtml, fileName) {
     const safeFileName = sanitizeWebPdfFileName(fileName);
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      doc.open();
+      doc.write(cleanHtml);
+      doc.close();
+      doc.title = safeFileName.replace(/\.pdf$/i, '');
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (_) {
+          window.print();
+        }
+        setTimeout(() => { try { iframe.remove(); } catch (_) {} }, 1500);
+      }, 250);
+      return;
+    } catch (_) {}
     const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
     const { pages } = renderModelToJpegPages(model);
     if (!pages.length) {
