@@ -2217,7 +2217,7 @@ function init() {
     return _foregroundCloudSyncPromise;
   }
 
-  // Periodic background cloud sync (upload + download) every 30s while app/tab is active & online
+  // Periodic background cloud sync (upload + download) every 2 minutes while app/tab is active & online
   setInterval(async () => {
     if (typeof document !== 'undefined' && !document.hidden && typeof navigator !== 'undefined' && navigator.onLine !== false) {
       try {
@@ -2227,7 +2227,7 @@ function init() {
       } catch (_) {}
       void triggerForegroundCloudRefresh(false);
     }
-  }, 30000);
+  }, 120000);
 
   window.onNativeAppResumed = function () {
     resumeAppTimers();
