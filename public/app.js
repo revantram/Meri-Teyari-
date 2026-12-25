@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.3.9';
+  const APP_VERSION = '7.4.1';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
