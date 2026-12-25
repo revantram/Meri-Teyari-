@@ -14911,12 +14911,12 @@ ${cardsHtml}  </div>
     margin: 5px 0 6px 0;
     padding: 5px 8px;
     border-radius: 6px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-left: 3px solid #2563eb;
+    background: #ffffff;
+    border: 1.2px solid #27272a;
     font-size: 9.1px;
     line-height: 1.44;
     color: #0f172a;
+    text-align: center;
     word-break: break-word;
     break-inside: avoid;
     page-break-inside: avoid;
