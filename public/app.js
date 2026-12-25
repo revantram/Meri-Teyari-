@@ -14687,7 +14687,7 @@ ${cardsHtml}  </div>
   <div class="pdf-header">
     <div class="pdf-brand">मेरी तैयारी • महत्वपूर्ण जानकारी (${escapeHtml(catLabel)})</div>
     <div class="pdf-title-pill">${escapeHtml(docTitle)}</div>
-    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA • ${escapeHtml(dateStr)}</div>
+    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA</div>
   </div>
   <div class="si-pdf-body">
     ${bodyHtml}
@@ -14984,7 +14984,7 @@ ${cardsHtml}  </div>
       <div class="pdf-ch-num">${escapeHtml(chapterNum)}</div>
       <div class="pdf-ch-title">${escapeHtml(chapterTitle)}</div>
     </div>
-    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA • ${escapeHtml(dateStr)}</div>
+    <div class="pdf-meta">राजस्थान प्रतियोगी परीक्षा एवं LSA</div>
   </div>
   <div class="notes-pdf-body">
     ${bodyHtml}
