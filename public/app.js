@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.3.8';
+  const APP_VERSION = '7.3.9';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14444,8 +14444,9 @@ ${cardsHtml}  </div>
     padding: 5px 9px;
     margin: 7px 0 4px 0;
     border-radius: 7px;
-    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-    color: #ffffff;
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
     break-inside: avoid;
     page-break-inside: avoid;
     -webkit-column-break-inside: avoid;
@@ -14829,8 +14830,9 @@ ${cardsHtml}  </div>
     margin: 0;
     padding: 4.5px 9px;
     border-radius: 7px;
-    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-    color: #ffffff;
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
     font-size: 9.8px;
     font-weight: 800;
     line-height: 1.32;

@@ -7504,8 +7504,9 @@ body.theme-oled .mt-notes-chapter-num.tone-teal {
   display: inline-block !important;
   width: auto !important;
   max-width: 100%;
-  background: #0b46e5;
-  color: #ffffff;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
   font-size: 1.02em;
   font-weight: 800;
   line-height: 1.4;
