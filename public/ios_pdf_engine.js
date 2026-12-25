@@ -1722,8 +1722,10 @@
     return statusEl;
   }
 
-  // iOS Safari / Standalone PWA flow (Share Sheet + Modal)
+  // iOS Safari / Standalone PWA flow: use native Vector Print-to-PDF (tiny, razor-sharp at any zoom)
   function generateAndPresentIosPdf(cleanHtml, fileName) {
+    downloadPdfDirectlyOnWeb(cleanHtml, fileName);
+    return null;
     const safeFileName = sanitizePdfFileName(fileName);
     const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
     const { pages, previewCanvas } = renderModelToJpegPages(model);
