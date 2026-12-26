@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.1';
+  const APP_VERSION = '7.4.4';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -2469,6 +2469,10 @@ function init() {
       );
       if (!isSubPageOpen && typeof renderCurrentTab === 'function') {
         renderCurrentTab();
+      }
+      // Immediately force-sync Current Affairs from Google Docs on every app/web startup when online
+      if (typeof navigator !== 'undefined' && navigator.onLine !== false && typeof autoSyncCurrentAffairsInBackground === 'function') {
+        void autoSyncCurrentAffairsInBackground(true, { silent: true });
       }
       if (typeof updateTestStripScore === 'function') updateTestStripScore();
 
