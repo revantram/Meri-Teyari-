@@ -485,7 +485,8 @@
 
     const toneClass = meta.group === 'gk' ? 'tone-teal' : 'tone-blue';
     if (titleEl) titleEl.textContent = meta.title;
-    if (metaEl) metaEl.textContent = `${meta.chapterCount || meta.chapters.length} अध्याय · ${(meta.blockCount || 0).toLocaleString('en-IN')} मुख्य बिंदु`;
+    const totalBlocks = meta.blockCount || (Array.isArray(meta.chapters) ? meta.chapters.reduce((sum, ch) => sum + Number(ch.blockCount || (ch.blocks && ch.blocks.length) || 0), 0) : 0);
+    if (metaEl) metaEl.textContent = `${meta.chapterCount || meta.chapters.length} अध्याय · ${totalBlocks.toLocaleString('en-IN')} मुख्य बिंदु`;
 
     listEl.innerHTML = meta.chapters
       .map((ch, idx) => {
