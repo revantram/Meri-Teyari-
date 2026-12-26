@@ -5926,8 +5926,10 @@
             cat = 'organizations';
           } else if (/कंपनी|Bank|Limited|Ltd|Guard|Force|Commission|Board|फेडरेशन|अधिग्रहण|स्पोर्ट्स|फाउंडेशन|संगठन/i.test(qText + ' ' + displayAns) && (cat === 'leaders' || cat === 'raj_leaders' || cat === 'schemes')) {
             cat = 'organizations';
-          } else if (/कौन थे|निधन|निवेशक|पूर्व प्रमुख|अभिनेता|लेखक|वैज्ञानिक/i.test(qText) && cat === 'organizations') {
+          } else if (/किसकी\s*जयंती|किस\s*केंद्रीय\s*मंत्री|किस\s*मंत्री|कौन\s*थे|निधन|निवेशक|पूर्व\s*प्रमुख|अभिनेता|लेखक|वैज्ञानिक/i.test(qText) && (cat === 'organizations' || cat === 'schemes')) {
             cat = 'leaders';
+          } else if (/धाम|नाम\s*परिवर्तित|नया\s*नाम/i.test(qText) && cat === 'organizations') {
+            cat = isRajasthan ? 'raj_district' : 'indian_city';
           } else if (/कौन[- ]सा\s*पदक/i.test(qText) || /कांस्य\s*पदक|स्वर्ण\s*पदक|रजत\s*पदक/i.test(displayAns)) {
             cat = 'medals';
           } else if (/फिल्म|फ़िल्म|मूवी|ऑस्कर/i.test(qText) && cat === 'leaders') {
