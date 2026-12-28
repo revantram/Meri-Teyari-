@@ -2621,6 +2621,11 @@ body.is-web-view .bottom-nav-bar {
   bottom: max(4px, env(safe-area-inset-bottom, 4px)) !important;
 }
 
+.nav-tab-btn[data-tab="tab-audio"],
+#tab-audio {
+  display: none !important;
+}
+
 .nav-tab-btn {
   background: transparent;
   border: 1px solid transparent;
