@@ -1,4 +1,4 @@
-name: Build & Release Android APK (v7.1.7)
+name: Build & Release Android APK
 
 on:
   push:
@@ -183,7 +183,9 @@ jobs:
 
           # Compute permanent fixed-package monotonically increasing versionCode & clean versionName
           # Matches prior scheme: v7.1.6 = 71600+ -> v7.1.7 = 71700 + GITHUB_RUN_NUMBER
-          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v7.1.7' }}"
+          GRADLE_VER=$(grep -oE 'APP_VERSION_NAME"[^"]*"[0-9.]+' android/app/build.gradle | grep -oE '[0-9.]+$' | head -n 1)
+          RAW_TAG="${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}"
+          if [ -z "$RAW_TAG" ]; then RAW_TAG="v${GRADLE_VER:-7.4.5}"; fi
           APK_VERSION_NAME="${RAW_TAG#v}"
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
           APK_VERSION_CODE="$(node -e "
