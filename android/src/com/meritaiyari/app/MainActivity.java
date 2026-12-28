@@ -1333,10 +1333,31 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CHOOSE_ACCOUNT = 1002;
     private static final int REQ_GOOGLE_SIGN_IN = 1003;
+    private static final int REQ_FILE_CHOOSER = 1004;
+    private android.webkit.ValueCallback<android.net.Uri[]> mFilePathCallback = null;
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE_CHOOSER) {
+            if (mFilePathCallback != null) {
+                android.net.Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                        int count = data.getClipData().getItemCount();
+                        results = new android.net.Uri[count];
+                        for (int i = 0; i < count; i++) {
+                            results[i] = data.getClipData().getItemAt(i).getUri();
+                        }
+                    } else if (data.getData() != null) {
+                        results = new android.net.Uri[]{data.getData()};
+                    }
+                }
+                mFilePathCallback.onReceiveValue(results);
+                mFilePathCallback = null;
+            }
+            return;
+        }
         if (requestCode == REQ_GOOGLE_SIGN_IN) {
             if (mFirebaseBridge == null) {
                 evalJsOnUi("window.onGoogleAccountPickerCancelled && window.onGoogleAccountPickerCancelled()");
@@ -1470,7 +1491,31 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {}
 
-        mWebView.setWebChromeClient(new WebChromeClient());
+        mWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView webView, android.webkit.ValueCallback<android.net.Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                if (mFilePathCallback != null) {
+                    mFilePathCallback.onReceiveValue(null);
+                    mFilePathCallback = null;
+                }
+                mFilePathCallback = filePathCallback;
+                try {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream", "*/*"});
+                    startActivityForResult(Intent.createChooser(intent, "बैकअप JSON फ़ाइल चुनें"), REQ_FILE_CHOOSER);
+                    return true;
+                } catch (Exception e) {
+                    if (mFilePathCallback != null) {
+                        mFilePathCallback.onReceiveValue(null);
+                        mFilePathCallback = null;
+                    }
+                    Toast.makeText(MainActivity.this, "फ़ाइल चुनने में त्रुटि: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
+        });
         mWebView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
