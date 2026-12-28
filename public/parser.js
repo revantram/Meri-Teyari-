@@ -5920,7 +5920,7 @@
           let cat = classifySemanticCategory(qText, displayAns, isRajasthan);
           if (/World Cup|विश्व कप|चैंपियनशिप|टूर्नामेंट|हराकर|देश|देशों|राष्ट्र/i.test(qText) || /ने\s+.+\s+को\s+हराकर/i.test(displayAns)) {
             if (cat === 'leaders' || cat === 'athletes') cat = 'country';
-          } else if (/Village|गाँव|शहर|जिला|स्थल|स्थान/i.test(qText) && cat === 'leaders') {
+          } else if (/Village|गाँव|शहर|जिला|तालुका|तहसील|स्थल|स्थान/i.test(qText) && (cat === 'leaders' || cat === 'schemes')) {
             cat = 'indian_city';
           } else if (/एयरलाइन|Airbus|Air India|IndiGo|Akasa/i.test(qText + ' ' + displayAns)) {
             cat = 'organizations';
