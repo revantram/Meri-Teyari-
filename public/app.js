@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.6';
+  const APP_VERSION = '7.4.7';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -15100,11 +15100,28 @@ ${cardsHtml}  </div>
     };
 
     const jsonStr = JSON.stringify(fullBackup, null, 2);
+    const fileName = `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`;
     const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    if (window.location.protocol === 'file:') {
+      try {
+        const fileObj = new File([blob], fileName, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          navigator.share({ files: [fileObj], title: 'Meri Taiyari Backup' }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(jsonStr).then(() => {
+            if (typeof showToast === 'function') showToast('📋 बैकअप JSON कॉपी हो गया! इसे फ़ाइल में सेव करके iPhone में इम्पोर्ट करें।');
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
     const url = URL.createObjectURL(blob);
     const dlAnchor = document.createElement('a');
     dlAnchor.href = url;
-    dlAnchor.download = `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`;
+    dlAnchor.download = fileName;
     document.body.appendChild(dlAnchor);
     dlAnchor.click();
     document.body.removeChild(dlAnchor);
