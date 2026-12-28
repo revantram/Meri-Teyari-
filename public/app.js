@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.7';
+  const APP_VERSION = '7.4.8';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -15101,6 +15101,15 @@ ${cardsHtml}  </div>
 
     const jsonStr = JSON.stringify(fullBackup, null, 2);
     const fileName = `meri_taiyari_backup_${new Date().toISOString().split('T')[0]}.json`;
+    if (window.AndroidNative && typeof window.AndroidNative.saveBackupJsonNative === 'function') {
+      try {
+        window.AndroidNative.saveBackupJsonNative(fileName, jsonStr);
+        showToast('💾 बैकअप फ़ाइल Download फ़ोल्डर में सेव हो रही है...');
+        return;
+      } catch (e) {
+        console.warn('Native backup export failed:', e);
+      }
+    }
     const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
     if (window.location.protocol === 'file:') {
       try {
@@ -15108,13 +15117,6 @@ ${cardsHtml}  </div>
         if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
           navigator.share({ files: [fileObj], title: 'Meri Taiyari Backup' }).catch(() => {});
           return;
-        }
-      } catch (_) {}
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(jsonStr).then(() => {
-            if (typeof showToast === 'function') showToast('📋 बैकअप JSON कॉपी हो गया! इसे फ़ाइल में सेव करके iPhone में इम्पोर्ट करें।');
-          }).catch(() => {});
         }
       } catch (_) {}
     }

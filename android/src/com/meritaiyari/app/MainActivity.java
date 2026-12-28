@@ -1264,6 +1264,71 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void saveBackupJsonNative(final String rawFileName, final String jsonContent) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (jsonContent == null || jsonContent.isEmpty()) {
+                        Toast.makeText(MainActivity.this, "बैकअप डेटा खाली है।", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String safeName = (rawFileName != null && !rawFileName.trim().isEmpty())
+                        ? rawFileName.trim().replaceAll("[^a-zA-Z0-9._-]", "_")
+                        : "meri_taiyari_backup.json";
+                    if (!safeName.toLowerCase().endsWith(".json")) {
+                        safeName = safeName + ".json";
+                    }
+                    android.net.Uri shareUri = null;
+                    try {
+                        byte[] bytes = jsonContent.getBytes("UTF-8");
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            android.content.ContentValues cv = new android.content.ContentValues();
+                            cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                            cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                            cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                            android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                            if (uri != null) {
+                                try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                                    if (out != null) {
+                                        out.write(bytes);
+                                        out.flush();
+                                    }
+                                }
+                                shareUri = uri;
+                            }
+                        } else {
+                            java.io.File downloadDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                            if (!downloadDir.exists()) downloadDir.mkdirs();
+                            java.io.File pubFile = new java.io.File(downloadDir, safeName);
+                            try (java.io.OutputStream out = new java.io.FileOutputStream(pubFile)) {
+                                out.write(bytes);
+                                out.flush();
+                            }
+                            android.media.MediaScannerConnection.scanFile(
+                                MainActivity.this,
+                                new String[]{pubFile.getAbsolutePath()},
+                                new String[]{"application/json"},
+                                null
+                            );
+                            shareUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", pubFile);
+                        }
+                        Toast.makeText(MainActivity.this, "✅ बैकअप फ़ाइल सेव हो गई: Download/" + safeName, Toast.LENGTH_LONG).show();
+                        if (shareUri != null) {
+                            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                            shareIntent.setType("application/json");
+                            shareIntent.putExtra(Intent.EXTRA_STREAM, shareUri);
+                            shareIntent.putExtra(Intent.EXTRA_SUBJECT, safeName);
+                            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(Intent.createChooser(shareIntent, "बैकअप फ़ाइल शेयर / सेव करें"));
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "बैकअप सेव करने में त्रुटि: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
     }
 
     private static final int REQ_CHOOSE_ACCOUNT = 1002;
