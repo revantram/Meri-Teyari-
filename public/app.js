@@ -2218,8 +2218,9 @@ function init() {
   }
 
   // Periodic background cloud sync (upload + download) every 2 minutes while app/tab is active & online
+  // Skip completely while reading notes so iOS Web View never refreshes or spikes RAM mid-read!
   setInterval(async () => {
-    if (typeof document !== 'undefined' && !document.hidden && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+    if (typeof document !== 'undefined' && !document.hidden && !document.body.classList.contains('notes-reader-active') && typeof navigator !== 'undefined' && navigator.onLine !== false) {
       try {
         if (typeof hasAnyLocalStudyProgress === 'function' && hasAnyLocalStudyProgress() && typeof saveAllUserDataToFirestore === 'function') {
           await saveAllUserDataToFirestore(true);
