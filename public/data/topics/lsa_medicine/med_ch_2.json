@@ -973,6 +973,330 @@
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): पल्स दर की असामान्य स्थितियाँ के संदर्भ में Sinus bradycardia — साइनस ब्रेडीकार्डिया (हृदय के मुख्य पेसमेकर की धीमी गति)।\nकथन (2): पल्स दर की असामान्य स्थितियाँ के संदर्भ में Partial heart block — आंशिक हार्ट ब्लॉक (हृदय की धड़कन के प्रवाह में रुकावट)।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_1",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"चिकित्सा में पशु शरीर के साधारण तापक्रम का बहुत महत्व है।\"?",
+      "options": [
+        "महत्व",
+        "तापमान लेने का स्थान",
+        "विशेष नोट",
+        "(iv) तापमान की सीमा (Range)"
+      ],
+      "correct_index": 0,
+      "note": "महत्व: चिकित्सा में पशु शरीर के साधारण तापक्रम का बहुत महत्व है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_2",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"साधारणतया पशुओं में पशु का तापमान गुदा क्षेत्र (Rectum) से लिया जाता है।\"?",
+      "options": [
+        "विशेष नोट",
+        "(iv) तापमान की सीमा (Range)",
+        "उम्र (Age)",
+        "तापमान लेने का स्थान"
+      ],
+      "correct_index": 3,
+      "note": "तापमान लेने का स्थान: साधारणतया पशुओं में पशु का तापमान गुदा क्षेत्र (Rectum) से लिया जाता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_3",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"मादा पशु जब मदकाल (Heat में) / ऋतुकाल (Estrous period) में होती है, तो उसका तापक्रम साधारण तापमान से 1°F ज्यादा होता है।\"?",
+      "options": [
+        "उम्र (Age)",
+        "लिंग (Sex)",
+        "विशेष नोट",
+        "(iv) तापमान की सीमा (Range)"
+      ],
+      "correct_index": 2,
+      "note": "विशेष नोट: मादा पशु जब मदकाल (Heat में) / ऋतुकाल (Estrous period) में होती है, तो उसका तापक्रम साधारण तापमान से 1°F ज्यादा होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_4",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"सामान्यतः पशुओं का क्लिनिकल थर्मामीटर 94°F से 110°F तक होता है।\"?",
+      "options": [
+        "नस्ल (Breed)",
+        "(iv) तापमान की सीमा (Range)",
+        "उम्र (Age)",
+        "लिंग (Sex)"
+      ],
+      "correct_index": 1,
+      "note": "(iv) तापमान की सीमा (Range): सामान्यतः पशुओं का क्लिनिकल थर्मामीटर 94°F से 110°F तक होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_5",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"छोटे (युवा) पशुओं का तापमान बूढ़े पशुओं की तुलना में लगभग 1°F ज्यादा होता है।\"?",
+      "options": [
+        "उम्र (Age)",
+        "लिंग (Sex)",
+        "नस्ल (Breed)",
+        "पशु भार (Body Weight)"
+      ],
+      "correct_index": 0,
+      "note": "उम्र (Age): छोटे (युवा) पशुओं का तापमान बूढ़े पशुओं की तुलना में लगभग 1°F ज्यादा होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_6",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"मादा पशुओं का तापमान नर पशुओं की तुलना में थोड़ा ज्यादा होता है।\"?",
+      "options": [
+        "नस्ल (Breed)",
+        "पशु भार (Body Weight)",
+        "खुराक (Feeding)",
+        "लिंग (Sex)"
+      ],
+      "correct_index": 3,
+      "note": "लिंग (Sex): मादा पशुओं का तापमान नर पशुओं की तुलना में थोड़ा ज्यादा होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_7",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"संकर (Crossbred) और विदेशी नस्लों का तापमान देसी पशुओं से ज्यादा होता है।\"?",
+      "options": [
+        "खुराक (Feeding)",
+        "प्रसव (Parturition)",
+        "नस्ल (Breed)",
+        "पशु भार (Body Weight)"
+      ],
+      "correct_index": 2,
+      "note": "नस्ल (Breed): संकर (Crossbred) और विदेशी नस्लों का तापमान देसी पशुओं से ज्यादा होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_8",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"भारी वजन वाले पशुओं का तापमान हल्के पशुओं से कम होता है।\"?",
+      "options": [
+        "दर्द और तनाव (Pain & Excitement)",
+        "पशु भार (Body Weight)",
+        "खुराक (Feeding)",
+        "प्रसव (Parturition)"
+      ],
+      "correct_index": 1,
+      "note": "पशु भार (Body Weight): भारी वजन वाले पशुओं का तापमान हल्के पशुओं से कम होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_9",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"खाना खाने या जुगाली करते समय तापमान बढ़ता है, लेकिन पानी पीने के तुरंत बाद तापमान कम हो जाता है।\"?",
+      "options": [
+        "खुराक (Feeding)",
+        "प्रसव (Parturition)",
+        "दर्द और तनाव (Pain & Excitement)",
+        "मदकाल (Estrous Cycle/Heat)"
+      ],
+      "correct_index": 0,
+      "note": "खुराक (Feeding): खाना खाने या जुगाली करते समय तापमान बढ़ता है, लेकिन पानी पीने के तुरंत बाद तापमान कम हो जाता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_10",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"प्रसव के समय कुतिया के शरीर का तापमान 2° से 4° कम हो जाता है, जबकि घोड़ी और सूअरी में यह बढ़ जाता है।\"?",
+      "options": [
+        "दर्द और तनाव (Pain & Excitement)",
+        "मदकाल (Estrous Cycle/Heat)",
+        "रोग की स्थिति (Disease)",
+        "प्रसव (Parturition)"
+      ],
+      "correct_index": 3,
+      "note": "प्रसव (Parturition): प्रसव के समय कुतिया के शरीर का तापमान 2° से 4° कम हो जाता है, जबकि घोड़ी और सूअरी में यह बढ़ जाता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_11",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"शरीर में दर्द होने, कसरत करने या उत्तेजना (Excitement) की स्थिति में तापमान बढ़ जाता है।\"?",
+      "options": [
+        "रोग की स्थिति (Disease)",
+        "Severe anaemia",
+        "दर्द और तनाव (Pain & Excitement)",
+        "मदकाल (Estrous Cycle/Heat)"
+      ],
+      "correct_index": 2,
+      "note": "दर्द और तनाव (Pain & Excitement): शरीर में दर्द होने, कसरत करने या उत्तेजना (Excitement) की स्थिति में तापमान बढ़ जाता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_12",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"हीट की शुरुआत और ओव्यूलेशन के समय तापमान कम होता है, लेकिन हीट के दौरान तापमान ज्यादा हो जाता है।\"?",
+      "options": [
+        "Haemoglobinunria",
+        "मदकाल (Estrous Cycle/Heat)",
+        "रोग की स्थिति (Disease)",
+        "Severe anaemia"
+      ],
+      "correct_index": 1,
+      "note": "मदकाल (Estrous Cycle/Heat): हीट की शुरुआत और ओव्यूलेशन के समय तापमान कम होता है, लेकिन हीट के दौरान तापमान ज्यादा हो जाता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_13",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"बीमारी की तीव्र (Acute) अवस्था में तापमान ज्यादा और पुरानी/चिरकालिक (Chronic) अवस्था में कम होता है।\"?",
+      "options": [
+        "रोग की स्थिति (Disease)",
+        "Severe anaemia",
+        "Haemoglobinunria",
+        "Arthritis"
+      ],
+      "correct_index": 0,
+      "note": "रोग की स्थिति (Disease): बीमारी की तीव्र (Acute) अवस्था में तापमान ज्यादा और पुरानी/चिरकालिक (Chronic) अवस्था में कम होता है।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_14",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"गंभीर एनीमिया (खून की भारी कमी)।\"?",
+      "options": [
+        "Haemoglobinunria",
+        "Arthritis",
+        "Ventricular tachycardia",
+        "Severe anaemia"
+      ],
+      "correct_index": 3,
+      "note": "Severe anaemia: गंभीर एनीमिया (खून की भारी कमी)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_15",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"हीमोग्लोबिनेरिया (पेशाब में हीमोग्लोबिन का आना)।\"?",
+      "options": [
+        "Ventricular tachycardia",
+        "Febril Condition",
+        "Haemoglobinunria",
+        "Arthritis"
+      ],
+      "correct_index": 2,
+      "note": "Haemoglobinunria: हीमोग्लोबिनेरिया (पेशाब में हीमोग्लोबिन का आना)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_16",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"आर्थराइटिस (जोड़ों की सूजन या गठिया)।\"?",
+      "options": [
+        "Tympany",
+        "Arthritis",
+        "Ventricular tachycardia",
+        "Febril Condition"
+      ],
+      "correct_index": 1,
+      "note": "Arthritis: आर्थराइटिस (जोड़ों की सूजन या गठिया)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_17",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"वेंट्रिकुलर टाकीकार्डिया (हृदय के निचले कक्षों की तेज धड़कन)।\"?",
+      "options": [
+        "Ventricular tachycardia",
+        "Febril Condition",
+        "Tympany",
+        "Trauma & Pain"
+      ],
+      "correct_index": 0,
+      "note": "Ventricular tachycardia: वेंट्रिकुलर टाकीकार्डिया (हृदय के निचले कक्षों की तेज धड़कन)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_18",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ज्वर की स्थिति (बुखार होना)।\"?",
+      "options": [
+        "Tympany",
+        "Trauma & Pain",
+        "Blood protozoa, bacterial and viral आदि",
+        "Febril Condition"
+      ],
+      "correct_index": 3,
+      "note": "Febril Condition: ज्वर की स्थिति (बुखार होना)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_19",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"टिम्पैनी (आफरा या पेट में गैस भरना)।\"?",
+      "options": [
+        "Blood protozoa, bacterial and viral आदि",
+        "Sinus bradycardia",
+        "Tympany",
+        "Trauma & Pain"
+      ],
+      "correct_index": 2,
+      "note": "Tympany: टिम्पैनी (आफरा या पेट में गैस भरना)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_20",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"चोट (आघात) एवं दर्द की स्थिति में।\"?",
+      "options": [
+        "Partial heart block",
+        "Trauma & Pain",
+        "Blood protozoa, bacterial and viral आदि",
+        "Sinus bradycardia"
+      ],
+      "correct_index": 1,
+      "note": "Trauma & Pain: चोट (आघात) एवं दर्द की स्थिति में।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_21",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"रक्त प्रोटोजोआ जनित रोग, जीवाणु (Bacteria) और विषाणु (Virus) के संक्रमण आदि के कारण।\"?",
+      "options": [
+        "Blood protozoa, bacterial and viral आदि",
+        "Sinus bradycardia",
+        "Partial heart block",
+        "Organo-phosphatic poisoning"
+      ],
+      "correct_index": 0,
+      "note": "Blood protozoa, bacterial and viral आदि: रक्त प्रोटोजोआ जनित रोग, जीवाणु (Bacteria) और विषाणु (Virus) के संक्रमण आदि के कारण।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_22",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"साइनस ब्रेडीकार्डिया (हृदय के मुख्य पेसमेकर की धीमी गति)।\"?",
+      "options": [
+        "Partial heart block",
+        "Organo-phosphatic poisoning",
+        "Jaundice, hepatitis",
+        "Sinus bradycardia"
+      ],
+      "correct_index": 3,
+      "note": "Sinus bradycardia: साइनस ब्रेडीकार्डिया (हृदय के मुख्य पेसमेकर की धीमी गति)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_23",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"आंशिक हार्ट ब्लॉक (हृदय की धड़कन के प्रवाह में रुकावट)।\"?",
+      "options": [
+        "Jaundice, hepatitis",
+        "Vagus Indigestion",
+        "Partial heart block",
+        "Organo-phosphatic poisoning"
+      ],
+      "correct_index": 2,
+      "note": "Partial heart block: आंशिक हार्ट ब्लॉक (हृदय की धड़कन के प्रवाह में रुकावट)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_24",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ऑर्गेनो-फॉस्फेटिक विषाक्तता (कीटनाशक जहर का असर)।\"?",
+      "options": [
+        "विशेष नोट",
+        "Organo-phosphatic poisoning",
+        "महत्व",
+        "तापमान लेने का स्थान"
+      ],
+      "correct_index": 1,
+      "note": "Organo-phosphatic poisoning: ऑर्गेनो-फॉस्फेटिक विषाक्तता (कीटनाशक जहर का असर)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_25",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"पीलिया (Jaundice) एवं हेपेटाइटिस (यकृत की सूजन)।\"?",
+      "options": [
+        "Jaundice, hepatitis",
+        "तापमान लेने का स्थान",
+        "विशेष नोट",
+        "(iv) तापमान की सीमा (Range)"
+      ],
+      "correct_index": 0,
+      "note": "Jaundice, hepatitis: पीलिया (Jaundice) एवं हेपेटाइटिस (यकृत की सूजन)।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_26",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"वेगस नर्व की गड़बड़ी के कारण होने वाला अपच।\"?",
+      "options": [
+        "विशेष नोट",
+        "(iv) तापमान की सीमा (Range)",
+        "उम्र (Age)",
+        "Vagus Indigestion"
+      ],
+      "correct_index": 3,
+      "note": "Vagus Indigestion: वेगस नर्व की गड़बड़ी के कारण होने वाला अपच।"
+    },
+    {
+      "id": "LSA_MEDICINE_CH2_NOTE_27",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"हाइड्रोसिफेलस (मस्तिष्क में पानी भरना) आदि के कारण।\"?",
+      "options": [
+        "उम्र (Age)",
+        "लिंग (Sex)",
+        "Hydrocephalus आदि",
+        "(iv) तापमान की सीमा (Range)"
+      ],
+      "correct_index": 2,
+      "note": "Hydrocephalus आदि: हाइड्रोसिफेलस (मस्तिष्क में पानी भरना) आदि के कारण।"
     }
   ]
 }

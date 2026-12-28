@@ -1014,6 +1014,54 @@
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): Anti-Trematodal Drug (एन्टी टरमेटोडल औषधियाँ) के संदर्भ में — ये वे दवाइयाँ हैं जो फ्लक्स (Flukes) आदि को मारने के काम आती हैं।\nकथन (2): Anti-Trematodal Drug (एन्टी टरमेटोडल औषधियाँ) के संदर्भ में Liver Flukes के लिए — कार्बन टेट्राक्लोराइड, हेक्साक्लोरो इथेन, ऑक्सीक्लोज़ोनाइड (Zanil) आदि।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH4_NOTE_1",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"रोग चिकित्सा की मुख्य औषधि।\"?",
+      "options": [
+        "(a) आधारभूत औषधि (Basic Drug)",
+        "(b) सहायक औषधि (Adjuvant Drug)",
+        "(c) Corrective Drug",
+        "(d) माध्यम (Vehicle)"
+      ],
+      "correct_index": 0,
+      "note": "(a) आधारभूत औषधि (Basic Drug): रोग चिकित्सा की मुख्य औषधि।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH4_NOTE_2",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"आधारभूत औषधि के प्रभाव को बढ़ाने वाली औषधि।\"?",
+      "options": [
+        "(a) आधारभूत औषधि (Basic Drug)",
+        "(c) Corrective Drug",
+        "(d) माध्यम (Vehicle)",
+        "(b) सहायक औषधि (Adjuvant Drug)"
+      ],
+      "correct_index": 3,
+      "note": "(b) सहायक औषधि (Adjuvant Drug): आधारभूत औषधि के प्रभाव को बढ़ाने वाली औषधि।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH4_NOTE_3",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"मुख्य औषधियों के दुष्प्रभावों (side effects) को दूर करने के लिए मिलाई जाने वाली औषधि।\"?",
+      "options": [
+        "(b) सहायक औषधि (Adjuvant Drug)",
+        "(d) माध्यम (Vehicle)",
+        "(c) Corrective Drug",
+        "(a) आधारभूत औषधि (Basic Drug)"
+      ],
+      "correct_index": 2,
+      "note": "(c) Corrective Drug: मुख्य औषधियों के दुष्प्रभावों (side effects) को दूर करने के लिए मिलाई जाने वाली औषधि।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH4_NOTE_4",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"औषधि के स्वाद को सही करने, गंध हटाने और उसे लेने योग्य बनाने वाला पदार्थ।\"?",
+      "options": [
+        "(c) Corrective Drug",
+        "(d) माध्यम (Vehicle)",
+        "(a) आधारभूत औषधि (Basic Drug)",
+        "(b) सहायक औषधि (Adjuvant Drug)"
+      ],
+      "correct_index": 1,
+      "note": "(d) माध्यम (Vehicle): औषधि के स्वाद को सही करने, गंध हटाने और उसे लेने योग्य बनाने वाला पदार्थ।"
     }
   ]
 }

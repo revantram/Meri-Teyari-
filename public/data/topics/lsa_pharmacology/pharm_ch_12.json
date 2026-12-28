@@ -931,6 +931,186 @@
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): ताँबा (Copper) विषाक्तता के संदर्भ में आहार असंतुलन — पशु आहार या मिनरल मिक्सचर में कॉपर की अधिकता होना और मॉलिब्डेनम (Molybdenum) की मात्रा कम होना।\nकथन (2): ताँबा (Copper) विषाक्तता के संदर्भ में अत्यधिक छिड़काव — फफूंदी (Fungus) को मारने के लिए CuSO4 (कॉपर सल्फेट) का 1-3% छिड़काव की गई घास को चरना।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_1",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह सफेद दानेदार होता है, स्वाद में नमकीन व कड़वा होता है। यह नमी सोख लेता है, इसलिए बोतल का ढक्कन हमेशा बंद रखें।\"?",
+      "options": [
+        "विशेषताएँ",
+        "Acidifer of Urine",
+        "Composition (निर्माण)",
+        "बाज़ार में नाम"
+      ],
+      "correct_index": 0,
+      "note": "विशेषताएँ: यह सफेद दानेदार होता है, स्वाद में नमकीन व कड़वा होता है। यह नमी सोख लेता है, इसलिए बोतल का ढक्कन हमेशा बंद रखें।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_2",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"मूत्र को अम्लीय बनाने हेतु।\"?",
+      "options": [
+        "Composition (निर्माण)",
+        "बाज़ार में नाम",
+        "Coagulant",
+        "Acidifer of Urine"
+      ],
+      "correct_index": 3,
+      "note": "Acidifer of Urine: मूत्र को अम्लीय बनाने हेतु।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_3",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"Cal. Gluconate (83 gm) + Boric Acid (17 gm)।\"?",
+      "options": [
+        "Coagulant",
+        "कैल्शियम कमी",
+        "Composition (निर्माण)",
+        "बाज़ार में नाम"
+      ],
+      "correct_index": 2,
+      "note": "Composition (निर्माण): Cal. Gluconate (83 gm) + Boric Acid (17 gm)।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_4",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह बाज़ार में Calbor, Cal. Borogluconate आदि के नाम से मिलता है।\"?",
+      "options": [
+        "Lime Water निर्माण",
+        "बाज़ार में नाम",
+        "Coagulant",
+        "कैल्शियम कमी"
+      ],
+      "correct_index": 1,
+      "note": "बाज़ार में नाम: यह बाज़ार में Calbor, Cal. Borogluconate आदि के नाम से मिलता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_5",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"नकसीर (Epistaxis), हीमोफीलिया (Haemophilia), पुरपुरा हेमोर्रेजिया (Purpura Haemorrhagia) में S/C या I/V दिया जाता है।\"?",
+      "options": [
+        "Coagulant",
+        "कैल्शियम कमी",
+        "Lime Water निर्माण",
+        "मुँह के छाले"
+      ],
+      "correct_index": 0,
+      "note": "Coagulant: नकसीर (Epistaxis), हीमोफीलिया (Haemophilia), पुरपुरा हेमोर्रेजिया (Purpura Haemorrhagia) में S/C या I/V दिया जाता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_6",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे कैल्शियम की कमी में दिया जा सकता है, लेकिन यह घटिया किस्म का कैल्शियम माना जाता है।\"?",
+      "options": [
+        "Lime Water निर्माण",
+        "मुँह के छाले",
+        "डिसइंफेक्टेंट (Disinfectant)",
+        "कैल्शियम कमी"
+      ],
+      "correct_index": 3,
+      "note": "कैल्शियम कमी: इसे कैल्शियम की कमी में दिया जा सकता है, लेकिन यह घटिया किस्म का कैल्शियम माना जाता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_7",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"10 ग्राम कैल्शियम हाइड्रोक्साइड को 1000 ml डिस्टिल्ड वॉटर में डालकर छानने से प्राप्त स्वच्छ द्रव्य को 'लाइम वॉटर' कहते हैं।\"?",
+      "options": [
+        "डिसइंफेक्टेंट (Disinfectant)",
+        "उपयोग",
+        "Lime Water निर्माण",
+        "मुँह के छाले"
+      ],
+      "correct_index": 2,
+      "note": "Lime Water निर्माण: 10 ग्राम कैल्शियम हाइड्रोक्साइड को 1000 ml डिस्टिल्ड वॉटर में डालकर छानने से प्राप्त स्वच्छ द्रव्य को 'लाइम वॉटर' कहते हैं।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_8",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"लाइम वॉटर से मुँह साफ करने पर छाले ठीक हो जाते हैं।\"?",
+      "options": [
+        "सेलाइन परगेटिव (Saline Purgative)",
+        "मुँह के छाले",
+        "डिसइंफेक्टेंट (Disinfectant)",
+        "उपयोग"
+      ],
+      "correct_index": 1,
+      "note": "मुँह के छाले: लाइम वॉटर से मुँह साफ करने पर छाले ठीक हो जाते हैं।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_9",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"कली का चूना मकानों की सफाई और कीड़े-मकोड़ों, मच्छरों को मारने के काम आता है।\"?",
+      "options": [
+        "डिसइंफेक्टेंट (Disinfectant)",
+        "उपयोग",
+        "सेलाइन परगेटिव (Saline Purgative)",
+        "Antiseptic"
+      ],
+      "correct_index": 0,
+      "note": "डिसइंफेक्टेंट (Disinfectant): कली का चूना मकानों की सफाई और कीड़े-मकोड़ों, मच्छरों को मारने के काम आता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_10",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"मुख्य रूप से शल्य चिकित्सा (Surgery) में इसका उपयोग हड्डियों के फ्रैक्चर (Fracture) के दौरान हड्डियों के टुकड़ों को एक स्थान पर स्थिर रखने के लिए किया जाता है।\"?",
+      "options": [
+        "सेलाइन परगेटिव (Saline Purgative)",
+        "Antiseptic",
+        "Febrifuge & Alterative",
+        "उपयोग"
+      ],
+      "correct_index": 3,
+      "note": "उपयोग: मुख्य रूप से शल्य चिकित्सा (Surgery) में इसका उपयोग हड्डियों के फ्रैक्चर (Fracture) के दौरान हड्डियों के टुकड़ों को एक स्थान पर स्थिर रखने के लिए किया जाता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_11",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह रूमिनेंट (Ruminants) पशुओं में सबसे अच्छी औषधि है।\"?",
+      "options": [
+        "Febrifuge & Alterative",
+        "Grass Tetany & Lactation Tetany",
+        "सेलाइन परगेटिव (Saline Purgative)",
+        "Antiseptic"
+      ],
+      "correct_index": 2,
+      "note": "सेलाइन परगेटिव (Saline Purgative): यह रूमिनेंट (Ruminants) पशुओं में सबसे अच्छी औषधि है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_12",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसके घोल में पट्टी भिगोकर लगाने से Cellulitis, Contusions और Arthritis में राहत मिलती है।\"?",
+      "options": [
+        "Composition (निर्माण)",
+        "Antiseptic",
+        "विशेषताएँ",
+        "Acidifer of Urine"
+      ],
+      "correct_index": 1,
+      "note": "Antiseptic: इसके घोल में पट्टी भिगोकर लगाने से Cellulitis, Contusions और Arthritis में राहत मिलती है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_13",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसका उपयोग बुखार आदि में किया जाता है।\"?",
+      "options": [
+        "Febrifuge & Alterative",
+        "Acidifer of Urine",
+        "Composition (निर्माण)",
+        "बाज़ार में नाम"
+      ],
+      "correct_index": 0,
+      "note": "Febrifuge & Alterative: इसका उपयोग बुखार आदि में किया जाता है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_14",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह बीमारी मैग्नीशियम की कमी से होती है।\"?",
+      "options": [
+        "Composition (निर्माण)",
+        "बाज़ार में नाम",
+        "Coagulant",
+        "Grass Tetany & Lactation Tetany"
+      ],
+      "correct_index": 3,
+      "note": "Grass Tetany & Lactation Tetany: यह बीमारी मैग्नीशियम की कमी से होती है।"
+    },
+    {
+      "id": "LSA_PHARMACOLOGY_CH12_NOTE_15",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसका उपयोग कुत्तों में लैक्सेटिव (Laxative) और कार्मिनटिव (Carminative) के रूप में किया जाता है।\"?",
+      "options": [
+        "Coagulant",
+        "कैल्शियम कमी",
+        "मिस्टुरा एल्बा (Mistura Alba)",
+        "बाज़ार में नाम"
+      ],
+      "correct_index": 2,
+      "note": "मिस्टुरा एल्बा (Mistura Alba): इसका उपयोग कुत्तों में लैक्सेटिव (Laxative) और कार्मिनटिव (Carminative) के रूप में किया जाता है।"
     }
   ]
 }

@@ -439,6 +439,138 @@
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): गोवंश के संदर्भ में संख्या — मेटाकार्पल की तरह कुल दो होती हैं — बड़ी (Large) और छोटी (Small) मेटाटार्सल।\nकथन (2): गोवंश के संदर्भ में बड़ी मेटाटार्सल — 3rd और 4th मेटाटार्सल के आपस में जुड़ने (Fusion) से बनती है।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_1",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"गर्दन को लंबी करना (Extend), मोड़ना (Flex) और हायोड (Hyoid) अस्थि को खींचना।\"?",
+      "options": [
+        "मुख्य कार्य",
+        "कन्धे को ऊपर उठाने वाली",
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "कन्धे को घुमाने (Rotation) वाली"
+      ],
+      "correct_index": 0,
+      "note": "मुख्य कार्य: गर्दन को लंबी करना (Extend), मोड़ना (Flex) और हायोड (Hyoid) अस्थि को खींचना।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_2",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ट्रेपजियस (Trapezius) व सूपरा स्पाईनेटस् (Supra Spinatus)।\"?",
+      "options": [
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "कन्धे को घुमाने (Rotation) वाली",
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "कन्धे को ऊपर उठाने वाली"
+      ],
+      "correct_index": 3,
+      "note": "कन्धे को ऊपर उठाने वाली: ट्रेपजियस (Trapezius) व सूपरा स्पाईनेटस् (Supra Spinatus)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_3",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"लेटीसीमस डोरसाई (Latissimus dorsi) व डेल्टोइडियस (Deltoideus)।\"?",
+      "options": [
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "कार्पस/डिजीट को सिकोड़ने वाली (Flexors)",
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "कन्धे को घुमाने (Rotation) वाली"
+      ],
+      "correct_index": 2,
+      "note": "कन्धे को सिकोड़ने (Flexing) वाली: लेटीसीमस डोरसाई (Latissimus dorsi) व डेल्टोइडियस (Deltoideus)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_4",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इन्फ्रास्पाईनाटस (Infraspinatus)।\"?",
+      "options": [
+        "Hip Joint को सिकोड़ने (Flexed) वाली",
+        "कन्धे को घुमाने (Rotation) वाली",
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "कार्पस/डिजीट को सिकोड़ने वाली (Flexors)"
+      ],
+      "correct_index": 1,
+      "note": "कन्धे को घुमाने (Rotation) वाली: इन्फ्रास्पाईनाटस (Infraspinatus)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_5",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ऐक्सटेन्सन कारपी रेडियोलीस (Extenson Carpi Radialis) व कोमन डिजीटल ऐक्सटेन्सर।\"?",
+      "options": [
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "कार्पस/डिजीट को सिकोड़ने वाली (Flexors)",
+        "Hip Joint को सिकोड़ने (Flexed) वाली",
+        "Stifle Joint को Extend करने वाली"
+      ],
+      "correct_index": 0,
+      "note": "कार्पस/डिजीट को फैलाने वाली (Extensors): ऐक्सटेन्सन कारपी रेडियोलीस (Extenson Carpi Radialis) व कोमन डिजीटल ऐक्सटेन्सर।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_6",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"फ्लेकसन कारपी अल्नेरीस (Flexon Carpi Ulnaris) व डीप डिजीटल फ्लेक्सर।\"?",
+      "options": [
+        "Hip Joint को सिकोड़ने (Flexed) वाली",
+        "Stifle Joint को Extend करने वाली",
+        "Hock Joint को फैलाने/सिकोड़ने वाली",
+        "कार्पस/डिजीट को सिकोड़ने वाली (Flexors)"
+      ],
+      "correct_index": 3,
+      "note": "कार्पस/डिजीट को सिकोड़ने वाली (Flexors): फ्लेकसन कारपी अल्नेरीस (Flexon Carpi Ulnaris) व डीप डिजीटल फ्लेक्सर।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_7",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"सारटोरीयस (Sartorius) व इलिकस (Iliacus)।\"?",
+      "options": [
+        "Hock Joint को फैलाने/सिकोड़ने वाली",
+        "Digits को फैलाने वाली",
+        "Hip Joint को सिकोड़ने (Flexed) वाली",
+        "Stifle Joint को Extend करने वाली"
+      ],
+      "correct_index": 2,
+      "note": "Hip Joint को सिकोड़ने (Flexed) वाली: सारटोरीयस (Sartorius) व इलिकस (Iliacus)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_8",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"क्वाड्रीसेप फीमोरिस (Quadricep Femoris)।\"?",
+      "options": [
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "Stifle Joint को Extend करने वाली",
+        "मुख्य कार्य",
+        "कन्धे को ऊपर उठाने वाली"
+      ],
+      "correct_index": 1,
+      "note": "Stifle Joint को Extend करने वाली: क्वाड्रीसेप फीमोरिस (Quadricep Femoris)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_9",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"टीबियालिस एन्टीक्स (Tibialis anticus)।\"?",
+      "options": [
+        "Hock Joint को फैलाने/सिकोड़ने वाली",
+        "कन्धे को ऊपर उठाने वाली",
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "कन्धे को घुमाने (Rotation) वाली"
+      ],
+      "correct_index": 0,
+      "note": "Hock Joint को फैलाने/सिकोड़ने वाली: टीबियालिस एन्टीक्स (Tibialis anticus)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_10",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"लॉन्ग व लेटरल डिजीटल एक्सटेन्सर।\"?",
+      "options": [
+        "कन्धे को सिकोड़ने (Flexing) वाली",
+        "कन्धे को घुमाने (Rotation) वाली",
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "Digits को फैलाने वाली"
+      ],
+      "correct_index": 3,
+      "note": "Digits को फैलाने वाली: लॉन्ग व लेटरल डिजीटल एक्सटेन्सर।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH5_NOTE_11",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"सुपरफीशियल व डीप डिजीटल फ्लेक्सर।\"?",
+      "options": [
+        "कार्पस/डिजीट को फैलाने वाली (Extensors)",
+        "कार्पस/डिजीट को सिकोड़ने वाली (Flexors)",
+        "Digits को सिकोड़ने वाली",
+        "कन्धे को घुमाने (Rotation) वाली"
+      ],
+      "correct_index": 2,
+      "note": "Digits को सिकोड़ने वाली: सुपरफीशियल व डीप डिजीटल फ्लेक्सर।"
     }
   ]
 }

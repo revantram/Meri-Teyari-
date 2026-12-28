@@ -649,6 +649,246 @@
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): Stifle Joint के संदर्भ में Joint का प्रकार — Hings / Ginglymus (कब्जा या चूलदार संधि), तथा पटेला (Patella) द्वारा Gliding (फिसलने वाली) गति।\nकथन (2): Stifle Joint के संदर्भ में Movement (गति) — Extension (प्रसारण), Flexion (आंकुचन) और Limited rotary (सीमित घूर्णन/घूमावदार गति)।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_1",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ये वे संरचनाएँ हैं जो दो या दो से अधिक हड्डियों/उपस्थियों (Bones/Cartilages) के सिरों/छोरों (Ends) की संधि से बनती हैं।\"?",
+      "options": [
+        "जोड़ (Joint)",
+        "आवरण",
+        "पोषण",
+        "Collateral Ligament"
+      ],
+      "correct_index": 0,
+      "note": "जोड़ (Joint): ये वे संरचनाएँ हैं जो दो या दो से अधिक हड्डियों/उपस्थियों (Bones/Cartilages) के सिरों/छोरों (Ends) की संधि से बनती हैं।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_2",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"जोड़ों के सिरे एक विशेष आवरण पदार्थ से ढके होते हैं, जैसे—लिगामेन्ट (Ligament)।\"?",
+      "options": [
+        "पोषण",
+        "Collateral Ligament",
+        "Inter-Osseous Ligament",
+        "आवरण"
+      ],
+      "correct_index": 3,
+      "note": "आवरण: जोड़ों के सिरे एक विशेष आवरण पदार्थ से ढके होते हैं, जैसे—लिगामेन्ट (Ligament)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_3",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह अपना पोषण Synovial membrane और Synovial fluid (जोड़ों के लिक्विड) से प्राप्त करती है।\"?",
+      "options": [
+        "Inter-Osseous Ligament",
+        "Annular Ligament",
+        "पोषण",
+        "Collateral Ligament"
+      ],
+      "correct_index": 2,
+      "note": "पोषण: यह अपना पोषण Synovial membrane और Synovial fluid (जोड़ों के लिक्विड) से प्राप्त करती है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_4",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह जोड़ के दोनों तरफ होता है और जोड़ को अपनी सही (सामान्य) स्थिति में बनाए रखता है।\"?",
+      "options": [
+        "बनावट",
+        "Collateral Ligament",
+        "Inter-Osseous Ligament",
+        "Annular Ligament"
+      ],
+      "correct_index": 1,
+      "note": "Collateral Ligament: यह जोड़ के दोनों तरफ होता है और जोड़ को अपनी सही (सामान्य) स्थिति में बनाए रखता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_5",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह दोनों हड्डियों के ठीक बीच में होता है और उनसे सीधा (Direct) संपर्क रखता है।\"?",
+      "options": [
+        "Inter-Osseous Ligament",
+        "Annular Ligament",
+        "बनावट",
+        "गति"
+      ],
+      "correct_index": 0,
+      "note": "Inter-Osseous Ligament: यह दोनों हड्डियों के ठीक बीच में होता है और उनसे सीधा (Direct) संपर्क रखता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_6",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह कंडरा (Tendon) और मांसपेशियों की रक्षा करता है (उन्हें अपनी जगह पर बनाए रखता है)।\"?",
+      "options": [
+        "बनावट",
+        "गति",
+        "अन्य नाम",
+        "Annular Ligament"
+      ],
+      "correct_index": 3,
+      "note": "Annular Ligament: यह कंडरा (Tendon) और मांसपेशियों की रक्षा करता है (उन्हें अपनी जगह पर बनाए रखता है)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_7",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"दरवाजे के कब्जे जैसी (एक हड्डी का उभार दूसरे के खाँचे में)।\"?",
+      "options": [
+        "अन्य नाम",
+        "आंकुचन या मुड़ाव (Flexion)",
+        "बनावट",
+        "गति"
+      ],
+      "correct_index": 2,
+      "note": "बनावट: दरवाजे के कब्जे जैसी (एक हड्डी का उभार दूसरे के खाँचे में)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_8",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"केवल दो प्रकार की—Flexion (मोड़ना) और Extension (फैलाना)।\"?",
+      "options": [
+        "प्रसारण (Extension)",
+        "गति",
+        "अन्य नाम",
+        "आंकुचन या मुड़ाव (Flexion)"
+      ],
+      "correct_index": 1,
+      "note": "गति: केवल दो प्रकार की—Flexion (मोड़ना) और Extension (फैलाना)।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_9",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"कंदुक-खल्लिका संधि।\"?",
+      "options": [
+        "अन्य नाम",
+        "आंकुचन या मुड़ाव (Flexion)",
+        "प्रसारण (Extension)",
+        "अभिवर्तन (Adduction)"
+      ],
+      "correct_index": 0,
+      "note": "अन्य नाम: कंदुक-खल्लिका संधि।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_10",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"हड्डियों के बीच का कोण कम होता है।\"?",
+      "options": [
+        "प्रसारण (Extension)",
+        "अभिवर्तन (Adduction)",
+        "अपवर्तन (Abduction)",
+        "आंकुचन या मुड़ाव (Flexion)"
+      ],
+      "correct_index": 3,
+      "note": "आंकुचन या मुड़ाव (Flexion): हड्डियों के बीच का कोण कम होता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_11",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"हड्डियों के बीच का कोण बढ़ जाता है।\"?",
+      "options": [
+        "अपवर्तन (Abduction)",
+        "विवरण",
+        "प्रसारण (Extension)",
+        "अभिवर्तन (Adduction)"
+      ],
+      "correct_index": 2,
+      "note": "प्रसारण (Extension): हड्डियों के बीच का कोण बढ़ जाता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_12",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"अंग शरीर के केन्द्रीय अक्ष (Central axis) के नजदीक आता है।\"?",
+      "options": [
+        "स्थिरता",
+        "अभिवर्तन (Adduction)",
+        "अपवर्तन (Abduction)",
+        "विवरण"
+      ],
+      "correct_index": 1,
+      "note": "अभिवर्तन (Adduction): अंग शरीर के केन्द्रीय अक्ष (Central axis) के नजदीक आता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_13",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"अंग शरीर के केन्द्रीय अक्ष (Central axis) से दूर जाता है।\"?",
+      "options": [
+        "अपवर्तन (Abduction)",
+        "विवरण",
+        "स्थिरता",
+        "बदलाव"
+      ],
+      "correct_index": 0,
+      "note": "अपवर्तन (Abduction): अंग शरीर के केन्द्रीय अक्ष (Central axis) से दूर जाता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_14",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसमें हाथ या पैर को वृत्ताकार (शंक्वाकार) रूप में इस तरह घुमाया जाता है कि अंग का सिरा गोल चक्कर लगाता है, जिससे भुजाएँ सामने, ऊपर, पीछे और नीचे की ओर घूमती हैं।\"?",
+      "options": [
+        "स्थिरता",
+        "बदलाव",
+        "गुहा (Cavity)",
+        "विवरण"
+      ],
+      "correct_index": 3,
+      "note": "विवरण: इसमें हाथ या पैर को वृत्ताकार (शंक्वाकार) रूप में इस तरह घुमाया जाता है कि अंग का सिरा गोल चक्कर लगाता है, जिससे भुजाएँ सामने, ऊपर, पीछे और नीचे की ओर घूमती हैं।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_15",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"ये अचल या स्थिर संधियाँ (Immovable Joints) होती हैं, जिनमें किसी भी प्रकार की गति (Movement) नहीं होती।\"?",
+      "options": [
+        "गुहा (Cavity)",
+        "Joint का प्रकार",
+        "स्थिरता",
+        "बदलाव"
+      ],
+      "correct_index": 2,
+      "note": "स्थिरता: ये अचल या स्थिर संधियाँ (Immovable Joints) होती हैं, जिनमें किसी भी प्रकार की गति (Movement) नहीं होती।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_16",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह एक अस्थाई जोड़ है, जो उम्र बढ़ने के साथ अस्थिभवन (Ossification) यानी हड्डी में बदल जाता है।\"?",
+      "options": [
+        "Movement (गति)",
+        "बदलाव",
+        "गुहा (Cavity)",
+        "Joint का प्रकार"
+      ],
+      "correct_index": 1,
+      "note": "बदलाव: यह एक अस्थाई जोड़ है, जो उम्र बढ़ने के साथ अस्थिभवन (Ossification) यानी हड्डी में बदल जाता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_17",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"इन जोड़ों में संधिय गुहा (Joint Cavity) का पूर्ण अभाव होता है।\"?",
+      "options": [
+        "गुहा (Cavity)",
+        "जोड़ (Joint)",
+        "आवरण",
+        "पोषण"
+      ],
+      "correct_index": 0,
+      "note": "गुहा (Cavity): इन जोड़ों में संधिय गुहा (Joint Cavity) का पूर्ण अभाव होता है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_18",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह एक Ball and Socket Joint है।\"?",
+      "options": [
+        "आवरण",
+        "पोषण",
+        "Collateral Ligament",
+        "Joint का प्रकार"
+      ],
+      "correct_index": 3,
+      "note": "Joint का प्रकार: यह एक Ball and Socket Joint है।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_19",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"Multiaxial बहु दिशाओं में angular / circumduction गति।\"?",
+      "options": [
+        "Collateral Ligament",
+        "Inter-Osseous Ligament",
+        "Movement (गति)",
+        "पोषण"
+      ],
+      "correct_index": 2,
+      "note": "Movement (गति): Multiaxial बहु दिशाओं में angular / circumduction गति।"
+    },
+    {
+      "id": "LSA_ANATOMY_CH4_NOTE_20",
+      "question": "निम्नलिखित विवरण किससे संबंधित है — \"Glenoid cavity of scapula & the head of humerus.\"?",
+      "options": [
+        "Annular Ligament",
+        "Bone Involved (शामिल हड्डियाँ)",
+        "Collateral Ligament",
+        "Inter-Osseous Ligament"
+      ],
+      "correct_index": 1,
+      "note": "Bone Involved (शामिल हड्डियाँ): Glenoid cavity of scapula & the head of humerus."
     }
   ]
 }
