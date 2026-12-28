@@ -2225,6 +2225,7 @@ function init() {
       !document.hidden &&
       !document.body.classList.contains('notes-reader-active') &&
       !document.body.classList.contains('special-info-reader-active') &&
+      !document.querySelector('#view-workspace.active') &&
       typeof navigator !== 'undefined' &&
       navigator.onLine !== false
     ) {
