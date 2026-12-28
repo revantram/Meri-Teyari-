@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.8';
+  const APP_VERSION = '7.4.9';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -2687,7 +2687,6 @@ function init() {
     DOM.viewGk = document.getElementById('tab-gk');
     DOM.viewLsa = document.getElementById('tab-lsa');
     DOM.viewNotes = document.getElementById('tab-notes');
-    DOM.viewAudio = document.getElementById('tab-audio');
     DOM.viewSettings = document.getElementById('tab-settings');
     DOM.viewWorkspace = document.getElementById('view-workspace');
     DOM.viewCustomTest = document.getElementById('view-custom-test');
@@ -3619,7 +3618,7 @@ function init() {
   }
 
   function getSafeMainTabId() {
-    const allowed = ['tab-ca', 'tab-gk', 'tab-lsa', 'tab-notes', 'tab-audio'];
+    const allowed = ['tab-ca', 'tab-gk', 'tab-lsa', 'tab-notes'];
     return allowed.includes(AppState.currentTab) ? AppState.currentTab : 'tab-ca';
   }
 
@@ -4489,7 +4488,6 @@ async function downloadAllSelectedBundles() {
     'tab-gk': false,
     'tab-lsa': false,
     'tab-notes': false,
-    'tab-audio': false,
     'tab-settings': false
   };
 
@@ -4498,7 +4496,6 @@ async function downloadAllSelectedBundles() {
     renderedTabsCache['tab-gk'] = false;
     renderedTabsCache['tab-lsa'] = false;
     renderedTabsCache['tab-notes'] = false;
-    renderedTabsCache['tab-audio'] = false;
     renderedTabsCache['tab-settings'] = false;
   }
 
@@ -4539,7 +4536,7 @@ async function downloadAllSelectedBundles() {
       return;
     }
     AppState.currentTab = tabId;
-    document.body.classList.toggle('audio-tab-active', tabId === 'tab-audio');
+    document.body.classList.remove('audio-tab-active');
     const isReadingNotes = tabId === 'tab-notes' && Boolean(window.MTNotes && window.MTNotes.isReadingChapter && window.MTNotes.isReadingChapter());
     document.body.classList.toggle('notes-reader-active', isReadingNotes);
     document.body.classList.remove('special-info-reader-active');
@@ -4612,9 +4609,6 @@ async function downloadAllSelectedBundles() {
         if (window.MTNotes && typeof window.MTNotes.init === 'function') {
           window.MTNotes.init();
         }
-        break;
-      case 'tab-audio':
-        // Rendered live by React AudioTabScreen portal
         break;
       case 'tab-settings':
         renderSettingsTab();
