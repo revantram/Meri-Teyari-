@@ -13974,7 +13974,7 @@ ${noteBlockHtml}    </div>\n`;
     size: A4 portrait;
     margin: 12mm;
     @bottom-left {
-      content: "मेरी तैयारी • MCQ अभ्यास (कुल प्रश्न: ${totalQuestions})";
+      content: "";
       font-family: "Noto Sans Devanagari", "Hind", system-ui, sans-serif;
       font-size: 8.5px;
       color: #64748B;
@@ -14226,8 +14226,7 @@ ${noteBlockHtml}    </div>\n`;
 </head>
 <body>
   <div class="header">
-    <div class="header-title">मेरी तैयारी — ${escapeHtml(safeDocTitle)}</div>
-    <div class="header-meta">${escapeHtml(dateStr)} • ${totalQuestions} प्रश्न</div>
+    <div class="header-title">${escapeHtml(safeDocTitle)}</div>
   </div>
 
   <div class="questions-flow">
