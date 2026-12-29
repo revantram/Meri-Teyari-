@@ -1539,6 +1539,7 @@ body.is-web-view .calendar-cell {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 12px;
+  padding-right: 26px;
 }
 
 .mcq-num-badge {
