@@ -1110,6 +1110,26 @@
     "जॉर्जिया मेलोनी",
     "लियोनार्डो सिल्वा"
   ],
+  "films": [
+    "कच्चे धागे",
+    "दंगल",
+    "चक्रव्यूह",
+    "लापता लेडीज़",
+    "भंगार",
+    "आर्टिकल 370",
+    "बावरी छोरी",
+    "पधारो म्हारे देश"
+  ],
+  "trees": [
+    "नीम के पेड़",
+    "खेजड़ी के पेड़",
+    "बबूल के पेड़",
+    "शीशम के पेड़",
+    "रोहिड़ा के पेड़",
+    "बड़ के पेड़",
+    "पीपल के पेड़",
+    "अर्जुन के पेड़"
+  ],
   "handicraft_categories": [
     "आभूषण एवं अर्ध कीमती रत्न श्रेणी",
     "हस्तनिर्मित वस्त्र एवं ब्लॉक प्रिंटिंग श्रेणी",
@@ -3197,6 +3217,14 @@
     if (/(?:वेरिएंट|वैरिएंट|उप[- ]?वंश|कोविड\s*का\s*(?:नया\s*)?(?:वेरिएंट|वैरिएंट)|कोरोना\s*वेरिएंट)/.test(qLow) ||
         /(?:पेरिजोब|पिरोला|ओमिक्रॉन|pj\.2\.1|jn\.1|ba\.2\.86|xbb\.1\.5|kp\.2)/.test(aCore)) {
       return "covid_variants";
+    }
+    // Feature Films / Movies (STRICTLY BEFORE districts/states so "राजस्थान की पहली खेल फीचर फिल्म" NEVER gets Sri Ganganagar/Churu!)
+    if (/(?:फीचर\s*फिल्म|फिल्म\s*कौन[- ]?सी|फ़िल्म\s*कौन[- ]?सी|डॉक्यूमेंट्री\s*कौन[- ]?सी|सर्वश्रेष्ठ\s*फिल्म)/.test(qLow)) {
+      return "films";
+    }
+    // Trees / Plants (STRICTLY BEFORE schemes so "कौन-से पेड़ लगाने की योजना" NEVER gets Ayushman Bharat/PM Kisan!)
+    if (/(?:कौन[- ]?से\s*पेड़|किस\s*पेड़|पेड़\s*लगाने|वृक्ष\s*लगाने|कौन[- ]?सा\s*वृक्ष)/.test(qLow) || /के\s*पेड़$/.test(aCore.trim())) {
+      return "trees";
     }
     // Security Forces / Paramilitary Agencies (STRICTLY BEFORE people so CISF/BSF/CRPF NEVER get Kiran Bedi/Malala!)
     if (/^(?:cisf|crpf|bsf|itbp|ssb|nsg|rpf|ndrf|icg|nia|cbi|ib|raw|केंद्रीय\s*औद्योगिक\s*सुरक्षा\s*बल|सीमा\s*सुरक्षा\s*बल)$/i.test(aCore.trim())) {
