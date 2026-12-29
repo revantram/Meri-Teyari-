@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.12';
+  const APP_VERSION = '7.4.13';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -3813,16 +3813,9 @@ function init() {
 
             const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
             const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
-            const syncReport = reconcileCategoryDatesFromDoc(catKey, dateMap);
-            if (syncReport) {
-              anySucceeded = true;
-              if (syncReport.changed) {
-                dbUpdated = true;
-                totalNewQuestions += syncReport.addedCount;
-              }
-            }
+            const combinedDateMap = Object.assign({}, dateMap);
 
-            // 2027+ separate Google Docs (explicit 4-option MCQs)
+            // 2027+ separate Google Docs (explicit 4-option MCQs) — merge BEFORE reconciling so neither doc deletes the other's dates!
             const docUrl2027 = catKey === 'rajasthan_ca'
               ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
               : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
@@ -3832,16 +3825,20 @@ function init() {
                 if (rawText2027 && rawText2027.trim().length > 0) {
                   const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca');
                   const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
-                  const syncReport2027 = reconcileCategoryDatesFromDoc(catKey, dateMap2027);
-                  if (syncReport2027) {
-                    anySucceeded = true;
-                    if (syncReport2027.changed) {
-                      dbUpdated = true;
-                      totalNewQuestions += syncReport2027.addedCount;
-                    }
-                  }
+                  Object.keys(dateMap2027).forEach((dk) => {
+                    if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
+                  });
                 }
               } catch (_) {}
+            }
+
+            const syncReport = reconcileCategoryDatesFromDoc(catKey, combinedDateMap);
+            if (syncReport) {
+              anySucceeded = true;
+              if (syncReport.changed) {
+                dbUpdated = true;
+                totalNewQuestions += syncReport.addedCount;
+              }
             }
           } catch (catErr) {
             console.log('[CA Sync] Auto-sync skipped for category:', catKey, catErr && catErr.message);
