@@ -1090,6 +1090,26 @@
     "भारतीय कुश्ती महासंघ",
     "भारतीय टेबल टेनिस महासंघ"
   ],
+  "security_forces": [
+    "BSF",
+    "CRPF",
+    "ITBP",
+    "SSB",
+    "NSG",
+    "RPF",
+    "NDRF",
+    "भारतीय तटरक्षक बल (ICG)"
+  ],
+  "foreign_leaders": [
+    "इविका डाचिच",
+    "बोगोल्युब कारिच",
+    "अलेक्सांदर वुचिच",
+    "इमैनुएल मैक्रॉन",
+    "कीर स्टार्मर",
+    "ओलाफ शोल्ज़",
+    "जॉर्जिया मेलोनी",
+    "लियोनार्डो सिल्वा"
+  ],
   "handicraft_categories": [
     "आभूषण एवं अर्ध कीमती रत्न श्रेणी",
     "हस्तनिर्मित वस्त्र एवं ब्लॉक प्रिंटिंग श्रेणी",
@@ -3177,6 +3197,14 @@
     if (/(?:वेरिएंट|वैरिएंट|उप[- ]?वंश|कोविड\s*का\s*(?:नया\s*)?(?:वेरिएंट|वैरिएंट)|कोरोना\s*वेरिएंट)/.test(qLow) ||
         /(?:पेरिजोब|पिरोला|ओमिक्रॉन|pj\.2\.1|jn\.1|ba\.2\.86|xbb\.1\.5|kp\.2)/.test(aCore)) {
       return "covid_variants";
+    }
+    // Security Forces / Paramilitary Agencies (STRICTLY BEFORE people so CISF/BSF/CRPF NEVER get Kiran Bedi/Malala!)
+    if (/^(?:cisf|crpf|bsf|itbp|ssb|nsg|rpf|ndrf|icg|nia|cbi|ib|raw|केंद्रीय\s*औद्योगिक\s*सुरक्षा\s*बल|सीमा\s*सुरक्षा\s*बल)$/i.test(aCore.trim())) {
+      return "security_forces";
+    }
+    // Foreign Election Winners / Presidents (STRICTLY BEFORE countries so "सर्बिया में राष्ट्रपति पद का चुनाव किसने जीता?" NEVER gets Saudi Arabia/Australia!)
+    if (/(?:राष्ट्रपति\s*(?:पद\s*)?(?:का\s*)?चुनाव\s*किसने\s*जीता|राष्ट्रपति\s*चुनाव\s*किसने\s*जीता|किसने\s*राष्ट्रपति\s*पद\s*की\s*शपथ\s*ली)/.test(qLow)) {
+      return "foreign_leaders";
     }
     // Sports Bodies / Federations (STRICTLY BEFORE organizations so "किस खेल संस्थान" NEVER gets UNDP/WHO/WEF!)
     if (/(?:किस\s*खेल\s*(?:संस्थान|संघ|महासंघ)|खेल\s*संस्थान\s*का\s*अध्यक्ष|बैडमिंटन\s*संघ|हॉकी\s*इंडिया|एथलेटिक्स\s*महासंघ|फुटबॉल\s*महासंघ|ओलंपिक\s*संघ)/.test(qLow) ||
