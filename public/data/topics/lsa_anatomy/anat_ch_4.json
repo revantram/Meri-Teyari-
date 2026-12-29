@@ -307,15 +307,15 @@
     },
     {
       "id": "LSA_ANAT_CH4_41",
-      "question": "‘Elbow Joint (कोहनी का जोड़)’ के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:\n1. Joint का प्रकार: Hinge / ginglymus Joint.\n2. Bone Involved (शामिल हड्डियाँ): Tibio tarsal, Inter tarsal और Tarso metatarsal।\n3. Movement (गति): Flexion & Extension.\n4. Bone Involved (शामिल हड्डियाँ): Distal end of Humerus and proximal end of Radius & ulna.\nउपर्युक्त में से कौन-से कथन ‘Elbow Joint (कोहनी का जोड़)’ पर सही लागू होते हैं?",
+      "question": "‘Elbow Joint (कोहनी का जोड़)’ के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:\n1. Joint का प्रकार: Hinge / ginglymus Joint.\n2. Movement (गति): Flexion & Extension.\n3. Bone Involved (शामिल हड्डियाँ): Distal end of Humerus and proximal end of Radius & ulna.\nउपर्युक्त में से कौन-से कथन ‘Elbow Joint (कोहनी का जोड़)’ पर सही लागू होते हैं?",
       "options": [
         "केवल 1 और 3 सही हैं",
+        "सभी कथन (1, 2 और 3) सही हैं",
         "केवल 1 और 2 सही हैं",
-        "केवल 1, 3 और 4 सही हैं",
         "केवल 2 और 3 सही हैं"
       ],
-      "correct_index": 2,
-      "note": "नोट: केवल 1, 3 और 4 सही हैं (कथन 2 असंगत है)।\nकथन 2 गलत क्यों है?: कथन 2 में वर्णित बात — “Bone Involved (शामिल हड्डियाँ) — Tibio tarsal, Inter tarsal और Tarso metatarsal” — वास्तव में ‘Hock Joint (पिछले पैर के जोड़ (Joints of Hind Leg))’ की विशेषता/उदाहरण है, न कि ‘Elbow Joint (कोहनी का जोड़)’ की।\nसही तथ्य: कथन 1 — Joint का प्रकार — Hinge / ginglymus Joint | कथन 3 — Movement (गति) — Flexion & Extension | कथन 4 — Bone Involved (शामिल हड्डियाँ) — Distal end of Humerus and proximal end of Radius & ulna"
+      "correct_index": 1,
+      "note": "नोट: सभी कथन (1, 2 और 3) सही हैं।\nसही तथ्य: कथन 1 — Joint का प्रकार — Hinge / ginglymus Joint | कथन 2 — Movement (गति) — Flexion & Extension | कथन 3 — Bone Involved (शामिल हड्डियाँ) — Distal end of Humerus and proximal end of Radius & ulna"
     },
     {
       "id": "LSA_ANAT_CH4_56",
