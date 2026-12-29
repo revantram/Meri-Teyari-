@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.11';
+  const APP_VERSION = '7.4.12';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -3334,7 +3334,10 @@ function init() {
     const scopeKey = `${AppState.activeContext?.type || 'ca'}:${AppState.activeContext?.chapterId || AppState.activeContext?.dateKey || AppState.activeCaDateKey || 'session'}:${qId}`;
     if (celebratedCorrectKeys.has(scopeKey)) return;
     celebratedCorrectKeys.add(scopeKey);
-    triggerCorrectAnswerConfetti();
+    // Avoid heavy full-screen confetti canvas GPU/RAM spikes inside Android WebView APK
+    if (!(window.AndroidNative || window.location.protocol === 'file:')) {
+      triggerCorrectAnswerConfetti();
+    }
     playCorrectAnswerSound();
   }
 
@@ -10740,7 +10743,7 @@ async function downloadAllSelectedBundles() {
           scheduleCloudSync(400);
         } else {
           MT_ProgressStore.saveSnapshot();
-          scheduleCloudSync(1200);
+          scheduleCloudSync(8000);
         }
       });
 
