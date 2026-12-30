@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.14';
+  const APP_VERSION = '7.4.15';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -12077,8 +12077,17 @@ async function downloadAllSelectedBundles() {
     html += `<div id="ca-date-items-wrapper">`;
 
     if (isOneLiner) {
-      // One-liner / Daily News view: question on top, answer + vivaran ONLY inside note box (no duplicate)
+      // One-liner / Daily News view: single unified card per news item with distinct cycling accent colors
+      const palette = [
+        { bg: 'rgba(37, 99, 235, 0.06)', border: 'rgba(37, 99, 235, 0.28)', left: '#2563eb', badgeBg: '#dbeafe', badgeText: '#1e40af', div: 'rgba(37, 99, 235, 0.16)' },
+        { bg: 'rgba(16, 185, 129, 0.06)', border: 'rgba(16, 185, 129, 0.28)', left: '#059669', badgeBg: '#d1fae5', badgeText: '#065f46', div: 'rgba(16, 185, 129, 0.16)' },
+        { bg: 'rgba(124, 58, 237, 0.06)', border: 'rgba(124, 58, 237, 0.28)', left: '#7c3aed', badgeBg: '#ede9fe', badgeText: '#5b21b6', div: 'rgba(124, 58, 237, 0.16)' },
+        { bg: 'rgba(217, 119, 6, 0.06)', border: 'rgba(217, 119, 6, 0.28)', left: '#d97706', badgeBg: '#fef3c7', badgeText: '#92400e', div: 'rgba(217, 119, 6, 0.16)' },
+        { bg: 'rgba(225, 29, 72, 0.05)', border: 'rgba(225, 29, 72, 0.26)', left: '#e11d48', badgeBg: '#ffe4e6', badgeText: '#9f1239', div: 'rgba(225, 29, 72, 0.15)' },
+        { bg: 'rgba(8, 145, 178, 0.06)', border: 'rgba(8, 145, 178, 0.28)', left: '#0891b2', badgeBg: '#cffafe', badgeText: '#155e75', div: 'rgba(8, 145, 178, 0.16)' }
+      ];
       questions.forEach((q, idx) => {
+        const c = palette[idx % palette.length];
         const noteText = getQuestionFullNote(q);
         const safeCorrectIdx = getSafeCorrectIndex(q);
         const ansText = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
@@ -12086,11 +12095,11 @@ async function downloadAllSelectedBundles() {
           : '';
         const boxText = noteText || ansText;
         html += `
-          <div class="oneliner-card">
-            <span class="oneliner-badge">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
-            <div class="oneliner-text">${formatMarkdown(String(q.question || ''))}</div>
+          <div class="oneliner-card" style="background: ${c.bg}; border: 1px solid ${c.border}; border-left: 4px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
+            <span class="oneliner-badge" style="display: inline-block; background: ${c.badgeBg}; color: ${c.badgeText}; font-weight: 800; font-size: 11.5px; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
+            <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${boxText ? '8px' : '0'};">${formatMarkdown(String(q.question || ''))}</div>
             ${boxText ? `
-              <div class="note-box note-box-compact">
+              <div style="border-top: 1px dashed ${c.div}; padding-top: 8px; font-size: 13.2px; color: var(--text-main); line-height: 1.55;">
                 ${formatNoteBoxInnerHtml(boxText)}
               </div>
             ` : ''}
