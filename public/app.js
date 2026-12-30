@@ -12077,16 +12077,21 @@ async function downloadAllSelectedBundles() {
     html += `<div id="ca-date-items-wrapper">`;
 
     if (isOneLiner) {
-      // One-liner / Daily News view
+      // One-liner / Daily News view: question on top, answer + vivaran ONLY inside note box (no duplicate)
       questions.forEach((q, idx) => {
         const noteText = getQuestionFullNote(q);
+        const safeCorrectIdx = getSafeCorrectIndex(q);
+        const ansText = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
+          ? String(q.options[safeCorrectIdx]).trim()
+          : '';
+        const boxText = noteText || ansText;
         html += `
           <div class="oneliner-card">
             <span class="oneliner-badge">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
-            <div class="oneliner-text">${formatMarkdown(getQuestionOneLinerText(q))}</div>
-            ${noteText ? `
+            <div class="oneliner-text">${formatMarkdown(String(q.question || ''))}</div>
+            ${boxText ? `
               <div class="note-box note-box-compact">
-                ${formatNoteBoxInnerHtml(noteText)}
+                ${formatNoteBoxInnerHtml(boxText)}
               </div>
             ` : ''}
           </div>
