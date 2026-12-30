@@ -55,8 +55,14 @@ jobs:
           sed -i 's|src="/special_info_seed.js|src="./special_info_seed.js|g' dist/index.html
           sed -i 's|src="/notes_module.js|src="./notes_module.js|g' dist/index.html
           sed -i 's|src="/app.js|src="./app.js|g' dist/index.html
-          # Strip any unused chat screenshots so they never bloat the APK
-          rm -f dist/assets/aistudio/Screenshot_*
+          # Strip all unused uploaded photos/screenshots so they never bloat the APK
+          if [ -d dist/assets/aistudio ]; then
+            find dist/assets/aistudio -type f \
+              ! -name 'IMG_Image_Preview_20261201_224807_f913be1a.jpg' \
+              ! -name 'IMG_Image_Preview_20261201_224804_cd6f7aeb.jpg' \
+              ! -name 'duolingo-wrong-sound-effect_2d711c81.mp3' \
+              -delete
+          fi
           test -f dist/notes_module.js
           test -f dist/notes/index.json
           test -f dist/data/manifest.json

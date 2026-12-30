@@ -36,6 +36,14 @@ jobs:
           VITE_GITHUB_REPO: ${{ github.repository }}
         run: |
           npm run build
+          # Strip unused uploaded photos/screenshots from deployed web bundle
+          if [ -d dist/assets/aistudio ]; then
+            find dist/assets/aistudio -type f \
+              ! -name 'IMG_Image_Preview_20261201_224807_f913be1a.jpg' \
+              ! -name 'IMG_Image_Preview_20261201_224804_cd6f7aeb.jpg' \
+              ! -name 'duolingo-wrong-sound-effect_2d711c81.mp3' \
+              -delete
+          fi
           # Prevent GitHub Pages Jekyll from ignoring files/assets
           touch dist/.nojekyll
           # Provide clean SPA fallback for direct URL loads
