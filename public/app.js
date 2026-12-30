@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.22';
+  const APP_VERSION = '7.4.23';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14434,7 +14434,7 @@ ${cardsHtml}  </div>
   body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; font-size: 10pt; line-height: 1.40; color: #0f172a; background: #fff; }
   .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 3px; margin-bottom: 5px; }
   .pdf-header h1 { margin: 0; font-size: 11pt; font-weight: 800; color: #0f172a; line-height: 1.30; }
-  .notes-grid { column-count: 2; column-gap: 3.5mm; column-fill: auto; }
+  .notes-grid { column-count: 2; column-gap: 1.5mm; column-fill: auto; }
 </style>
 </head>
 <body>
