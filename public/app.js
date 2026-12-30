@@ -12035,24 +12035,9 @@ async function downloadAllSelectedBundles() {
     const wrongCount = attemptedCount - correctCount;
 
     let html = `
-      <!-- Sticky Live Test Tracker Bar for Date-wise practice -->
-      <div class="exam-timer-bar live-test-strip date-live-test-strip" id="date-live-test-strip" style="display: flex;">
-        <div class="strip-left">
-          <div class="strip-timer" id="date-test-strip-timer" title="समय">
-            <span class="timer-pulse-dot">⏱️</span>
-            <span id="date-exam-timer-text" class="timer-digits">00:00</span>
-          </div>
-        </div>
-
+      <!-- Clean Date Strip: count + PDF download only (timer/correct/wrong removed for notes view) -->
+      <div class="exam-timer-bar live-test-strip date-live-test-strip" id="date-live-test-strip" style="display: flex; justify-content: space-between; align-items: center;">
         <div class="strip-metrics">
-          <div class="metric-pill pill-correct" id="date-metric-correct-box" title="सही उत्तर">
-            <span class="pill-dot">✓</span>
-            <span id="date-strip-correct-count" class="metric-val">${correctCount} सही</span>
-          </div>
-          <div class="metric-pill pill-wrong" id="date-metric-wrong-box" title="गलत उत्तर">
-            <span class="pill-dot">✕</span>
-            <span id="date-strip-wrong-count" class="metric-val">${wrongCount} गलत</span>
-          </div>
           <div class="metric-pill pill-progress" id="date-metric-progress-box" title="कुल हल किए प्रश्न">
             <span id="date-strip-attempted-count" class="metric-val">${attemptedCount}/${questions.length}</span>
           </div>
