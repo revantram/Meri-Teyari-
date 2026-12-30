@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.15';
+  const APP_VERSION = '7.4.16';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -12066,12 +12066,6 @@ async function downloadAllSelectedBundles() {
       </div>
 
       <div class="glass-card ca-date-quiz-card">
-        <!-- Colorful Header for News & Revision Points -->
-        <div class="view-mode-toggles ca-date-toggles" style="justify-content: center; margin-bottom: 14px;">
-          <span class="segment-btn active" style="cursor: default; pointer-events: none; background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%); color: #ffffff; font-weight: 800; padding: 8px 18px; border-radius: 999px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); letter-spacing: 0.2px;">
-            📖 समाचार व रिवीज़न बिंदु
-          </span>
-        </div>
     `;
 
     html += `<div id="ca-date-items-wrapper">`;
@@ -12112,8 +12106,7 @@ async function downloadAllSelectedBundles() {
         const hasDetails = Boolean(answerLine || vivaranLine);
         html += `
           <div class="oneliner-card" style="background: ${c.bg}; border: 1px solid ${c.border}; border-left: 4px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
-            <span class="oneliner-badge" style="display: inline-block; background: ${c.badgeBg}; color: ${c.badgeText}; font-weight: 800; font-size: 11.5px; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
-            <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${hasDetails ? '10px' : '0'};">${formatMarkdown(String(q.question || ''))}</div>
+            <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${hasDetails ? '10px' : '0'};">${idx + 1}. ${formatMarkdown(String(q.question || ''))}</div>
             ${hasDetails ? `
               <div style="border-top: 1px dashed ${c.div}; padding-top: 9px; padding-left: 8px; display: flex; flex-direction: column; gap: 7px;">
                 ${answerLine ? `
