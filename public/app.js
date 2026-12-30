@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.18';
+  const APP_VERSION = '7.4.19';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14379,7 +14379,7 @@ ${cardsHtml}  </div>
       }
 
       return `
-        <div class="note-card" style="background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:7px; padding:7px 10px; margin-bottom:6px; page-break-inside:avoid; break-inside:avoid;">
+        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:6px 8px; margin-bottom:5px; page-break-inside:avoid; break-inside:avoid; vertical-align:top;">
           <div class="q-text" style="font-size:9.3pt; font-weight:700; color:#0f172a; line-height:1.38; margin-bottom:${(answerLine || vivaranLine) ? '4px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
             <div style="border-top:1px dashed ${c.div}; padding-top:4px; padding-left:6px;">
@@ -14410,15 +14410,18 @@ ${cardsHtml}  </div>
   @page { size: A4 portrait; margin: 9mm 10mm 10mm 10mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; color: #0f172a; background: #fff; }
-  .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 5px; margin-bottom: 8px; }
-  .pdf-header h1 { margin: 0; font-size: 12pt; font-weight: 800; color: #0f172a; }
+  .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 4px; margin-bottom: 6px; }
+  .pdf-header h1 { margin: 0; font-size: 11.5pt; font-weight: 800; color: #0f172a; }
+  .notes-grid { column-count: 2; column-gap: 4mm; column-fill: balance; }
 </style>
 </head>
 <body>
   <div class="pdf-header">
     <h1>${escapeHtml(displayTitle)}</h1>
   </div>
-  ${cardsHtml}
+  <div class="notes-grid">
+    ${cardsHtml}
+  </div>
 </body>
 </html>`;
 
