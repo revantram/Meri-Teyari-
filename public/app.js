@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.19';
+  const APP_VERSION = '7.4.20';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14237,6 +14237,26 @@ ${cardsHtml}  </div>
   }
 
   function printIsolatedCleanHtml(cleanHtml, fileName = '') {
+    // Enforce global PDF typography across ALL PDFs (Android APK, Web View, iOS): 11pt text & 1.50 line spacing
+    if (typeof cleanHtml === 'string' && cleanHtml.length > 0 && !cleanHtml.includes('id="mt-pdf-typography-override"')) {
+      const typoCss = `<style id="mt-pdf-typography-override">
+  body, p, li, div.q-text, div.note-body, div.note-text, div.mt-doc-p, div.mt-doc-li, div.mt-doc-note-box, div.opt, td, th, .note-card, .note-card div {
+    font-size: 11pt !important;
+    line-height: 1.50 !important;
+  }
+  p, .mt-doc-p, .note-body, .note-card {
+    line-height: 1.50 !important;
+  }
+  h1, .header-title, .pdf-header h1 {
+    line-height: 1.35 !important;
+  }
+</style>`;
+      if (/<\/head>/i.test(cleanHtml)) {
+        cleanHtml = cleanHtml.replace(/<\/head>/i, typoCss + '\n</head>');
+      } else {
+        cleanHtml = typoCss + '\n' + cleanHtml;
+      }
+    }
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
 
@@ -14379,19 +14399,19 @@ ${cardsHtml}  </div>
       }
 
       return `
-        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:6px 8px; margin-bottom:5px; page-break-inside:avoid; break-inside:avoid; vertical-align:top;">
-          <div class="q-text" style="font-size:9.3pt; font-weight:700; color:#0f172a; line-height:1.38; margin-bottom:${(answerLine || vivaranLine) ? '4px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
+        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:7px 9px; margin-bottom:7px; page-break-inside:avoid; break-inside:avoid; vertical-align:top;">
+          <div class="q-text" style="font-size:11pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
-            <div style="border-top:1px dashed ${c.div}; padding-top:4px; padding-left:6px;">
+            <div style="border-top:1px dashed ${c.div}; padding-top:5px; padding-left:6px;">
               ${answerLine ? `
-                <div style="display:flex; align-items:flex-start; gap:6px; font-size:8.7pt; line-height:1.38; color:#0f172a; margin-bottom:${vivaranLine ? '3px' : '0'};">
-                  <span style="width:6px; height:6px; border-radius:50%; background:${c.left}; margin-top:4px; flex-shrink:0; display:inline-block;"></span>
+                <div style="display:flex; align-items:flex-start; gap:6px; font-size:11pt; line-height:1.50; color:#0f172a; margin-bottom:${vivaranLine ? '4px' : '0'};">
+                  <span style="width:6px; height:6px; border-radius:50%; background:${c.left}; margin-top:6.5px; flex-shrink:0; display:inline-block;"></span>
                   <div><strong style="color:${c.label};">उत्तर:</strong> ${escapeHtml(answerLine)}</div>
                 </div>
               ` : ''}
               ${vivaranLine ? `
-                <div style="display:flex; align-items:flex-start; gap:6px; font-size:8.3pt; line-height:1.38; color:#334155;">
-                  <span style="width:5.5px; height:5.5px; border-radius:50%; background:#111827; margin-top:4.5px; flex-shrink:0; display:inline-block;"></span>
+                <div style="display:flex; align-items:flex-start; gap:6px; font-size:11pt; line-height:1.50; color:#334155;">
+                  <span style="width:5.5px; height:5.5px; border-radius:50%; background:#111827; margin-top:7px; flex-shrink:0; display:inline-block;"></span>
                   <div><strong style="color:#0f172a;">विवरण:</strong> ${escapeHtml(vivaranLine)}</div>
                 </div>
               ` : ''}
