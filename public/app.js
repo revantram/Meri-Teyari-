@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.25';
+  const APP_VERSION = '7.4.26';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14401,7 +14401,7 @@ ${cardsHtml}  </div>
       }
 
       return `
-        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin-bottom:5.5px; page-break-inside:avoid; break-inside:avoid; break-inside:avoid-column; vertical-align:top;">
+        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin-bottom:5.5px; page-break-inside:avoid; break-inside:avoid; break-inside:avoid-column; vertical-align:top;">
           <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '3.5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
             <div style="border-top:1px dashed ${c.div}; padding-top:3.5px; padding-left:5px;">

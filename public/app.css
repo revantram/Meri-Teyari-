@@ -4499,11 +4499,27 @@ body {
   display: contents;
 }
 
-/* In Focus Mode: sticks right below status bar / safe area top on mobile screen */
+/* In Focus Mode: sit flush against status bar / safe area top so scrolled text never bleeds above */
+body.focus-mode-active::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 2px);
+  background: var(--bg-card, #ffffff);
+  z-index: 799;
+  pointer-events: none;
+}
+
 .focus-mode-active .exam-timer-bar,
 .focus-mode-active .live-test-strip,
 .focus-mode-active .date-live-test-strip {
-  top: calc(6px + env(safe-area-inset-top, 0px)) !important;
+  top: env(safe-area-inset-top, 0px) !important;
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  background: var(--bg-card, #ffffff) !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16) !important;
 }
 
