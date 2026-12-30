@@ -12088,19 +12088,46 @@ async function downloadAllSelectedBundles() {
       ];
       questions.forEach((q, idx) => {
         const c = palette[idx % palette.length];
-        const noteText = getQuestionFullNote(q);
+        const rawNote = String(getQuestionFullNote(q) || '').trim();
         const safeCorrectIdx = getSafeCorrectIndex(q);
-        const ansText = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
+        const fallbackAns = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
           ? String(q.options[safeCorrectIdx]).trim()
           : '';
-        const boxText = noteText || ansText;
+
+        // Split into clean Answer line and Vivaran body (avoid "नोटधोलावीरा" concatenation)
+        let answerLine = fallbackAns;
+        let vivaranLine = '';
+        if (rawNote) {
+          const vMatch = rawNote.match(/^(?:नोट\s*[:\-]?\s*)?([\s\S]*?)\n?\s*विवरण\s*[:\-]?\s*([\s\S]*)$/);
+          if (vMatch) {
+            const firstPart = vMatch[1].replace(/^नोट\s*[:\-]?\s*/, '').trim();
+            if (firstPart) answerLine = firstPart;
+            vivaranLine = vMatch[2].replace(/\s+/g, ' ').trim();
+          } else {
+            const cleaned = rawNote.replace(/^नोट\s*[:\-]?\s*/, '').replace(/\s+/g, ' ').trim();
+            if (cleaned) answerLine = cleaned;
+          }
+        }
+
+        const hasDetails = Boolean(answerLine || vivaranLine);
         html += `
           <div class="oneliner-card" style="background: ${c.bg}; border: 1px solid ${c.border}; border-left: 4px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
             <span class="oneliner-badge" style="display: inline-block; background: ${c.badgeBg}; color: ${c.badgeText}; font-weight: 800; font-size: 11.5px; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;">समाचार व रिवीज़न बिंदु #${idx + 1}</span>
-            <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${boxText ? '8px' : '0'};">${formatMarkdown(String(q.question || ''))}</div>
-            ${boxText ? `
-              <div style="border-top: 1px dashed ${c.div}; padding-top: 8px; font-size: 13.2px; color: var(--text-main); line-height: 1.55;">
-                ${formatNoteBoxInnerHtml(boxText)}
+            <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${hasDetails ? '10px' : '0'};">${formatMarkdown(String(q.question || ''))}</div>
+            ${hasDetails ? `
+              <div style="border-top: 1px dashed ${c.div}; padding-top: 9px; padding-left: 8px; display: flex; flex-direction: column; gap: 7px;">
+                ${answerLine ? `
+                  <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--text-main); line-height: 1.5;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: ${c.left}; margin-top: 7px; flex-shrink: 0; display: inline-block;"></span>
+                    <div><strong style="color: ${c.badgeText};">उत्तर:</strong> ${formatMarkdown(answerLine)}</div>
+                  </div>
+                ` : ''}
+                ${vivaranLine ? `
+                  <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #111827; margin-top: 7px; flex-shrink: 0; display: inline-block;"></span>
+                    <div><strong style="color: var(--text-main);">विवरण:</strong> ${formatMarkdown(vivaranLine)}</div>
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
