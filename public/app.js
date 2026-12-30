@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.17';
+  const APP_VERSION = '7.4.18';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -11434,13 +11434,8 @@ async function downloadAllSelectedBundles() {
           const targetObj = AppState.db[catKey] || {};
           const dayData = targetObj.dates && targetObj.dates[reqDate];
           if (dayData && Array.isArray(dayData.questions) && dayData.questions.length > 0) {
-            AppState.activeContext = {
-              type: 'ca',
-              subCategory: catKey,
-              dateKey: reqDate,
-              title: `📅 ${dayData.display_date} • ${targetObj.title || 'करंट अफेयर'}`,
-              questions: dayData.questions
-            };
+            generateCaNotesPdfDownload(dayData, targetObj.title || 'करंट अफेयर');
+            break;
           }
         }
         generateDirectPdfDownload();
@@ -14343,6 +14338,92 @@ ${cardsHtml}  </div>
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
     }, 400);
+  }
+
+  function generateCaNotesPdfDownload(dayData, catTitle) {
+    if (!dayData || !Array.isArray(dayData.questions) || dayData.questions.length === 0) {
+      showToast('डाउनलोड के लिए कोई नोट्स उपलब्ध नहीं हैं।');
+      return;
+    }
+    const qs = dayData.questions;
+    const displayTitle = `${dayData.display_date || dayData.date || ''} • ${catTitle || 'करंट अफेयर'}`;
+    const palette = [
+      { bg: '#eff6ff', border: '#bfdbfe', left: '#2563eb', label: '#1e40af', div: '#bfdbfe' },
+      { bg: '#ecfdf5', border: '#a7f3d0', left: '#059669', label: '#065f46', div: '#a7f3d0' },
+      { bg: '#f5f3ff', border: '#ddd6fe', left: '#7c3aed', label: '#5b21b6', div: '#ddd6fe' },
+      { bg: '#fffbeb', border: '#fde68a', left: '#d97706', label: '#92400e', div: '#fde68a' },
+      { bg: '#fff1f2', border: '#fecdd3', left: '#e11d48', label: '#9f1239', div: '#fecdd3' },
+      { bg: '#ecfeff', border: '#a5f3fc', left: '#0891b2', label: '#155e75', div: '#a5f3fc' }
+    ];
+
+    const cardsHtml = qs.map((q, idx) => {
+      const c = palette[idx % palette.length];
+      const rawNote = String(getQuestionFullNote(q) || '').trim();
+      const safeCorrectIdx = getSafeCorrectIndex(q);
+      const fallbackAns = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
+        ? String(q.options[safeCorrectIdx]).trim()
+        : '';
+
+      let answerLine = fallbackAns;
+      let vivaranLine = '';
+      if (rawNote) {
+        const vMatch = rawNote.match(/^(?:नोट\s*[:\-]?\s*)?([\s\S]*?)\n?\s*विवरण\s*[:\-]?\s*([\s\S]*)$/);
+        if (vMatch) {
+          const firstPart = vMatch[1].replace(/^नोट\s*[:\-]?\s*/, '').trim();
+          if (firstPart) answerLine = firstPart;
+          vivaranLine = vMatch[2].replace(/\s+/g, ' ').trim();
+        } else {
+          const cleaned = rawNote.replace(/^नोट\s*[:\-]?\s*/, '').replace(/\s+/g, ' ').trim();
+          if (cleaned) answerLine = cleaned;
+        }
+      }
+
+      return `
+        <div class="note-card" style="background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:7px; padding:7px 10px; margin-bottom:6px; page-break-inside:avoid; break-inside:avoid;">
+          <div class="q-text" style="font-size:9.3pt; font-weight:700; color:#0f172a; line-height:1.38; margin-bottom:${(answerLine || vivaranLine) ? '4px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
+          ${(answerLine || vivaranLine) ? `
+            <div style="border-top:1px dashed ${c.div}; padding-top:4px; padding-left:6px;">
+              ${answerLine ? `
+                <div style="display:flex; align-items:flex-start; gap:6px; font-size:8.7pt; line-height:1.38; color:#0f172a; margin-bottom:${vivaranLine ? '3px' : '0'};">
+                  <span style="width:6px; height:6px; border-radius:50%; background:${c.left}; margin-top:4px; flex-shrink:0; display:inline-block;"></span>
+                  <div><strong style="color:${c.label};">उत्तर:</strong> ${escapeHtml(answerLine)}</div>
+                </div>
+              ` : ''}
+              ${vivaranLine ? `
+                <div style="display:flex; align-items:flex-start; gap:6px; font-size:8.3pt; line-height:1.38; color:#334155;">
+                  <span style="width:5.5px; height:5.5px; border-radius:50%; background:#111827; margin-top:4.5px; flex-shrink:0; display:inline-block;"></span>
+                  <div><strong style="color:#0f172a;">विवरण:</strong> ${escapeHtml(vivaranLine)}</div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const cleanHtml = `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(displayTitle)}</title>
+<style>
+  @page { size: A4 portrait; margin: 9mm 10mm 10mm 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; color: #0f172a; background: #fff; }
+  .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 5px; margin-bottom: 8px; }
+  .pdf-header h1 { margin: 0; font-size: 12pt; font-weight: 800; color: #0f172a; }
+</style>
+</head>
+<body>
+  <div class="pdf-header">
+    <h1>${escapeHtml(displayTitle)}</h1>
+  </div>
+  ${cardsHtml}
+</body>
+</html>`;
+
+    const safeFileName = `MeriTaiyari_Notes_${String(dayData.display_date || dayData.date || 'CA').replace(/[^a-zA-Z0-9\u0900-\u097F_-]+/g, '_')}.pdf`;
+    printIsolatedCleanHtml(cleanHtml, safeFileName);
   }
 
   function generateDirectPdfDownload() {
