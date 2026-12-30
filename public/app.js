@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.20';
+  const APP_VERSION = '7.4.21';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14330,7 +14330,9 @@ ${cardsHtml}  </div>
       if (pdfEngine && typeof pdfEngine.downloadPdfDirectlyOnWeb === 'function') {
         try {
           const result = pdfEngine.downloadPdfDirectlyOnWeb(cleanHtml, fileName || 'MeriTaiyari.pdf');
-          showToast(`✅ ${result.pageCount} पृष्ठ की PDF डाउनलोड हो गई (${result.fileName})`);
+          if (result && result.pageCount) {
+            showToast(`✅ ${result.pageCount} पृष्ठ की PDF डाउनलोड हो गई (${result.fileName})`);
+          }
           return;
         } catch (webPdfErr) {
           console.warn('[Web Direct PDF] Engine error, falling back to print:', webPdfErr);
@@ -14446,7 +14448,13 @@ ${cardsHtml}  </div>
 </html>`;
 
     const safeFileName = `MeriTaiyari_Notes_${String(dayData.display_date || dayData.date || 'CA').replace(/[^a-zA-Z0-9\u0900-\u097F_-]+/g, '_')}.pdf`;
-    printIsolatedCleanHtml(cleanHtml, safeFileName);
+    if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
+      window.AndroidNative.saveHtmlAsPdf(cleanHtml, safeFileName, displayTitle);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
+      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, safeFileName, displayTitle);
+    } else {
+      printIsolatedCleanHtml(cleanHtml, safeFileName);
+    }
   }
 
   function generateDirectPdfDownload() {
