@@ -12068,7 +12068,7 @@ async function downloadAllSelectedBundles() {
     const priorSolvedCount = (AppState.activeContext && AppState.activeContext.dateKey === dayData.date)
       ? Number(AppState.activeContext.priorSolvedCount || 0)
       : 0;
-    const isOneLiner = (AppState.quizView === 'oneliner');
+    const isOneLiner = true;
     const isExam = false;
     const attemptedCount = questions.filter(q => AppState.practiceAnswers[q.id] !== undefined && AppState.practiceAnswers[q.id] !== null).length;
     const correctCount = questions.filter(q => AppState.practiceAnswers[q.id] !== undefined && AppState.practiceAnswers[q.id] !== null && Number(AppState.practiceAnswers[q.id]) === getSafeCorrectIndex(q)).length;
@@ -12106,20 +12106,11 @@ async function downloadAllSelectedBundles() {
       </div>
 
       <div class="glass-card ca-date-quiz-card">
-        <!-- View & Mode Toggles -->
-        <div class="view-mode-toggles ca-date-toggles">
-          <div class="segmented-control">
-            <button class="segment-btn ${!isOneLiner ? 'active' : ''}" data-action="switch-date-view" data-view="mcq">
-              📝 MCQ अभ्यास
-            </button>
-            <button class="segment-btn ${isOneLiner ? 'active' : ''}" data-action="switch-date-view" data-view="oneliner">
-              📖 समाचार व नोट्स
-            </button>
-          </div>
-
-          <button class="segment-btn mode-pill-btn active" data-action="switch-date-mode" data-mode="practice">
-            ⚡ प्रैक्टिस मोड
-          </button>
+        <!-- One-Liner Notes Header (no MCQ/Practice mode toggle below calendar) -->
+        <div class="view-mode-toggles ca-date-toggles" style="justify-content: center;">
+          <span class="segment-btn active" style="cursor: default; pointer-events: none;">
+            📖 समाचार व वन-लाइनर नोट्स
+          </span>
         </div>
     `;
 
