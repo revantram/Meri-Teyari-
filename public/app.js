@@ -12015,47 +12015,7 @@ async function downloadAllSelectedBundles() {
 
     startElapsedPracticeTimer();
     renderBelowCalendarQuiz(container, dayData);
-    renderBelowCalendarOneLinerSummary(container, dayData);
     updateTestStripScore();
-  }
-
-  function renderBelowCalendarOneLinerSummary(container, dayData) {
-    if (!container || !dayData || !Array.isArray(dayData.questions) || dayData.questions.length === 0) return;
-    const qs = dayData.questions;
-    const existing = container.querySelector('#ca-date-oneliner-summary');
-    if (existing) existing.remove();
-
-    const itemsHtml = qs.map((q, idx) => {
-      const safeCorrectIdx = getSafeCorrectIndex(q);
-      const ansText = (Array.isArray(q.options) && q.options[safeCorrectIdx]) ? String(q.options[safeCorrectIdx]).trim() : '';
-      const rawNote = (typeof getQuestionFullNote === 'function')
-        ? getQuestionFullNote(q)
-        : String(q.note || q.explanation || '').trim();
-      const cleanNote = rawNote.replace(/\s+/g, ' ').trim();
-      return `
-        <div style="padding: 10px 12px; border-bottom: 1px solid var(--glass-border-subtle, rgba(148,163,184,0.22));">
-          <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.45;">
-            ${idx + 1}. ${escapeHtml(String(q.question || ''))}
-          </div>
-          ${ansText ? `<div style="font-size: 13px; font-weight: 800; color: #16a34a; margin-top: 4px;">✅ ${escapeHtml(ansText)}</div>` : ''}
-          ${cleanNote ? `<div style="font-size: 12.2px; color: var(--text-secondary); margin-top: 3px; line-height: 1.45;">📌 ${escapeHtml(cleanNote)}</div>` : ''}
-        </div>
-      `;
-    }).join('');
-
-    const card = document.createElement('div');
-    card.id = 'ca-date-oneliner-summary';
-    card.className = 'glass-card';
-    card.style.cssText = 'margin-top: 14px; padding: 0; overflow: hidden; border-radius: 16px;';
-    card.innerHTML = `
-      <div class="glass-card-header" style="padding: 12px 14px; margin-bottom: 0; border-bottom: 1px solid var(--glass-border-subtle, rgba(148,163,184,0.22)); background: rgba(37,99,235,0.06);">
-        <h3 class="card-title" style="font-size: 14.5px; color: #1e40af;">
-          <span>📝</span> ${escapeHtml(dayData.display_date || dayData.date || '')} • वन-लाइनर सार (${qs.length})
-        </h3>
-      </div>
-      <div>${itemsHtml}</div>
-    `;
-    container.appendChild(card);
   }
 
   function renderBelowCalendarQuiz(container, dayData) {
@@ -12106,10 +12066,10 @@ async function downloadAllSelectedBundles() {
       </div>
 
       <div class="glass-card ca-date-quiz-card">
-        <!-- One-Liner Notes Header (no MCQ/Practice mode toggle below calendar) -->
-        <div class="view-mode-toggles ca-date-toggles" style="justify-content: center;">
-          <span class="segment-btn active" style="cursor: default; pointer-events: none;">
-            📖 समाचार व वन-लाइनर नोट्स
+        <!-- Colorful Header for News & Revision Points -->
+        <div class="view-mode-toggles ca-date-toggles" style="justify-content: center; margin-bottom: 14px;">
+          <span class="segment-btn active" style="cursor: default; pointer-events: none; background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%); color: #ffffff; font-weight: 800; padding: 8px 18px; border-radius: 999px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); letter-spacing: 0.2px;">
+            📖 समाचार व रिवीज़न बिंदु
           </span>
         </div>
     `;
