@@ -48,7 +48,7 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.21';
+  const APP_VERSION = '7.4.22';
   const APP_BUILD_CODE = 71700;
 
   // Reopen-only smart question ordering state:
@@ -14237,18 +14237,18 @@ ${cardsHtml}  </div>
   }
 
   function printIsolatedCleanHtml(cleanHtml, fileName = '') {
-    // Enforce global PDF typography across ALL PDFs (Android APK, Web View, iOS): 11pt text & 1.50 line spacing
+    // Enforce global PDF typography across ALL PDFs (Android APK, Web View, iOS): 10pt text & 1.40 line spacing
     if (typeof cleanHtml === 'string' && cleanHtml.length > 0 && !cleanHtml.includes('id="mt-pdf-typography-override"')) {
       const typoCss = `<style id="mt-pdf-typography-override">
   body, p, li, div.q-text, div.note-body, div.note-text, div.mt-doc-p, div.mt-doc-li, div.mt-doc-note-box, div.opt, td, th, .note-card, .note-card div {
-    font-size: 11pt !important;
-    line-height: 1.50 !important;
+    font-size: 10pt !important;
+    line-height: 1.40 !important;
   }
   p, .mt-doc-p, .note-body, .note-card {
-    line-height: 1.50 !important;
+    line-height: 1.40 !important;
   }
   h1, .header-title, .pdf-header h1 {
-    line-height: 1.35 !important;
+    line-height: 1.30 !important;
   }
 </style>`;
       if (/<\/head>/i.test(cleanHtml)) {
@@ -14401,19 +14401,19 @@ ${cardsHtml}  </div>
       }
 
       return `
-        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:7px 9px; margin-bottom:7px; page-break-inside:avoid; break-inside:avoid; vertical-align:top;">
-          <div class="q-text" style="font-size:11pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
+        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1px solid ${c.border}; border-left:3.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin-bottom:5.5px; page-break-inside:avoid; break-inside:avoid; break-inside:avoid-column; vertical-align:top;">
+          <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.40; margin-bottom:${(answerLine || vivaranLine) ? '3.5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
-            <div style="border-top:1px dashed ${c.div}; padding-top:5px; padding-left:6px;">
+            <div style="border-top:1px dashed ${c.div}; padding-top:3.5px; padding-left:5px;">
               ${answerLine ? `
-                <div style="display:flex; align-items:flex-start; gap:6px; font-size:11pt; line-height:1.50; color:#0f172a; margin-bottom:${vivaranLine ? '4px' : '0'};">
-                  <span style="width:6px; height:6px; border-radius:50%; background:${c.left}; margin-top:6.5px; flex-shrink:0; display:inline-block;"></span>
+                <div style="display:flex; align-items:flex-start; gap:5px; font-size:10pt; line-height:1.40; color:#0f172a; margin-bottom:${vivaranLine ? '2.5px' : '0'};">
+                  <span style="width:5.5px; height:5.5px; border-radius:50%; background:${c.left}; margin-top:5.5px; flex-shrink:0; display:inline-block;"></span>
                   <div><strong style="color:${c.label};">उत्तर:</strong> ${escapeHtml(answerLine)}</div>
                 </div>
               ` : ''}
               ${vivaranLine ? `
-                <div style="display:flex; align-items:flex-start; gap:6px; font-size:11pt; line-height:1.50; color:#334155;">
-                  <span style="width:5.5px; height:5.5px; border-radius:50%; background:#111827; margin-top:7px; flex-shrink:0; display:inline-block;"></span>
+                <div style="display:flex; align-items:flex-start; gap:5px; font-size:10pt; line-height:1.40; color:#334155;">
+                  <span style="width:5px; height:5px; border-radius:50%; background:#111827; margin-top:6px; flex-shrink:0; display:inline-block;"></span>
                   <div><strong style="color:#0f172a;">विवरण:</strong> ${escapeHtml(vivaranLine)}</div>
                 </div>
               ` : ''}
@@ -14429,12 +14429,12 @@ ${cardsHtml}  </div>
 <meta charset="UTF-8">
 <title>${escapeHtml(displayTitle)}</title>
 <style>
-  @page { size: A4 portrait; margin: 9mm 10mm 10mm 10mm; }
+  @page { size: A4 portrait; margin: 7mm 8mm 7mm 8mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; color: #0f172a; background: #fff; }
-  .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 4px; margin-bottom: 6px; }
-  .pdf-header h1 { margin: 0; font-size: 11.5pt; font-weight: 800; color: #0f172a; }
-  .notes-grid { column-count: 2; column-gap: 4mm; column-fill: balance; }
+  body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; font-size: 10pt; line-height: 1.40; color: #0f172a; background: #fff; }
+  .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 3px; margin-bottom: 5px; }
+  .pdf-header h1 { margin: 0; font-size: 11pt; font-weight: 800; color: #0f172a; line-height: 1.30; }
+  .notes-grid { column-count: 2; column-gap: 3.5mm; column-fill: auto; }
 </style>
 </head>
 <body>
