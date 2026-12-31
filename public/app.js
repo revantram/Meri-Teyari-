@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.32';
-  const APP_BUILD_CODE = 74320;
+  const APP_VERSION = '7.4.33';
+  const APP_BUILD_CODE = 74330;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14457,19 +14457,19 @@ ${cardsHtml}  </div>
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
-          const hdrHeight = hdrEl ? Math.ceil(hdrEl.getBoundingClientRect().height) + 8 : 34;
+          const hdrHeight = hdrEl ? Math.ceil(hdrEl.getBoundingClientRect().height) + 12 : 42;
           const cardEls = host.querySelectorAll('.mt-m-card');
           const heights = cardItems.map((_, i) => {
             const el = cardEls[i];
             return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
           });
 
-          // Conservative A4 printable height budget for iOS Safari so cards never spill onto an almost-empty overflow page
-          const PAGE_H_BASE = 790;
+          // Safe A4 printable height budget for iOS Safari: extra clearance on page 1 prevents a blank Page 2
+          const PAGE_H_BASE = 805;
           const CARD_GAP = 0;
           const pages = [];
           let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
-          let curBudget = Math.max(600, PAGE_H_BASE - hdrHeight);
+          let curBudget = Math.max(580, PAGE_H_BASE - hdrHeight - 28);
 
           for (let i = 0; i < cardItems.length; i++) {
             const ch = heights[i];
@@ -14499,8 +14499,7 @@ ${cardsHtml}  </div>
           }
 
           pagesHtml = pages.map((p, pIdx) => {
-            const isLast = pIdx === pages.length - 1;
-            return `<div class="notes-page${isLast ? ' notes-page-last' : ''}">
+            return `<div class="notes-page${pIdx > 0 ? ' notes-page-break' : ''}">
               ${pIdx === 0 ? headerBlockHtml : ''}
               <table class="notes-table" cellspacing="0" cellpadding="0">
                 <tbody>
@@ -14552,8 +14551,8 @@ ${cardsHtml}  </div>
   .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 3px; margin-bottom: 5px; }
   .pdf-header h1 { margin: 0; font-size: 11pt; font-weight: 800; color: #0f172a; line-height: 1.30; }
   .notes-grid { -webkit-column-count: 2; column-count: 2; -webkit-column-gap: 2.5mm; column-gap: 2.5mm; column-fill: auto; }
-  .notes-page { page-break-after: always; break-after: page; }
-  .notes-page-last { page-break-after: auto; break-after: auto; }
+  .notes-page { break-inside: avoid; page-break-inside: avoid; }
+  .notes-page-break { page-break-before: always; break-before: page; }
   .notes-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .notes-row { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
   .notes-cell { width: 50%; vertical-align: top; }
