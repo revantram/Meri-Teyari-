@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.26';
-  const APP_BUILD_CODE = 71700;
+  const APP_VERSION = '7.4.27';
+  const APP_BUILD_CODE = 74270;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -11171,8 +11171,13 @@ async function downloadAllSelectedBundles() {
         break;
       }
       case 'trigger-install-apk': {
+        const apkPath = '/sdcard/Download/MeriTaiyari_MCQ_Prep.apk';
         if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
-          window.AndroidNative.installDownloadedApk('/sdcard/Download/MeriTaiyari_MCQ_Prep.apk');
+          window.AndroidNative.installDownloadedApk(apkPath);
+          closeModal('modal-app-update');
+        } else if (window.AndroidInterface && typeof window.AndroidInterface.installDownloadedApk === 'function') {
+          window.AndroidInterface.installDownloadedApk(apkPath);
+          closeModal('modal-app-update');
         } else {
           showToast('कृपया अपने मोबाइल के Download फ़ोल्डर से APK इंस्टॉल करें।');
         }
@@ -11568,19 +11573,6 @@ async function downloadAllSelectedBundles() {
         openSubjectChapterWorkspace(subjId, chId);
         break;
       }
-      case 'trigger-install-apk': {
-        const apkPath = '/sdcard/Download/MeriTaiyari_MCQ_Prep.apk';
-        if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
-          window.AndroidNative.installDownloadedApk(apkPath);
-          closeModal('modal-app-update');
-        } else if (window.AndroidInterface && typeof window.AndroidInterface.installDownloadedApk === 'function') {
-          window.AndroidInterface.installDownloadedApk(apkPath);
-          closeModal('modal-app-update');
-        } else {
-          showToast('फ़ाइल Download फ़ोल्डर में सहेजी गई है।');
-        }
-        break;
-      }
       case 'prompt-add-doc': {
         const target = el.getAttribute('data-target') || 'geography';
         promptLinkDocument(target);
@@ -11899,15 +11891,6 @@ async function downloadAllSelectedBundles() {
         startActualAppUpdateDownload();
         break;
       }
-      case 'trigger-install-apk': {
-        const apkPath = '/sdcard/Download/MeriTaiyari_MCQ_Prep.apk';
-        if (window.AndroidNative && typeof window.AndroidNative.installDownloadedApk === 'function') {
-          window.AndroidNative.installDownloadedApk(apkPath);
-        } else if (window.AndroidInterface && typeof window.AndroidInterface.installDownloadedApk === 'function') {
-          window.AndroidInterface.installDownloadedApk(apkPath);
-        }
-        break;
-      }
       case 'export-backup-json': {
         exportBackupJson();
         break;
@@ -12085,7 +12068,7 @@ async function downloadAllSelectedBundles() {
 
         const hasDetails = Boolean(answerLine || vivaranLine);
         html += `
-          <div class="oneliner-card" style="background: ${c.bg}; border: 1px solid ${c.border}; border-left: 4px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
+          <div class="oneliner-card" style="background: ${c.bg}; border: 1.5px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
             <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${hasDetails ? '10px' : '0'};">${idx + 1}. ${formatMarkdown(String(q.question || ''))}</div>
             ${hasDetails ? `
               <div style="border-top: 1px dashed ${c.div}; padding-top: 9px; padding-left: 8px; display: flex; flex-direction: column; gap: 7px;">
@@ -14266,7 +14249,9 @@ ${cardsHtml}  </div>
       if (window.MTIosPdf && typeof window.MTIosPdf.generateAndPresentIosPdf === 'function') {
         try {
           const result = window.MTIosPdf.generateAndPresentIosPdf(cleanHtml, fileName || 'MeriTaiyari.pdf');
-          showToast(`✅ ${result.pageCount} पृष्ठ का PDF तैयार! 'Save to Files' से सेव करें।`);
+          if (result && result.pageCount) {
+            showToast(`✅ ${result.pageCount} पृष्ठ का PDF तैयार! 'Save to Files' से सेव करें।`);
+          }
           return;
         } catch (iosPdfErr) {
           console.warn('[iOS Real PDF] Engine error, falling back:', iosPdfErr);
