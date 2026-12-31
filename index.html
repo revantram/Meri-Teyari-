@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.4.39">
+  <link rel="stylesheet" href="./app.css?v=7.4.40">
 </head>
 <body class="auth-checking">
   
@@ -310,6 +310,25 @@
           </div>
         </div>
 
+        <!-- विकल्प 4: करंट अफेयर रिवीजन (मासिक / 6 महीने / वार्षिक — बिना ऑप्शन रंगीन नोट्स) -->
+        <div class="glass-card subject-card ca-revision-home-card ca-hub-card" data-action="open-ca-revision-hub">
+          <div class="ca-hub-top">
+            <div class="ca-hub-thumb ca-hub-thumb-revision">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+            </div>
+            <div class="ca-hub-text">
+              <h3 class="card-title ca-hub-title">करंट अफेयर रिवीजन (वन-लाइनर नोट्स)</h3>
+              <p class="ca-hub-sub">मासिक • 6 महीने • वार्षिक • सीधे रंगीन नोट्स</p>
+            </div>
+          </div>
+          <div class="ca-hub-footer">
+            <span class="badge-count" id="badge-ca-revision-count">Google Doc सिंक</span>
+            <span class="ca-hub-cta">रिवीजन खोलें →</span>
+          </div>
+        </div>
+
       </div>
 
       <!-- 2. समर्पित कैलेंडर व तारीख-वार विवरण स्क्रीन (कैटेगरी पर टैप करने के बाद यहाँ दिखाई देगी) -->
@@ -428,6 +447,72 @@
         </div>
       </div>
       <div id="special-info-reader-body" class="special-reader-body si-reader-stack">
+      </div>
+    </section>
+
+    <!-- ================= समर्पित करंट अफेयर रिवीजन व्यू (रंगीन वन-लाइनर नोट्स) ================= -->
+    <section id="view-ca-revision-hub" class="view-section">
+      <div class="glass-panel" style="padding: 15px; border-radius: 16px; border: 1px solid var(--glass-border-subtle);">
+        <div class="ca-rev-header">
+          <div style="min-width: 0; flex: 1;">
+            <h2 style="font-size: 17px; font-weight: 800; margin: 0; color: var(--text-main); line-height: 1.3;">⚡ करंट अफेयर रिवीजन</h2>
+            <div id="ca-rev-sync-status" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Google Doc से लाइव सिंक</div>
+          </div>
+          <div class="ca-rev-actions">
+            <button type="button" class="btn btn-secondary btn-sm ca-rev-action-btn" data-action="toggle-ca-rev-link-panel">🔗 लिंक</button>
+            <button type="button" class="btn btn-secondary btn-sm ca-rev-action-btn" data-action="download-ca-revision-pdf">📥 PDF</button>
+            <button type="button" class="btn btn-secondary btn-sm ca-rev-action-btn" data-action="sync-ca-revision" id="btn-sync-ca-revision">🔄 सिंक</button>
+          </div>
+        </div>
+
+        <!-- अवधि टैब्स: मासिक / 6 महीने / वार्षिक -->
+        <div class="segmented-control" style="margin-bottom: 12px;">
+          <button type="button" class="segment-btn" id="ca-rev-tab-monthly" data-action="switch-ca-revision-tab" data-period="monthly">
+            📅 मासिक
+          </button>
+          <button type="button" class="segment-btn" id="ca-rev-tab-half_yearly" data-action="switch-ca-revision-tab" data-period="half_yearly">
+            📆 6 महीने
+          </button>
+          <button type="button" class="segment-btn active" id="ca-rev-tab-yearly" data-action="switch-ca-revision-tab" data-period="yearly">
+            🗓️ वार्षिक
+          </button>
+        </div>
+
+        <!-- Google Doc लिंक प्रबंधन पैनल (प्रत्येक टैब का अपना लिंक सेव होगा) -->
+        <div id="ca-rev-link-panel" class="ca-rev-link-panel" style="display: none;">
+          <label class="ca-rev-link-label" for="ca-rev-doc-url-input" id="ca-rev-link-label">Google Doc लिंक (वार्षिक रिवीजन)</label>
+          <input
+            type="url"
+            id="ca-rev-doc-url-input"
+            class="ca-rev-link-input"
+            placeholder="https://docs.google.com/document/d/...?tab=..."
+            autocomplete="off"
+          />
+          <div class="ca-rev-link-btns">
+            <button type="button" class="btn btn-primary btn-sm" data-action="save-ca-rev-link" style="font-weight: 700; border-radius: 9px;">✓ सेव व सिंक करें</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="clear-ca-rev-link" style="border-radius: 9px;">हटाएं</button>
+          </div>
+        </div>
+
+        <!-- त्वरित खोज बॉक्स -->
+        <div class="ca-rev-search-wrap">
+          <span class="ca-rev-search-icon">🔍</span>
+          <input
+            type="search"
+            id="ca-rev-search-input"
+            class="ca-rev-search-input"
+            placeholder="प्रश्न, उत्तर या टॉपिक खोजें..."
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- रंगीन डायरेक्ट नोट्स कार्ड लिस्ट -->
+        <div id="ca-rev-cards-list" class="ca-rev-cards-list">
+          <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">⏳ रिवीजन नोट्स तैयार हो रहे हैं...</div>
+        </div>
+
+        <!-- लोड-मोर बटन -->
+        <div id="ca-rev-load-more" class="ca-rev-load-more" style="display: none;"></div>
       </div>
     </section>
 
@@ -1071,7 +1156,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.39</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.40</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1838,11 +1923,11 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.4.39"></script>
+  <script src="./initial_data.js?v=7.4.40"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.4.39"></script>
-  <script src="./ios_pdf_engine.js?v=7.4.39"></script>
-  <script src="./app.js?v=7.4.39"></script>
+  <script src="./notes_module.js?v=7.4.40"></script>
+  <script src="./ios_pdf_engine.js?v=7.4.40"></script>
+  <script src="./app.js?v=7.4.40"></script>
   <script>
     if (window.location.protocol.startsWith('http')) {
       document.body.classList.add('is-web-view');

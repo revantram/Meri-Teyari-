@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.39';
-  const APP_BUILD_CODE = 74390;
+  const APP_VERSION = '7.4.40';
+  const APP_BUILD_CODE = 74400;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -2179,6 +2179,7 @@ function init() {
     // before deciding whether to show the Login Gate or land directly on the Main Home Dashboard
     hydrateSessionOnStartup();
     initSpecialInfoSection();
+    initCaRevisionSection();
 
     // Automatic background update check on app open — shows direct 1-click update popup if a newer release is available
     setTimeout(() => {
@@ -2398,7 +2399,7 @@ function init() {
         scheduleCloudSync(500);
         if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
         const isSubPageOpen = Boolean(
-          document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+          document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-ca-revision-hub.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
         );
         if (!isSubPageOpen && typeof renderCurrentTab === 'function') renderCurrentTab();
         if (typeof updateTestStripScore === 'function') updateTestStripScore();
@@ -2474,7 +2475,7 @@ function init() {
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       if (typeof setupTodayLiveCard === 'function') setupTodayLiveCard();
       const isSubPageOpen = Boolean(
-        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-ca-revision-hub.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
       );
       if (!isSubPageOpen && typeof renderCurrentTab === 'function') {
         renderCurrentTab();
@@ -4517,7 +4518,8 @@ async function downloadAllSelectedBundles() {
       document.getElementById('view-storage')?.classList.contains('active') ||
       document.getElementById('view-admin-login')?.classList.contains('active') ||
       document.getElementById('view-special-info-hub')?.classList.contains('active') ||
-      document.getElementById('view-special-info-reader')?.classList.contains('active')
+      document.getElementById('view-special-info-reader')?.classList.contains('active') ||
+      document.getElementById('view-ca-revision-hub')?.classList.contains('active')
     );
     const isInsideSameTabDetail =
       (tabId === 'tab-ca' && AppState.isInsideCaDetail) ||
@@ -5531,7 +5533,7 @@ async function downloadAllSelectedBundles() {
       if (dashActive && typeof refreshStudentDashboardMetrics === 'function') refreshStudentDashboardMetrics();
       if (typeof invalidateTabsCache === 'function') invalidateTabsCache();
       const isSubPageOpen = Boolean(
-        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
+        document.querySelector('#view-workspace.active, #view-special-info-hub.active, #view-special-info-reader.active, #view-ca-revision-hub.active, #view-student-dashboard.active, #view-test-history-detail.active, #view-custom-test.active, #view-profile.active, #view-doc-manage.active, #view-storage.active, #view-admin-login.active')
       );
       if (!isSubPageOpen) renderCurrentTab();
     }
@@ -8102,6 +8104,463 @@ async function downloadAllSelectedBundles() {
       void fetchAndSyncSpecialInfo(false);
     } catch (err) {
       console.warn('[SpecialInfo] Initialization warning:', err);
+    }
+  }
+
+  // =========================================================================
+  // करंट अफेयर रिवीजन (मासिक / 6 महीने / वार्षिक — बिना ऑप्शन रंगीन नोट्स)
+  // =========================================================================
+  const CA_REVISION_CACHE_KEY = 'mt_ca_revision_v1';
+  const CA_REVISION_PAGE_SIZE = 100;
+  const CA_REVISION_DEFAULT_URLS = {
+    monthly: '',
+    half_yearly: '',
+    yearly: 'https://docs.google.com/document/d/1EEDq2GZn4d9UucwlEifT6KF37IN1bK3a4A_Ch8a5JOg?tab=t.1sz76tks7wlk',
+  };
+  const CA_REVISION_LABELS = {
+    monthly: 'मासिक रिवीजन',
+    half_yearly: '6 महीने रिवीजन',
+    yearly: 'वार्षिक रिवीजन',
+  };
+
+  const caRevisionState = {
+    activePeriod: 'yearly',
+    searchQuery: '',
+    renderLimit: CA_REVISION_PAGE_SIZE,
+    linkPanelOpen: false,
+    syncing: false,
+    data: {
+      monthly: { url: CA_REVISION_DEFAULT_URLS.monthly, items: [], updatedAt: 0 },
+      half_yearly: { url: CA_REVISION_DEFAULT_URLS.half_yearly, items: [], updatedAt: 0 },
+      yearly: { url: CA_REVISION_DEFAULT_URLS.yearly, items: [], updatedAt: 0 },
+    },
+  };
+
+  function parseCaRevisionDocUrl(rawUrl) {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) return null;
+    const idMatch = clean.match(/\/document\/d\/([a-zA-Z0-9_-]+)/);
+    if (!idMatch) return null;
+    const docId = idMatch[1];
+    let tabId = '';
+    const tabMatch = clean.match(/[?&#]tab=([a-zA-Z0-9_.-]+)/);
+    if (tabMatch) tabId = tabMatch[1];
+    return {
+      docId,
+      tabId,
+      exportUrl: `https://docs.google.com/document/d/${docId}/export?format=txt${tabId ? '&tab=' + encodeURIComponent(tabId) : ''}`,
+    };
+  }
+
+  function parseCaRevisionDocText(rawText) {
+    const text = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const lines = text.split('\n');
+    const items = [];
+    let current = null;
+    let lastField = '';
+
+    const pushCurrent = () => {
+      if (!current) return;
+      const q = (current.question || '').replace(/\s+/g, ' ').trim();
+      const a = (current.answer || '').replace(/\s+/g, ' ').trim();
+      const t = (current.topic || '').replace(/\s+/g, ' ').trim();
+      const v = (current.detail || '').replace(/\s+/g, ' ').trim();
+      if (q || a) {
+        items.push({
+          num: current.num || items.length + 1,
+          topic: t,
+          question: q || t,
+          answer: a,
+          detail: v,
+        });
+      }
+      current = null;
+      lastField = '';
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const rawLine = lines[i];
+      const line = rawLine.trim();
+      if (!line) continue;
+
+      // Bullet-stripped view for matching प्रश्न / उत्तर / विवरण lines
+      const stripped = line.replace(/^[\*\-•–—]\s*/, '').trim();
+
+      const qMatch = stripped.match(/^(?:प्रश्न|सवाल|Q\.?|Question)\s*[:\-–]\s*(.+)$/i);
+      if (qMatch) {
+        if (!current || (current.question && current.answer)) {
+          pushCurrent();
+          current = { num: items.length + 1, topic: '', question: '', answer: '', detail: '' };
+        }
+        current.question = qMatch[1].trim();
+        lastField = 'question';
+        continue;
+      }
+
+      const aMatch = stripped.match(/^(?:उत्तर|जवाब|Ans\.?|Answer|A\.?)\s*[:\-–]\s*(.+)$/i);
+      if (aMatch) {
+        if (!current) {
+          current = { num: items.length + 1, topic: '', question: '', answer: '', detail: '' };
+        }
+        current.answer = aMatch[1].trim();
+        lastField = 'answer';
+        continue;
+      }
+
+      const vMatch = stripped.match(/^(?:विवरण|व्याख्या|नोट|Detail|Note)\s*[:\-–]\s*(.+)$/i);
+      if (vMatch) {
+        if (!current) {
+          current = { num: items.length + 1, topic: '', question: '', answer: '', detail: '' };
+        }
+        current.detail = current.detail ? `${current.detail} ${vMatch[1].trim()}` : vMatch[1].trim();
+        lastField = 'detail';
+        continue;
+      }
+
+      // Numbered header/item line: e.g. "1. मानव विकास सूचकांक में भारत की रैंक"
+      const hMatch = line.match(/^(\d{1,5})\s*[\.\)]\s+(.+)$/);
+      if (hMatch) {
+        pushCurrent();
+        const num = parseInt(hMatch[1], 10);
+        const body = hMatch[2].trim();
+        // Inline fallback: "1. Question? — Answer"
+        const inlineSplit = body.match(/^(.+\?)\s*[—–\-:]\s*(.+)$/);
+        if (inlineSplit) {
+          current = {
+            num,
+            topic: '',
+            question: inlineSplit[1].trim(),
+            answer: inlineSplit[2].trim(),
+            detail: '',
+          };
+          lastField = 'answer';
+        } else {
+          current = { num, topic: body, question: '', answer: '', detail: '' };
+          lastField = 'topic';
+        }
+        continue;
+      }
+
+      // Continuation lines
+      if (current && lastField) {
+        current[lastField] = (current[lastField] ? current[lastField] + ' ' : '') + stripped;
+      }
+    }
+    pushCurrent();
+    return items;
+  }
+
+  async function fetchCaRevisionDocText(rawUrl) {
+    const parsed = parseCaRevisionDocUrl(rawUrl);
+    if (!parsed) throw new Error('अमान्य Google Doc लिंक।');
+    const ts = Date.now();
+    const fullExportUrl = `${parsed.exportUrl}&_ts=${ts}`;
+
+    // 1. Inside Android APK: native HttpURLConnection (zero CORS, instant)
+    if (typeof window !== 'undefined' && window.AndroidInterface && typeof window.AndroidInterface.fetchGoogleDocNative === 'function') {
+      try {
+        const text = await new Promise((resolve, reject) => {
+          const cbId = 'rev_doc_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const timeoutId = setTimeout(() => {
+            if (window._nativeDocCallbacks && window._nativeDocCallbacks[cbId]) {
+              delete window._nativeDocCallbacks[cbId];
+            }
+            reject(new Error('Native fetch timeout'));
+          }, 35000);
+          if (!window._nativeDocCallbacks) {
+            window._nativeDocCallbacks = {};
+            window.onNativeDocFetched = function(id, success, payload) {
+              const cb = window._nativeDocCallbacks && window._nativeDocCallbacks[id];
+              if (!cb) return;
+              delete window._nativeDocCallbacks[id];
+              if (success) {
+                try {
+                  if (payload === '__NATIVE_BUF__' && typeof window.AndroidInterface.consumeNativeDocResult === 'function') {
+                    cb.resolve(window.AndroidInterface.consumeNativeDocResult(id) || '');
+                    return;
+                  }
+                  const bin = window.atob(payload);
+                  const bytes = new Uint8Array(bin.length);
+                  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  cb.resolve(new TextDecoder('utf-8').decode(bytes));
+                } catch (_) {
+                  cb.resolve('');
+                }
+              } else {
+                cb.reject(new Error(payload || 'Native fetch failed'));
+              }
+            };
+          }
+          window._nativeDocCallbacks[cbId] = {
+            resolve: (v) => { clearTimeout(timeoutId); resolve(v); },
+            reject: (e) => { clearTimeout(timeoutId); reject(e); },
+          };
+          window.AndroidInterface.fetchGoogleDocNative(fullExportUrl, cbId);
+        });
+        if (text && text.trim().length > 20) return text;
+      } catch (e) {
+        console.warn('[CA Revision] Native fetch fallback:', e);
+      }
+    }
+
+    const candidates = [];
+    if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+      candidates.push(`/api/fetch-google-doc?docId=${encodeURIComponent(parsed.docId)}&format=txt${parsed.tabId ? '&tab=' + encodeURIComponent(parsed.tabId) : ''}&_ts=${ts}`);
+    }
+    candidates.push(fullExportUrl);
+    candidates.push(`https://api.allorigins.win/raw?url=${encodeURIComponent(fullExportUrl)}`);
+    candidates.push(`https://corsproxy.io/?${encodeURIComponent(fullExportUrl)}`);
+
+    let lastErr = null;
+    for (const url of candidates) {
+      try {
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) {
+          lastErr = new Error(`HTTP ${resp.status}`);
+          continue;
+        }
+        const txt = await resp.text();
+        if (txt && txt.trim().length > 20 && !/^<!doctype html/i.test(txt.trim())) {
+          return txt;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Google Doc डेटा लोड नहीं हो सका।');
+  }
+
+  function saveCaRevisionCache() {
+    try {
+      localStorage.setItem(CA_REVISION_CACHE_KEY, JSON.stringify(caRevisionState.data));
+    } catch (e) {
+      console.warn('[CA Revision] Cache save skipped:', e);
+    }
+  }
+
+  function updateCaRevisionBadge() {
+    const badgeEl = document.getElementById('badge-ca-revision-count');
+    if (!badgeEl) return;
+    const total =
+      (caRevisionState.data.monthly.items?.length || 0) +
+      (caRevisionState.data.half_yearly.items?.length || 0) +
+      (caRevisionState.data.yearly.items?.length || 0);
+    badgeEl.textContent = total > 0 ? `${total} नोट्स • लाइव` : 'Google Doc सिंक';
+  }
+
+  function getFilteredCaRevisionItems() {
+    const bucket = caRevisionState.data[caRevisionState.activePeriod] || { items: [] };
+    const items = Array.isArray(bucket.items) ? bucket.items : [];
+    const q = (caRevisionState.searchQuery || '').trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((it) => {
+      return (
+        String(it.num || '').includes(q) ||
+        (it.topic || '').toLowerCase().includes(q) ||
+        (it.question || '').toLowerCase().includes(q) ||
+        (it.answer || '').toLowerCase().includes(q) ||
+        (it.detail || '').toLowerCase().includes(q)
+      );
+    });
+  }
+
+  function renderCaRevisionHub() {
+    const period = caRevisionState.activePeriod;
+    ['monthly', 'half_yearly', 'yearly'].forEach((p) => {
+      const btn = document.getElementById(`ca-rev-tab-${p}`);
+      if (btn) btn.classList.toggle('active', p === period);
+    });
+
+    const bucket = caRevisionState.data[period] || { url: '', items: [], updatedAt: 0 };
+    const labelEl = document.getElementById('ca-rev-link-label');
+    if (labelEl) labelEl.textContent = `Google Doc लिंक (${CA_REVISION_LABELS[period] || period})`;
+    const urlInput = document.getElementById('ca-rev-doc-url-input');
+    if (urlInput && document.activeElement !== urlInput) {
+      urlInput.value = bucket.url || '';
+    }
+    const panelEl = document.getElementById('ca-rev-link-panel');
+    if (panelEl) {
+      panelEl.style.display = caRevisionState.linkPanelOpen ? 'block' : 'none';
+    }
+
+    const statusEl = document.getElementById('ca-rev-sync-status');
+    const filtered = getFilteredCaRevisionItems();
+    if (statusEl && !caRevisionState.syncing) {
+      const total = bucket.items?.length || 0;
+      if (total > 0) {
+        statusEl.textContent = caRevisionState.searchQuery.trim()
+          ? `✓ ${filtered.length} / ${total} नोट्स मिलें • ${CA_REVISION_LABELS[period]}`
+          : `✓ ${total} रंगीन नोट्स तैयार • ${CA_REVISION_LABELS[period]}`;
+      } else if (bucket.url) {
+        statusEl.textContent = 'लिंक जुड़ा है — 🔄 सिंक दबाएं';
+      } else {
+        statusEl.textContent = '🔗 लिंक बटन दबाकर Google Doc URL जोड़ें';
+      }
+    }
+
+    const listEl = document.getElementById('ca-rev-cards-list');
+    const loadMoreEl = document.getElementById('ca-rev-load-more');
+    if (!listEl) return;
+
+    if (!bucket.url && (!bucket.items || bucket.items.length === 0)) {
+      listEl.innerHTML = `<div style="text-align:center;padding:24px 14px;color:var(--text-muted);font-size:13px;line-height:1.55;">
+        <div style="font-size:26px;margin-bottom:6px;">📄</div>
+        <strong>${CA_REVISION_LABELS[period]}</strong> के लिए अभी कोई Google Doc लिंक नहीं जोड़ा गया है।<br/>
+        ऊपर <strong>🔗 लिंक</strong> बटन दबाकर अपना Google Doc URL पेस्ट करें और <strong>सेव व सिंक करें</strong> पर टैप करें।
+      </div>`;
+      if (loadMoreEl) loadMoreEl.style.display = 'none';
+      return;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = caRevisionState.syncing
+        ? `<div style="text-align:center;padding:26px;color:var(--text-muted);font-size:13px;">⏳ Google Doc से प्रश्न-उत्तर लोड हो रहे हैं...</div>`
+        : `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">कोई मिलता-जुलता प्रश्न नहीं मिला।</div>`;
+      if (loadMoreEl) loadMoreEl.style.display = 'none';
+      return;
+    }
+
+    const visible = filtered.slice(0, caRevisionState.renderLimit);
+    listEl.innerHTML = visible.map((it, idx) => {
+      const themeIdx = idx % 6;
+      const numLabel = it.num || (idx + 1);
+      const showTopic = it.topic && it.topic !== it.question;
+      return `<div class="ca-rev-card ca-rev-theme-${themeIdx}">
+        <div class="ca-rev-card-head">
+          <span class="ca-rev-num-pill">#${numLabel}</span>
+          ${showTopic ? `<span class="ca-rev-topic">${escapeHtml(it.topic)}</span>` : ''}
+        </div>
+        <div class="ca-rev-q">${escapeHtml(it.question)}</div>
+        ${(it.answer || it.detail) ? `
+          <div class="ca-rev-a-wrap">
+            ${it.answer ? `<div class="ca-rev-a"><strong>उत्तर:</strong> ${escapeHtml(it.answer)}</div>` : ''}
+            ${it.detail ? `<div class="ca-rev-v"><strong>विवरण:</strong> ${escapeHtml(it.detail)}</div>` : ''}
+          </div>
+        ` : ''}
+      </div>`;
+    }).join('');
+
+    if (loadMoreEl) {
+      const remaining = filtered.length - visible.length;
+      if (remaining > 0) {
+        loadMoreEl.style.display = 'flex';
+        loadMoreEl.innerHTML = `
+          <button type="button" class="btn btn-primary btn-sm" data-action="ca-rev-load-more" style="border-radius:10px;font-weight:700;">
+            और देखें (+${Math.min(CA_REVISION_PAGE_SIZE, remaining)} / बाकी ${remaining})
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="ca-rev-show-all" style="border-radius:10px;font-weight:700;">
+            सभी दिखाएं (${filtered.length})
+          </button>
+        `;
+      } else {
+        loadMoreEl.style.display = 'none';
+      }
+    }
+    updateCaRevisionBadge();
+  }
+
+  async function syncCaRevisionPeriod(period, isManual = false) {
+    const p = period || caRevisionState.activePeriod;
+    const bucket = caRevisionState.data[p];
+    if (!bucket || !bucket.url) {
+      if (isManual) showToast('पहले 🔗 लिंक बटन से Google Doc URL सेव करें।');
+      return;
+    }
+    const statusEl = document.getElementById('ca-rev-sync-status');
+    const btnEl = document.getElementById('btn-sync-ca-revision');
+    caRevisionState.syncing = true;
+    if (btnEl) btnEl.textContent = '⏳...';
+    if (statusEl) statusEl.textContent = 'Google Doc से सिंक हो रहा है...';
+    if (isManual && (!bucket.items || bucket.items.length === 0)) {
+      renderCaRevisionHub();
+    }
+
+    try {
+      const rawText = await fetchCaRevisionDocText(bucket.url);
+      const parsedItems = parseCaRevisionDocText(rawText);
+      if (!parsedItems.length) {
+        throw new Error('Google Doc में कोई प्रश्न-उत्तर नहीं मिला। कृपया शेयरिंग सेटिंग "Anyone with the link" रखें।');
+      }
+      bucket.items = parsedItems;
+      bucket.updatedAt = Date.now();
+      saveCaRevisionCache();
+      caRevisionState.renderLimit = CA_REVISION_PAGE_SIZE;
+      if (isManual) showToast(`✅ ${parsedItems.length} रिवीजन नोट्स सिंक हो गए!`);
+    } catch (err) {
+      console.warn('[CA Revision Sync Error]', err);
+      if (isManual) showToast(`सिंक त्रुटि: ${err?.message || 'इंटरनेट जांचें'}`);
+      if (statusEl) {
+        statusEl.textContent = bucket.items?.length
+          ? `ऑफ़लाइन कैश (${bucket.items.length} नोट्स)`
+          : 'सिंक विफल — लिंक व इंटरनेट जांचें';
+      }
+    } finally {
+      caRevisionState.syncing = false;
+      if (btnEl) btnEl.textContent = '🔄 सिंक';
+      renderCaRevisionHub();
+    }
+  }
+
+  function openCaRevisionHub(pushHistory = true) {
+    openSubPage('view-ca-revision-hub', pushHistory ? 'ca_revision_hub' : null);
+    renderCaRevisionHub();
+    const bucket = caRevisionState.data[caRevisionState.activePeriod];
+    if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
+      void syncCaRevisionPeriod(caRevisionState.activePeriod, false);
+    }
+  }
+
+  function downloadCaRevisionPdf() {
+    const items = getFilteredCaRevisionItems();
+    if (!items.length) {
+      showToast('PDF डाउनलोड के लिए कोई रिवीजन नोट्स उपलब्ध नहीं हैं।');
+      return;
+    }
+    const periodLabel = CA_REVISION_LABELS[caRevisionState.activePeriod] || 'करंट अफेयर रिवीजन';
+    const pseudoQuestions = items.map((it) => ({
+      question: it.topic && it.topic !== it.question ? `${it.topic} — ${it.question}` : it.question,
+      note: it.detail ? `${it.answer}\nविवरण: ${it.detail}` : (it.answer || ''),
+      options: it.answer ? [it.answer] : [''],
+      correct: 0,
+    }));
+    generateCaNotesPdfDownload(
+      {
+        display_date: `${periodLabel} (${items.length} प्रश्न)`,
+        date: `revision_${caRevisionState.activePeriod}`,
+        questions: pseudoQuestions,
+      },
+      'वन-लाइनर नोट्स'
+    );
+  }
+
+  function initCaRevisionSection() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CA_REVISION_CACHE_KEY) || 'null');
+      if (cached && typeof cached === 'object') {
+        ['monthly', 'half_yearly', 'yearly'].forEach((p) => {
+          if (cached[p] && typeof cached[p] === 'object') {
+            caRevisionState.data[p] = {
+              url: typeof cached[p].url === 'string' && cached[p].url.trim()
+                ? cached[p].url.trim()
+                : CA_REVISION_DEFAULT_URLS[p],
+              items: Array.isArray(cached[p].items) ? cached[p].items : [],
+              updatedAt: cached[p].updatedAt || 0,
+            };
+          }
+        });
+      }
+      const searchEl = document.getElementById('ca-rev-search-input');
+      if (searchEl && !searchEl.dataset.caRevBound) {
+        searchEl.dataset.caRevBound = '1';
+        searchEl.addEventListener('input', () => {
+          caRevisionState.searchQuery = searchEl.value || '';
+          caRevisionState.renderLimit = CA_REVISION_PAGE_SIZE;
+          renderCaRevisionHub();
+        });
+      }
+      updateCaRevisionBadge();
+    } catch (err) {
+      console.warn('[CA Revision] Init warning:', err);
     }
   }
 
@@ -11050,6 +11509,74 @@ async function downloadAllSelectedBundles() {
         AppState.isInsideCaDetail = false;
         switchTab('tab-ca', false);
         backToCaHub();
+        break;
+      }
+      case 'open-ca-revision-hub': {
+        openCaRevisionHub(true);
+        break;
+      }
+      case 'switch-ca-revision-tab': {
+        const period = el.getAttribute('data-period');
+        if (period === 'monthly' || period === 'half_yearly' || period === 'yearly') {
+          caRevisionState.activePeriod = period;
+          caRevisionState.renderLimit = CA_REVISION_PAGE_SIZE;
+          renderCaRevisionHub();
+          const bucket = caRevisionState.data[period];
+          if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
+            void syncCaRevisionPeriod(period, false);
+          }
+        }
+        break;
+      }
+      case 'toggle-ca-rev-link-panel': {
+        caRevisionState.linkPanelOpen = !caRevisionState.linkPanelOpen;
+        renderCaRevisionHub();
+        break;
+      }
+      case 'save-ca-rev-link': {
+        const input = document.getElementById('ca-rev-doc-url-input');
+        const rawUrl = (input ? input.value : '').trim();
+        if (!rawUrl || !parseCaRevisionDocUrl(rawUrl)) {
+          showToast('कृपया सही Google Doc लिंक पेस्ट करें।');
+          break;
+        }
+        const p = caRevisionState.activePeriod;
+        caRevisionState.data[p].url = rawUrl;
+        caRevisionState.data[p].items = [];
+        caRevisionState.data[p].updatedAt = 0;
+        caRevisionState.linkPanelOpen = false;
+        saveCaRevisionCache();
+        void syncCaRevisionPeriod(p, true);
+        break;
+      }
+      case 'clear-ca-rev-link': {
+        const p = caRevisionState.activePeriod;
+        caRevisionState.data[p].url = '';
+        caRevisionState.data[p].items = [];
+        caRevisionState.data[p].updatedAt = 0;
+        const input = document.getElementById('ca-rev-doc-url-input');
+        if (input) input.value = '';
+        saveCaRevisionCache();
+        renderCaRevisionHub();
+        showToast('लिंक हटा दिया गया।');
+        break;
+      }
+      case 'sync-ca-revision': {
+        void syncCaRevisionPeriod(caRevisionState.activePeriod, true);
+        break;
+      }
+      case 'ca-rev-load-more': {
+        caRevisionState.renderLimit += CA_REVISION_PAGE_SIZE;
+        renderCaRevisionHub();
+        break;
+      }
+      case 'ca-rev-show-all': {
+        caRevisionState.renderLimit = Math.max(100000, getFilteredCaRevisionItems().length);
+        renderCaRevisionHub();
+        break;
+      }
+      case 'download-ca-revision-pdf': {
+        downloadCaRevisionPdf();
         break;
       }
       case 'submit-onboarding-name': {
@@ -15758,6 +16285,7 @@ ${cardsHtml}  </div>
       if (AppState.currentTab !== 'tab-ca') {
         switchTab('tab-ca', false);
         initSpecialInfoSection();
+        initCaRevisionSection();
         return true;
       }
 

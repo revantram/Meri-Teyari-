@@ -8870,6 +8870,235 @@ body.startup-sync-blocking {
   color: var(--text-muted, #475569);
 }
 
+/* =========================================================================
+   करंट अफेयर रिवीजन (वन-लाइनर रंगीन नोट्स) — Hub Card & Reader Cards
+   ========================================================================= */
+.ca-hub-thumb-revision {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 55%, #dc2626 100%) !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.30);
+}
+
+.ca-rev-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.ca-rev-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ca-rev-action-btn {
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+.ca-rev-link-panel {
+  background: var(--surface-elevated, rgba(248, 250, 252, 0.92));
+  border: 1px solid var(--glass-border-subtle, #e2e8f0);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+[data-theme="dark"] .ca-rev-link-panel,
+[data-theme="oled"] .ca-rev-link-panel {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.ca-rev-link-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.ca-rev-link-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--glass-border-subtle, #cbd5e1);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: 12.5px;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+.ca-rev-link-input:focus {
+  border-color: #2563eb;
+}
+
+.ca-rev-link-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ca-rev-search-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.ca-rev-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px 9px 34px;
+  border-radius: 11px;
+  border: 1.5px solid var(--glass-border-subtle, #cbd5e1);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: 13px;
+  outline: none;
+}
+
+.ca-rev-search-input:focus {
+  border-color: #ea580c;
+}
+
+.ca-rev-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.ca-rev-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ca-rev-card {
+  border-radius: 12px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--rev-border, #2563eb);
+  background: var(--rev-bg, #eff6ff);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.ca-rev-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.ca-rev-num-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--rev-accent, #2563eb);
+  flex-shrink: 0;
+}
+
+.ca-rev-topic {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--rev-label, #1e40af);
+  line-height: 1.3;
+}
+
+.ca-rev-q {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--rev-text, #0f172a);
+  line-height: 1.48;
+  margin-bottom: 6px;
+}
+
+.ca-rev-a-wrap {
+  border-top: 1px dashed var(--rev-div, #bfdbfe);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ca-rev-a,
+.ca-rev-v {
+  position: relative;
+  padding-left: 13px;
+  font-size: 13.2px;
+  line-height: 1.48;
+  color: var(--rev-text, #0f172a);
+}
+
+.ca-rev-a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rev-accent, #2563eb);
+}
+
+.ca-rev-v::before {
+  content: '';
+  position: absolute;
+  left: 0.5px;
+  top: 7.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rev-text-muted, #334155);
+}
+
+.ca-rev-a strong {
+  color: var(--rev-label, #1e40af);
+}
+
+.ca-rev-v {
+  color: var(--rev-text-muted, #334155);
+}
+
+/* 6 distinct color themes */
+.ca-rev-theme-0 { --rev-bg: #eff6ff; --rev-border: #2563eb; --rev-accent: #2563eb; --rev-label: #1e40af; --rev-div: #93c5fd; --rev-text: #0f172a; --rev-text-muted: #334155; }
+.ca-rev-theme-1 { --rev-bg: #ecfdf5; --rev-border: #059669; --rev-accent: #059669; --rev-label: #065f46; --rev-div: #6ee7b7; --rev-text: #0f172a; --rev-text-muted: #334155; }
+.ca-rev-theme-2 { --rev-bg: #f5f3ff; --rev-border: #7c3aed; --rev-accent: #7c3aed; --rev-label: #5b21b6; --rev-div: #c4b5fd; --rev-text: #0f172a; --rev-text-muted: #334155; }
+.ca-rev-theme-3 { --rev-bg: #fffbeb; --rev-border: #d97706; --rev-accent: #d97706; --rev-label: #92400e; --rev-div: #fcd34d; --rev-text: #0f172a; --rev-text-muted: #334155; }
+.ca-rev-theme-4 { --rev-bg: #fff1f2; --rev-border: #e11d48; --rev-accent: #e11d48; --rev-label: #9f1239; --rev-div: #fda4af; --rev-text: #0f172a; --rev-text-muted: #334155; }
+.ca-rev-theme-5 { --rev-bg: #ecfeff; --rev-border: #0891b2; --rev-accent: #0891b2; --rev-label: #155e75; --rev-div: #67e8f9; --rev-text: #0f172a; --rev-text-muted: #334155; }
+
+[data-theme="dark"] .ca-rev-theme-0, [data-theme="oled"] .ca-rev-theme-0 { --rev-bg: rgba(37, 99, 235, 0.14); --rev-border: #60a5fa; --rev-accent: #3b82f6; --rev-label: #93c5fd; --rev-div: rgba(96, 165, 250, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+[data-theme="dark"] .ca-rev-theme-1, [data-theme="oled"] .ca-rev-theme-1 { --rev-bg: rgba(5, 150, 105, 0.14); --rev-border: #34d399; --rev-accent: #10b981; --rev-label: #6ee7b7; --rev-div: rgba(52, 211, 153, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+[data-theme="dark"] .ca-rev-theme-2, [data-theme="oled"] .ca-rev-theme-2 { --rev-bg: rgba(124, 58, 237, 0.16); --rev-border: #a78bfa; --rev-accent: #8b5cf6; --rev-label: #c4b5fd; --rev-div: rgba(167, 139, 250, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+[data-theme="dark"] .ca-rev-theme-3, [data-theme="oled"] .ca-rev-theme-3 { --rev-bg: rgba(217, 119, 6, 0.14); --rev-border: #fbbf24; --rev-accent: #f59e0b; --rev-label: #fcd34d; --rev-div: rgba(251, 191, 36, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+[data-theme="dark"] .ca-rev-theme-4, [data-theme="oled"] .ca-rev-theme-4 { --rev-bg: rgba(225, 29, 72, 0.14); --rev-border: #fb7185; --rev-accent: #f43f5e; --rev-label: #fda4af; --rev-div: rgba(251, 113, 133, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+[data-theme="dark"] .ca-rev-theme-5, [data-theme="oled"] .ca-rev-theme-5 { --rev-bg: rgba(8, 145, 178, 0.14); --rev-border: #22d3ee; --rev-accent: #06b6d4; --rev-label: #67e8f9; --rev-div: rgba(34, 211, 238, 0.4); --rev-text: #f1f5f9; --rev-text-muted: #cbd5e1; }
+
+.ca-rev-load-more {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+
 
 
 
