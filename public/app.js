@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.41';
-  const APP_BUILD_CODE = 74410;
+  const APP_VERSION = '7.4.42';
+  const APP_BUILD_CODE = 74420;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -8120,7 +8120,7 @@ async function downloadAllSelectedBundles() {
   const CA_REVISION_LABELS = {
     monthly: 'मासिक रिवीजन',
     half_yearly: '6 महीने रिवीजन',
-    yearly: 'वार्षिक रिवीजन',
+    yearly: 'करंट अफेयर रिवीजन 2026',
   };
 
   const caRevisionState = {
@@ -16146,6 +16146,17 @@ ${cardsHtml}  </div>
       if (specialHubView && specialHubView.classList.contains('active')) {
         specialHubView.classList.remove('active');
         specialHubView.style.display = '';
+        AppState.isInsideCaDetail = false;
+        switchTab('tab-ca', false);
+        backToCaHub();
+        return true;
+      }
+
+      // 3.56. If CA Revision Hub Page is active -> return directly to Current Affairs Home Hub
+      const caRevHubView = document.getElementById('view-ca-revision-hub');
+      if (caRevHubView && caRevHubView.classList.contains('active')) {
+        caRevHubView.classList.remove('active');
+        caRevHubView.style.display = '';
         AppState.isInsideCaDetail = false;
         switchTab('tab-ca', false);
         backToCaHub();
