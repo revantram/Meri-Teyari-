@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.38';
-  const APP_BUILD_CODE = 74380;
+  const APP_VERSION = '7.4.39';
+  const APP_BUILD_CODE = 74390;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14382,7 +14382,10 @@ ${cardsHtml}  </div>
       { bg: '#ecfeff', border: '#a5f3fc', left: '#0891b2', label: '#155e75', div: '#a5f3fc' }
     ];
 
-    const cardsHtml = qs.map((q, idx) => {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+
+    const cardItems = qs.map((q, idx) => {
       const c = palette[idx % palette.length];
       const rawNote = String(getQuestionFullNote(q) || '').trim();
       const safeCorrectIdx = getSafeCorrectIndex(q);
@@ -14405,10 +14408,10 @@ ${cardsHtml}  </div>
       }
 
       return `
-        <div class="note-card" style="display:block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin:0 0 5.5px 0; page-break-inside:avoid; break-inside:avoid; -webkit-column-break-inside:avoid;">
-          <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '3.5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
+        <div class="note-card" style="display:block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5px 7.5px; margin:0 0 5px 0; page-break-inside:avoid; break-inside:avoid; -webkit-column-break-inside:avoid;">
+          <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '3px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
-            <div style="border-top:1px dashed ${c.div}; padding-top:3.5px; padding-left:2px;">
+            <div style="border-top:1px dashed ${c.div}; padding-top:3px; padding-left:2px;">
               ${answerLine ? `
                 <div style="position:relative; padding-left:10.5px; font-size:10pt; line-height:1.50; color:#0f172a; margin-bottom:${vivaranLine ? '2.5px' : '0'};">
                   <span style="position:absolute; left:0; top:6.5px; width:5.5px; height:5.5px; border-radius:50%; background:${c.left}; display:block;"></span>
@@ -14425,7 +14428,117 @@ ${cardsHtml}  </div>
           ` : ''}
         </div>
       `;
-    }).join('');
+    });
+
+    const headerBlockHtml = `<div class="pdf-header"><h1>${escapeHtml(displayTitle)}</h1></div>`;
+    let notesBodyHtml = '';
+
+    if (isIOS) {
+      // Apple iOS Safari UIPrintPageRenderer ignores CSS column-count in print mode and slices cards.
+      // Use a calibrated 2-column HTML <table> with exact sequential column-first packing (1→N).
+      let pagesHtml = '';
+      let measured = false;
+      if (typeof document !== 'undefined' && document.body) {
+        let host = null;
+        try {
+          host = document.createElement('div');
+          host.style.cssText = [
+            'position:fixed',
+            'left:-99999px',
+            'top:0',
+            'visibility:hidden',
+            'pointer-events:none',
+            'width:90mm',
+            "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
+            'font-size:10pt',
+            'line-height:1.50',
+            'box-sizing:border-box'
+          ].join(';');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:183mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:90mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          document.body.appendChild(host);
+
+          const hdrEl = host.querySelector('#mt-m-hdr');
+          const hdrHeight = hdrEl ? Math.ceil(hdrEl.getBoundingClientRect().height) + 6 : 34;
+          const cardEls = host.querySelectorAll('.mt-m-card');
+          const heights = cardItems.map((_, i) => {
+            const el = cardEls[i];
+            const rawH = el ? el.getBoundingClientRect().height : 100;
+            // Margin between cards is already inside mt-m-card because .note-card has margin-bottom:5px; add 2% rounding safety only
+            return Math.ceil(rawH * 1.02);
+          });
+
+          const PAGE_H_BASE = 840;
+          const pages = [];
+          let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
+          let curBudget = Math.max(600, PAGE_H_BASE - hdrHeight);
+
+          for (let i = 0; i < cardItems.length; i++) {
+            const ch = heights[i];
+            const curH = curPage.col === 1 ? curPage.h1 : curPage.h2;
+
+            if (curH > 0 && curH + ch > curBudget) {
+              if (curPage.col === 1) {
+                curPage.col = 2;
+              } else {
+                pages.push(curPage);
+                curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
+                curBudget = PAGE_H_BASE;
+              }
+            }
+
+            if (curPage.col === 1) {
+              curPage.col1.push(cardItems[i]);
+              curPage.h1 += ch;
+            } else {
+              curPage.col2.push(cardItems[i]);
+              curPage.h2 += ch;
+            }
+          }
+          if (curPage.col1.length > 0 || curPage.col2.length > 0) {
+            pages.push(curPage);
+          }
+
+          pagesHtml = pages.map((p, pIdx) => {
+            return `<div class="notes-page${pIdx > 0 ? ' notes-page-break' : ''}">
+              ${pIdx === 0 ? headerBlockHtml : ''}
+              <table class="notes-table" cellspacing="0" cellpadding="0">
+                <tbody>
+                  <tr class="notes-row">
+                    <td class="notes-cell notes-cell-left">${p.col1.join('')}</td>
+                    <td class="notes-cell notes-cell-right">${p.col2.join('')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>`;
+          }).join('');
+          measured = pages.length > 0;
+        } catch (err) {
+          console.warn('[iOS PDF Measure] Fallback to paired table:', err);
+        } finally {
+          if (host && host.parentNode) host.parentNode.removeChild(host);
+        }
+      }
+
+      if (measured) {
+        notesBodyHtml = pagesHtml;
+      } else {
+        const rows = [];
+        for (let i = 0; i < cardItems.length; i += 2) {
+          const leftCard = cardItems[i] || '';
+          const rightCard = cardItems[i + 1] || '';
+          rows.push(
+            `<tr class="notes-row">
+              <td class="notes-cell notes-cell-left">${leftCard}</td>
+              <td class="notes-cell notes-cell-right">${rightCard}</td>
+            </tr>`
+          );
+        }
+        notesBodyHtml = headerBlockHtml + `<table class="notes-table" cellspacing="0" cellpadding="0"><tbody>${rows.join('')}</tbody></table>`;
+      }
+    } else {
+      notesBodyHtml = headerBlockHtml + `<div class="notes-grid">${cardItems.join('')}</div>`;
+    }
 
     const cleanHtml = `<!DOCTYPE html>
 <html lang="hi">
@@ -14448,6 +14561,13 @@ ${cardsHtml}  </div>
     -webkit-column-fill: auto;
     column-fill: auto;
   }
+  .notes-page { width: 100%; }
+  .notes-page-break { page-break-before: always; break-before: page; }
+  .notes-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .notes-row { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
+  .notes-cell { width: 50%; vertical-align: top; }
+  .notes-cell-left { padding-right: 1.25mm; }
+  .notes-cell-right { padding-left: 1.25mm; }
   .note-card {
     display: block;
     width: 100%;
@@ -14463,8 +14583,7 @@ ${cardsHtml}  </div>
 </style>
 </head>
 <body>
-  <div class="pdf-header"><h1>${escapeHtml(displayTitle)}</h1></div>
-  <div class="notes-grid">${cardsHtml}</div>
+  ${notesBodyHtml}
 </body>
 </html>`;
 
