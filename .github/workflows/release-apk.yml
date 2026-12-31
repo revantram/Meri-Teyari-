@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -262,16 +264,34 @@ jobs:
           name: MeriTaiyari_MCQ_Prep-apk
           path: MeriTaiyari_MCQ_Prep.apk
 
+      - name: Generate Dynamic Release Notes
+        run: |
+          TAG="${RELEASE_TAG}"
+          PREV_TAG="$(git tag --list 'v*' --sort=-v:refname --merged HEAD | grep -v -F -x "${TAG}" | head -n 1 || true)"
+          {
+            echo "### ✨ इस अपडेट में नया क्या है (${TAG})"
+            echo ""
+            if [ -n "${PREV_TAG}" ]; then
+              CHANGES="$(git log --no-merges --pretty=format:'- %s' "${PREV_TAG}..HEAD" || true)"
+            else
+              CHANGES="$(git log --no-merges -n 5 --pretty=format:'- %s' || true)"
+            fi
+            if [ -n "${CHANGES}" ]; then
+              echo "${CHANGES}"
+            else
+              echo "- $(git log -1 --pretty=format:'%s')"
+            fi
+            echo ""
+            echo "*(versionCode: ${APK_VERSION_CODE})*"
+          } > release_notes.md
+          cat release_notes.md
+
       - name: Publish GitHub Release with APK Download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: "मेरी तैयारी • MCQ Prep (${{ env.RELEASE_TAG }})"
-          body: |
-            ### ✨ इस अपडेट में नया क्या है (${{ env.RELEASE_TAG }})
-            - 🔄 **रियल-टाइम टू-वे क्लाउड सिंक (Android व iPhone वेबसाइट एक समान)**: बड़े डेटा सेफ्टी गार्ड व तुरंत क्लाउड अपलोड के साथ अब Android ऐप और वेबसाइट/iPhone दोनों पर हल किए गए प्रश्न, स्कोर और सभी टेस्ट इतिहास एक समान रहेंगे
-            - ⚡ **iPhone पर तुरंत ऐप खुलने की स्पीड**: कोल्ड-स्टार्ट ब्लॉकिंग हटाकर मुख्य स्क्रीन को तुरंत तैयार किया गया है, बैकग्राउंड में क्लाउड सिंक चलता है
-            - 📱 **स्थिर बॉटम नेविगेशन बार और क्रिस्प Retina हेडर**: नीचे का नेविगेशन बार बिना ऊपर-नीचे खिसके सही जगह पर रहेगा और सबसे ऊपर 'मेरी तैयारी' लोगो, नाम और थीम आइकन बिल्कुल साफ़ दिखेंगे (`versionCode: ${{ env.APK_VERSION_CODE }}`)
+          body_path: release_notes.md
           files: |
             MeriTaiyari_MCQ_Prep.apk
           make_latest: true
