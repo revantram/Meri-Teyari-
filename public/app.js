@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.28';
-  const APP_BUILD_CODE = 74280;
+  const APP_VERSION = '7.4.29';
+  const APP_BUILD_CODE = 74290;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -13969,17 +13969,17 @@ ${noteBlockHtml}    </div>\n`;
 <style>
   @page {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 7mm 7mm 9mm 7mm;
     @bottom-left {
       content: "";
       font-family: "Noto Sans Devanagari", "Hind", system-ui, sans-serif;
-      font-size: 8.5px;
+      font-size: 8px;
       color: #64748B;
     }
     @bottom-right {
       content: "पृष्ठ " counter(page) "/" counter(pages);
       font-family: "Noto Sans Devanagari", "Hind", system-ui, sans-serif;
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 600;
       color: #475569;
     }
@@ -13997,57 +13997,56 @@ ${noteBlockHtml}    </div>\n`;
     font-family: "Noto Sans Devanagari", "Hind", system-ui, -apple-system, sans-serif;
     background: #FFFFFF;
     color: #0F172A;
-    line-height: 1.5;
+    line-height: 1.36;
   }
 
   .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding-bottom: 8px;
-    margin-bottom: 12px;
+    gap: 10px;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
     border-bottom: 1.5px solid #CBD5E1;
   }
 
   .header-title {
-    font-size: 16px;
+    font-size: 13px;
     font-weight: 800;
     color: #0F172A;
-    line-height: 1.35;
+    line-height: 1.28;
   }
 
   .header-meta {
-    font-size: 11px;
+    font-size: 10px;
     color: #475569;
     font-weight: 600;
     white-space: nowrap;
   }
 
-  /* दो कॉलम ऑटो-फ्लो: बाएं में जगह कम होने पर पूरा प्रश्न अगले कॉलम या अगले पृष्ठ में जाएगा */
+  /* दो कॉलम ऑटो-फ्लो: हर पेज ऊपर से नीचे तक पूरा भरा रहे, खाली जगह न छूटे */
   .questions-flow {
     column-count: 2;
-    column-gap: 20px;
+    column-gap: 10px;
     column-rule: 1px solid #E2E8F0;
     column-fill: auto;
   }
 
   .question-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
-    -webkit-column-break-inside: avoid;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
-    border-bottom: 1px dashed #E2E8F0;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed #CBD5E1;
   }
 
   .q-text {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
-    line-height: 1.5;
-    margin: 0 0 6px 0;
+    line-height: 1.36;
+    margin: 0 0 3px 0;
     color: #0F172A;
     word-break: break-word;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .pdf-stmt-list {
@@ -14178,14 +14177,16 @@ ${noteBlockHtml}    </div>\n`;
   .options-list {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    margin-bottom: 6px;
+    gap: 1.5px;
+    margin-bottom: 3px;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .option-line {
-    font-size: 10px;
-    line-height: 1.48;
-    padding: 2px 4px;
+    font-size: 9.5px;
+    line-height: 1.32;
+    padding: 1px 2px;
     color: #1E293B;
     word-break: break-word;
   }
@@ -14205,13 +14206,15 @@ ${noteBlockHtml}    </div>\n`;
   .note-box {
     background-color: #EDF4FF;
     border: 1px solid #D4E5FF;
-    border-radius: 8px;
-    padding: 7px 10px;
-    margin-top: 6px;
-    font-size: 9.5px;
-    line-height: 1.55;
+    border-radius: 6px;
+    padding: 4px 7px;
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.36;
     color: #0F172A;
     word-break: break-word;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .note-label {
