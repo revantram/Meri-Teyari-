@@ -1778,14 +1778,15 @@
   // Desktop & Android Web direct 1-click .pdf file download (same UX as Android App, no print dialog)
   function downloadPdfDirectlyOnWeb(cleanHtml, fileName) {
     const safeFileName = sanitizeWebPdfFileName(fileName);
-    const isIos = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
     if (isIos) {
       try {
         const printWin = window.open('', '_blank');
         if (printWin && printWin.document) {
           printWin.document.open();
           const toolbarHtml =
-            '<style>@media print{.mt-ios-print-bar{display:none!important;}}body{padding-top:58px!important;}</style>' +
+            '<style>@media screen{body{padding-top:58px!important;}}@media print{.mt-ios-print-bar{display:none!important;}body{padding-top:0!important;}}</style>' +
             '<div class="mt-ios-print-bar" style="position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(255,255,255,0.96);border-bottom:1px solid #cbd5e1;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,0.08);">' +
             '<button type="button" onclick="window.close();if(!window.closed)history.back();" style="padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:700;cursor:pointer;">← वापस जाएं</button>' +
             '<button type="button" onclick="try{window.print();}catch(e){}" style="padding:8px 16px;border-radius:10px;border:none;background:#1d4ed8;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">📥 PDF सेव / प्रिंट</button>' +

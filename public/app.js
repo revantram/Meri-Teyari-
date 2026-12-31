@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.29';
-  const APP_BUILD_CODE = 74290;
+  const APP_VERSION = '7.4.30';
+  const APP_BUILD_CODE = 74300;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14026,8 +14026,11 @@ ${noteBlockHtml}    </div>\n`;
 
   /* दो कॉलम ऑटो-फ्लो: हर पेज ऊपर से नीचे तक पूरा भरा रहे, खाली जगह न छूटे */
   .questions-flow {
+    -webkit-column-count: 2;
     column-count: 2;
+    -webkit-column-gap: 10px;
     column-gap: 10px;
+    -webkit-column-rule: 1px solid #E2E8F0;
     column-rule: 1px solid #E2E8F0;
     column-fill: auto;
   }
@@ -14379,7 +14382,10 @@ ${cardsHtml}  </div>
       { bg: '#ecfeff', border: '#a5f3fc', left: '#0891b2', label: '#155e75', div: '#a5f3fc' }
     ];
 
-    const cardsHtml = qs.map((q, idx) => {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+
+    const cardItems = qs.map((q, idx) => {
       const c = palette[idx % palette.length];
       const rawNote = String(getQuestionFullNote(q) || '').trim();
       const safeCorrectIdx = getSafeCorrectIndex(q);
@@ -14401,8 +14407,9 @@ ${cardsHtml}  </div>
         }
       }
 
+      const cardMargin = isIOS ? '0' : '0 0 5.5px 0';
       return `
-        <div class="note-card" style="display:inline-block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin-bottom:5.5px; page-break-inside:avoid; break-inside:avoid; break-inside:avoid-column; vertical-align:top;">
+        <div class="note-card" style="display:block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5.5px 8px; margin:${cardMargin}; page-break-inside:avoid; break-inside:avoid; -webkit-column-break-inside:avoid;">
           <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '3.5px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
           ${(answerLine || vivaranLine) ? `
             <div style="border-top:1px dashed ${c.div}; padding-top:3.5px; padding-left:5px;">
@@ -14422,7 +14429,25 @@ ${cardsHtml}  </div>
           ` : ''}
         </div>
       `;
-    }).join('');
+    });
+
+    let notesBodyHtml = '';
+    if (isIOS) {
+      const rows = [];
+      for (let i = 0; i < cardItems.length; i += 2) {
+        const leftCard = cardItems[i] || '';
+        const rightCard = cardItems[i + 1] || '';
+        rows.push(
+          `<tr class="notes-row">
+            <td class="notes-cell notes-cell-left">${leftCard}</td>
+            <td class="notes-cell notes-cell-right">${rightCard}</td>
+          </tr>`
+        );
+      }
+      notesBodyHtml = `<table class="notes-table" cellspacing="0" cellpadding="0"><tbody>${rows.join('')}</tbody></table>`;
+    } else {
+      notesBodyHtml = `<div class="notes-grid">${cardItems.join('')}</div>`;
+    }
 
     const cleanHtml = `<!DOCTYPE html>
 <html lang="hi">
@@ -14435,16 +14460,20 @@ ${cardsHtml}  </div>
   body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; font-size: 10pt; line-height: 1.50; color: #0f172a; background: #fff; }
   .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 3px; margin-bottom: 5px; }
   .pdf-header h1 { margin: 0; font-size: 11pt; font-weight: 800; color: #0f172a; line-height: 1.30; }
-  .notes-grid { column-count: 2; column-gap: 2.5mm; column-fill: auto; }
+  .notes-grid { -webkit-column-count: 2; column-count: 2; -webkit-column-gap: 2.5mm; column-gap: 2.5mm; column-fill: auto; }
+  .notes-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .notes-row { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
+  .notes-cell { width: 50%; vertical-align: top; padding-bottom: 2.2mm; }
+  .notes-cell-left { padding-right: 1.25mm; }
+  .notes-cell-right { padding-left: 1.25mm; }
+  .note-card { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
 </style>
 </head>
 <body>
   <div class="pdf-header">
     <h1>${escapeHtml(displayTitle)}</h1>
   </div>
-  <div class="notes-grid">
-    ${cardsHtml}
-  </div>
+  ${notesBodyHtml}
 </body>
 </html>`;
 
