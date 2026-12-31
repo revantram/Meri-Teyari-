@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.40';
-  const APP_BUILD_CODE = 74400;
+  const APP_VERSION = '7.4.41';
+  const APP_BUILD_CODE = 74410;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -8372,29 +8372,14 @@ async function downloadAllSelectedBundles() {
     });
 
     const bucket = caRevisionState.data[period] || { url: '', items: [], updatedAt: 0 };
-    const labelEl = document.getElementById('ca-rev-link-label');
-    if (labelEl) labelEl.textContent = `Google Doc लिंक (${CA_REVISION_LABELS[period] || period})`;
-    const urlInput = document.getElementById('ca-rev-doc-url-input');
-    if (urlInput && document.activeElement !== urlInput) {
-      urlInput.value = bucket.url || '';
-    }
-    const panelEl = document.getElementById('ca-rev-link-panel');
-    if (panelEl) {
-      panelEl.style.display = caRevisionState.linkPanelOpen ? 'block' : 'none';
-    }
-
     const statusEl = document.getElementById('ca-rev-sync-status');
     const filtered = getFilteredCaRevisionItems();
     if (statusEl && !caRevisionState.syncing) {
       const total = bucket.items?.length || 0;
       if (total > 0) {
-        statusEl.textContent = caRevisionState.searchQuery.trim()
-          ? `✓ ${filtered.length} / ${total} नोट्स मिलें • ${CA_REVISION_LABELS[period]}`
-          : `✓ ${total} रंगीन नोट्स तैयार • ${CA_REVISION_LABELS[period]}`;
-      } else if (bucket.url) {
-        statusEl.textContent = 'लिंक जुड़ा है — 🔄 सिंक दबाएं';
+        statusEl.textContent = `✓ ${total} प्रश्न-उत्तर तैयार`;
       } else {
-        statusEl.textContent = '🔗 लिंक बटन दबाकर Google Doc URL जोड़ें';
+        statusEl.textContent = 'Google Doc से सिंक करने के लिए 🔄 सिंक दबाएं';
       }
     }
 
@@ -8402,20 +8387,10 @@ async function downloadAllSelectedBundles() {
     const loadMoreEl = document.getElementById('ca-rev-load-more');
     if (!listEl) return;
 
-    if (!bucket.url && (!bucket.items || bucket.items.length === 0)) {
-      listEl.innerHTML = `<div style="text-align:center;padding:24px 14px;color:var(--text-muted);font-size:13px;line-height:1.55;">
-        <div style="font-size:26px;margin-bottom:6px;">📄</div>
-        <strong>${CA_REVISION_LABELS[period]}</strong> के लिए अभी कोई Google Doc लिंक नहीं जोड़ा गया है।<br/>
-        ऊपर <strong>🔗 लिंक</strong> बटन दबाकर अपना Google Doc URL पेस्ट करें और <strong>सेव व सिंक करें</strong> पर टैप करें।
-      </div>`;
-      if (loadMoreEl) loadMoreEl.style.display = 'none';
-      return;
-    }
-
     if (filtered.length === 0) {
       listEl.innerHTML = caRevisionState.syncing
         ? `<div style="text-align:center;padding:26px;color:var(--text-muted);font-size:13px;">⏳ Google Doc से प्रश्न-उत्तर लोड हो रहे हैं...</div>`
-        : `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">कोई मिलता-जुलता प्रश्न नहीं मिला।</div>`;
+        : `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">कोई प्रश्न उपलब्ध नहीं है। 🔄 सिंक दबाएं।</div>`;
       if (loadMoreEl) loadMoreEl.style.display = 'none';
       return;
     }
@@ -8424,13 +8399,8 @@ async function downloadAllSelectedBundles() {
     listEl.innerHTML = visible.map((it, idx) => {
       const themeIdx = idx % 6;
       const numLabel = it.num || (idx + 1);
-      const showTopic = it.topic && it.topic !== it.question;
       return `<div class="ca-rev-card ca-rev-theme-${themeIdx}">
-        <div class="ca-rev-card-head">
-          <span class="ca-rev-num-pill">#${numLabel}</span>
-          ${showTopic ? `<span class="ca-rev-topic">${escapeHtml(it.topic)}</span>` : ''}
-        </div>
-        <div class="ca-rev-q">${escapeHtml(it.question)}</div>
+        <div class="ca-rev-q" style="margin-bottom:${(it.answer || it.detail) ? '6px' : '0'};">${numLabel}. ${escapeHtml(it.question)}</div>
         ${(it.answer || it.detail) ? `
           <div class="ca-rev-a-wrap">
             ${it.answer ? `<div class="ca-rev-a"><strong>उत्तर:</strong> ${escapeHtml(it.answer)}</div>` : ''}
@@ -8518,7 +8488,7 @@ async function downloadAllSelectedBundles() {
     }
     const periodLabel = CA_REVISION_LABELS[caRevisionState.activePeriod] || 'करंट अफेयर रिवीजन';
     const pseudoQuestions = items.map((it) => ({
-      question: it.topic && it.topic !== it.question ? `${it.topic} — ${it.question}` : it.question,
+      question: it.question,
       note: it.detail ? `${it.answer}\nविवरण: ${it.detail}` : (it.answer || ''),
       options: it.answer ? [it.answer] : [''],
       correct: 0,
