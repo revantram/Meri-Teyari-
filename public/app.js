@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.27';
-  const APP_BUILD_CODE = 74270;
+  const APP_VERSION = '7.4.28';
+  const APP_BUILD_CODE = 74280;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -11774,6 +11774,19 @@ async function downloadAllSelectedBundles() {
         closeModal(DOM.printModal);
         break;
       }
+      case 'open-monthly-pdf-modal': {
+        openMonthlyPdfModal();
+        break;
+      }
+      case 'close-monthly-pdf-modal': {
+        closeModal(document.getElementById('modal-monthly-pdf'));
+        break;
+      }
+      case 'download-monthly-pdf': {
+        const format = el.getAttribute('data-format') || 'notes';
+        downloadMonthlyCaPdf(format);
+        break;
+      }
       case 'trigger-print': {
         const layout = el.getAttribute('data-layout'); // '1-col' or '2-col'
         triggerPrint(layout);
@@ -14465,6 +14478,167 @@ ${cardsHtml}  </div>
       window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, title);
     } else {
       printIsolatedCleanHtml(cleanHtml, fileName);
+    }
+  }
+
+  const MT_HINDI_MONTHS = {
+    '01': 'जनवरी', '02': 'फ़रवरी', '03': 'मार्च', '04': 'अप्रैल',
+    '05': 'मई', '06': 'जून', '07': 'जुलाई', '08': 'अगस्त',
+    '09': 'सितंबर', '10': 'अक्टूबर', '11': 'नवंबर', '12': 'दिसंबर'
+  };
+
+  function formatMonthKeyHindi(monthKey) {
+    const parts = String(monthKey || '').split('-');
+    if (parts.length !== 2) return String(monthKey || '');
+    return `${MT_HINDI_MONTHS[parts[1]] || parts[1]} ${parts[0]}`;
+  }
+
+  function getMonthlyPdfCategories(catValue) {
+    if (catValue === 'rajasthan_ca') return ['rajasthan_ca'];
+    if (catValue === 'both') return ['national_ca', 'rajasthan_ca'];
+    return ['national_ca'];
+  }
+
+  function getMonthlyPdfCategoryTitle(catValue) {
+    if (catValue === 'rajasthan_ca') return 'राजस्थान करंट अफेयर';
+    if (catValue === 'both') return 'राष्ट्रीय एवं राजस्थान करंट अफेयर';
+    return 'राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर';
+  }
+
+  function collectMonthlyCaQuestions(catValue, monthKey) {
+    const cats = getMonthlyPdfCategories(catValue);
+    const seenDates = new Set();
+    const questions = [];
+    if (!monthKey) return { daysCount: 0, questions };
+
+    cats.forEach((catKey) => {
+      const datesObj = (AppState.db && AppState.db[catKey] && AppState.db[catKey].dates) || {};
+      const monthDates = Object.keys(datesObj)
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(`${monthKey}-`))
+        .sort();
+      monthDates.forEach((d) => {
+        const day = datesObj[d];
+        if (day && Array.isArray(day.questions) && day.questions.length > 0) {
+          seenDates.add(d);
+          day.questions.forEach((q) => questions.push(q));
+        }
+      });
+    });
+
+    return { daysCount: seenDates.size, questions };
+  }
+
+  function updateMonthlyPdfStats() {
+    const catEl = document.getElementById('monthly-pdf-cat-select');
+    const monthEl = document.getElementById('monthly-pdf-month-select');
+    const infoEl = document.getElementById('monthly-pdf-count-info');
+    if (!catEl || !monthEl || !infoEl) return;
+
+    if (!monthEl.value) {
+      infoEl.textContent = 'इस श्रेणी में कोई मासिक डेटा उपलब्ध नहीं है।';
+      return;
+    }
+    const { daysCount, questions } = collectMonthlyCaQuestions(catEl.value, monthEl.value);
+    if (questions.length === 0) {
+      infoEl.textContent = 'चुने गए महीने में कोई प्रश्न उपलब्ध नहीं है।';
+    } else {
+      infoEl.textContent = `${formatMonthKeyHindi(monthEl.value)} • ${daysCount} दिन • कुल ${questions.length} प्रश्न`;
+    }
+  }
+
+  function populateMonthlyPdfMonths() {
+    const catEl = document.getElementById('monthly-pdf-cat-select');
+    const monthEl = document.getElementById('monthly-pdf-month-select');
+    if (!catEl || !monthEl) return;
+
+    const prevValue = monthEl.value;
+    const cats = getMonthlyPdfCategories(catEl.value);
+    const monthStats = {};
+
+    cats.forEach((catKey) => {
+      const datesObj = (AppState.db && AppState.db[catKey] && AppState.db[catKey].dates) || {};
+      Object.keys(datesObj).forEach((d) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+        const day = datesObj[d];
+        const qLen = (day && Array.isArray(day.questions)) ? day.questions.length : 0;
+        if (qLen <= 0) return;
+        const mk = d.slice(0, 7);
+        if (!monthStats[mk]) monthStats[mk] = { days: new Set(), count: 0 };
+        monthStats[mk].days.add(d);
+        monthStats[mk].count += qLen;
+      });
+    });
+
+    const sortedMonths = Object.keys(monthStats).sort().reverse();
+    monthEl.innerHTML = '';
+    sortedMonths.forEach((mk) => {
+      const opt = document.createElement('option');
+      opt.value = mk;
+      opt.textContent = `${formatMonthKeyHindi(mk)} (${monthStats[mk].days.size} दिन • ${monthStats[mk].count} प्रश्न)`;
+      monthEl.appendChild(opt);
+    });
+
+    if (prevValue && sortedMonths.includes(prevValue)) {
+      monthEl.value = prevValue;
+    } else if (sortedMonths.length > 0) {
+      monthEl.value = sortedMonths[0];
+    }
+
+    updateMonthlyPdfStats();
+  }
+
+  function openMonthlyPdfModal() {
+    const modalEl = document.getElementById('modal-monthly-pdf');
+    if (!modalEl) return;
+    const catEl = document.getElementById('monthly-pdf-cat-select');
+    const monthEl = document.getElementById('monthly-pdf-month-select');
+
+    if (catEl && !catEl.dataset.bound) {
+      catEl.value = AppState.currentCaCategory || 'national_ca';
+      catEl.addEventListener('change', populateMonthlyPdfMonths);
+      catEl.dataset.bound = '1';
+    }
+    if (monthEl && !monthEl.dataset.bound) {
+      monthEl.addEventListener('change', updateMonthlyPdfStats);
+      monthEl.dataset.bound = '1';
+    }
+
+    populateMonthlyPdfMonths();
+    openModal(modalEl);
+  }
+
+  function downloadMonthlyCaPdf(format) {
+    const catEl = document.getElementById('monthly-pdf-cat-select');
+    const monthEl = document.getElementById('monthly-pdf-month-select');
+    const catValue = (catEl && catEl.value) ? catEl.value : 'national_ca';
+    const monthKey = (monthEl && monthEl.value) ? monthEl.value : '';
+
+    const { questions } = collectMonthlyCaQuestions(catValue, monthKey);
+    if (!monthKey || questions.length === 0) {
+      showToast('डाउनलोड के लिए इस महीने में कोई प्रश्न उपलब्ध नहीं है।');
+      return;
+    }
+
+    const monthLabel = formatMonthKeyHindi(monthKey);
+    const catTitle = getMonthlyPdfCategoryTitle(catValue);
+    closeModal(document.getElementById('modal-monthly-pdf'));
+
+    if (format === 'notes') {
+      showToast(`⏳ ${monthLabel} की नोट्स PDF (${questions.length} प्रश्न) तैयार हो रही है...`);
+      generateCaNotesPdfDownload({ display_date: monthLabel, date: monthKey, questions }, catTitle);
+      return;
+    }
+
+    const fullTitle = `${monthLabel} • ${catTitle} (प्रश्न-उत्तर)`;
+    const cleanHtml = buildCleanA4PdfDocument(fullTitle, questions);
+    const safeFileName = `MeriTaiyari_QA_${monthKey}_${catValue}.pdf`;
+    showToast(`⏳ ${monthLabel} की प्रश्न-उत्तर PDF (${questions.length} प्रश्न) तैयार हो रही है...`);
+    if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
+      window.AndroidNative.saveHtmlAsPdf(cleanHtml, safeFileName, fullTitle);
+    } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
+      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, safeFileName, fullTitle);
+    } else {
+      printIsolatedCleanHtml(cleanHtml, safeFileName);
     }
   }
 

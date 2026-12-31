@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.4.27">
+  <link rel="stylesheet" href="./app.css?v=7.4.28">
 </head>
 <body class="auth-checking">
   
@@ -1025,6 +1025,18 @@
         </div>
       </div>
 
+      <!-- 4.1 मासिक करंट अफेयर PDF डाउनलोड (प्रश्न-उत्तर व नोट्स) -->
+      <div class="dashboard-launch-card glass-panel" data-action="open-monthly-pdf-modal" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.10), rgba(16, 185, 129, 0.08)); border-color: rgba(37, 99, 235, 0.28); margin-bottom: 12px;">
+        <div class="dash-launch-left">
+          <div class="dash-launch-icon" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(37, 99, 235, 0.16); font-size: 20px;">📄</div>
+          <div>
+            <div class="dash-launch-title" style="font-weight: 800; font-size: 14px; color: var(--text-main);">मासिक करंट अफेयर PDF डाउनलोड</div>
+            <div class="dash-launch-sub" style="font-size: 11.5px; color: var(--text-muted);">प्रश्न-उत्तर (MCQ) व नोट्स दोनों फॉर्मेट में PDF</div>
+          </div>
+        </div>
+        <div class="dash-launch-arrow">➔</div>
+      </div>
+
       <!-- 4.2 ऑफलाइन डेटा कैश रिफ्रेश / पुनः लोड -->
       <div class="dashboard-launch-card glass-panel" data-action="force-reload-all-data" style="margin-bottom: 12px;">
         <div class="dash-launch-left">
@@ -1059,7 +1071,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.27</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.28</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1183,6 +1195,50 @@
           📋 पॉइंट-वाइज रिवीजन टेबल (Point-wise Table Format)
         </button>
         <button class="btn btn-secondary btn-full" data-action="close-print-modal" style="margin-top: 6px;">
+          रद्द करें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Current Affairs PDF Download Modal -->
+  <div class="modal-overlay" id="modal-monthly-pdf">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span>📅</span> मासिक करंट अफेयर PDF डाउनलोड
+      </div>
+      <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+        श्रेणी और महीना चुनें, फिर <strong>नोट्स</strong> या <strong>प्रश्न-उत्तर (MCQ)</strong> फॉर्मेट में PDF डाउनलोड करें:
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+        <div>
+          <label for="monthly-pdf-cat-select" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 4px;">करंट अफेयर श्रेणी</label>
+          <select id="monthly-pdf-cat-select" style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card, #ffffff); color: var(--text-main); font-size: 13.5px; font-weight: 600;">
+            <option value="national_ca">राष्ट्रीय एवं अंतरराष्ट्रीय करंट अफेयर</option>
+            <option value="rajasthan_ca">राजस्थान करंट अफेयर</option>
+            <option value="both">दोनों (राष्ट्रीय + राजस्थान)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="monthly-pdf-month-select" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 4px;">महीना चुनें</label>
+          <select id="monthly-pdf-month-select" style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border-color, #cbd5e1); background: var(--bg-card, #ffffff); color: var(--text-main); font-size: 13.5px; font-weight: 600;"></select>
+        </div>
+
+        <div id="monthly-pdf-count-info" style="font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 8px 10px; border-radius: 8px; text-align: center;">
+          डेटा लोड हो रहा है...
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn btn-primary btn-full" data-action="download-monthly-pdf" data-format="notes" style="padding: 12px; font-size: 14px; font-weight: 800; border-radius: 12px;">
+          📝 नोट्स PDF डाउनलोड करें (2-कॉलम बॉक्स)
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" data-action="download-monthly-pdf" data-format="qa" style="padding: 12px; font-size: 14px; font-weight: 800; border-radius: 12px; border-color: var(--primary-border);">
+          ❓ प्रश्न-उत्तर (MCQ) PDF डाउनलोड करें
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" data-action="close-monthly-pdf-modal" style="margin-top: 4px;">
           रद्द करें
         </button>
       </div>
@@ -1782,11 +1838,11 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.4.27"></script>
+  <script src="./initial_data.js?v=7.4.28"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.4.27"></script>
-  <script src="./ios_pdf_engine.js?v=7.4.27"></script>
-  <script src="./app.js?v=7.4.27"></script>
+  <script src="./notes_module.js?v=7.4.28"></script>
+  <script src="./ios_pdf_engine.js?v=7.4.28"></script>
+  <script src="./app.js?v=7.4.28"></script>
   <script>
     if (window.location.protocol.startsWith('http')) {
       document.body.classList.add('is-web-view');
