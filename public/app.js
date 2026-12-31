@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.34';
-  const APP_BUILD_CODE = 74340;
+  const APP_VERSION = '7.4.35';
+  const APP_BUILD_CODE = 74350;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14446,14 +14446,14 @@ ${cardsHtml}  </div>
             'top:0',
             'visibility:hidden',
             'pointer-events:none',
-            'width:89mm',
+            'width:86mm',
             "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
             'font-size:10pt',
             'line-height:1.50',
             'box-sizing:border-box'
           ].join(';');
-          host.innerHTML = `<div id="mt-m-hdr" style="width:182mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
-            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:89mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:176mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:86mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
@@ -14464,35 +14464,27 @@ ${cardsHtml}  </div>
             return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
           });
 
-          // Balanced 2-column page packing: fills whichever column is shorter so both columns finish evenly with minimal empty space
-          const PAGE_H_BASE = 850;
+          // Strict sequential column-first packing with proven iOS A4 no-overflow budget
+          const PAGE_H_BASE = 775;
           const pages = [];
-          let curPage = { col1: [], col2: [], h1: 0, h2: 0 };
-          let curBudget = Math.max(580, PAGE_H_BASE - hdrHeight - 28);
+          let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
+          let curBudget = Math.max(560, PAGE_H_BASE - hdrHeight - 36);
 
           for (let i = 0; i < cardItems.length; i++) {
             const ch = heights[i];
-            const fits1 = (curPage.h1 + ch) <= curBudget || curPage.h1 === 0;
-            const fits2 = (curPage.h2 + ch) <= curBudget;
+            const curH = curPage.col === 1 ? curPage.h1 : curPage.h2;
 
-            if (!fits1 && !fits2) {
-              pages.push(curPage);
-              curPage = { col1: [], col2: [], h1: 0, h2: 0 };
-              curBudget = PAGE_H_BASE;
+            if (curH > 0 && curH + ch > curBudget) {
+              if (curPage.col === 1) {
+                curPage.col = 2;
+              } else {
+                pages.push(curPage);
+                curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
+                curBudget = PAGE_H_BASE;
+              }
             }
 
-            const nowFits1 = (curPage.h1 + ch) <= curBudget || curPage.h1 === 0;
-            const nowFits2 = (curPage.h2 + ch) <= curBudget || curPage.h2 === 0;
-
-            if (nowFits1 && nowFits2) {
-              if (curPage.h1 <= curPage.h2) {
-                curPage.col1.push(cardItems[i]);
-                curPage.h1 += ch;
-              } else {
-                curPage.col2.push(cardItems[i]);
-                curPage.h2 += ch;
-              }
-            } else if (nowFits1) {
+            if (curPage.col === 1) {
               curPage.col1.push(cardItems[i]);
               curPage.h1 += ch;
             } else {
