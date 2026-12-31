@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.33';
-  const APP_BUILD_CODE = 74330;
+  const APP_VERSION = '7.4.34';
+  const APP_BUILD_CODE = 74340;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14446,14 +14446,14 @@ ${cardsHtml}  </div>
             'top:0',
             'visibility:hidden',
             'pointer-events:none',
-            'width:86mm',
+            'width:89mm',
             "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
             'font-size:10pt',
             'line-height:1.50',
             'box-sizing:border-box'
           ].join(';');
-          host.innerHTML = `<div id="mt-m-hdr" style="width:176mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
-            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:86mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:182mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:89mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
@@ -14464,34 +14464,40 @@ ${cardsHtml}  </div>
             return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
           });
 
-          // Safe A4 printable height budget for iOS Safari: extra clearance on page 1 prevents a blank Page 2
-          const PAGE_H_BASE = 805;
-          const CARD_GAP = 0;
+          // Balanced 2-column page packing: fills whichever column is shorter so both columns finish evenly with minimal empty space
+          const PAGE_H_BASE = 850;
           const pages = [];
-          let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
+          let curPage = { col1: [], col2: [], h1: 0, h2: 0 };
           let curBudget = Math.max(580, PAGE_H_BASE - hdrHeight - 28);
 
           for (let i = 0; i < cardItems.length; i++) {
             const ch = heights[i];
-            const needed = (curPage.col === 1 ? curPage.h1 : curPage.h2) > 0 ? ch + CARD_GAP : ch;
-            const curH = curPage.col === 1 ? curPage.h1 : curPage.h2;
+            const fits1 = (curPage.h1 + ch) <= curBudget || curPage.h1 === 0;
+            const fits2 = (curPage.h2 + ch) <= curBudget;
 
-            if (curH > 0 && curH + needed > curBudget) {
-              if (curPage.col === 1) {
-                curPage.col = 2;
-              } else {
-                pages.push(curPage);
-                curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
-                curBudget = PAGE_H_BASE;
-              }
+            if (!fits1 && !fits2) {
+              pages.push(curPage);
+              curPage = { col1: [], col2: [], h1: 0, h2: 0 };
+              curBudget = PAGE_H_BASE;
             }
 
-            if (curPage.col === 1) {
+            const nowFits1 = (curPage.h1 + ch) <= curBudget || curPage.h1 === 0;
+            const nowFits2 = (curPage.h2 + ch) <= curBudget || curPage.h2 === 0;
+
+            if (nowFits1 && nowFits2) {
+              if (curPage.h1 <= curPage.h2) {
+                curPage.col1.push(cardItems[i]);
+                curPage.h1 += ch;
+              } else {
+                curPage.col2.push(cardItems[i]);
+                curPage.h2 += ch;
+              }
+            } else if (nowFits1) {
               curPage.col1.push(cardItems[i]);
-              curPage.h1 += (curPage.h1 > 0 ? CARD_GAP : 0) + ch;
+              curPage.h1 += ch;
             } else {
               curPage.col2.push(cardItems[i]);
-              curPage.h2 += (curPage.h2 > 0 ? CARD_GAP : 0) + ch;
+              curPage.h2 += ch;
             }
           }
           if (curPage.col1.length > 0 || curPage.col2.length > 0) {
@@ -14553,6 +14559,10 @@ ${cardsHtml}  </div>
   .notes-grid { -webkit-column-count: 2; column-count: 2; -webkit-column-gap: 2.5mm; column-gap: 2.5mm; column-fill: auto; }
   .notes-page { break-inside: avoid; page-break-inside: avoid; }
   .notes-page-break { page-break-before: always; break-before: page; }
+  @media screen {
+    body { background: #e2e8f0; padding-left: 6px; padding-right: 6px; padding-bottom: 16px; }
+    .notes-page { background: #ffffff; padding: 8px; margin-bottom: 12px; border-radius: 6px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); }
+  }
   .notes-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .notes-row { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
   .notes-cell { width: 50%; vertical-align: top; }
