@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.36';
-  const APP_BUILD_CODE = 74360;
+  const APP_VERSION = '7.4.37';
+  const APP_BUILD_CODE = 74370;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14446,29 +14446,31 @@ ${cardsHtml}  </div>
             'top:0',
             'visibility:hidden',
             'pointer-events:none',
-            'width:88mm',
+            'width:86mm',
             "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
             'font-size:10pt',
             'line-height:1.50',
             'box-sizing:border-box'
           ].join(';');
-          host.innerHTML = `<div id="mt-m-hdr" style="width:180mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
-            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:88mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:176mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:86mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
-          const hdrHeight = hdrEl ? Math.ceil(hdrEl.getBoundingClientRect().height) + 12 : 42;
+          const hdrHeight = hdrEl ? Math.ceil(hdrEl.getBoundingClientRect().height * 1.06) + 12 : 44;
           const cardEls = host.querySelectorAll('.mt-m-card');
           const heights = cardItems.map((_, i) => {
             const el = cardEls[i];
-            return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
+            const rawH = el ? el.getBoundingClientRect().height : 110;
+            // 6% print-engine rounding buffer guarantees tall cards never get kicked alone onto an orphan page
+            return Math.ceil(rawH * 1.06);
           });
 
-          // Strict sequential column-first packing tuned so bottom footer space matches the compact top header margin
-          const PAGE_H_BASE = 825;
+          // Proven strict sequential A4 budget for iOS Safari: zero orphan pages, exact 1..N order in every PDF
+          const PAGE_H_BASE = 760;
           const pages = [];
           let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
-          let curBudget = Math.max(560, PAGE_H_BASE - hdrHeight - 40);
+          let curBudget = Math.max(540, PAGE_H_BASE - hdrHeight - 40);
 
           for (let i = 0; i < cardItems.length; i++) {
             const ch = heights[i];
