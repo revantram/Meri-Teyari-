@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.35';
-  const APP_BUILD_CODE = 74350;
+  const APP_VERSION = '7.4.36';
+  const APP_BUILD_CODE = 74360;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14446,14 +14446,14 @@ ${cardsHtml}  </div>
             'top:0',
             'visibility:hidden',
             'pointer-events:none',
-            'width:86mm',
+            'width:88mm',
             "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
             'font-size:10pt',
             'line-height:1.50',
             'box-sizing:border-box'
           ].join(';');
-          host.innerHTML = `<div id="mt-m-hdr" style="width:176mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
-            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:86mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:180mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:88mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
@@ -14464,11 +14464,11 @@ ${cardsHtml}  </div>
             return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
           });
 
-          // Strict sequential column-first packing with proven iOS A4 no-overflow budget
-          const PAGE_H_BASE = 775;
+          // Strict sequential column-first packing tuned so bottom footer space matches the compact top header margin
+          const PAGE_H_BASE = 825;
           const pages = [];
           let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
-          let curBudget = Math.max(560, PAGE_H_BASE - hdrHeight - 36);
+          let curBudget = Math.max(560, PAGE_H_BASE - hdrHeight - 40);
 
           for (let i = 0; i < cardItems.length; i++) {
             const ch = heights[i];
@@ -14543,7 +14543,7 @@ ${cardsHtml}  </div>
 <meta charset="UTF-8">
 <title>${escapeHtml(displayTitle)}</title>
 <style>
-  @page { size: A4 portrait; margin: 7mm 8mm 7mm 8mm; }
+  @page { size: A4 portrait; margin: 6mm 7mm 5mm 7mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; padding: 0; font-family: 'Noto Sans Devanagari', 'Hind', 'Segoe UI', sans-serif; font-size: 10pt; line-height: 1.50; color: #0f172a; background: #fff; }
   .pdf-header { border-bottom: 1.5px solid #2563eb; padding-bottom: 3px; margin-bottom: 5px; }
