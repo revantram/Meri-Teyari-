@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.31';
-  const APP_BUILD_CODE = 74310;
+  const APP_VERSION = '7.4.32';
+  const APP_BUILD_CODE = 74320;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14446,14 +14446,14 @@ ${cardsHtml}  </div>
             'top:0',
             'visibility:hidden',
             'pointer-events:none',
-            'width:91.5mm',
+            'width:86mm',
             "font-family:'Noto Sans Devanagari','Hind','Segoe UI',sans-serif",
             'font-size:10pt',
             'line-height:1.50',
             'box-sizing:border-box'
           ].join(';');
-          host.innerHTML = `<div id="mt-m-hdr" style="width:186mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
-            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:91.5mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
+          host.innerHTML = `<div id="mt-m-hdr" style="width:176mm;border-bottom:1.5px solid #2563eb;padding-bottom:3px;margin-bottom:5px;"><h1 style="margin:0;font-size:11pt;font-weight:800;line-height:1.30;">${escapeHtml(displayTitle)}</h1></div>` +
+            cardItems.map((html, i) => `<div class="mt-m-card" data-i="${i}" style="width:86mm;box-sizing:border-box;overflow:hidden;">${html}</div>`).join('');
           document.body.appendChild(host);
 
           const hdrEl = host.querySelector('#mt-m-hdr');
@@ -14464,8 +14464,8 @@ ${cardsHtml}  </div>
             return el ? Math.ceil(el.getBoundingClientRect().height) : 110;
           });
 
-          // Safe A4 printable height budget for iOS Safari (accounts for Safari print chrome/footer)
-          const PAGE_H_BASE = 935;
+          // Conservative A4 printable height budget for iOS Safari so cards never spill onto an almost-empty overflow page
+          const PAGE_H_BASE = 790;
           const CARD_GAP = 0;
           const pages = [];
           let curPage = { col1: [], col2: [], h1: 0, h2: 0, col: 1 };
