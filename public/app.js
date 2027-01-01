@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.54';
-  const APP_BUILD_CODE = 74540;
+  const APP_VERSION = '7.4.55';
+  const APP_BUILD_CODE = 74550;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -14751,7 +14751,63 @@ ${cardsHtml}  </div>
 </html>`;
   }
 
+  function injectPdfWatermark(cleanHtml) {
+    if (typeof cleanHtml !== 'string' || cleanHtml.length === 0 || cleanHtml.includes('id="mt-pdf-watermark-style"')) {
+      return cleanHtml;
+    }
+    const wmCss = `<style id="mt-pdf-watermark-style">
+  .mt-pdf-watermark {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    mix-blend-mode: multiply;
+  }
+  .mt-pdf-watermark-text {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 32pt !important;
+    font-weight: 800;
+    letter-spacing: 3px;
+    line-height: 1 !important;
+    color: rgba(0, 0, 0, 0.065) !important;
+    transform: rotate(-32deg);
+    white-space: nowrap;
+    user-select: none;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+</style>`;
+    const wmMarkup = `<div class="mt-pdf-watermark" aria-hidden="true">
+  <div class="mt-pdf-watermark-text">REVANT RAM BHATI</div>
+  <div class="mt-pdf-watermark-text">REVANT RAM BHATI</div>
+  <div class="mt-pdf-watermark-text">REVANT RAM BHATI</div>
+</div>`;
+    let out = cleanHtml;
+    if (/<\/head>/i.test(out)) {
+      out = out.replace(/<\/head>/i, wmCss + '\n</head>');
+    } else {
+      out = wmCss + '\n' + out;
+    }
+    if (/<body[^>]*>/i.test(out)) {
+      out = out.replace(/<body([^>]*)>/i, `<body$1>\n${wmMarkup}`);
+    } else {
+      out = wmMarkup + '\n' + out;
+    }
+    return out;
+  }
+
   function printIsolatedCleanHtml(cleanHtml, fileName = '') {
+    cleanHtml = injectPdfWatermark(cleanHtml);
     // Enforce global PDF typography across ALL PDFs (Android APK, Web View, iOS): 10pt text & 1.50 line spacing
     if (typeof cleanHtml === 'string' && cleanHtml.length > 0 && !cleanHtml.includes('id="mt-pdf-typography-override"')) {
       const typoCss = `<style id="mt-pdf-typography-override">
@@ -15102,9 +15158,9 @@ ${cardsHtml}  </div>
 
     const safeFileName = `MeriTaiyari_Notes_${String(dayData.display_date || dayData.date || 'CA').replace(/[^a-zA-Z0-9\u0900-\u097F_-]+/g, '_')}.pdf`;
     if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
-      window.AndroidNative.saveHtmlAsPdf(cleanHtml, safeFileName, displayTitle);
+      window.AndroidNative.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), safeFileName, displayTitle);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
-      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, safeFileName, displayTitle);
+      window.AndroidInterface.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), safeFileName, displayTitle);
     } else {
       printIsolatedCleanHtml(cleanHtml, safeFileName);
     }
@@ -15128,9 +15184,9 @@ ${cardsHtml}  </div>
 
     // 3. Native Direct Download or Fallback
     if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
-      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, title);
+      window.AndroidNative.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, title);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
-      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, title);
+      window.AndroidInterface.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, title);
     } else {
       printIsolatedCleanHtml(cleanHtml, fileName);
     }
@@ -15289,9 +15345,9 @@ ${cardsHtml}  </div>
     const safeFileName = `MeriTaiyari_QA_${monthKey}_${catValue}.pdf`;
     showToast(`⏳ ${monthLabel} की प्रश्न-उत्तर PDF (${questions.length} प्रश्न) तैयार हो रही है...`);
     if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
-      window.AndroidNative.saveHtmlAsPdf(cleanHtml, safeFileName, fullTitle);
+      window.AndroidNative.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), safeFileName, fullTitle);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
-      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, safeFileName, fullTitle);
+      window.AndroidInterface.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), safeFileName, fullTitle);
     } else {
       printIsolatedCleanHtml(cleanHtml, safeFileName);
     }
@@ -15957,9 +16013,9 @@ ${cardsHtml}  </div>
 
     showToast('📄 2-कॉलम PDF तैयार किया जा रहा है...');
     if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
-      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, fullTitle);
+      window.AndroidNative.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, fullTitle);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
-      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, fullTitle);
+      window.AndroidInterface.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, fullTitle);
     } else {
       printIsolatedCleanHtml(cleanHtml, fileName);
     }
@@ -15999,9 +16055,9 @@ ${cardsHtml}  </div>
 
     showToast('📄 PDF तैयार किया जा रहा है...');
     if (window.AndroidNative && typeof window.AndroidNative.saveHtmlAsPdf === 'function') {
-      window.AndroidNative.saveHtmlAsPdf(cleanHtml, fileName, activeMeta.title);
+      window.AndroidNative.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, activeMeta.title);
     } else if (window.AndroidInterface && typeof window.AndroidInterface.saveHtmlAsPdf === 'function') {
-      window.AndroidInterface.saveHtmlAsPdf(cleanHtml, fileName, activeMeta.title);
+      window.AndroidInterface.saveHtmlAsPdf(injectPdfWatermark(cleanHtml), fileName, activeMeta.title);
     } else {
       printIsolatedCleanHtml(cleanHtml, fileName);
     }

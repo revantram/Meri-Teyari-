@@ -823,10 +823,34 @@
       return { width: outW, height: outH, jpegBytes: dataUrlToUint8Array(dataUrl) };
     }
 
+    function drawPageWatermark() {
+      const wmText = 'REVANT RAM BHATI';
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.065)';
+      ctx.font = buildFontSpec(54, true, false);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const positions = [
+        [PAGE_W * 0.5, PAGE_H * 0.22],
+        [PAGE_W * 0.5, PAGE_H * 0.52],
+        [PAGE_W * 0.5, PAGE_H * 0.82]
+      ];
+      for (const [wx, wy] of positions) {
+        ctx.save();
+        ctx.translate(wx, wy);
+        ctx.rotate(-32 * Math.PI / 180);
+        ctx.fillText(wmText, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     function flushPage() {
       if (pageNum === 0) return;
       recordUsedY(y);
       drawColumnDivider();
+      drawPageWatermark();
       drawFooter();
       if (pageNum === 1) {
         previewCanvas = document.createElement('canvas');
