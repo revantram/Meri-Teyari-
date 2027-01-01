@@ -5792,7 +5792,7 @@
     };
   }
 
-  function parseCurrentAffairsText(rawText, existingQuestionsMap = {}, isRajasthan = false) {
+  function parseCurrentAffairsText(rawText, existingQuestionsMap = {}, isRajasthan = false, defaultYear = 2026) {
     const text = cleanRawText(rawText);
     const lines = text.split('\n');
 
@@ -5801,6 +5801,7 @@
     const singleDateLineRe = /^[ \t]*([0-9]{1,2})\s*[-–]?\s*(जनवरी|फरवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर|नवंबर|नवम्बर|दिसंबर|दिसम्बर)(?:\s*,?\s*(20\d{2}))?(?:\s*\([^\n)]{1,40}\))?[ \t]*$/;
     const dividerLineRe = /^[ \t]*_{4,}[ \t]*$/;
     const questionLineRe = /^[ \t]*(?:[\*•▪➤→\-]+[ \t]*)?(?:\d+[\.:)\-][ \t]*)?(?:[\*•▪➤→\-]+[ \t]*)?प्रश्न\s*[:：]\s*(.*)$/i;
+    const optionsLineRe = /^[ \t]*(?:[\*•▪➤→\-]+[ \t]*)?(?:विकल्प|Options?)\s*[:：]\s*(.*)$/i;
     const answerLineRe = /^[ \t]*(?:[\*•▪➤→\-]+[ \t]*)?उत्तर\s*[:：]\s*(.*)$/i;
     const topicHeadingLineRe = /^[ \t]*\d{1,3}[\.:]\s+\S/;
     const EXTRA_FIELD_PATTERN = /^(?:निर्माणकर्ता|संस्थापक|स्थापना|स्थान|स्थित|जिला|मुख्यालय|राजधानी|विशेषता|विशेषताएं|विशेषताएँ|विशेष|विवरण|व्याख्या|नोट|अतिरिक्त\s*जानकारी|महत्वपूर्ण\s*तथ्य|प्रमुख\s*तथ्य|मुख्य\s*तथ्य|तथ्य|महत्वपूर्ण\s*बिंदु|तकनीकी\s*विशेषताएं|तकनीकी\s*विशेषताएँ|उद्देश्य|उपनाम|अन्य\s*नाम|शासक|काल|समय|युद्ध|नदी|ऊंचाई|लंबाई|क्षेत्रफल|पुरस्कार|अन्य\s*प्रमुख\s*पुरस्कार|मार्ग\s*एवं\s*प्रमुख\s*स्टेशन|उपलब्धि|रचना|रचनाकार|लेखक|मेला|त्योहार|उत्सव|थीम|आयोजक|विजेता|उपविजेता|संदर्भ|उदाहरण|Note|Extra|Details|Location|Founder|Specialty|Feature|Fact)\s*[:：\-]/i;
@@ -5813,7 +5814,7 @@
 
       const day = parseInt(m[1], 10);
       const monthCode = monthMap[m[2]];
-      const year = m[3] ? parseInt(m[3], 10) : 2026;
+      const year = m[3] ? parseInt(m[3], 10) : (defaultYear || 2026);
       if (!monthCode || !day || day < 1) continue;
       const maxDay = new Date(year, parseInt(monthCode, 10), 0).getDate();
       if (day > maxDay) continue;
@@ -5865,7 +5866,8 @@
             current = {
               state: 'answer',
               questionText: inlineAnsMatch[1].trim(),
-              rawAnswer: inlineAnsMatch[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim(),
+              rawAnswer: inlineAnsMatch[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').replace(/^[✓✔☑✅]\s*/u, '').trim(),
+              explicitOptions: [],
               answerSubLines: [],
               extraLines: []
             };
@@ -5874,6 +5876,7 @@
               state: 'question',
               questionText: rest,
               rawAnswer: '',
+              explicitOptions: [],
               answerSubLines: [],
               extraLines: []
             };
@@ -5883,10 +5886,34 @@
 
         if (!current) continue;
 
+        const optMatch = rawLine.match(optionsLineRe);
+        if (optMatch) {
+          const optBody = optMatch[1].trim();
+          // Split inline options like "(क) फ्रांस  (ख) ग्रीस  (ग) इटली  (घ) स्पेन" or "(A) ... (B) ... (C) ... (D) ..."
+          const markerRe = /(?:\(\s*(क|ख|ग|घ|अ|ब|स|द|[A-Da-d]|[1-4])\s*\)|(?:^|\s)(क|ख|ग|घ|[A-Da-d]|[1-4])[\.\)])\s*/g;
+          const hits = [];
+          let mm;
+          while ((mm = markerRe.exec(optBody)) !== null) {
+            hits.push({ start: mm.index, end: markerRe.lastIndex, label: (mm[1] || mm[2] || '').toUpperCase() });
+          }
+          if (hits.length >= 2) {
+            const parsedOpts = [];
+            for (let hi = 0; hi < hits.length; hi++) {
+              const segEnd = hi + 1 < hits.length ? hits[hi + 1].start : optBody.length;
+              const optVal = optBody.slice(hits[hi].end, segEnd).replace(/^[✓✔☑✅]\s*/u, '').replace(/\s+/g, ' ').trim();
+              if (optVal) parsedOpts.push(optVal);
+            }
+            if (parsedOpts.length >= 2) {
+              current.explicitOptions = parsedOpts.slice(0, 4);
+              continue;
+            }
+          }
+        }
+
         const aMatch = rawLine.match(answerLineRe);
         if (aMatch) {
           current.state = 'answer';
-          current.rawAnswer = aMatch[1].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
+          current.rawAnswer = aMatch[1].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').replace(/^[✓✔☑✅]\s*/u, '').trim();
           continue;
         }
 
@@ -5902,7 +5929,7 @@
             const joinPart = inlineContAns[1].trim();
             current.questionText = `${current.questionText.replace(/[।]\s*$/, '')} ${joinPart}`.replace(/\s+/g, ' ').trim();
             current.state = 'answer';
-            current.rawAnswer = inlineContAns[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').trim();
+            current.rawAnswer = inlineContAns[2].replace(/_{3,}/g, '').replace(/[-=]{3,}/g, '').replace(/^[✓✔☑✅]\s*/u, '').trim();
           } else if (cleanTrimmed) {
             const baseQ = /^(?:और|तथा|एवं)\b/.test(cleanTrimmed) ? current.questionText.replace(/[।]\s*$/, '') : current.questionText;
             current.questionText = `${baseQ} ${cleanTrimmed}`.replace(/\s+/g, ' ').trim();
@@ -5978,13 +6005,39 @@
         }
         if (!rawAns) continue;
 
-        // Check AI curated rule first
-        let curated = getAiCuratedRule(qText, rawAns);
+        // Check explicit 4-options from Google Doc first (e.g. 2027+ Docs with "विकल्प: (क) ... (ख) ... (ग) ... (घ) ...")
+        let curated = null;
         let displayAns = '';
         let options = [];
         let correctIdx = 0;
 
-        if (curated) {
+        if (Array.isArray(blk.explicitOptions) && blk.explicitOptions.length >= 2) {
+          options = blk.explicitOptions.slice(0, 4).map(o => String(o || '').replace(/^[✓✔☑✅]\s*/u, '').trim());
+          const ansNorm = String(rawAns || '').replace(/^[✓✔☑✅]\s*/u, '').replace(/[।\.]+$/, '').trim().toLowerCase();
+          const letterMap = { 'क': 0, 'ख': 1, 'ग': 2, 'घ': 3, 'अ': 0, 'ब': 1, 'स': 2, 'द': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+          const lMatch = ansNorm.match(/^\(?\s*(क|ख|ग|घ|अ|ब|स|द|[a-d]|[1-4])\s*\)?\.?$/);
+          if (lMatch && letterMap[lMatch[1]] !== undefined && letterMap[lMatch[1]] < options.length) {
+            correctIdx = letterMap[lMatch[1]];
+          } else {
+            const exactIdx = options.findIndex(o => o.replace(/[।\.]+$/, '').trim().toLowerCase() === ansNorm);
+            if (exactIdx !== -1) {
+              correctIdx = exactIdx;
+            } else {
+              const subIdx = options.findIndex(o => {
+                const on = o.replace(/[।\.]+$/, '').trim().toLowerCase();
+                return on && ansNorm && (on.includes(ansNorm) || ansNorm.includes(on));
+              });
+              correctIdx = subIdx !== -1 ? subIdx : 0;
+            }
+          }
+          displayAns = options[correctIdx] || rawAns;
+        } else {
+          curated = getAiCuratedRule(qText, rawAns);
+        }
+
+        if (options.length > 0) {
+          // Already populated directly from Doc's explicit options
+        } else if (curated) {
           displayAns = curated.answer;
           options = deterministicShuffle([displayAns, ...curated.distractors], qText);
           correctIdx = options.indexOf(displayAns);

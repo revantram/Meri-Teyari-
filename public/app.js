@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.43';
-  const APP_BUILD_CODE = 74430;
+  const APP_VERSION = '7.4.44';
+  const APP_BUILD_CODE = 74440;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -3824,7 +3824,7 @@ function init() {
               try {
                 const rawText2027 = await fetchFn(docUrl2027);
                 if (rawText2027 && rawText2027.trim().length > 0 && !/^<!doctype html/i.test(rawText2027.trim())) {
-                  const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca');
+                  const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca', 2027);
                   const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
                   Object.keys(dateMap2027).forEach((dk) => {
                     if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
@@ -13436,7 +13436,7 @@ async function downloadAllSelectedBundles() {
         try {
           const text2027 = await window.TaiyariParser.fetchGoogleDocText(docUrl2027);
           if (text2027 && text2027.trim().length > 0 && !/^<!doctype html/i.test(text2027.trim())) {
-            const res2027 = window.TaiyariParser.parseCurrentAffairsText(text2027, existingMap, targetCat === 'rajasthan_ca');
+            const res2027 = window.TaiyariParser.parseCurrentAffairsText(text2027, existingMap, targetCat === 'rajasthan_ca', 2027);
             const dateMap2027 = (res2027 && res2027.parsedDates) ? res2027.parsedDates : (res2027 || {});
             Object.keys(dateMap2027).forEach((dk) => {
               if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
