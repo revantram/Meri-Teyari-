@@ -1351,6 +1351,20 @@
       ],
       "correct_index": 3,
       "note": "स्तनधारियों में: नासिका गुहा (Nasal Cavity) के पास की ऐसी हड्डियाँ जिनकी खाली गुहाओं में हवा भरी होती है।"
+    },
+    {
+      "id": "ANAT_CH_2_NEW_1",
+      "chapter_id": "anat_ch_2",
+      "topic": "मेटाफिसिस",
+      "question": "लंबी हड्डी में एपिफिसिस (Epiphysis) और डायाफिसिस (Diaphysis) के मध्य का छोटा भाग क्या कहलाता है?",
+      "options": [
+        "मेटाफिसिस (Metaphysis)",
+        "पेरीओस्टियम (Periosteum)",
+        "एंडोस्टियम (Endosteum)",
+        "डायाफिसिस (Diaphysis)"
+      ],
+      "correct_index": 0,
+      "note": "Metaphysis epiphysis व diaphysis के मध्य का छोटा भाग है।"
     }
   ]
 }

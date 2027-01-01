@@ -3061,6 +3061,90 @@
       ],
       "correct_index": 0,
       "note": "C. सुअर की तिल्ली: इसकी अंगीय सतह अवतल होती है तथा वहाँ एक उभार (ridge) होता है, और इसके ऊपरी हिस्से पर निकास द्वार यानी हिलस (Hilus) स्थित होता है।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_1",
+      "chapter_id": "anat_ch_9",
+      "topic": "गैस्ट्रिक ग्रंथियाँ",
+      "question": "आमाशय की चीफ/पेप्टिक कोशिकाएँ (Chief/peptic cells) क्या स्रावित करती हैं?",
+      "options": [
+        "हाइड्रोक्लोरिक अम्ल (HCl)",
+        "म्यूकस स्राव (Mucus)",
+        "गैस्ट्रिन हार्मोन (Gastrin)",
+        "पेप्सिनोजन (Pepsinogen)"
+      ],
+      "correct_index": 3,
+      "note": "Chief/peptic cells pepsinogen स्रावित करती हैं।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_2",
+      "chapter_id": "anat_ch_9",
+      "topic": "गैस्ट्रिक ग्रंथियाँ",
+      "question": "आमाशय की ऑक्सिन्टिक/पेराइटल कोशिकाएँ (Oxyntic/parietal cells) क्या स्रावित करती हैं?",
+      "options": [
+        "हाइड्रोक्लोरिक अम्ल (HCl)",
+        "पेप्सिनोजन (Pepsinogen)",
+        "ट्रिप्सिन एंजाइम (Trypsin)",
+        "लाइपेज़ एंजाइम (Lipase)"
+      ],
+      "correct_index": 0,
+      "note": "Oxyntic/parietal cells HCl स्रावित करती हैं।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_3",
+      "chapter_id": "anat_ch_9",
+      "topic": "अग्नाशय द्वीप",
+      "question": "अग्नाशय (Pancreas) की अल्फा कोशिकाएँ (Alpha cells) कौन-सा हार्मोन स्रावित करती हैं?",
+      "options": [
+        "इंसुलिन (Insulin)",
+        "ग्लूकागॉन (Glucagon)",
+        "सोमेटोस्टेटिन (Somatostatin)",
+        "गैस्ट्रिन (Gastrin)"
+      ],
+      "correct_index": 1,
+      "note": "Pancreas की alpha cells glucagon स्रावित करती हैं।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_4",
+      "chapter_id": "anat_ch_9",
+      "topic": "अग्नाशय द्वीप",
+      "question": "अग्नाशय (Pancreas) की डेल्टा कोशिकाएँ (Delta cells) कौन-सा हार्मोन स्रावित करती हैं?",
+      "options": [
+        "ग्लूकागॉन (Glucagon)",
+        "इंसुलिन (Insulin)",
+        "सोमेटोस्टेटिन (Somatostatin)",
+        "एड्रेनालिन (Adrenaline)"
+      ],
+      "correct_index": 2,
+      "note": "Pancreas की delta cells somatostatin स्रावित करती हैं।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_5",
+      "chapter_id": "anat_ch_9",
+      "topic": "कुत्ते का आमाशय",
+      "question": "कुत्ते के आमाशय के बारे में सही कथन कौन-सा है?",
+      "options": [
+        "इसमें चार कक्ष होते हैं — रूमेन, रेटिकुलम, ओमेज़म, एबोमेज़म",
+        "इसमें ओमेज़म होता है, रूमेन नहीं होता है",
+        "इसमें रूमेन होता है, ओमेज़म नहीं होता है",
+        "ईसोफेजियल ग्रूव व नॉन-ग्लैंडुलर भाग नहीं होता"
+      ],
+      "correct_index": 3,
+      "note": "Dog stomach में oesophageal groove व non-glandular भाग नहीं होता।"
+    },
+    {
+      "id": "ANAT_CH_9_NEW_6",
+      "chapter_id": "anat_ch_9",
+      "topic": "कैनाइन दाँत",
+      "question": "कैनाइन दाँतों (Canine teeth) का अन्य नाम कौन-सा है?",
+      "options": [
+        "वुल्फ टीथ (Wolf teeth)",
+        "चीक टीथ (Cheek teeth)",
+        "डेंटल पैड (Dental pad)",
+        "आई टीथ (Eye teeth)"
+      ],
+      "correct_index": 3,
+      "note": "Canine teeth को eye teeth, bridle teeth, tusk/tush भी कहते हैं।"
     }
   ]
 }

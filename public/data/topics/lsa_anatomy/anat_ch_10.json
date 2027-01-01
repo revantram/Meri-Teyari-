@@ -1543,6 +1543,34 @@
       ],
       "correct_index": 0,
       "note": "वायु कोष (Air Sacs): मुर्गों में कुल 8 वायु कोष पाए जाते हैं, जो शरीर को हल्का कर उड़ने में मदद करते हैं:"
+    },
+    {
+      "id": "ANAT_CH_10_NEW_1",
+      "chapter_id": "anat_ch_10",
+      "topic": "श्वसन अम्लता",
+      "question": "रक्त में CO₂ बढ़ने से pH कम हो जाने को क्या कहते हैं?",
+      "options": [
+        "श्वसन क्षारता (Respiratory alkalosis)",
+        "श्वसन अम्लता (Respiratory acidosis)",
+        "उपापचयी अम्लता (Metabolic acidosis)",
+        "उपापचयी क्षारता (Metabolic alkalosis)"
+      ],
+      "correct_index": 1,
+      "note": "CO₂ बढ़ने से pH कम होना respiratory acidosis है।"
+    },
+    {
+      "id": "ANAT_CH_10_NEW_2",
+      "chapter_id": "anat_ch_10",
+      "topic": "श्वसन क्षारता",
+      "question": "रक्त में CO₂ कम होने से pH अधिक हो जाने को क्या कहते हैं?",
+      "options": [
+        "श्वसन अम्लता (Respiratory acidosis)",
+        "उपापचयी क्षारता (Metabolic alkalosis)",
+        "श्वसन क्षारता (Respiratory alkalosis)",
+        "उपापचयी अम्लता (Metabolic acidosis)"
+      ],
+      "correct_index": 2,
+      "note": "CO₂ कम होने से pH अधिक होना respiratory alkalosis है।"
     }
   ]
 }

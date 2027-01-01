@@ -1855,6 +1855,76 @@
       ],
       "correct_index": 1,
       "note": "स्रावी कोशिकाएँ: Alveoli की आंतरिक सतह पर घनाकार उपकला (Cuboidal Epithelium) कोशिकाएँ होती हैं, जो दूध स्रावित करती हैं।"
+    },
+    {
+      "id": "ANAT_CH_13_NEW_1",
+      "chapter_id": "anat_ch_13",
+      "topic": "लेडिग कोशिकाएँ",
+      "question": "वृषण की लेडिग/अंतराली कोशिकाएँ (Leydig/interstitial cells) क्या बनाती हैं?",
+      "options": [
+        "टेस्टोस्टेरोन (Testosterone)",
+        "इंसुलिन हार्मोन (Insulin)",
+        "प्रोजेस्टेरोन (Progesterone)",
+        "ऑक्सीटोसिन हार्मोन (Oxytocin)"
+      ],
+      "correct_index": 0,
+      "note": "Leydig/interstitial cells testosterone (androgen) बनाती हैं।"
+    },
+    {
+      "id": "ANAT_CH_13_NEW_2",
+      "chapter_id": "anat_ch_13",
+      "topic": "अंडवाहिनी",
+      "question": "अंडवाहिनी (Oviduct) का कीप-आकार (Funnel-shaped) भाग कौन-सा है?",
+      "options": [
+        "एम्पुला (Ampulla part)",
+        "इन्फंडिबुलम (Infundibulum)",
+        "इस्थमस (Isthmus part)",
+        "फिम्ब्री (Fimbriae part)"
+      ],
+      "correct_index": 1,
+      "note": "Oviduct का कीप-आकार भाग infundibulum है।"
+    },
+    {
+      "id": "ANAT_CH_13_NEW_3",
+      "chapter_id": "anat_ch_13",
+      "topic": "अंडवाहिनी",
+      "question": "अंडाशय से निकले अंडे को पकड़ने का कार्य कौन करता है?",
+      "options": [
+        "इन्फंडिबुलम (Infundibulum)",
+        "इस्थमस (Isthmus part)",
+        "फिम्ब्री (Fimbriae part)",
+        "सर्विक्स (Cervix part)"
+      ],
+      "correct_index": 2,
+      "note": "Fimbriae अंडे को पकड़ती हैं।"
+    },
+    {
+      "id": "ANAT_CH_13_NEW_4",
+      "chapter_id": "anat_ch_13",
+      "topic": "स्तन ग्रंथि",
+      "question": "स्तन ग्रंथि में संकुचन करके दूध उतारने (Milk let-down) में सहायता कौन-सी कोशिकाएँ करती हैं?",
+      "options": [
+        "सर्टोली कोशिकाएँ (Sertoli cells of testis)",
+        "लेडिग कोशिकाएँ (Leydig cells of testis)",
+        "गोबलेट कोशिकाएँ (Goblet cells of intestine)",
+        "मायोएपिथेलियल कोशिकाएँ (Myoepithelial)"
+      ],
+      "correct_index": 3,
+      "note": "Myoepithelial cells संकुचन करके milk let-down कराती हैं।"
+    },
+    {
+      "id": "ANAT_CH_13_NEW_5",
+      "chapter_id": "anat_ch_13",
+      "topic": "वृषण आवरण",
+      "question": "वृषण की मध्य परत, जो सेप्टम बनाकर उसे खंडों में बाँटती है, कौन-सी है?",
+      "options": [
+        "ट्यूनिका एल्बुजिनिया (Tunica albuginea)",
+        "ट्यूनिका वैजाइनैलिस (Tunica vaginalis)",
+        "ट्यूनिका वास्कुलोसा (Tunica vasculosa)",
+        "ट्यूनिका डार्टोस (Tunica dartos)"
+      ],
+      "correct_index": 0,
+      "note": "Tunica albuginea वृषण की मध्य परत है जो septum बनाकर खंडों में बाँटती है।"
     }
   ]
 }

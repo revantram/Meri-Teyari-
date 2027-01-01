@@ -1072,6 +1072,20 @@
       ],
       "correct_index": 2,
       "note": "लंबाई व प्रकृति: इसकी लंबाई और कार्य नर व मादा पशुओं में अलग-अलग होते हैं।"
+    },
+    {
+      "id": "ANAT_CH_12_NEW_1",
+      "chapter_id": "anat_ch_12",
+      "topic": "जक्स्टाग्लोमेरुलर उपकरण",
+      "question": "वृक्क में मैकुला डेंसा (Macula densa) किस संरचना का भाग है?",
+      "options": [
+        "ग्लोमेरुलस (Glomerulus of kidney)",
+        "बोमैन कैप्सूल (Bowman's capsule)",
+        "संग्रह वाहिनी (Collecting duct)",
+        "जक्स्टाग्लोमेरुलर उपकरण (Juxtaglomerular)"
+      ],
+      "correct_index": 3,
+      "note": "Macula densa juxtaglomerular apparatus का भाग है।"
     }
   ]
 }

@@ -1666,6 +1666,48 @@
       ],
       "correct_index": 1,
       "note": "परिणाम: एक मातृ कोशिका से दो समान सन्तति कोशिकाएँ (Daughter Cells) बनती हैं।"
+    },
+    {
+      "id": "ANAT_CH_7_NEW_1",
+      "chapter_id": "anat_ch_7",
+      "topic": "लाइसोसोम",
+      "question": "धूल/सिलिका कणों के फेफड़ों में जाने और लाइसोसोम द्वारा नष्ट न कर पाने से संबंधित रोग कौन-सा है?",
+      "options": [
+        "सिलिकोसिस (Silicosis)",
+        "एस्बेस्टोसिस (Asbestosis)",
+        "निमोनिया (Pneumonia)",
+        "क्षय रोग (Tuberculosis)"
+      ],
+      "correct_index": 0,
+      "note": "Silicosis silica कणों के फेफड़ों में जाने से होता है, जिन्हें lysosome नष्ट नहीं कर पाता।"
+    },
+    {
+      "id": "ANAT_CH_7_NEW_2",
+      "chapter_id": "anat_ch_7",
+      "topic": "लाइसोसोम",
+      "question": "मेंढक के कायांतरण (Metamorphosis) में पूँछ के ऊतकों को नष्ट करने का कार्य कौन करता है?",
+      "options": [
+        "राइबोसोम (Ribosome)",
+        "लाइसोसोम (Lysosome)",
+        "गॉल्जीकाय (Golgi body)",
+        "सेंट्रोसोम (Centrosome)"
+      ],
+      "correct_index": 1,
+      "note": "मेंढक के metamorphosis में पूँछ के ऊतक lysosome नष्ट करता है।"
+    },
+    {
+      "id": "ANAT_CH_7_NEW_3",
+      "chapter_id": "anat_ch_7",
+      "topic": "चिकनी अंतर्द्रव्यी जालिका",
+      "question": "औषधियों, कीटनाशकों और कैंसरजनकों (Carcinogens) को निष्क्रिय (Neutralise) करने का कार्य कौन करता है?",
+      "options": [
+        "खुरदरी अंतर्द्रव्यी जालिका (RER)",
+        "लाइसोसोम (पाचक एंजाइम थैली)",
+        "चिकनी अंतर्द्रव्यी जालिका (SER)",
+        "केन्द्रक (कोशिका नियंत्रण केंद्र)"
+      ],
+      "correct_index": 2,
+      "note": "Smooth ER drugs, pesticides व carcinogens को neutralise करता है।"
     }
   ]
 }
