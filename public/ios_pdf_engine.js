@@ -11,7 +11,7 @@
 
   const PAGE_W = 1190; // Logical A4 layout width (144 DPI coordinate space)
   const PAGE_H = 1684; // Logical A4 layout height (144 DPI coordinate space)
-  const DEFAULT_SCALE = 1.5; // 1.5x supersampled (1785x2526 = 216 DPI, crisp & fast)
+  const DEFAULT_SCALE = 1.25; // 1.25x supersampled (~1488x2105 HD, compact MB & fast on iOS)
   const PT_W = 595.28; // A4 width in PDF points
   const PT_H = 841.89; // A4 height in PDF points
   const PAD_X = 44;
@@ -803,7 +803,7 @@
     function encodeCurrentCanvasToJpeg() {
       let dataUrl = '';
       try {
-        dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.62);
       } catch (e) {
         dataUrl = '';
       }
@@ -816,7 +816,7 @@
           fbCtx.fillStyle = '#ffffff';
           fbCtx.fillRect(0, 0, PAGE_W, PAGE_H);
           fbCtx.drawImage(canvas, 0, 0, PAGE_W, PAGE_H);
-          dataUrl = fbCanvas.toDataURL('image/jpeg', 0.88);
+          dataUrl = fbCanvas.toDataURL('image/jpeg', 0.60);
           return { width: PAGE_W, height: PAGE_H, jpegBytes: dataUrlToUint8Array(dataUrl) };
         }
       }
