@@ -1204,17 +1204,15 @@
     },
     {
       "id": "LSA_GYNAECOLOGY_CH13_NOTE_46",
-      "question": "निम्नलिखित विवरण किससे संबंधित है — \"सटीक कारण अज्ञात। अलग-अलग वैज्ञानिकों के मत:\"?",
+      "question": "ग्रन्थिक रति रोग (Granular Venereal Disease / Infectious Vaginitis) का सटीक कारण अज्ञात है; Merchant के मत के अनुसार इसका कारण क्या है?",
       "options": [
-        "मादा",
-        "नर (सांड)",
-        "प्रभाव",
-        "कारण (Etiology)"
+        "हरपीज विषाणु (Herpes Virus)",
+        "कैम्पायलोबैक्टर फीटस (Campylobacter foetus)",
+        "Streptococcus vaginitis जीवाणु",
+        "ब्रूसेला जीवाणु (Brucella)"
       ],
-      "correct_index": 3,
-      "note": "कारण (Etiology): सटीक कारण अज्ञात। अलग-अलग वैज्ञानिकों के मत:",
-      "hold_for_review": true,
-      "hold_reason": "तथ्य/संदर्भ पक्का नहीं है — admin review बाकी"
+      "correct_index": 2,
+      "note": "सही उत्तर: Streptococcus vaginitis जीवाणु (Merchant का मत)। notes के अनुसार अन्य मत हैं: Afshar — IBR/IPV की अंतिम/पुरानी अवस्था; Van kruiningen — C. Pyogenes + E. Coli का संयुक्त संक्रमण।"
     },
     {
       "id": "LSA_GYNAECOLOGY_CH13_NOTE_47",
