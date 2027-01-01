@@ -739,6 +739,20 @@
       ],
       "correct_index": 1,
       "note": "जरूरी कदम: पशु को पूरा आराम दें। समय पर एंटीबायोटिक (Antibiotic), दर्द निवारक (Analgesic) दवाएं और उपयुक्त आहार दें।"
+    },
+    {
+      "id": "SURG_CH_1_NEW_1",
+      "chapter_id": "surg_ch_1",
+      "topic": "स्टिप्टिक",
+      "question": "स्थानीय रक्तस्राव को तुरंत रोकने वाले कसैले (Astringent) पदार्थों को क्या कहते हैं?",
+      "options": [
+        "एंटीसेप्टिक (Antiseptic)",
+        "स्टिप्टिक (Styptic agent)",
+        "डिसइन्फेक्टेंट (Disinfectant)",
+        "डीओडोरेंट (Deodorant)"
+      ],
+      "correct_index": 1,
+      "note": "Styptic स्थानीय रक्तस्राव तुरंत रोकने वाले astringent पदार्थ हैं।"
     }
   ]
 }

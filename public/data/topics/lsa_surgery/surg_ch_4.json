@@ -1879,6 +1879,20 @@
       ],
       "correct_index": 2,
       "note": "उपयोग मात्रा: शल्य चिकित्सा में इसका अमूमन उपयोग किया जाता है और Inspired air में इसकी सांद्रता 0.8–2.3% होनी चाहिए"
+    },
+    {
+      "id": "SURG_CH_4_NEW_1",
+      "chapter_id": "surg_ch_4",
+      "topic": "घाव शोथ",
+      "question": "घाव के शोथ (Inflammation) के चिह्न 'रुबोर' (Rubor) का अर्थ क्या है?",
+      "options": [
+        "सूजन (Swelling)",
+        "गर्माहट (Heat)",
+        "लाली (Redness)",
+        "दर्द (Pain)"
+      ],
+      "correct_index": 2,
+      "note": "Rubor का अर्थ लाली (redness) है।"
     }
   ]
 }

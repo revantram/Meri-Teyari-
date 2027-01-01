@@ -1147,6 +1147,34 @@
       ],
       "correct_index": 0,
       "note": "विधि व गहराई: सुई अंग की सभी परतों को भेदते हुए म्यूकोजल परत तक आर-पार निकल जाती है।"
+    },
+    {
+      "id": "SURG_CH_8_NEW_1",
+      "chapter_id": "surg_ch_8",
+      "topic": "एब्सेस",
+      "question": "एब्सेस (Abscess) की वह मध्य परत जो मवाद बनाती है, क्या कहलाती है?",
+      "options": [
+        "पायोजेनिक झिल्ली (Pyogenic membrane)",
+        "कैप्सूल परत (Capsular layer)",
+        "ग्रैनुलेशन ऊतक (Granulation tissue)",
+        "फाइब्रस परत (Fibrous layer)"
+      ],
+      "correct_index": 0,
+      "note": "Abscess की मध्य परत pyogenic membrane मवाद बनाती है।"
+    },
+    {
+      "id": "SURG_CH_8_NEW_2",
+      "chapter_id": "surg_ch_8",
+      "topic": "BIPP",
+      "question": "BIPP का पूरा नाम क्या है?",
+      "options": [
+        "बोरिक आयोडीन पैराफिन पाउडर",
+        "बिस्मथ आयोडोफॉर्म पैराफिन पेस्ट",
+        "बिस्मथ आयरन पैराफिन पेस्ट",
+        "बेंज़ोइन आयोडोफॉर्म पैराफिन पेस्ट"
+      ],
+      "correct_index": 1,
+      "note": "BIPP = Bismuth iodoform paraffin paste, abscess उपचार में प्रभावी है।"
     }
   ]
 }
