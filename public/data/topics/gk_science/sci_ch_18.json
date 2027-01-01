@@ -158,6 +158,258 @@
       ],
       "correct_index": 3,
       "note": "सिलिकोसिस: खदानों व पत्थर पिसाई में सिलिका धूल सांस के साथ फेफड़ों में जमने से फेफड़ों का असाध्य रोग।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_1",
+      "chapter_id": "sci_ch_18",
+      "topic": "प्रोटोजोआ रोग",
+      "question": "कालाजार रोग का वाहक कौन है?",
+      "options": [
+        "सीसी मक्खी",
+        "मादा एनाफिलीज़ मच्छर",
+        "बालू मक्खी",
+        "मादा एडीज मच्छर"
+      ],
+      "correct_index": 2,
+      "note": "कालाजार (Leishmania donovani) का वाहक बालू मक्खी है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_2",
+      "chapter_id": "sci_ch_18",
+      "topic": "प्रोटोजोआ रोग",
+      "question": "निद्रारोग (Sleeping sickness) का वाहक कौन है?",
+      "options": [
+        "बालू मक्खी",
+        "घरेलू मक्खी",
+        "मादा क्यूलेक्स मच्छर",
+        "सीसी मक्खी"
+      ],
+      "correct_index": 3,
+      "note": "निद्रारोग (Trypanosoma gambiense) का वाहक सीसी मक्खी है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_3",
+      "chapter_id": "sci_ch_18",
+      "topic": "प्रोटोजोआ रोग",
+      "question": "पेचिश (Dysentery) किसके द्वारा होता है?",
+      "options": [
+        "Entamoeba histolytica",
+        "Entamoeba gingivalis",
+        "Plasmodium vivax",
+        "Leishmania donovani"
+      ],
+      "correct_index": 0,
+      "note": "पेचिश Entamoeba histolytica से होता है, आंतें प्रभावित होती हैं; पायरिया Entamoeba gingivalis से।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_4",
+      "chapter_id": "sci_ch_18",
+      "topic": "विषाणु रोग",
+      "question": "पोलियो के मुखीय टीके (OPV बूंद) की खोज किसने की?",
+      "options": [
+        "जोनास साल्क",
+        "अल्बर्ट साबिन",
+        "एडवर्ड जेनर",
+        "लुई पाश्चर"
+      ],
+      "correct_index": 1,
+      "note": "जोनास साल्क ने इंजेक्शन टीका व अल्बर्ट साबिन ने मुखीय बूंद (OPV) बनाई।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_5",
+      "chapter_id": "sci_ch_18",
+      "topic": "प्रोटोजोआ रोग",
+      "question": "मलेरिया की औषधि कुनैन किसकी छाल से प्राप्त होती है?",
+      "options": [
+        "नीम",
+        "अर्जुन",
+        "सिनकोना",
+        "सर्पगंधा"
+      ],
+      "correct_index": 2,
+      "note": "मलेरिया में सिनकोना छाल से कुनैन औषधि मिलती है; वाहक मादा एनाफिलीज़ मच्छर।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_6",
+      "chapter_id": "sci_ch_18",
+      "topic": "विषाणु रोग",
+      "question": "एड्स (HIV) की जाँच हेतु कौन-सा परीक्षण किया जाता है?",
+      "options": [
+        "विडाल व शिक प्रयोगशाला टेस्ट",
+        "शिक व मांटू प्रयोगशाला टेस्ट",
+        "मांटू व कान प्रयोगशाला टेस्ट",
+        "ELISA व वेस्टर्न ब्लॉट टेस्ट"
+      ],
+      "correct_index": 3,
+      "note": "एड्स में CD4 T-हेल्पर कोशिकाएं नष्ट होती हैं; ELISA व वेस्टर्न ब्लॉट टेस्ट होते हैं।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_7",
+      "chapter_id": "sci_ch_18",
+      "topic": "कवक रोग",
+      "question": "एथलीट फुट रोग किस कवक द्वारा होता है?",
+      "options": [
+        "Tinea pedis",
+        "Microsporum",
+        "Tinea capitis",
+        "Aspergillus fumigatus"
+      ],
+      "correct_index": 0,
+      "note": "एथलीट फुट Tinea pedis, दाद Microsporum व गंजापन Tinea capitis से होता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_8",
+      "chapter_id": "sci_ch_18",
+      "topic": "विषाणु रोग",
+      "question": "रेबीज (हाइड्रोफोबिया) किस विषाणु द्वारा होता है?",
+      "options": [
+        "Variola virus",
+        "Rhabdovirus",
+        "Poliovirus",
+        "Flavivirus"
+      ],
+      "correct_index": 1,
+      "note": "रेबीज Rhabdovirus से होता है; पागल कुत्ते/बिल्ली के काटने से फैलता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_9",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "टाइफाइड रोग की जाँच हेतु कौन-सा परीक्षण किया जाता है?",
+      "options": [
+        "ELISA टेस्ट",
+        "शिक टेस्ट",
+        "विडाल टेस्ट",
+        "कान टेस्ट"
+      ],
+      "correct_index": 2,
+      "note": "टाइफाइड (Salmonella typhi) की जाँच विडाल टेस्ट से होती है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_10",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "डिप्थीरिया रोग किस जीवाणु द्वारा होता है?",
+      "options": [
+        "Clostridium tetani",
+        "Bordetella pertussis",
+        "Vibrio cholerae",
+        "Corynebacterium diphtheriae"
+      ],
+      "correct_index": 3,
+      "note": "डिप्थीरिया में श्वास नली में झिल्ली बन जाती है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_11",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "प्लेग रोग किसके द्वारा फैलता है?",
+      "options": [
+        "चूहों के पिस्सुओं द्वारा",
+        "मादा एडीज मच्छर द्वारा",
+        "बालू मक्खी द्वारा",
+        "दूषित जल द्वारा"
+      ],
+      "correct_index": 0,
+      "note": "प्लेग (Yersinia pestis) चूहों के पिस्सुओं द्वारा फैलता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_12",
+      "chapter_id": "sci_ch_18",
+      "topic": "कृमि रोग",
+      "question": "फाइलेरिया (हाथीपांव) का वाहक कौन है?",
+      "options": [
+        "मादा एनाफिलीज़ मच्छर",
+        "मादा क्यूलेक्स मच्छर",
+        "मादा एडीज मच्छर",
+        "सीसी मक्खी"
+      ],
+      "correct_index": 1,
+      "note": "फाइलेरिया (Wuchereria bancrofti) का वाहक मादा क्यूलेक्स मच्छर है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_13",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "हैजा (कालरा) किस जीवाणु द्वारा होता है?",
+      "options": [
+        "Salmonella typhi",
+        "Mycobacterium leprae",
+        "Vibrio cholerae",
+        "Neisseria gonorrhoeae"
+      ],
+      "correct_index": 2,
+      "note": "हैजा दूषित जल/भोजन से फैलता है, तीव्र निर्जलीकरण होता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_14",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "तपेदिक (टीबी) से बचाव हेतु कौन-सा टीका लगाया जाता है?",
+      "options": [
+        "DPT",
+        "OPV",
+        "MMR",
+        "BCG"
+      ],
+      "correct_index": 3,
+      "note": "टीबी (Mycobacterium tuberculosis) में फेफड़े प्रभावित होते हैं; BCG टीका लगता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_15",
+      "chapter_id": "sci_ch_18",
+      "topic": "विषाणु रोग",
+      "question": "चेचक (बड़ी माता) के टीके की खोज किसने की थी?",
+      "options": [
+        "एडवर्ड जेनर",
+        "जोनास साल्क",
+        "अल्बर्ट साबिन",
+        "रॉबर्ट कोच"
+      ],
+      "correct_index": 0,
+      "note": "चेचक (Variola virus) के टीके की खोज एडवर्ड जेनर ने की।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_16",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "कुष्ठ रोग (लेप्रोसी) का उपचार किस पद्धति से होता है?",
+      "options": [
+        "DOTS",
+        "MDT",
+        "ART",
+        "शल्य चिकित्सा"
+      ],
+      "correct_index": 1,
+      "note": "कुष्ठ रोग (Mycobacterium leprae) का MDT उपचार होता है।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_17",
+      "chapter_id": "sci_ch_18",
+      "topic": "विषाणु रोग",
+      "question": "डेंगू रोग का वाहक कौन है?",
+      "options": [
+        "मादा एनाफिलीज़ मच्छर",
+        "मादा क्यूलेक्स मच्छर",
+        "मादा एडीज मच्छर",
+        "बालू मक्खी"
+      ],
+      "correct_index": 2,
+      "note": "डेंगू में रक्त में प्लेटलेट्स की तीव्र कमी होती है; वाहक मादा एडीज मच्छर।"
+    },
+    {
+      "id": "SCI_CH_18_NEW_18",
+      "chapter_id": "sci_ch_18",
+      "topic": "जीवाणु रोग",
+      "question": "काली खांसी (कुक्कुर खांसी) से बचाव हेतु कौन-सा टीका है?",
+      "options": [
+        "BCG",
+        "OPV",
+        "हेपेटाइटिस-B",
+        "DPT"
+      ],
+      "correct_index": 3,
+      "note": "काली खांसी (Bordetella pertussis) हेतु DPT टीका लगता है।"
     }
   ]
 }
