@@ -1594,7 +1594,8 @@
     if (Number.isInteger(parsed) && parsed >= 0 && parsed < q.options.length) {
       return parsed;
     }
-    return 0;
+    // Invalid/missing correct_index पर default 0 नहीं — ऐसा प्रश्न hold रहेगा।
+    return -1;
   }
 
   function updateTestStripScore() {
