@@ -396,6 +396,48 @@
       ],
       "correct_index": 2,
       "note": "सहायक थेरेपी: 3-5 दिन एंटीबायोटिक, पेनकिलर और Inj. Calcium Borogluconate (200-300 ml, I/v) दिया जाता है।"
+    },
+    {
+      "id": "LPM_CH_11_NEW_1",
+      "chapter_id": "lpm_ch_11",
+      "topic": "खीस प्रबंधन",
+      "question": "खीस में पाया जाने वाला कौन-सा तत्व एंटीबॉडी के पाचन को रोकता है?",
+      "options": [
+        "Trypsin inhibitor",
+        "Gamma-globulin",
+        "Lactoferrin",
+        "Alpha-lactalbumin"
+      ],
+      "correct_index": 0,
+      "note": "Trypsin inhibitor एंटीबॉडी का पाचन रोककर अवशोषण में मदद करता है।"
+    },
+    {
+      "id": "LPM_CH_11_NEW_2",
+      "chapter_id": "lpm_ch_11",
+      "topic": "जेर रुकना",
+      "question": "गाय के गर्भाशय में बटन जैसी आकृतियों (Caruncles) की संख्या कितनी होती है?",
+      "options": [
+        "20 से 40",
+        "50 से 60",
+        "80 से 120",
+        "150 से 200"
+      ],
+      "correct_index": 2,
+      "note": "Caruncles की संख्या 80-120, औसतन 100 होती है।"
+    },
+    {
+      "id": "LPM_CH_11_NEW_3",
+      "chapter_id": "lpm_ch_11",
+      "topic": "जेर रुकना",
+      "question": "माँ के Caruncle और बच्चे के Cotyledon के मिलकर बने संबंध को क्या कहते हैं?",
+      "options": [
+        "Placenta",
+        "Villi",
+        "Placentone",
+        "Endometrium"
+      ],
+      "correct_index": 2,
+      "note": "Caruncle + Cotyledon = Placentone।"
     }
   ]
 }

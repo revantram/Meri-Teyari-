@@ -87,8 +87,8 @@
       "section": "lsa_subjects",
       "key": "management",
       "file": "data/lsa_management.json",
-      "sizeKB": 1240,
-      "questionCount": 1111,
+      "sizeKB": 1279,
+      "questionCount": 1167,
       "topicSplit": true,
       "chapterCount": 18
     },

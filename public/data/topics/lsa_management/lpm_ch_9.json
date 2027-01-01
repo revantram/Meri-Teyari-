@@ -298,6 +298,20 @@
       ],
       "correct_index": 3,
       "note": "Mukteshwar Strain (R_2B): 8 से 12 सप्ताह की उम्र में, 0.5 ml, SC/IM (तीव्र असरदार)।"
+    },
+    {
+      "id": "LPM_CH_9_NEW_1",
+      "chapter_id": "lpm_ch_9",
+      "topic": "टीकाकरण",
+      "question": "कुत्तों के लिए बहुसंयोजक टीका कौन-सा है?",
+      "options": [
+        "Candur-R",
+        "Raksharab",
+        "Defensor",
+        "Anigen-DHL+R"
+      ],
+      "correct_index": 3,
+      "note": "Vanguard Plus 5 कुत्तों का बहुसंयोजक टीका है।"
     }
   ]
 }

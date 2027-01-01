@@ -690,6 +690,174 @@
       ],
       "correct_index": 3,
       "note": "पशु का नाम: खरगोश | वैज्ञानिक नाम: Oryctolagus cuniculus"
+    },
+    {
+      "id": "LPM_CH_1_NEW_1",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "वह मादा गाय जो हमेशा मद (Heat) में रहती है और साण्ड की भाँति अन्य मादाओं पर चढ़ती है, क्या कहलाती है?",
+      "options": [
+        "फ्रीमार्टिन (Freemartin)",
+        "बुलर (Buller)",
+        "डाउन क्लेवर (Down Calver)",
+        "प्रिमीपेरस (Primiparous)"
+      ],
+      "correct_index": 1,
+      "note": "ऐसी मादा को बुलर या निम्फोमेनिया कहते हैं।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_2",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "केवल प्रजनन के उद्देश्य से रखी जाने वाली घोड़ी को क्या कहते हैं?",
+      "options": [
+        "मेडन मेयर (Maiden Mare)",
+        "बैरन मेयर (Barren Mare)",
+        "प्रेग्नेंट मेयर (Pregnant Mare)",
+        "बुड मेयर (Brood Mare)"
+      ],
+      "correct_index": 3,
+      "note": "प्रजनन हेतु रखी घोड़ी बुड मेयर कहलाती है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_3",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "बच्चे को जन्म देने के लिए पूरी तरह तैयार मादा को क्या कहते हैं?",
+      "options": [
+        "डाउन क्लेवर (Down Calver)",
+        "प्रिमीपेरस (Primiparous)",
+        "फ्रीमार्टिन (Freemartin)",
+        "बुलर (Buller)"
+      ],
+      "correct_index": 0,
+      "note": "जन्म देने को तैयार मादा डाउन क्लेवर/स्प्रिंगर कहलाती है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_4",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "वे संतानें जिनके माता और पिता दोनों एक ही हों, क्या कहलाती हैं?",
+      "options": [
+        "अर्ध-सहोदर (Half Sibs)",
+        "चचेरे भाई-बहन (Cousins)",
+        "संगोत्र (Sibs)",
+        "सौतेले भाई-बहन (Step Siblings)"
+      ],
+      "correct_index": 2,
+      "note": "एक ही माता-पिता की संतानें संगोत्र (Sibs) कहलाती हैं।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_5",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "ऊँट के युवा नर को क्या कहा जाता है?",
+      "options": [
+        "टोरडी (Tordi)",
+        "किड (Kid)",
+        "टोरडा (Torda)",
+        "बकलिंग (Buckling)"
+      ],
+      "correct_index": 2,
+      "note": "ऊँट का युवा नर टोरडा और युवा मादा टोरडी कहलाती है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_6",
+      "chapter_id": "lpm_ch_1",
+      "topic": "पाचन वर्गीकरण",
+      "question": "घोड़े में किण्वन पाचन के बाद सीकम/कोलन में होता है; ऐसे पशु क्या कहलाते हैं?",
+      "options": [
+        "हिंडगट फर्मेंटर (Hindgut Fermenter)",
+        "फोरगट फर्मेंटर (Foregut Fermenter)",
+        "रूमन्थी (Ruminant)",
+        "आभासी रूमन्थी (Pseudo-ruminant)"
+      ],
+      "correct_index": 0,
+      "note": "घोड़ा हिंडगट फर्मेंटर है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_7",
+      "chapter_id": "lpm_ch_1",
+      "topic": "पशु वर्गीकरण",
+      "question": "पेड़-पौधों से पत्तियाँ चुनकर खाने वाले जानवर (जैसे बकरी, ऊँट, जिराफ) क्या कहलाते हैं?",
+      "options": [
+        "ग्रेज़र (Grazer)",
+        "सर्वाहारी (Omnivore)",
+        "मांसाहारी (Carnivore)",
+        "ब्राउज़र (Browser)"
+      ],
+      "correct_index": 3,
+      "note": "पत्तियाँ चुनकर खाने वाले ब्राउज़र कहलाते हैं।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_8",
+      "chapter_id": "lpm_ch_1",
+      "topic": "पालतूकरण इतिहास",
+      "question": "प्रथम पालतू पक्षी कौन-सा माना जाता है?",
+      "options": [
+        "मुर्गी (Hen)",
+        "कबूतर (Pigeon)",
+        "बत्तख (Duck)",
+        "तोता (Parrot)"
+      ],
+      "correct_index": 1,
+      "note": "प्रथम पालतू पक्षी कबूतर माना जाता है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_9",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "मादाओं में गर्मी (Heat) का पता लगाने के लिए रखा जाने वाला वैसक्टोमाइज़्ड नर क्या कहलाता है?",
+      "options": [
+        "बुलॉक (Bullock)",
+        "टीजर बुल (Teaser Bull)",
+        "स्टीयर (Steer)",
+        "ब्रीडिंग बुल (Breeding Bull)"
+      ],
+      "correct_index": 1,
+      "note": "टीजर बुल वैसक्टोमाइज़्ड नर होता है, जो गर्मी पहचानने के काम आता है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_10",
+      "chapter_id": "lpm_ch_1",
+      "topic": "तकनीकी शब्दावली",
+      "question": "मादा जानवर के अंडाशय, अंडवाहिनी और गर्भाशय निकालने की क्रिया क्या कहलाती है?",
+      "options": [
+        "बधियाकरण (Castration)",
+        "डॉकिंग (Docking)",
+        "डीबिकिंग (Debeaking)",
+        "स्पाइंग (Spaying)"
+      ],
+      "correct_index": 3,
+      "note": "मादाओं में यह क्रिया स्पाइंग कहलाती है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_11",
+      "chapter_id": "lpm_ch_1",
+      "topic": "पाइका शब्दावली",
+      "question": "जानवर द्वारा मिट्टी खाने की प्रवृत्ति को क्या कहते हैं?",
+      "options": [
+        "जियोफेजिया (Geophagia)",
+        "ऑस्टियोफेजिया (Osteophagia)",
+        "पिलोफेजिया (Pilophagia)",
+        "कोप्रोफेजिया (Coprophagia)"
+      ],
+      "correct_index": 0,
+      "note": "मिट्टी खाना जियोफेजिया कहलाता है।"
+    },
+    {
+      "id": "LPM_CH_1_NEW_12",
+      "chapter_id": "lpm_ch_1",
+      "topic": "पाइका शब्दावली",
+      "question": "जानवर द्वारा हड्डी खाने की प्रवृत्ति को क्या कहते हैं?",
+      "options": [
+        "जियोफेजिया (Geophagia)",
+        "पिलोफेजिया (Pilophagia)",
+        "ऑस्टियोफेजिया (Osteophagia)",
+        "एलोट्रियोफेजिया (Allotriophagia)"
+      ],
+      "correct_index": 2,
+      "note": "हड्डी खाना ऑस्टियोफेजिया कहलाता है।"
     }
   ]
 }
