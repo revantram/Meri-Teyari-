@@ -39,12 +39,12 @@
       "topic": "लेंस एवं दर्पण",
       "question": "'किनारों से मोटा, बीच में पतला' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
+        "अवतल दर्पण (Concave)",
         "अवतल लेंस (Concave)",
-        "समतल दर्पण",
-        "लेंस की क्षमता (Power of Lens)",
-        "अवतल दर्पण (Concave)"
+        "बेलनाकार लेंस (Cylindrical Lens)",
+        "अवतल लेंस (Concave Lens)"
       ],
-      "correct_index": 0,
+      "correct_index": 1,
       "note": "अवतल लेंस (Concave): किनारों से मोटा, बीच में पतला। अपसारी (Diverging) प्रकृति।"
     },
     {

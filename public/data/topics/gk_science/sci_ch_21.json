@@ -67,12 +67,12 @@
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'राजस्थान के दक्षिणी भाग का मुख्य भोजन' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "रेशा उत्पादक",
-        "मक्का (Zea mays)",
-        "गिलोय / नीम गिलोय (Tinospora cordifolia)",
-        "चावल (Oryza sativa)"
+        "चावल (Oryza sativa)",
+        "बाजरा (Pennisetum glaucum)",
+        "गेहूं (Triticum aestivum)",
+        "मक्का (Zea mays)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "मक्का (Zea mays): राजस्थान के दक्षिणी भाग का मुख्य भोजन। किस्में: माही कंचन, माही धवल (बांसवाड़ा द्वारा विकसित), गंगा-11, दक्कन-103।"
     },
     {
@@ -137,12 +137,12 @@
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'शक्तिवर्धक व प्रतिरक्षा सुधारक' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "गुग्गल (Commiphora wightii)",
-        "गिलोय / नीम गिलोय (Tinospora cordifolia)",
         "सफेद मूसली (Chlorophytum borivilianum)",
-        "रेशा उत्पादक"
+        "इसबगोल (Plantago ovata)",
+        "अफीम (Papaver somniferum)",
+        "गुग्गल (Commiphora wightii)"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "सफेद मूसली (Chlorophytum borivilianum): शक्तिवर्धक व प्रतिरक्षा सुधारक।"
     },
     {
@@ -207,12 +207,12 @@
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'बीज की भूसी पेट के पाचन व कब्ज निवारण हेतु प्रयुक्त (जालौर व सिरोही में प्रचुर उत्पादन)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "गिलोय / नीम गिलोय (Tinospora cordifolia)",
-        "अश्वगंधा (Withania somnifera)",
+        "गेहूं (Triticum aestivum)",
         "इसबगोल (Plantago ovata)",
-        "गेहूं (Triticum aestivum)"
+        "बाजरा (Pennisetum glaucum)",
+        "अश्वगंधा (Withania somnifera)"
       ],
-      "correct_index": 2,
+      "correct_index": 1,
       "note": "इसबगोल (Plantago ovata): बीज की भूसी पेट के पाचन व कब्ज निवारण हेतु प्रयुक्त (जालौर व सिरोही में प्रचुर उत्पादन)।"
     },
     {
@@ -235,10 +235,10 @@
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'गठिया व कोलेस्ट्रॉल निवारण में उपयोगी' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "गिलोय / नीम गिलोय (Tinospora cordifolia)",
-        "रेशा उत्पादक",
+        "अफीम (Papaver somniferum)",
+        "मक्का (Zea mays)",
         "गुग्गल (Commiphora wightii)",
-        "अफीम (Papaver somniferum)"
+        "बाजरा (Pennisetum glaucum)"
       ],
       "correct_index": 2,
       "note": "गुग्गल (Commiphora wightii): गठिया व कोलेस्ट्रॉल निवारण में उपयोगी।"

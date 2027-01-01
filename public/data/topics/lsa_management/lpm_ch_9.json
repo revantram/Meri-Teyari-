@@ -54,11 +54,11 @@
       "question": "'H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
         "मात्रा व मार्ग",
-        "Raksha-PPR",
-        "Raksha Triovac (FMD + HS + BQ)",
-        "टीका"
+        "Lasota Strain",
+        "टीका",
+        "Raksha-PPR"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "टीका: H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)।"
     },
     {
@@ -151,12 +151,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'गलघोंटू और लंगड़ा बुखार का संयुक्त टीका (3 ml, S/C)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "Raksha Triovac (FMD + HS + BQ)",
-        "काटने के बाद (Post-Exposure)",
         "Raksha HS+BQ",
-        "Lasota Strain"
+        "Lasota Strain",
+        "टीका",
+        "Mukteshwar Strain (R_2B)"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "Raksha HS+BQ: गलघोंटू और लंगड़ा बुखार का संयुक्त टीका (3 ml, S/C)। 6 माह की उम्र में, फिर वार्षिक।"
     },
     {
@@ -207,12 +207,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "Raksha Triovac (FMD + HS + BQ)",
-        "Rakshavac-T (Theileriosis)",
-        "टीका",
-        "नियमित टीका"
+        "8 से 12 सप्ताह की उम्र में, 0.5 ml, SC/IM (तीव्र असरदार)",
+        "Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)",
+        "गलघोंटू और लंगड़ा बुखार का संयुक्त टीका (3 ml, S/C)",
+        "Raksha Triovac (FMD + HS + BQ)"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "note": "Raksha Triovac (FMD + HS + BQ): तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)।"
     },
     {
@@ -221,12 +221,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "b. मृत / निष्क्रिय टीका (Killed / Inactivated)",
+        "Raksha-PPR",
+        "टीका",
         "मात्रा व मार्ग",
-        "F-Strain / NDV-F",
-        "a. जीवित क्षीण टीका (Live Attenuated)"
+        "F-Strain / NDV-F"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "मात्रा व मार्ग: 1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)।"
     },
     {
@@ -347,12 +347,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'3 महीने की उम्र में 1 ml, SC/IM वार्षिक पुनः टीकाकरण' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "काटने के बाद (Post-Exposure)",
-        "नियमित टीका",
-        "a. जीवित क्षीण टीका (Live Attenuated)",
-        "Raksha HS+BQ"
+        "Raksha HS+BQ",
+        "Mukteshwar Strain (R_2B)",
+        "F-Strain / NDV-F",
+        "नियमित टीका"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "नियमित टीका: 3 महीने की उम्र में 1 ml, SC/IM वार्षिक पुनः टीकाकरण।"
     },
     {
@@ -417,12 +417,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "Lasota Strain के संबंध में निम्न में से सही विकल्प कौन-सा है?",
       "options": [
-        "4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में",
-        "चरने के मौसम से 1 महीना पहले (अधिमानतः फरवरी से मई के बीच)",
         "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
-        "1ml, S/C, 4 महीने की उम्र में (मानसून से पहले)"
+        "चरने के मौसम से 1 महीना पहले (अधिमानतः फरवरी से मई के बीच)",
+        "तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)",
+        "4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "note": "Lasota Strain: 4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में।"
     },
     {
@@ -431,10 +431,10 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "Raksha Triovac (FMD + HS + BQ)",
-        "Raksha HS+BQ",
+        "नियमित टीका",
+        "Mukteshwar Strain (R_2B)",
         "Lasota Strain",
-        "Mukteshwar Strain (R_2B)"
+        "Raksha HS+BQ"
       ],
       "correct_index": 2,
       "note": "Lasota Strain: 4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में।"
@@ -445,9 +445,9 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "Mukteshwar Strain (R_2B) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
       "options": [
-        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
         "3 महीने की उम्र में 1 ml, SC/IM वार्षिक पुनः टीकाकरण",
-        "1ml, I/M, 3 महीने की उम्र में प्राथमिक टीका",
+        "4 से 8 सप्ताह की उम्र में आँख/नाक या पानी में",
+        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
         "8 से 12 सप्ताह की उम्र में, 0.5 ml, SC/IM (तीव्र असरदार)"
       ],
       "correct_index": 3,
@@ -459,12 +459,12 @@
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
       "question": "'8 से 12 सप्ताह की उम्र में, 0.5 ml, SC/IM (तीव्र असरदार)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "Mukteshwar Strain (R_2B)",
-        "b. मृत / निष्क्रिय टीका (Killed / Inactivated)",
         "मात्रा व मार्ग",
-        "Rakshavac-T (Theileriosis)"
+        "Raksha HS+BQ",
+        "Mukteshwar Strain (R_2B)",
+        "Lasota Strain"
       ],
-      "correct_index": 0,
+      "correct_index": 2,
       "note": "Mukteshwar Strain (R_2B): 8 से 12 सप्ताह की उम्र में, 0.5 ml, SC/IM (तीव्र असरदार)।"
     }
   ]

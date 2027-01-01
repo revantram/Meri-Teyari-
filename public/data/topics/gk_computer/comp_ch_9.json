@@ -881,10 +881,10 @@
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
       "question": "कम्प्यूटर में 'EPROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
       "options": [
-        "Digital Visual Interface",
+        "Transmission Control Protocol / Internet Protocol",
         "Erasable Programmable Read Only Memory",
-        "Non-Volatile Random Access Memory",
-        "Compact Disc-ReWritable"
+        "International Standards Organization",
+        "सभी कथन (1, 2, 3 और 4) सही हैं"
       ],
       "correct_index": 1,
       "note": "EPROM: Erasable Programmable Read Only Memory।"
@@ -1077,12 +1077,12 @@
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
       "question": "कम्प्यूटर में 'IC' किससे संबंधित है / इसका पूरा नाम क्या है?",
       "options": [
-        "Advanced Micro Devices, Inc",
-        "Direct Current (दिष्ट धारा)",
         "Integrated Circuit (इंटीग्रेटेड सर्किट)",
-        "eXtended Graphics Array"
+        "सभी कथन (1, 2, 3 और 4) सही हैं",
+        "TCP/IP: इंटरनेट का आधारभूत प्रोटोकॉल।",
+        "सभी कथन (1, 2 और 3) सही हैं"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "IC: Integrated Circuit (इंटीग्रेटेड सर्किट)।"
     },
     {
@@ -1119,10 +1119,10 @@
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
       "question": "कम्प्यूटर में 'ISO' किससे संबंधित है / इसका पूरा नाम क्या है?",
       "options": [
-        "Musical Instrument Data Interface",
-        "Synchronous Dynamic RAM",
+        "Complementary Metal-Oxide Semiconductor",
+        "Erasable Programmable Read Only Memory",
         "International Standards Organization",
-        "Digital Visual Interface"
+        "Electrically Erasable Programmable Read Only Memory"
       ],
       "correct_index": 2,
       "note": "ISO: International Standards Organization।"
@@ -1511,10 +1511,10 @@
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
       "question": "कम्प्यूटर में 'PC' किससे संबंधित है / इसका पूरा नाम क्या है?",
       "options": [
-        "Musical Instrument Data Interface",
-        "File Transfer Protocol",
+        "International Standards Organization",
+        "Random Access Memory Digital to Analogue Converter",
         "Personal Computer / Program Counter",
-        "Video Random Access Memory"
+        "Integrated Circuit (इंटीग्रेटेड सर्किट)"
       ],
       "correct_index": 2,
       "note": "PC: Personal Computer / Program Counter।"
@@ -2225,12 +2225,12 @@
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
       "question": "कम्प्यूटर में 'XGA' किससे संबंधित है / इसका पूरा नाम क्या है?",
       "options": [
-        "Integrated Circuit (इंटीग्रेटेड सर्किट)",
-        "eXtended Graphics Array",
-        "Advanced Micro Devices, Inc",
-        "Direct Current (दिष्ट धारा)"
+        "Multi-Processor",
+        "Operating System",
+        "Tracks Per Inch",
+        "eXtended Graphics Array"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "XGA: eXtended Graphics Array।"
     },
     {

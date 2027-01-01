@@ -117,12 +117,12 @@
       "id": "LSA_MED_CH2_N158",
       "question": "मादा जनन तंत्र से संबंधित सूजन के अंतर्गत 'Cervical' से क्या तात्पर्य है?",
       "options": [
-        "संधियों/जोड़ों (Joints) का वात रोग",
+        "सरवाइसाइटिस Cervicitis",
+        "विशेष नोट",
         "डेफिशिएंसी रोग",
-        "कम ( ज्यादा वज़न - - )",
-        "सरवाइसाइटिस Cervicitis"
+        "Febril Condition"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "सही उत्तर: **सरवाइसाइटिस Cervicitis**। (अध्याय-2: पशुओं का सामान्य तापमान, नाड़ी दर (Pulse) एवं श्वसन दर)"
     },
     {
@@ -177,12 +177,12 @@
       "id": "LSA_MED_CH2_89",
       "question": "ख. आवाज में बदलाव (Voice changes) के अंतर्गत 'छोटी आवाज (Pinched Bellowing)' से क्या तात्पर्य है?",
       "options": [
+        "Febril Condition",
         "सरवाइसाइटिस Cervicitis",
-        "जॉनीज रोग (JD)",
-        "कीटोसिस (Ketosis) रोग",
-        "°C = (°F - 32) × 5/9"
+        "विशेष नोट",
+        "कीटोसिस (Ketosis) रोग"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "नोट: ख. आवाज में बदलाव (Voice changes) — छोटी आवाज (Pinched Bellowing): कीटोसिस (Ketosis) रोग में। संबंधित तथ्य: कर्कश स्वर (Hoarse): रेबीज (Rabies) रोग में | कमजोर आवाज (Weak): आंतों में सूजन या पानी भरने (Edema) पर।"
     },
     {
@@ -309,12 +309,12 @@
       "id": "LSA_MED_CH2_78",
       "question": "\"कटे हिस्से को टिंचर आयोडीन में डुबोएं ताकि 'नेवल इल' (Naval ill) जैसी बीमारी न हो\" — यह कथन निम्न में से किस रोग / परजीवी से संबंधित है?",
       "options": [
-        "नवजात पशु की देखभाल",
-        "श्वसन तंत्र को चालू करना (सांस दिलाना)",
-        "खींस पिलाना (Feeding of Colostrum)",
-        "नाभि काटना (Umbilical Cord)"
+        "प्रसव (Parturition)",
+        "नाभि काटना (Umbilical Cord)",
+        "रोग की स्थिति (Disease)",
+        "मदकाल (Estrous Cycle/Heat)"
       ],
-      "correct_index": 3,
+      "correct_index": 1,
       "note": "नोट: नाभि काटना (Umbilical Cord) — कटे हिस्से को टिंचर आयोडीन में डुबोएं ताकि 'नेवल इल' (Naval ill) जैसी बीमारी न हो। (अध्याय 3: बीमार व नवजात पशु की देखभाल)"
     },
     {
@@ -477,12 +477,12 @@
       "id": "LSA_MED_CH2_90",
       "question": "\"कीटोसिस (Ketosis) रोग में\" — यह किससे संबंधित है?",
       "options": [
-        "गलघोंटू (Haemorrhagic Septicaemia / HS)",
-        "छोटी आवाज (Pinched Bellowing)",
-        "संक्रमण से बचाव",
-        "Febril Condition"
+        "मदकाल (Estrous Cycle/Heat)",
+        "खुराक (Feeding)",
+        "पशु भार (Body Weight)",
+        "छोटी आवाज (Pinched Bellowing)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "नोट: ख. आवाज में बदलाव (Voice changes) — छोटी आवाज (Pinched Bellowing): कीटोसिस (Ketosis) रोग में। संबंधित तथ्य: कर्कश स्वर (Hoarse): रेबीज (Rabies) रोग में | कमजोर आवाज (Weak): आंतों में सूजन या पानी भरने (Edema) पर।"
     },
     {
@@ -597,12 +597,12 @@
       "id": "LSA_MED_CH2_50",
       "question": "\"बीमारी की तीव्र (Acute) अवस्था में तापमान ज्यादा और पुरानी/चिरकालिक (Chronic) अवस्था में कम होता है\" — यह किससे संबंधित है?",
       "options": [
+        "पशु भार (Body Weight)",
         "रोग की स्थिति (Disease)",
-        "Jaundice, hepatitis",
-        "जोह्न रोग (Johne's Disease / JD)",
-        "सर्रा / तिबरसा (Surra)"
+        "सर्रा / तिबरसा (Surra)",
+        "उम्र (Age)"
       ],
-      "correct_index": 0,
+      "correct_index": 1,
       "note": "नोट: तापमान को प्रभावित करने वाले मुख्य कारक — रोग की स्थिति (Disease): बीमारी की तीव्र (Acute) अवस्था में तापमान ज्यादा और पुरानी/चिरकालिक (Chronic) अवस्था में कम होता है। संबंधित तथ्य: उम्र (Age): छोटे (युवा) पशुओं का तापमान बूढ़े पशुओं की तुलना में लगभग 1°F ज्यादा होता है | लिंग (Sex): मादा पशुओं का तापमान नर पशुओं की तुलना में थोड़ा ज्यादा होता है।"
     },
     {
@@ -861,10 +861,10 @@
       "id": "LSA_MED_CH2_68",
       "question": "\"पीलिया (Jaundice) एवं हेपेटाइटिस (यकृत की सूजन)\" — यह किससे संबंधित है?",
       "options": [
-        "नीली जीभ रोग, रोग की स्थिति",
+        "Partial heart block",
         "Jaundice, hepatitis",
-        "रोग की स्थिति, कीटोसिस रोग",
-        "Jaundice, कीटोसिस रोग"
+        "Jaundice, कीटोसिस रोग",
+        "मेट्राइटिस Metritis"
       ],
       "correct_index": 1,
       "note": "नोट: पीलिया / हेपेटाइटिस (Jaundice / Hepatitis) — कारक विषाणु: हेपेटाइटिस वायरस (Hepatitis A, B, C, D, E)। संबंधित तथ्य: प्रभावित अंग: यकृत (Liver)। | संक्रमण माध्यम: दूषित जल व भोजन (हेपेटाइटिस A, E) तथा रक्त व लैंगिक संपर्क (हेपेटाइटिस B, C)।"
@@ -1062,48 +1062,48 @@
       "id": "LSA_MEDICINE_CH2_NOTE_8",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"भारी वजन वाले पशुओं का तापमान हल्के पशुओं से कम होता है।\"?",
       "options": [
-        "दर्द और तनाव (Pain & Excitement)",
         "पशु भार (Body Weight)",
-        "खुराक (Feeding)",
-        "प्रसव (Parturition)"
+        "प्रसव (Parturition)",
+        "उम्र (Age)",
+        "खुराक (Feeding)"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "पशु भार (Body Weight): भारी वजन वाले पशुओं का तापमान हल्के पशुओं से कम होता है।"
     },
     {
       "id": "LSA_MEDICINE_CH2_NOTE_9",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"खाना खाने या जुगाली करते समय तापमान बढ़ता है, लेकिन पानी पीने के तुरंत बाद तापमान कम हो जाता है।\"?",
       "options": [
-        "खुराक (Feeding)",
+        "मलाशय (Rectum)",
         "प्रसव (Parturition)",
-        "दर्द और तनाव (Pain & Excitement)",
-        "मदकाल (Estrous Cycle/Heat)"
+        "मदकाल (Estrous Cycle/Heat)",
+        "खुराक (Feeding)"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "note": "खुराक (Feeding): खाना खाने या जुगाली करते समय तापमान बढ़ता है, लेकिन पानी पीने के तुरंत बाद तापमान कम हो जाता है।"
     },
     {
       "id": "LSA_MEDICINE_CH2_NOTE_10",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"प्रसव के समय कुतिया के शरीर का तापमान 2° से 4° कम हो जाता है, जबकि घोड़ी और सूअरी में यह बढ़ जाता है।\"?",
       "options": [
-        "दर्द और तनाव (Pain & Excitement)",
         "मदकाल (Estrous Cycle/Heat)",
-        "रोग की स्थिति (Disease)",
-        "प्रसव (Parturition)"
+        "मलाशय (Rectum)",
+        "प्रसव (Parturition)",
+        "रोग की स्थिति (Disease)"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "प्रसव (Parturition): प्रसव के समय कुतिया के शरीर का तापमान 2° से 4° कम हो जाता है, जबकि घोड़ी और सूअरी में यह बढ़ जाता है।"
     },
     {
       "id": "LSA_MEDICINE_CH2_NOTE_11",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"शरीर में दर्द होने, कसरत करने या उत्तेजना (Excitement) की स्थिति में तापमान बढ़ जाता है।\"?",
       "options": [
-        "रोग की स्थिति (Disease)",
-        "Severe anaemia",
-        "दर्द और तनाव (Pain & Excitement)",
-        "मदकाल (Estrous Cycle/Heat)"
+        "चोट (आघात) एवं दर्द की स्थिति",
+        "°C = (°F - 32) × 5/9",
+        "°F = (°C × 9/5) + 32",
+        "दर्द और तनाव (Pain & Excitement)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "दर्द और तनाव (Pain & Excitement): शरीर में दर्द होने, कसरत करने या उत्तेजना (Excitement) की स्थिति में तापमान बढ़ जाता है।"
     },
     {
@@ -1182,36 +1182,36 @@
       "id": "LSA_MEDICINE_CH2_NOTE_18",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"ज्वर की स्थिति (बुखार होना)।\"?",
       "options": [
-        "Tympany",
         "Trauma & Pain",
-        "Blood protozoa, bacterial and viral आदि",
-        "Febril Condition"
+        "Febril Condition",
+        "Tympany",
+        "सरवाइसाइटिस Cervicitis"
       ],
-      "correct_index": 3,
+      "correct_index": 1,
       "note": "Febril Condition: ज्वर की स्थिति (बुखार होना)।"
     },
     {
       "id": "LSA_MEDICINE_CH2_NOTE_19",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"टिम्पैनी (आफरा या पेट में गैस भरना)।\"?",
       "options": [
-        "Blood protozoa, bacterial and viral आदि",
-        "Sinus bradycardia",
+        "Jaundice, hepatitis",
         "Tympany",
-        "Trauma & Pain"
+        "Trauma & Pain",
+        "Febril Condition"
       ],
-      "correct_index": 2,
+      "correct_index": 1,
       "note": "Tympany: टिम्पैनी (आफरा या पेट में गैस भरना)।"
     },
     {
       "id": "LSA_MEDICINE_CH2_NOTE_20",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"चोट (आघात) एवं दर्द की स्थिति में।\"?",
       "options": [
-        "Partial heart block",
         "Trauma & Pain",
-        "Blood protozoa, bacterial and viral आदि",
-        "Sinus bradycardia"
+        "रेबीज (Rabies) रोग",
+        "funiculitis",
+        "Partial heart block"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "Trauma & Pain: चोट (आघात) एवं दर्द की स्थिति में।"
     },
     {
@@ -1219,9 +1219,9 @@
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"रक्त प्रोटोजोआ जनित रोग, जीवाणु (Bacteria) और विषाणु (Virus) के संक्रमण आदि के कारण।\"?",
       "options": [
         "Blood protozoa, bacterial and viral आदि",
-        "Sinus bradycardia",
-        "Partial heart block",
-        "Organo-phosphatic poisoning"
+        "दर्द और तनाव (Pain & Excitement)",
+        "कथन (1) और कथन (2) दोनों सही हैं",
+        "°C = (°F - 32) × 5/9"
       ],
       "correct_index": 0,
       "note": "Blood protozoa, bacterial and viral आदि: रक्त प्रोटोजोआ जनित रोग, जीवाणु (Bacteria) और विषाणु (Virus) के संक्रमण आदि के कारण।"

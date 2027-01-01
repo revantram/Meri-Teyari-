@@ -11,10 +11,10 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'एनिमलिया (Animalia)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "जाति (Species)",
-        "बकरी",
+        "ऑर्डर (Order)",
+        "क्लास (Class)",
         "किंगडम (Kingdom)",
-        "बोस इंडिकस (Bos indicus)"
+        "परिवार (Family)"
       ],
       "correct_index": 2,
       "note": "किंगडम (Kingdom): एनिमलिया (Animalia)"
@@ -39,12 +39,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'कॉर्डेटा (Chordata) - कशेरुकी (Vertebrates) जंतु इसमें आते हैं' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "फाइलम (Phylum)",
-        "जाति (Species)",
+        "परिवार (Family)",
+        "क्लास (Class)",
         "ऑर्डर (Order)",
-        "गाय"
+        "फाइलम (Phylum)"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "note": "फाइलम (Phylum): कॉर्डेटा (Chordata) - कशेरुकी (Vertebrates) जंतु इसमें आते हैं।"
     },
     {
@@ -55,8 +55,8 @@
       "options": [
         "पेरिसोडैक्टिला (Perissodactyla)",
         "आर्टियोडैक्टिला (Artiodactyla)",
-        "फाइलम (Phylum)",
-        "परिवार (Family)"
+        "रोडेन्शिया (Rodentia)",
+        "प्राइमेट्स (Primates)"
       ],
       "correct_index": 0,
       "note": "पेरिसोडैक्टिला (Perissodactyla): अविभाजित खुर (Undivided hoof) वाले जानवर।"
@@ -67,12 +67,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "बोस टॉरस (Bos taurus) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
       "options": [
-        "मादा पशु जो माँ के रूप में हो (पशु की माँ)",
-        "सूस (Sus)",
-        "65-70%",
-        "विदेशी नस्ल की गायें (बिना थूई/Hump वाली)"
+        "द्विप्रयोजनीय गाय की नस्लें (दूध व भार दोनों)",
+        "नदीय भैंस की नस्लें (50 गुणसूत्र)",
+        "विदेशी नस्ल की गायें (बिना थूई/Hump वाली)",
+        "दलदली भैंस की नस्लें (48 गुणसूत्र)"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "बोस टॉरस (Bos taurus): विदेशी नस्ल की गायें (बिना थूई/Hump वाली)"
     },
     {
@@ -81,12 +81,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "पेरिसोडैक्टिला (Perissodactyla)",
-        "आर्टियोडैक्टिला (Artiodactyla)",
         "बोस इंडिकस (Bos indicus)",
-        "गाय"
+        "सूस डोमेस्टिकस (Sus domesticus)",
+        "इक्वस कैबेलस (Equus caballus)",
+        "बोस टॉरस (Bos taurus)"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "बोस इंडिकस (Bos indicus): भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)"
     },
     {
@@ -95,12 +95,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'बुबालस (Bubalus)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "जाति (Species)",
+        "ऑर्डर (Order)",
+        "परिवार (Family)",
         "वंश (Genus)",
-        "बकरी",
-        "कैमेलस बैक्टीरिएनस (Camelus bacterianus)"
+        "किंगडम (Kingdom)"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "वंश (Genus): बुबालस (Bubalus)"
     },
     {
@@ -109,12 +109,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'बुबालस बुबालिस (Bubalus bubalis)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "आर्टियोडैक्टिला (Artiodactyla)",
-        "बोस इंडिकस (Bos indicus)",
-        "जाति (Species)",
-        "भेड़"
+        "फाइलम (Phylum)",
+        "किंगडम (Kingdom)",
+        "ऑर्डर (Order)",
+        "जाति (Species)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "जाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
     },
     {
@@ -123,12 +123,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'कैपरा हिरकस (Capra hircus)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "बोस इंडिकस (Bos indicus)",
         "फाइलम (Phylum)",
-        "जाति (Species)",
-        "क्लास (Class)"
+        "किंगडम (Kingdom)",
+        "ऑर्डर (Order)",
+        "जाति (Species)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "जाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
@@ -138,9 +138,9 @@
       "question": "'ओविस (Ovis)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
         "वंश (Genus)",
-        "कैमेलस बैक्टीरिएनस (Camelus bacterianus)",
-        "पेरिसोडैक्टिला (Perissodactyla)",
-        "भैंस"
+        "परिवार (Family)",
+        "जाति (Species)",
+        "ऑर्डर (Order)"
       ],
       "correct_index": 0,
       "note": "वंश (Genus): ओविस (Ovis)"
@@ -151,12 +151,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'पेरिसोडैक्टाइला (Perissodactyla) (नोट: यह विषम-उंगली वाले खुरदार पशु हैं)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "मुर्गी",
         "परिवार (Family)",
-        "ऑर्डर (Order)",
-        "आर्टियोडैक्टिला (Artiodactyla)"
+        "किंगडम (Kingdom)",
+        "जाति (Species)",
+        "ऑर्डर (Order)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "ऑर्डर (Order): पेरिसोडैक्टाइला (Perissodactyla) (नोट: यह विषम-उंगली वाले खुरदार पशु हैं)"
     },
     {
@@ -165,12 +165,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'इक्वस (Equus)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "मुर्गी",
         "किंगडम (Kingdom)",
         "वंश (Genus)",
-        "बोस इंडिकस (Bos indicus)"
+        "ऑर्डर (Order)",
+        "क्लास (Class)"
       ],
-      "correct_index": 2,
+      "correct_index": 1,
       "note": "वंश (Genus): इक्वस (Equus)"
     },
     {
@@ -180,9 +180,9 @@
       "question": "'कैमिलिडी (Camelidae)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
         "परिवार (Family)",
-        "वंश (Genus)",
-        "सूअर",
-        "बोस इंडिकस (Bos indicus)"
+        "ऑर्डर (Order)",
+        "फाइलम (Phylum)",
+        "वंश (Genus)"
       ],
       "correct_index": 0,
       "note": "परिवार (Family): कैमिलिडी (Camelidae)"
@@ -193,12 +193,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'कैमेलस (Camelus)' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "फाइलम (Phylum)",
         "वंश (Genus)",
-        "गाय",
-        "पेरिसोडैक्टिला (Perissodactyla)"
+        "ऑर्डर (Order)",
+        "परिवार (Family)",
+        "जाति (Species)"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "वंश (Genus): कैमेलस (Camelus)"
     },
     {
@@ -221,12 +221,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'एक कूबड़ (One Hump) वाला ऊँट' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "सूअर",
-        "भैंस",
-        "परिवार (Family)",
-        "कैमेलस ड्रोमेडेरियस (Camelus dromedarius)"
+        "एक कूबड़ (One Hump) वाला ऊँट",
+        "विदेशी नस्ल की गायें (बिना थूई/Hump वाली)",
+        "कैमेलस ड्रोमेडेरियस (Camelus dromedarius)",
+        "कॉर्डेटा (Chordata) - कशेरुकी (Vertebrates) जंतु इसमें आते हैं"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "कैमेलस ड्रोमेडेरियस (Camelus dromedarius): एक कूबड़ (One Hump) वाला ऊँट"
     },
     {
@@ -235,12 +235,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "'Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus' — यह कथन/परिभाषा किससे संबंधित है?",
       "options": [
-        "सूअर",
+        "जाति (Species)",
         "परिवार (Family)",
-        "बोस टॉरस (Bos taurus)",
-        "जाति (Species)"
+        "ऑर्डर (Order)",
+        "किंगडम (Kingdom)"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "जाति (Species): Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus"
     },
     {

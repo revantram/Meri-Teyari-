@@ -465,12 +465,12 @@
       "id": "LSA_ANAT_CH10_16",
       "question": "पोल्ट्री (मुर्गी) के श्वसन तंत्र में कुल कितने वायुकोष (Air sacs) पाए जाते हैं?",
       "options": [
-        "51 मीटर",
-        "3 से 5 किग्रा (शरीर भार का 1 से 2%)",
         "9",
-        "12"
+        "8",
+        "12",
+        "11"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "सही उत्तर: **9**। (श्वसन तंत्र (Respiratory System))"
     },
     {
@@ -732,12 +732,12 @@
       "id": "LSA_ANATOMY_CH10_NOTE_14",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यहाँ चषक (Goblet) व श्लेष्मा स्रावी (Mucous) कोशिकाएँ पाई जाती हैं।\"?",
       "options": [
-        "वायु छनन (Air Filtration)",
-        "तापमान नियंत्रण",
-        "घ्राण उपकला (Olfactory Epithelium)",
-        "कोशिकाएँ"
+        "गटुरल पाउच",
+        "50 से 60",
+        "कोशिकाएँ",
+        "तापमान नियंत्रण"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "कोशिकाएँ: यहाँ चषक (Goblet) व श्लेष्मा स्रावी (Mucous) कोशिकाएँ पाई जाती हैं।"
     },
     {
@@ -1080,10 +1080,10 @@
       "id": "LSA_ANATOMY_CH10_NOTE_43",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसके दो भाग होते हैं:\"?",
       "options": [
-        "Ventral (Mediastinal) भाग",
-        "हाइलम (Hilum / Hilus of Lung)",
+        "नाक व सूंड (Snout)",
+        "गोवंश (Ox/Cow)",
         "मिडियल सतह (Medial Surface)",
-        "Dorsal (Vertebral) भाग"
+        "वक्ष गुहा (Thoracic Cavity)"
       ],
       "correct_index": 2,
       "note": "मिडियल सतह (Medial Surface): इसके दो भाग होते हैं:"
@@ -1092,12 +1092,12 @@
       "id": "LSA_ANATOMY_CH10_NOTE_44",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"ऊपरी हिस्सा जो रीढ़ की कशेरुकाओं (Vertebrae) से सटा रहता है।\"?",
       "options": [
-        "कार्डियक इम्प्रेशन (Cardiac Impression)",
+        "तापमान नियंत्रण",
+        "सभी तीनों युग्म",
         "Dorsal (Vertebral) भाग",
-        "Ventral (Mediastinal) भाग",
-        "हाइलम (Hilum / Hilus of Lung)"
+        "Diaphragmatic लोब"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "Dorsal (Vertebral) भाग: ऊपरी हिस्सा जो रीढ़ की कशेरुकाओं (Vertebrae) से सटा रहता है।"
     },
     {
@@ -1116,9 +1116,9 @@
       "id": "LSA_ANATOMY_CH10_NOTE_46",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह कार्डियक नोच के ऊपर व पीछे स्थित एक प्लूरा रहित त्रिकोणीय क्षेत्र है।\"?",
       "options": [
+        "सभी कथन (1, 2 और 3) सही हैं",
         "कार्डियक इम्प्रेशन (Cardiac Impression)",
-        "Dorsal Border",
-        "Ventral Border",
+        "फेरोमोन व विशिष्ट गंधों को सूंघना",
         "हाइलम (Hilum / Hilus of Lung)"
       ],
       "correct_index": 3,
@@ -1128,10 +1128,10 @@
       "id": "LSA_ANATOMY_CH10_NOTE_47",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"हृदय के दबाव का निशान बाएँ फेफड़े में बड़ा होता है तथा दाएँ फेफड़े में अधिक गहरा होता है।\"?",
       "options": [
-        "Ventral Border",
         "कार्डिएक नोच (Cardiac notch / हृदय खाँच)",
+        "कथन (1) और कथन (2) दोनों सही हैं",
         "कार्डियक इम्प्रेशन (Cardiac Impression)",
-        "Dorsal Border"
+        "हाइलम (Hilum / Hilus of Lung)"
       ],
       "correct_index": 2,
       "note": "कार्डियक इम्प्रेशन (Cardiac Impression): हृदय के दबाव का निशान बाएँ फेफड़े में बड़ा होता है तथा दाएँ फेफड़े में अधिक गहरा होता है।"
@@ -1140,24 +1140,24 @@
       "id": "LSA_ANATOMY_CH10_NOTE_48",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह मोटा, गोल होता है तथा पसलियों के ऊपरी सिरों (Proximal end) से सम्बन्धित रहता है।\"?",
       "options": [
-        "आधार (Base of Lung)",
+        "नथुने का आकार",
+        "गैसों का परिवहन",
         "Dorsal Border",
-        "Ventral Border",
-        "कार्डिएक नोच (Cardiac notch / हृदय खाँच)"
+        "Ventral Border"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "Dorsal Border: यह मोटा, गोल होता है तथा पसलियों के ऊपरी सिरों (Proximal end) से सम्बन्धित रहता है।"
     },
     {
       "id": "LSA_ANATOMY_CH10_NOTE_49",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह अव्यवस्थित, पतला और डोरसल बॉर्डर से छोटा होता है।\"?",
       "options": [
+        "लम्बाई व विभाजन",
+        "वायु नियंत्रण",
         "Ventral Border",
-        "कार्डिएक नोच (Cardiac notch / हृदय खाँच)",
-        "आधार (Base of Lung)",
-        "शीर्ष (Apex of Lung)"
+        "Diaphragmatic लोब"
       ],
-      "correct_index": 0,
+      "correct_index": 2,
       "note": "Ventral Border: यह अव्यवस्थित, पतला और डोरसल बॉर्डर से छोटा होता है।"
     },
     {

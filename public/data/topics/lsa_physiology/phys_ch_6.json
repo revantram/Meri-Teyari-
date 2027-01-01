@@ -109,12 +109,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "गाय में लार का स्त्राव कितना होता है?",
       "options": [
-        "रुमंथी जानवरों में (0 mm/hr)",
-        "100-200 liters/day (150 liters/day)",
-        "15 g/100 ml",
-        "45-90 mm/hr"
+        "छोटी आंत से Vita B₁₂ (Extrinsic factor) का अवशोषण कराना",
+        "निष्क्रिय विसरण (Passive Diffusion) द्वारा",
+        "EMP Pathway (Embden-Meyerhof-Parnas Pathway)",
+        "100-200 liters/day (150 liters/day)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "100-200 liters/day (150 liters/day)"
     },
     {
@@ -138,8 +138,8 @@
       "question": "Salivary amylase किस pH पर कार्य करता है?",
       "options": [
         "Medulla Oblongata",
-        "EMP Pathway (Embden-Meyerhof-Parnas Pathway)",
-        "Swallowing (Deglutition)",
+        "बीटा-ऑक्सीडेशन",
+        "कीटोसिस",
         "Neutral pH"
       ],
       "correct_index": 3,
@@ -235,12 +235,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "गाय की लार का pH कितना होता है?",
       "options": [
-        "7-8",
-        "8",
-        "7.4",
-        "8-8.2"
+        "8-8.2",
+        "लीवर (Liver) में",
+        "ऊर्जा की",
+        "Gastrin"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "8-8.2"
     },
     {
@@ -263,12 +263,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "रुमन का pH कितना होता है?",
       "options": [
-        "6-7",
+        "कोशिका द्रव्य",
+        "कीटोन बॉडीज",
         "6.5-6.8",
-        "7.4",
-        "8"
+        "Eructation (डकार)"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "6.5-6.8"
     },
     {
@@ -277,12 +277,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "एबोमेसम का pH कितना होता है?",
       "options": [
-        "7-8",
-        "6.8",
-        "8-8.2",
-        "2"
+        "0",
+        "1",
+        "2",
+        "5"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "2"
     },
     {
@@ -305,12 +305,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "गाय के मल का pH कितना होता है?",
       "options": [
-        "2",
         "6.5-6.8",
+        "पैराकेसीन में",
         "8-8.2",
-        "8"
+        "ट्राईएसिलग्लिसरॉल"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "6.5-6.8"
     },
     {
@@ -333,12 +333,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "शाकाहारी जानवरों के मूत्र का pH कितना होता है?",
       "options": [
+        "9",
         "8",
-        "8-8.2",
-        "2",
-        "6-7"
+        "7",
+        "10"
       ],
-      "correct_index": 0,
+      "correct_index": 1,
       "note": "8"
     },
     {
@@ -557,12 +557,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "कार्बोहाइड्रेट के पाचन में कौन-कौन से एंजाइम शामिल होते हैं?",
       "options": [
+        "ग्लाइकोजन का टूटकर ग्लूकोज में बदलना",
+        "उपवास एवं भुखमरी की स्थिति में",
         "Salivary amylase Pancreatic amylase Sucrase Lactase",
-        "Histamine",
-        "Vomiting/Emesis",
-        "Pyruvate"
+        "कोशिकीय श्वसन की प्रथम अवस्था जिसमें ग्लूकोज का एक अणु टूटकर पाइरुविक एसिड के 2 अणु बनाता है"
       ],
-      "correct_index": 0,
+      "correct_index": 2,
       "note": "Salivary amylase Pancreatic amylase Sucrase Lactase"
     },
     {
@@ -781,10 +781,10 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "ग्लाइकोलिसिस के बाद कौन सी प्रक्रिया होती है?",
       "options": [
-        "CHO + 6O₂ → 6CO₂ + 6H₂O + ऊर्जा",
-        "वसा के बीटा-ऑक्सीडेशन से",
+        "अघुलनशील (Insoluble)",
+        "ग्रहणी (Duodenum)",
         "लिंक रिएक्शन (Link reaction)",
-        "उपवास एवं भुखमरी की स्थिति में"
+        "ग्लाइकोलिसिस (Glycolysis)"
       ],
       "correct_index": 2,
       "note": "लिंक रिएक्शन (Link reaction)"
@@ -936,9 +936,9 @@
       "question": "ग्लाइकोलिसिस को और क्या कहते हैं?",
       "options": [
         "EMP Pathway (Embden-Meyerhof-Parnas Pathway)",
+        "1. Pepsinogen 2. Pro-rennin 3. Gastric lipase",
         "Salivary amylase Pancreatic amylase Sucrase Lactase",
-        "Pancreatic amylase",
-        "Neutral pH"
+        "स्टार्च को माल्टोज में बदलता है"
       ],
       "correct_index": 0,
       "note": "EMP Pathway (Embden-Meyerhof-Parnas Pathway)"
@@ -963,9 +963,9 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "वायवीय अवस्था में Glycolysis का अंतिम उत्पाद क्या होता है?",
       "options": [
-        "Gastric lipase Pancreatic lipase",
+        "कोशिका द्रव्य",
+        "Medulla Oblongata",
         "Histamine",
-        "EMP Pathway (Embden-Meyerhof-Parnas Pathway)",
         "Pyruvate"
       ],
       "correct_index": 3,
@@ -1089,12 +1089,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "आमाशय में कौन सा एंजाइम वसा का पाचन करता है?",
       "options": [
-        "दूध को जमाना (Milk coagulation)",
+        "क्रेब्स चक्र (Krebs cycle)",
+        "पित्त लवण (Bile salt)",
         "गैस्ट्रिक लाइपेज (Gastric lipase)",
-        "ट्राईएसिलग्लिसरॉल का टूटना",
-        "भोज्य प्रोटीन को पेप्टाइड्स में बदलना"
+        "लिंक रिएक्शन (Link reaction)"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "गैस्ट्रिक लाइपेज (Gastric lipase)"
     },
     {
@@ -2055,12 +2055,12 @@
       "topic": "अध्याय-6: पाचन तंत्र एवं पोषक तत्वों का पाचन",
       "question": "G-cells क्या स्त्राव करती हैं?",
       "options": [
-        "Swallowing (Deglutition)",
         "Gastrin",
         "Pyruvate",
-        "EMP Pathway (Embden-Meyerhof-Parnas Pathway)"
+        "मुँह से",
+        "Lactate"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "Gastrin"
     },
     {

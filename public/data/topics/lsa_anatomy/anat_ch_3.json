@@ -189,12 +189,12 @@
       "id": "LSA_ANAT_CH3_27",
       "question": "गाय में कार्पल (Carpal) अस्थियों की कुल संख्या कितनी होती है?",
       "options": [
-        "11",
-        "4 जोड़ी",
-        "14",
-        "6"
+        "6",
+        "8",
+        "4",
+        "5"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "सही उत्तर: **6**। (पशु कंकाल (Animal Skeleton))"
     },
     {
@@ -406,9 +406,9 @@
       "question": "मुँह के विभिन्न भाग — पशु कंकाल (Animal Skeleton) के अंतर्गत 'इस्कियम (Ischium)' से क्या तात्पर्य है?",
       "options": [
         "पीछे का भाग",
-        "हेड के नीचे का संकरा भाग",
-        "आगे और नीचे का भाग",
-        "सबसे ऊपर का भाग"
+        "स्प्लिंट बोन",
+        "Third Trochanter",
+        "मुख्य विशेषताएँ"
       ],
       "correct_index": 0,
       "note": "नोट: पशु कंकाल (Animal Skeleton) — ☛ परिभाषा: ऑस्टियोलॉजी (अस्थि विज्ञान) के अध्ययन की सुविधा हेतु पूरे पशु के कंकाल को दो भागों में विभक्त किया जाता है—।"
@@ -525,9 +525,9 @@
       "id": "LSA_ANAT_CH3_4",
       "question": "अधिकांश स्तनधारी पालतू पशुओं (गाय, घोड़ा, कुत्ता, सूअर, ऊँट) में ग्रीवा (Cervical) कशेरुकाओं की संख्या कितनी होती है?",
       "options": [
-        "8 जोड़ी",
-        "14",
-        "115",
+        "8",
+        "5",
+        "6",
         "7"
       ],
       "correct_index": 3,
@@ -573,12 +573,12 @@
       "id": "LSA_ANAT_CH3_67",
       "question": "कुत्ते के प्रत्येक पैर में मेटाकार्पल हड्डियों की कुल संख्या कितनी होती है?",
       "options": [
-        "12 लीटर, 6 लीटर एवं 2 लीटर",
+        "3",
+        "8",
         "5",
-        "51",
-        "8 जोड़ी"
+        "6"
       ],
-      "correct_index": 1,
+      "correct_index": 2,
       "note": "सही उत्तर: **5**। (पशु कंकाल (Animal Skeleton))"
     },
     {
@@ -1029,12 +1029,12 @@
       "id": "LSA_ANAT_CH3_32",
       "question": "गाय के एक पैर में कुल कितनी फालेंजेस (अंगुलास्थियाँ) पाई जाती हैं?",
       "options": [
-        "32",
-        "12",
-        "35 से 40 मीटर",
-        "6"
+        "7",
+        "9",
+        "6",
+        "4"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "सही उत्तर: **6**। (पशु कंकाल (Animal Skeleton))"
     },
     {
@@ -2037,12 +2037,12 @@
       "id": "LSA_ANATOMY_CH3_NOTE_32",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे सेमिल्यूनर कार्पल भी कहते हैं।\"?",
       "options": [
-        "ऑस मेगनस कार्पल (Os Magnus Carpal)",
         "इन्टरमिडियेट कार्पल",
         "अल्नर कार्पल",
+        "तीसरी और चौथी",
         "ऐसेसरी कार्पल"
       ],
-      "correct_index": 1,
+      "correct_index": 0,
       "note": "इन्टरमिडियेट कार्पल: इसे सेमिल्यूनर कार्पल भी कहते हैं।"
     },
     {
@@ -2050,9 +2050,9 @@
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे क्यूनिफॉर्म कार्पल भी कहते हैं।\"?",
       "options": [
         "अल्नर कार्पल",
-        "ऐसेसरी कार्पल",
-        "ऑस मेगनस कार्पल (Os Magnus Carpal)",
-        "उनसी फार्म कार्पल"
+        "उनसी फार्म कार्पल",
+        "Olecranon Process",
+        "ऐसेसरी कार्पल"
       ],
       "correct_index": 0,
       "note": "अल्नर कार्पल: इसे क्यूनिफॉर्म कार्पल भी कहते हैं।"
@@ -2061,24 +2061,24 @@
       "id": "LSA_ANATOMY_CH3_NOTE_34",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे पिसी फॉर्म कार्पल भी कहते हैं।\"?",
       "options": [
-        "ऑस मेगनस कार्पल (Os Magnus Carpal)",
-        "उनसी फार्म कार्पल",
+        "ऐसेसरी कार्पल",
         "फ्यूजन (जुड़ाव)",
-        "ऐसेसरी कार्पल"
+        "उनसी फार्म कार्पल",
+        "मैंडिबुलर नोच"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "ऐसेसरी कार्पल: इसे पिसी फॉर्म कार्पल भी कहते हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_35",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसमें दूसरा तथा तीसरा कार्पल आपस में जुड़ा हुआ।\"?",
       "options": [
-        "फ्यूजन (जुड़ाव)",
-        "मुख्य विशेषता",
         "ऑस मेगनस कार्पल (Os Magnus Carpal)",
-        "उनसी फार्म कार्पल"
+        "R I U A / 2+3 / 4",
+        "अस्थियाँ, उपास्थियाँ एवं लिगामेंट्स",
+        "कथन 1 और 2 दोनों सही हैं"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "ऑस मेगनस कार्पल (Os Magnus Carpal): इसमें दूसरा तथा तीसरा कार्पल आपस में जुड़ा हुआ।"
     },
     {
@@ -2325,48 +2325,48 @@
       "id": "LSA_ANATOMY_CH3_NOTE_56",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"उक्त तीनों अस्थियाँ, सेक्रम (Sacrum) तथा दो पूँछ की कशेरूकाओं (Caudal vertebrae) से मिलकर पेल्विक गुहा को बनाती हैं।\"?",
       "options": [
-        "पश्च-बाह्य कोण (Posterior-External angle)",
-        "पेल्विक गुहा (Pelvic Cavity)",
+        "आन्तरिक कोण (Medial angle)",
+        "स्पेशल फीचर (Spur)",
         "बाह्य कोण (External angle)",
-        "आन्तरिक कोण (Medial angle)"
+        "पेल्विक गुहा (Pelvic Cavity)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "पेल्विक गुहा (Pelvic Cavity): उक्त तीनों अस्थियाँ, सेक्रम (Sacrum) तथा दो पूँछ की कशेरूकाओं (Caudal vertebrae) से मिलकर पेल्विक गुहा को बनाती हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_57",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे Tuber Coxae या Point of hip कहते हैं।\"?",
       "options": [
+        "इन्टर पैराईटल (Inter-Parietal)",
         "बाह्य कोण (External angle)",
         "आन्तरिक कोण (Medial angle)",
-        "पश्च-बाह्य कोण (Posterior-External angle)",
-        "जोड़"
+        "निचला जबड़ा (Mandible)"
       ],
-      "correct_index": 0,
+      "correct_index": 1,
       "note": "बाह्य कोण (External angle): इसे Tuber Coxae या Point of hip कहते हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_58",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"इसे Tuber Sacrale कहते हैं।\"?",
       "options": [
-        "पश्च-बाह्य कोण (Posterior-External angle)",
-        "जोड़",
-        "सामान्य संरचना",
-        "आन्तरिक कोण (Medial angle)"
+        "निचला जबड़ा (Mandible)",
+        "आन्तरिक कोण (Medial angle)",
+        "क्रेनियम (Cranium)",
+        "कोरोनॉइड प्रवर्ध (Coronoid Process)"
       ],
-      "correct_index": 3,
+      "correct_index": 1,
       "note": "आन्तरिक कोण (Medial angle): इसे Tuber Sacrale कहते हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_59",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यहाँ Ischial Tuberosity होती है, जिसे गायों में Pinbone कहा जाता है।\"?",
       "options": [
-        "सामान्य संरचना",
-        "Ischial Tuberosity",
-        "पश्च-बाह्य कोण (Posterior-External angle)",
-        "जोड़"
+        "इनफरा स्पाइनस फोसा (Infra Spinous Fossa)",
+        "सूप्रा स्पाइनस फोसा (Supra Spinous Fossa)",
+        "कथन 1 और 2 दोनों सही हैं",
+        "पश्च-बाह्य कोण (Posterior-External angle)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "पश्च-बाह्य कोण (Posterior-External angle): यहाँ Ischial Tuberosity होती है, जिसे गायों में Pinbone कहा जाता है।"
     },
     {
@@ -2625,12 +2625,12 @@
       "id": "LSA_ANATOMY_CH3_NOTE_81",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"नीचे की पंक्ति की शेष पाँचों टार्सल कतारें (C + 1 + 2 + 3 + 4) मेटाटार्सल के साथ मिलकर इसे बनाती हैं।\"?",
       "options": [
+        "Atypical (विशेष/रूपांतरित)",
+        "स्टर्नल या ट्रू रिब्स",
         "Tarsometatarsus (टार्सोमेटाटारसस)",
-        "बड़ी मेटाटार्सल",
-        "छोटी मेटाटार्सल",
-        "संख्या"
+        "इलियम, इस्चियम एवं अल्ना"
       ],
-      "correct_index": 0,
+      "correct_index": 2,
       "note": "Tarsometatarsus (टार्सोमेटाटारसस): नीचे की पंक्ति की शेष पाँचों टार्सल कतारें (C + 1 + 2 + 3 + 4) मेटाटार्सल के साथ मिलकर इसे बनाती हैं।"
     },
     {
@@ -2889,24 +2889,24 @@
       "id": "LSA_ANATOMY_CH3_NOTE_103",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"पशुओं में डेंटल पैड प्री-मैक्सिला (Pre-maxilla) अस्थि पर स्थित होता है।\"?",
       "options": [
-        "नासल सेप्टम (Nasal septum)",
-        "Mental foramen व Mandibular foramen",
         "डेंटल पैड (Dental pad)",
-        "नेजल बोन (Nasal bone)"
+        "इश्चियम (Ischium)",
+        "नेजल बोन (Nasal bone)",
+        "नासल सेप्टम (Nasal septum)"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "डेंटल पैड (Dental pad): पशुओं में डेंटल पैड प्री-मैक्सिला (Pre-maxilla) अस्थि पर स्थित होता है।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_104",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"यह युग्मित अस्थि नासा गुहा (Nasal Cavity) की छत बनाती है।\"?",
       "options": [
-        "Mandibular canal",
-        "नेजल बोन (Nasal bone)",
+        "निचला जबड़ा (Mandible)",
+        "समीपस्थ सिरा (Proximal end)",
         "नासल सेप्टम (Nasal septum)",
-        "Mental foramen व Mandibular foramen"
+        "नेजल बोन (Nasal bone)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "नेजल बोन (Nasal bone): यह युग्मित अस्थि नासा गुहा (Nasal Cavity) की छत बनाती है।"
     },
     {
@@ -2914,8 +2914,8 @@
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"नासा गुहा के बीच का पर्दा बनाने वाली एकल (Single) अस्थि वोमर (Vomer) है।\"?",
       "options": [
         "नासल सेप्टम (Nasal septum)",
-        "Mental foramen व Mandibular foramen",
-        "Mandibular canal",
+        "क्रेनियम (Cranium)",
+        "ओरबीट (Orbit)",
         "कोरोनॉइड प्रवर्ध (Coronoid Process)"
       ],
       "correct_index": 0,
@@ -2925,9 +2925,9 @@
       "id": "LSA_ANATOMY_CH3_NOTE_106",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"मैन्डीबल के अग्रभाग की बाहरी सतह पर स्थित छेद को Mental foramen और अंदरूनी (Medial) सतह वाले छेद को Mandibular foramen कहते हैं।\"?",
       "options": [
-        "Mandibular canal",
-        "कोरोनॉइड प्रवर्ध (Coronoid Process)",
-        "मैन्डिबुलर नोच (Mandibular Notch)",
+        "पश्च-बाह्य कोण (Posterior-External angle)",
+        "रोस्ट्रल अस्थि (Os Rostri / Rostrale)",
+        "सभी कथन (1, 2, 3 और 4) सही हैं",
         "Mental foramen व Mandibular foramen"
       ],
       "correct_index": 3,
@@ -3033,60 +3033,60 @@
       "id": "LSA_ANATOMY_CH3_NOTE_115",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"कुत्ते की मैन्डीबल अस्थि के दोनों भाग अपूर्ण रूप से Fused (कम जुड़े हुए) होते हैं।\"?",
       "options": [
-        "Basilar भाग",
-        "दाँत",
         "निचला जबड़ा (Mandible)",
+        "फोरामेन मैग्नम (Foramen Magnum)",
+        "सूचर (Sutures)",
         "मैसेटेरिक फोसा (Masseteric fossa)"
       ],
-      "correct_index": 2,
+      "correct_index": 0,
       "note": "निचला जबड़ा (Mandible): कुत्ते की मैन्डीबल अस्थि के दोनों भाग अपूर्ण रूप से Fused (कम जुड़े हुए) होते हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_116",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"कुत्ते के मैन्डीबल के Ramus की पार्श्व सतह पर पाया जाने वाला विशेष खड्डा 'मैसेटेरिक फोसा' कहलाता है।\"?",
       "options": [
-        "रोस्ट्रल अस्थि (Os Rostri / Rostrale)",
-        "मैसेटेरिक फोसा (Masseteric fossa)",
-        "Basilar भाग",
-        "दाँत"
+        "पेल्विक गुहा (Pelvic Cavity)",
+        "निचला जबड़ा (Mandible)",
+        "क्रेनियम (Cranium)",
+        "मैसेटेरिक फोसा (Masseteric fossa)"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "मैसेटेरिक फोसा (Masseteric fossa): कुत्ते के मैन्डीबल के Ramus की पार्श्व सतह पर पाया जाने वाला विशेष खड्डा 'मैसेटेरिक फोसा' कहलाता है।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_117",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"सूअर की Occipital अस्थि का बेसिलर भाग छ: कोणीय (Hexagonal) होता है।\"?",
       "options": [
-        "Basilar भाग",
+        "Deltoid Tuberosity",
         "दाँत",
-        "रोस्ट्रल अस्थि (Os Rostri / Rostrale)",
-        "अस्थियों का जुड़ाव"
+        "अस्थियों का जुड़ाव",
+        "Basilar भाग"
       ],
-      "correct_index": 0,
+      "correct_index": 3,
       "note": "Basilar भाग: सूअर की Occipital अस्थि का बेसिलर भाग छ: कोणीय (Hexagonal) होता है।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_118",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"सूअर में केनाइन (Canine) दाँत पूर्ण रूप से विकसित और बाहर निकले होते हैं।\"?",
       "options": [
-        "रोस्ट्रल अस्थि (Os Rostri / Rostrale)",
+        "दाँत",
         "अस्थियों का जुड़ाव",
         "जबड़े की गतिशीलता",
-        "दाँत"
+        "फोरामेन ट्रायोसियम"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "दाँत: सूअर में केनाइन (Canine) दाँत पूर्ण रूप से विकसित और बाहर निकले होते हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_119",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"सूअर की नासा गुहा में Nasal Septal cartilage के पास Rostrale नामक अंगीय अस्थि (Visceral bone) पाई जाती है।\"?",
       "options": [
-        "जबड़े की गतिशीलता",
-        "निचले जबड़े का निर्माण",
+        "सभी कथन (1, 2, 3 और 4) सही हैं",
         "रोस्ट्रल अस्थि (Os Rostri / Rostrale)",
-        "अस्थियों का जुड़ाव"
+        "पश्च-बाह्य कोण (Posterior-External angle)",
+        "स्थिति: यह अगले पैर की लंबी हड्डी है।"
       ],
-      "correct_index": 2,
+      "correct_index": 1,
       "note": "रोस्ट्रल अस्थि (Os Rostri / Rostrale): सूअर की नासा गुहा में Nasal Septal cartilage के पास Rostrale नामक अंगीय अस्थि (Visceral bone) पाई जाती है।"
     },
     {
@@ -3346,9 +3346,9 @@
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"गाय में यह कुल 7 खण्डों से मिलकर बनता है।\"?",
       "options": [
         "खण्ड (Segments)",
-        "जीफॉइड कार्टिलेज (Xiphoid cartilage)",
-        "इन्टरकोस्टल स्पेस (Intercostal Space)",
-        "अन्य नाम"
+        "इन्टर पैराईटल (Inter-Parietal)",
+        "क्रेनियम (Cranium)",
+        "फ्रन्टल अस्थि (Frontal bone)"
       ],
       "correct_index": 0,
       "note": "खण्ड (Segments): गाय में यह कुल 7 खण्डों से मिलकर बनता है।"
@@ -3357,36 +3357,36 @@
       "id": "LSA_ANATOMY_CH3_NOTE_142",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"स्टर्नम के सबसे पीछे वाले भाग में पाई जाने वाली उपास्थि (Cartilage) है।\"?",
       "options": [
+        "जीफॉइड कार्टिलेज (Xiphoid cartilage)",
         "इन्टरकोस्टल स्पेस (Intercostal Space)",
-        "अन्य नाम",
         "कास्टल ग्रूव (Costal groove)",
-        "जीफॉइड कार्टिलेज (Xiphoid cartilage)"
+        "कोरोनॉइड प्रवर्ध (Coronoid Process)"
       ],
-      "correct_index": 3,
+      "correct_index": 0,
       "note": "जीफॉइड कार्टिलेज (Xiphoid cartilage): स्टर्नम के सबसे पीछे वाले भाग में पाई जाने वाली उपास्थि (Cartilage) है।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_143",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"दो पसलियों के बीच का खाली स्थान। इसमें Intercostal muscles (पेशियाँ) पाई जाती हैं।\"?",
       "options": [
-        "इनफरा स्पाइनस फोसा (Infra Spinous Fossa)",
+        "अस्थि संयोजन (Fusion)",
         "एक्रोमियोन प्रवर्ध (Acromion Process)",
-        "इन्टरकोस्टल स्पेस (Intercostal Space)",
-        "सूप्रा स्पाइनस फोसा (Supra Spinous Fossa)"
+        "डेंटल पैड (Dental pad)",
+        "इन्टरकोस्टल स्पेस (Intercostal Space)"
       ],
-      "correct_index": 2,
+      "correct_index": 3,
       "note": "इन्टरकोस्टल स्पेस (Intercostal Space): दो पसलियों के बीच का खाली स्थान। इसमें Intercostal muscles (पेशियाँ) पाई जाती हैं।"
     },
     {
       "id": "LSA_ANATOMY_CH3_NOTE_144",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"वास्तविक पसलियाँ (True Ribs)।\"?",
       "options": [
-        "ग्लेनोईड केविटी (Glenoid Cavity)",
-        "अन्य नाम",
-        "इनफरा स्पाइनस फोसा (Infra Spinous Fossa)",
-        "एक्रोमियोन प्रवर्ध (Acromion Process)"
+        "फिबुला अस्थि",
+        "Coronoid Process",
+        "रिब केज",
+        "अन्य नाम"
       ],
-      "correct_index": 1,
+      "correct_index": 3,
       "note": "अन्य नाम: वास्तविक पसलियाँ (True Ribs)।"
     },
     {
