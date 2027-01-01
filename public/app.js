@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.45';
-  const APP_BUILD_CODE = 74450;
+  const APP_VERSION = '7.4.46';
+  const APP_BUILD_CODE = 74460;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -13390,19 +13390,15 @@ async function downloadAllSelectedBundles() {
   }
 
   async function handleIncrementalSync(targetCat) {
-    const docUrl = AppState.db[targetCat]?.doc_url;
-    if (!docUrl) {
-      promptLinkDocument(targetCat);
-      return;
-    }
+    const docUrl2027 = targetCat === 'rajasthan_ca'
+      ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
+      : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
 
     const btn = document.querySelector('[data-action="sync-current-affairs"]');
     if (btn) btn.innerHTML = `🔄 सिंक हो रहा है...`;
 
     try {
       await ensureParserLoaded();
-      const text = await window.TaiyariParser.fetchGoogleDocText(docUrl);
-      
       const existingMap = {};
       const targetObj = AppState.db[targetCat];
       if (targetObj && targetObj.dates) {
@@ -13414,34 +13410,24 @@ async function downloadAllSelectedBundles() {
         });
       }
 
-      const res = window.TaiyariParser.parseCurrentAffairsText(text, existingMap, targetCat === 'rajasthan_ca');
-      const dateMap = (res && res.parsedDates) ? res.parsedDates : (res || {});
-      const combinedDateMap = Object.assign({}, dateMap);
-
-      // 2027+ separate Google Docs (explicit 4-option MCQs) — merge so manual sync loads 2027 dates too!
-      const docUrl2027 = targetCat === 'rajasthan_ca'
-        ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
-        : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
+      // 2026 CA data is permanently frozen inside public/initial_data.js (offline forever).
+      // Sync fetches ONLY the 2027+ Google Doc and preserves all 2026 dates untouched.
       let err2027 = null;
-      if (docUrl2027 && docUrl2027 !== docUrl) {
-        try {
-          const text2027 = await window.TaiyariParser.fetchGoogleDocText(docUrl2027);
-          if (text2027 && text2027.trim().length > 0 && !/^<!doctype html/i.test(text2027.trim())) {
-            const res2027 = window.TaiyariParser.parseCurrentAffairsText(text2027, existingMap, targetCat === 'rajasthan_ca', 2027);
-            const dateMap2027 = (res2027 && res2027.parsedDates) ? res2027.parsedDates : (res2027 || {});
-            Object.keys(dateMap2027).forEach((dk) => {
-              if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
-            });
-          } else {
-            err2027 = new Error('2027 Doc private/empty');
-          }
-        } catch (fetchErr2027) {
-          err2027 = fetchErr2027;
-          console.warn('[CA Sync] 2027 Doc fetch failed:', targetCat, fetchErr2027 && fetchErr2027.message);
+      let dateMap2027 = {};
+      try {
+        const text2027 = await window.TaiyariParser.fetchGoogleDocText(docUrl2027);
+        if (text2027 && text2027.trim().length > 0 && !/^<!doctype html/i.test(text2027.trim())) {
+          const res2027 = window.TaiyariParser.parseCurrentAffairsText(text2027, existingMap, targetCat === 'rajasthan_ca', 2027);
+          dateMap2027 = (res2027 && res2027.parsedDates) ? res2027.parsedDates : (res2027 || {});
+        } else if (text2027 && /^<!doctype html/i.test(text2027.trim())) {
+          err2027 = new Error('2027 Doc private');
         }
+      } catch (fetchErr2027) {
+        err2027 = fetchErr2027;
+        console.warn('[CA Sync] 2027 Doc fetch failed:', targetCat, fetchErr2027 && fetchErr2027.message);
       }
 
-      const syncReport = reconcileCategoryDatesFromDoc(targetCat, combinedDateMap);
+      const syncReport = reconcileCategoryDatesFromDoc(targetCat, dateMap2027, true);
       const newlyAdded = syncReport.addedCount || 0;
 
       AppState.db[targetCat].last_synced = new Date().toISOString();
@@ -13455,11 +13441,11 @@ async function downloadAllSelectedBundles() {
         }
       }
       if (err2027 && newlyAdded === 0) {
-        showToast('⚠️ 2027 Doc लोड नहीं हुआ — कृपया Google Drive में "Anyone with the link → Viewer" शेयरिंग चालू करें।');
+        showToast('⚠️ 2027 Doc लोड नहीं हुआ — कृपया Google Drive शेयरिंग व इंटरनेट जांचें।');
       } else {
         showToast(newlyAdded > 0
-          ? `✨ सिंक सफल! ${newlyAdded} नए प्रश्न अपडेट हो गए।`
-          : `✅ गूगल डॉक्यूमेंट के अनुसार सभी तारीखें 100% अपडेट हैं।`);
+          ? `✨ सिंक सफल! ${newlyAdded} नए 2027 प्रश्न अपडेट हो गए।`
+          : `✅ 2027 डेटा अपडेट है (2026 डेटा ऐप में स्थायी सुरक्षित है)।`);
       }
     } catch (e) {
       console.warn("Doc sync background error (offline data intact):", e);
