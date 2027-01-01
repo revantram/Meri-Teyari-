@@ -474,98 +474,102 @@
       "group": "gk",
       "num": "06",
       "title": "दैनिक विज्ञान",
-      "subtitle": "Everyday Science • 22 अध्याय संपूर्ण नोट्स",
-      "docUrl": "https://docs.google.com/document/d/1IC7H_UW_CX3PwwFygE7Gg-mrEMyfwivNYjq-mU-OyqY/edit?usp=drivesdk",
-      "chapterCount": 22,
-      "blockCount": 3060,
+      "subtitle": "Everyday Science • 23 अध्याय संपूर्ण नोट्स",
+      "docUrl": "https://docs.google.com/document/d/1V0A3x2yeB6MDJSWtm4I_u4uf23tTwOiGBYDf1_EvKHQ/edit?usp=drivesdk",
+      "chapterCount": 23,
+      "blockCount": 553,
       "chapters": [
         {
-          "title": "अध्याय 1: तत्व यौगिक एवं मिश्रण",
-          "blockCount": 76
+          "title": "अध्याय 1: तत्व, यौगिक, मिश्रण एवं परमाणु संरचना",
+          "blockCount": 14
         },
         {
-          "title": "अध्याय 2: भौतिक एवं रासायनिक परिवर्तन",
-          "blockCount": 60
+          "title": "अध्याय 2: भौतिक एवं रासायनिक परिवर्तन तथा अभिक्रियाएं",
+          "blockCount": 17
         },
         {
-          "title": "अध्याय 3: अम्ल, क्षारक एवं लवण",
-          "blockCount": 157
+          "title": "अध्याय 3: अम्ल, क्षारक, लवण एवं pH स्केल",
+          "blockCount": 22
         },
         {
-          "title": "अध्याय 4: धातु एवं अधातु",
-          "blockCount": 300
+          "title": "अध्याय 4: धातु, अधातु, खनिज एवं अयस्क",
+          "blockCount": 26
         },
         {
-          "title": "अध्याय 5: प्रकाश (Light)",
-          "blockCount": 136
+          "title": "अध्याय 5: बहुलक (Polymers), रबर एवं प्लास्टिक",
+          "blockCount": 16
         },
         {
-          "title": "अध्याय 6: लेंस (Lens)",
-          "blockCount": 107
+          "title": "अध्याय 6: साबुन, अपमार्जक एवं सीमेंट",
+          "blockCount": 11
         },
         {
-          "title": "अध्याय 7: विद्युत धारा (Electric Current)",
-          "blockCount": 110
+          "title": "अध्याय 7: प्रकाश (Light)",
+          "blockCount": 18
         },
         {
-          "title": "अध्याय 8: न्यूटन की गति के नियम",
-          "blockCount": 123
+          "title": "अध्याय 8: लेंस एवं दर्पण",
+          "blockCount": 14
         },
         {
-          "title": "अध्याय 9: ध्वनि (Sound)",
-          "blockCount": 35
+          "title": "अध्याय 9: विद्युत धारा (Electric Current) एवं चुंबकत्व",
+          "blockCount": 15
         },
         {
-          "title": "अध्याय 10: मानव तंत्रिका तंत्र",
-          "blockCount": 164
+          "title": "अध्याय 10: न्यूटन की गति के नियम",
+          "blockCount": 53
         },
         {
-          "title": "अध्याय 11: शरीर का नियंत्रण एवं समन्वय",
-          "blockCount": 151
+          "title": "अध्याय 11: ध्वनि (Sound)",
+          "blockCount": 19
         },
         {
-          "title": "अध्याय 12: रक्त परिसंचरण तंत्र",
-          "blockCount": 156
+          "title": "अध्याय 12: कोशिका (Cell)",
+          "blockCount": 21
         },
         {
-          "title": "अध्याय 13: पाचन तंत्र",
-          "blockCount": 153
+          "title": "अध्याय 13: न्यूक्लिक अम्ल (DNA/RNA एवं Central Dogma)",
+          "blockCount": 27
         },
         {
-          "title": "अध्याय 14: उत्सर्जन तंत्र",
-          "blockCount": 40
+          "title": "अध्याय 14: मानव तंत्रिका तंत्र एवं अंतःस्रावी तंत्र",
+          "blockCount": 21
         },
         {
-          "title": "अध्याय 15: मानव रोग (Human Diseases)",
-          "blockCount": 395
+          "title": "अध्याय 15: रक्त परिसंचरण तंत्र",
+          "blockCount": 17
         },
         {
-          "title": "अध्याय 16: कोशिका",
-          "blockCount": 129
+          "title": "अध्याय 16: पाचन तंत्र एवं उत्सर्जन तंत्र",
+          "blockCount": 15
         },
         {
           "title": "अध्याय 17: आहार और पोषण",
-          "blockCount": 156
+          "blockCount": 21
         },
         {
-          "title": "अध्याय 18: आनुवंशिकी",
-          "blockCount": 165
+          "title": "अध्याय 18: मानव रोग एवं स्वास्थ्य",
+          "blockCount": 46
         },
         {
-          "title": "अध्याय 19: पारितंत्र (Ecosystem)",
-          "blockCount": 154
+          "title": "अध्याय 19: आनुवंशिकी (Genetics)",
+          "blockCount": 46
         },
         {
-          "title": "अध्याय 20: पादपों का आर्थिक महत्व",
-          "blockCount": 144
+          "title": "अध्याय 20: पारिस्थितिकी एवं पारितंत्र",
+          "blockCount": 21
         },
         {
-          "title": "अध्याय 21: जन्तुओं का आर्थिक महत्व",
-          "blockCount": 113
+          "title": "अध्याय 21: पादपों का आर्थिक महत्व",
+          "blockCount": 17
         },
         {
-          "title": "अध्याय 22: भारतीय अंतरिक्ष अनुसंधान",
-          "blockCount": 36
+          "title": "अध्याय 22: जन्तुओं का आर्थिक महत्व",
+          "blockCount": 34
+        },
+        {
+          "title": "अध्याय 23: इसरो (ISRO) एवं प्रमुख अंतरिक्ष मिशन",
+          "blockCount": 42
         }
       ]
     },
@@ -706,9 +710,117 @@
       ]
     },
     {
-      "id": "breeding",
+      "id": "management",
       "group": "lsa",
       "num": "03",
+      "title": "पशुधन प्रबंधन (Management)",
+      "subtitle": "Livestock Production Management • 24 अध्याय संपूर्ण नोट्स",
+      "docUrl": "https://docs.google.com/document/d/1D16Q-F40LmXj1IHkAAx011QptdUE10-oybcrvLc6yPA/edit?usp=drivesdk",
+      "chapterCount": 24,
+      "blockCount": 6596,
+      "chapters": [
+        {
+          "title": "अध्याय 3: पशुपालन से संबंधित तकनीकी शब्दावली",
+          "blockCount": 329
+        },
+        {
+          "title": "अध्याय 4: पालतू पशुओं के शरीर के विभिन्न अंगों की पहचान",
+          "blockCount": 68
+        },
+        {
+          "title": "अध्याय 5: विभिन्न पशुओं की नस्ले",
+          "blockCount": 1119
+        },
+        {
+          "title": "अध्याय 6: पशु को नियंत्रित करना तथा गिराना",
+          "blockCount": 201
+        },
+        {
+          "title": "अध्याय 7: पशुओं की उम्र ज्ञात करना",
+          "blockCount": 123
+        },
+        {
+          "title": "अध्याय 8: पशुओं का भार व माप ज्ञात करना",
+          "blockCount": 42
+        },
+        {
+          "title": "अध्याय 9: पशुओं को चिन्हित करने की विभिन्न विधियाँ",
+          "blockCount": 118
+        },
+        {
+          "title": "अध्याय 10: पशुओं में शरीर का तापक्रम, श्वसन, गति व नाड़ी ज्ञात करना",
+          "blockCount": 237
+        },
+        {
+          "title": "अध्याय 11: पालतू पशुओं व कुक्कुट में टीकाकरण",
+          "blockCount": 57
+        },
+        {
+          "title": "अध्याय 12: पालतू पशुओं में विभिन्न प्रकार की आवास व्यवस्था",
+          "blockCount": 224
+        },
+        {
+          "title": "अध्याय 13: पशुओं में प्रसव प्रबंधन एवं जेर रुकना",
+          "blockCount": 104
+        },
+        {
+          "title": "अध्याय 14: शुष्क काल एवं शुष्क गर्भित गाय का प्रबंधन",
+          "blockCount": 97
+        },
+        {
+          "title": "अध्याय 15: नवजात पशु की देखभाल एवं प्रबंधन",
+          "blockCount": 201
+        },
+        {
+          "title": "अध्याय 16: साण्ड प्रबन्धन",
+          "blockCount": 72
+        },
+        {
+          "title": "अध्याय 17: दूध: संघटन, गुण, गुणवत्ता, उत्पादन एवं दोहन प्रबंधन",
+          "blockCount": 176
+        },
+        {
+          "title": "अध्याय 18: दूध की गुणवत्ता, मिलावट तथा रोगजनक",
+          "blockCount": 61
+        },
+        {
+          "title": "अध्याय 19: पशुशाला की स्वच्छता एवं अपशिष्ट प्रबंधन",
+          "blockCount": 107
+        },
+        {
+          "title": "अध्याय 20: कुक्कुट पालन (Poultry Farm)",
+          "blockCount": 316
+        },
+        {
+          "title": "अतिरिक्त नोट्स: सामान्य पशु प्रबंधन व शब्दावली",
+          "blockCount": 487
+        },
+        {
+          "title": "अतिरिक्त नोट्स: प्रजनन, पोषण एवं ऊन प्रबंधन",
+          "blockCount": 361
+        },
+        {
+          "title": "अतिरिक्त नोट्स: पोल्ट्री (मुर्गी पालन) प्रबंधन",
+          "blockCount": 254
+        },
+        {
+          "title": "अतिरिक्त नोट्स: दुग्ध गुणवत्ता एवं आवास प्रबंधन",
+          "blockCount": 463
+        },
+        {
+          "title": "अतिरिक्त नोट्स: पशुओं की प्रमुख नस्लें (अपडेट सहित)",
+          "blockCount": 1128
+        },
+        {
+          "title": "अतिरिक्त नोट्स: ऊँट एवं मुर्गी नस्लें (सारांश)",
+          "blockCount": 251
+        }
+      ]
+    },
+    {
+      "id": "breeding",
+      "group": "lsa",
+      "num": "04",
       "title": "पशु आनुवंशिकी एवं प्रजनन",
       "subtitle": "Animal Genetics & Breeding • 17 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1Hp2UFjgMoATByXAaDHkeiDR5PYFkCIjAMP0CrP69cFk/edit?usp=drivesdk",
@@ -788,7 +900,7 @@
     {
       "id": "nutrition",
       "group": "lsa",
-      "num": "04",
+      "num": "05",
       "title": "पशु पोषण विज्ञान",
       "subtitle": "Animal Nutrition • 5 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1EYGhBfh3Im2yuHMK4BgAO4q355UxMAXANIy9JsEMpgE/edit?usp=drivesdk",
@@ -820,7 +932,7 @@
     {
       "id": "pharmacology",
       "group": "lsa",
-      "num": "05",
+      "num": "06",
       "title": "वेटरनरी फार्माकोलॉजी एवं टॉक्सिकोलॉजी",
       "subtitle": "Pharmacology & Toxicology • 26 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1IoL2eNL0iJgvQ4JqG445gN53OjJRjWuq5zl_hs1aO_g/edit?usp=drivesdk",
@@ -936,7 +1048,7 @@
     {
       "id": "extension",
       "group": "lsa",
-      "num": "06",
+      "num": "07",
       "title": "पशुपालन प्रसार शिक्षा",
       "subtitle": "Veterinary Extension Education • 16 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1qdG5s2jVeHSAhAStdEDkmjJbiwa7w6dEflAqLtq4GHE/edit?usp=drivesdk",
@@ -1012,7 +1124,7 @@
     {
       "id": "medicine",
       "group": "lsa",
-      "num": "07",
+      "num": "08",
       "title": "वेटरनरी मेडिसिन",
       "subtitle": "Veterinary Medicine • 20 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1XUlEtQzCkudFTSyHDLDPICniYcxn6PfOB0MT-k14H9M/edit?usp=drivesdk",
@@ -1104,7 +1216,7 @@
     {
       "id": "surgery",
       "group": "lsa",
-      "num": "08",
+      "num": "09",
       "title": "वेटरनरी सर्जरी एवं रेडियोलॉजी",
       "subtitle": "Veterinary Surgery & Radiology • 17 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1B9MF3TmQ29wQiZZLStZt9wAX1pJ2uvroAZnFsH079ss/edit?usp=drivesdk",
@@ -1184,7 +1296,7 @@
     {
       "id": "gynaecology",
       "group": "lsa",
-      "num": "09",
+      "num": "10",
       "title": "पशु प्रसूति एवं मादा प्रजनन विज्ञान",
       "subtitle": "Gynaecology, Obstetrics & Andrology • 27 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1iFaaF3zjD3bD4d__vNxpOqsoubB8xaeT0_QnWdakk_Y/edit?usp=drivesdk",
