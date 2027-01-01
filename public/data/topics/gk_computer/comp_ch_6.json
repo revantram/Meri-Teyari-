@@ -3450,6 +3450,104 @@
       ],
       "correct_index": 2,
       "note": "Outlook में ई-मेल के अलावा कैलेंडर, टास्क मैनेजर, कॉन्टैक्ट मैनेजर, नोट मेकिंग और जर्नल जैसे टूल्स मिलते हैं।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_1",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS Word इतिहास",
+      "question": "MS Word का शुरुआती (पुराना) नाम क्या था?",
+      "options": [
+        "वर्डस्टार",
+        "मल्टी-टूल वर्ड",
+        "वर्डपरफेक्ट",
+        "माइक्रोसॉफ्ट राइटर"
+      ],
+      "correct_index": 1,
+      "note": "शुरुआत में MS Word का नाम 'मल्टी-टूल वर्ड' था।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_2",
+      "chapter_id": "comp_ch_6",
+      "topic": "वर्ड रैप",
+      "question": "टाइप करते समय टेक्स्ट के दाएं मार्जिन पर पहुँचकर अपने आप अगली पंक्ति में चले जाने को क्या कहते हैं?",
+      "options": [
+        "टेक्स्ट अलाइनमेंट",
+        "वर्ड रैप",
+        "पेज ब्रेक",
+        "इंडेंटेशन"
+      ],
+      "correct_index": 1,
+      "note": "वर्ड रैप में Enter दबाए बिना टेक्स्ट अगली पंक्ति में चला जाता है।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_3",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS Excel",
+      "question": "MS Excel में वर्कशीट में गलत डेटा डालने से रोकने वाली सुविधा कौन-सी है?",
+      "options": [
+        "पिवट टेबल",
+        "मर्ज और सेंटर",
+        "कंडीशनल फॉर्मेटिंग",
+        "डेटा वैलिडेशन"
+      ],
+      "correct_index": 3,
+      "note": "डेटा वैलिडेशन गलत डेटा डालने से रोककर सटीकता बनाए रखता है।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_4",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS PowerPoint व्यू",
+      "question": "PowerPoint के किस व्यू में सभी स्लाइड्स छोटी-छोटी (Thumbnails) दिखाई देती हैं और क्रम बदलना आसान होता है?",
+      "options": [
+        "Slide Sorter View",
+        "Normal View",
+        "Reading View",
+        "Notes Page View"
+      ],
+      "correct_index": 0,
+      "note": "Slide Sorter View में स्लाइड्स थंबनेल रूप में दिखती हैं।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_5",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS PowerPoint",
+      "question": "PowerPoint में 'Home', 'Next', 'Back' जैसे क्लिक करने योग्य बटन बनाने के लिए किसका उपयोग होता है?",
+      "options": [
+        "SmartArt Graphics",
+        "Hyperlink Text",
+        "Action Buttons",
+        "Animation Pane"
+      ],
+      "correct_index": 2,
+      "note": "Action Buttons से स्लाइड पर क्लिक करने योग्य बटन बनाए जाते हैं।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_6",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS Access",
+      "question": "MS Access किस डेटाबेस इंजन पर आधारित है?",
+      "options": [
+        "MySQL डेटाबेस इंजन",
+        "Oracle डेटाबेस इंजन",
+        "Microsoft Jet डेटाबेस इंजन",
+        "SQLite डेटाबेस इंजन"
+      ],
+      "correct_index": 2,
+      "note": "MS Access माइक्रोसॉफ्ट जेट डेटाबेस इंजन पर आधारित है।"
+    },
+    {
+      "id": "COMP_CH_6_NEW_7",
+      "chapter_id": "comp_ch_6",
+      "topic": "MS Access",
+      "question": "MS Access में 'OLE ऑब्जेक्ट' का पूर्ण रूप क्या है?",
+      "options": [
+        "Object Linking and Embedding",
+        "Online Linking Element",
+        "Object Loading Extension",
+        "Open Library Exchange"
+      ],
+      "correct_index": 0,
+      "note": "OLE का पूर्ण रूप Object Linking and Embedding है।"
     }
   ]
 }

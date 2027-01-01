@@ -2133,6 +2133,34 @@
       ],
       "correct_index": 1,
       "note": "Zip File: कई फाइलों को एक साथ दबाकर (Compress) बनाई गई छोटी फाइल।"
+    },
+    {
+      "id": "COMP_CH_10_NEW_1",
+      "chapter_id": "comp_ch_10",
+      "topic": "कंप्यूटर शब्दावली",
+      "question": "स्क्रीन पर कर्सर का बार-बार जलना और बुझना क्या कहलाता है?",
+      "options": [
+        "Dragging",
+        "Blinking",
+        "Scrolling",
+        "Highlighting"
+      ],
+      "correct_index": 1,
+      "note": "कर्सर का बार-बार जलना-बुझना Blinking कहलाता है।"
+    },
+    {
+      "id": "COMP_CH_10_NEW_2",
+      "chapter_id": "comp_ch_10",
+      "topic": "कंप्यूटर शब्दावली",
+      "question": "विंडोज स्क्रीन के नीचे दिखने वाली पट्टी, जहाँ खुले हुए प्रोग्राम दिखाई देते हैं, क्या कहलाती है?",
+      "options": [
+        "Title Bar",
+        "Menu Bar",
+        "Status Bar",
+        "Taskbar"
+      ],
+      "correct_index": 3,
+      "note": "खुले प्रोग्राम दिखाने वाली निचली पट्टी Taskbar कहलाती है।"
     }
   ]
 }

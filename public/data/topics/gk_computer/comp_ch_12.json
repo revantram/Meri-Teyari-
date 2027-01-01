@@ -1120,6 +1120,48 @@
       ],
       "correct_index": 3,
       "note": ".ini: कॉन्फ़िगरेशन फाइल (सेटिंग्स स्टोर करने के लिए)।"
+    },
+    {
+      "id": "COMP_CH_12_NEW_1",
+      "chapter_id": "comp_ch_12",
+      "topic": "फाइल एक्सटेंशन",
+      "question": "'.csr' फाइल एक्सटेंशन किसके लिए होता है?",
+      "options": [
+        "ColdFusion Markup Language File",
+        "Certificate Signing Request File",
+        "Media Playlist File Format",
+        "Rich Site Summary Feed File"
+      ],
+      "correct_index": 1,
+      "note": "'.csr' Certificate Signing Request File का एक्सटेंशन है।"
+    },
+    {
+      "id": "COMP_CH_12_NEW_2",
+      "chapter_id": "comp_ch_12",
+      "topic": "फाइल एक्सटेंशन",
+      "question": "'.cfm' फाइल एक्सटेंशन किस प्रकार की फाइल का है?",
+      "options": [
+        "Certificate Signing Request File",
+        "Java Server Page",
+        "PHP Source Code File",
+        "ColdFusion Markup File"
+      ],
+      "correct_index": 3,
+      "note": "'.cfm' ColdFusion Markup File का एक्सटेंशन है।"
+    },
+    {
+      "id": "COMP_CH_12_NEW_3",
+      "chapter_id": "comp_ch_12",
+      "topic": "फाइल एक्सटेंशन",
+      "question": "'.m3u' फाइल एक्सटेंशन किसके लिए प्रयुक्त होता है?",
+      "options": [
+        "Media Playlist File",
+        "Waveform Audio File",
+        "Flash Video File",
+        "DVD Video Object File"
+      ],
+      "correct_index": 0,
+      "note": "'.m3u' Media Playlist File का एक्सटेंशन है।"
     }
   ]
 }
