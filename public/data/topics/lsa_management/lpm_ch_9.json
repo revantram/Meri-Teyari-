@@ -9,129 +9,113 @@
       "id": "LPM_CH9_Q1",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "टीका के संबंध में निम्न में से सही विकल्प कौन-सा है?",
+      "question": "एन्थ्रेक्स (Anthrax / प्लीहा ज्वर) के लिए कौन-सा टीका बताया गया है?",
       "options": [
-        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
         "Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)",
-        "6 से 8 सप्ताह की उम्र में शुरुआत, 3 से 4 सप्ताह के अंतराल पर बूस्टर और फिर वार्षिक टीका",
-        "इसमें मरे हुए या निष्क्रिय सूक्ष्मजीवों को प्रतिजन (Antigen) के रूप में शरीर में डाला जाता है"
+        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
+        "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
+        "Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)"
       ],
-      "correct_index": 1,
-      "note": "टीका: Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 0,
+      "note": "एन्थ्रेक्स (Anthrax / प्लीहा ज्वर) — टीका: Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)।"
     },
     {
       "id": "LPM_CH9_Q2",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "मात्रा व मार्ग के संबंध में निम्न में से सही विकल्प कौन-सा है?",
+      "question": "एन्थ्रेक्स (Anthrax) टीके की मात्रा व मार्ग क्या है?",
       "options": [
-        "3 महीने की उम्र में 1 ml, SC/IM वार्षिक पुनः टीकाकरण",
+        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 5 ml, त्वचा के नीचे (S/C)",
         "1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
-        "1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)",
         "2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)"
       ],
-      "correct_index": 1,
-      "note": "मात्रा व मार्ग: 1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 2,
+      "note": "एन्थ्रेक्स (Anthrax) — मात्रा व मार्ग: 1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)।"
     },
     {
       "id": "LPM_CH9_Q3",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "गलघोंटू (Haemorrhagic Septicaemia - H.S.) के लिए कौन-सा टीका बताया गया है?",
       "options": [
-        "मात्रा व मार्ग",
-        "Lasota Strain",
-        "टीका",
-        "Raksha-PPR"
+        "Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)",
+        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
+        "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
+        "Raksha-ET / E.T. Vaccine"
       ],
-      "correct_index": 2,
-      "note": "टीका: H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 1,
+      "note": "गलघोंटू (H.S.) — टीका: H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)।"
     },
     {
       "id": "LPM_CH9_Q4",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "गलघोंटू (H.S.) टीके की मात्रा व मार्ग क्या है?",
       "options": [
-        "Raksha Biovac (HS + FMD)",
-        "Lasota Strain",
-        "मात्रा व मार्ग",
-        "टीका / वैक्सीन"
+        "1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 5 ml, त्वचा के नीचे (S/C)",
+        "1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)",
+        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)"
       ],
-      "correct_index": 2,
-      "note": "मात्रा व मार्ग: 2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 3,
+      "note": "गलघोंटू (H.S.) — मात्रा व मार्ग: 2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)।"
     },
     {
       "id": "LPM_CH9_Q5",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "लंगड़ा बुखार (Black Quarter - B.Q.) के लिए कौन-सा टीका बताया गया है?",
       "options": [
-        "टीका",
-        "काटने के बाद (Post-Exposure)",
-        "समय",
-        "टीका / वैक्सीन"
+        "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
+        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
+        "Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)",
+        "Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)"
       ],
       "correct_index": 0,
-      "note": "टीका: Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "note": "लंगड़ा बुखार (B.Q.) — टीका: Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)।"
     },
     {
       "id": "LPM_CH9_Q6",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'2 से 5 ml, त्वचा के नीचे (S/C)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "लंगड़ा बुखार (B.Q.) टीके की मात्रा व मार्ग क्या है?",
       "options": [
-        "मात्रा व मार्ग",
-        "Raksha Biovac (HS + FMD)",
-        "Mukteshwar Strain (R_2B)",
-        "नियमित टीका"
+        "1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 5 ml, त्वचा के नीचे (S/C)",
+        "2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)"
       ],
-      "correct_index": 0,
-      "note": "मात्रा व मार्ग: 2 से 5 ml, त्वचा के नीचे (S/C)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 2,
+      "note": "लंगड़ा बुखार (B.Q.) — मात्रा व मार्ग: 2 से 5 ml, त्वचा के नीचे (S/C)।"
     },
     {
       "id": "LPM_CH9_Q7",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "खुरपक्का-मुँहपक्का रोग (F.M.D.) के लिए कौन-सा टीका बताया गया है?",
       "options": [
-        "Brucella Vaccine (Strain 19)",
-        "Raksha HS+BQ",
-        "समय",
-        "टीका"
+        "Anthrax Spore Vaccine / Raksha Anthrax (जीवित बीजाणु)",
+        "Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)",
+        "H.S. Adjuvant / Raksha-HS (निष्क्रिय Pasturella multocida)",
+        "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)"
       ],
-      "correct_index": 3,
-      "note": "टीका: Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 1,
+      "note": "खुरपक्का-मुँहपक्का रोग (F.M.D.) — टीका: Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)।"
     },
     {
       "id": "LPM_CH9_Q8",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "खुरपक्का-मुँहपक्का रोग (F.M.D.) टीके की मात्रा व मार्ग क्या है?",
       "options": [
-        "मात्रा व मार्ग",
-        "Raksha-SP (Sheep Pox)",
-        "Mukteshwar Strain (R_2B)",
-        "Raksha Biovac (HS + FMD)"
+        "1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 5 ml, त्वचा के नीचे (S/C)",
+        "2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)"
       ],
-      "correct_index": 0,
-      "note": "मात्रा व मार्ग: 2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 3,
+      "note": "खुरपक्का-मुँहपक्का रोग (F.M.D.) — मात्रा व मार्ग: 2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)।"
     },
     {
       "id": "LPM_CH9_Q9",
@@ -179,17 +163,15 @@
       "id": "LPM_CH9_Q12",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "फड़किया रोग (Enterotoxemia - E.T.) टीके की मात्रा व मार्ग क्या है?",
       "options": [
-        "Raksha-PPR",
-        "टीका",
-        "मात्रा व मार्ग",
-        "F-Strain / NDV-F"
+        "1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)",
+        "1 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2 से 3 ml, त्वचा के नीचे (S/C) या मांसपेशी में (I/M)",
+        "2, 3 या 5 ml (टीके के प्रकारानुसार), त्वचा के नीचे (S/C)"
       ],
-      "correct_index": 2,
-      "note": "मात्रा व मार्ग: 1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ ---------------------------------------------------------------------- बाकी सभी प्रश्नों के नियम (जो ऊपर नहीं आए, उन पर भी लागू): ---------------------------------------------------------------------- 1. चारों options एक ही श्रेणी और एक ही स्तर के हों — पुरस्कार के प्रश्न में चार पुरस्कार, स्थान के प्रश्न में चार स्थान, व्यक्ति के प्रश्न में उसी क्षेत्र के चार व्यक्ति, संख्या के प्रश्न म"
+      "correct_index": 0,
+      "note": "फड़किया रोग (Enterotoxemia - E.T.) — मात्रा व मार्ग: 1, 2 या 2.5ml (कंपनी अनुसार), त्वचा के नीचे (S/C)।"
     },
     {
       "id": "LPM_CH9_Q13",

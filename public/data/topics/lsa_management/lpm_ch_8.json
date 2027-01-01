@@ -359,17 +359,15 @@
       "id": "LPM_CH8_Q26",
       "chapter_id": "lpm_ch_8",
       "topic": "पशुओं में शरीर का तापक्रम, श्वसन, गति व नाड़ी ज्ञात करना",
-      "question": "अन्य स्थान के संबंध में निम्न में से सही विकल्प कौन-सा है?",
+      "question": "घोड़ा, गधा और खच्चर में नाड़ी मापने के अन्य स्थान (External Maxillary Artery के अलावा) कौन-से हैं?",
       "options": [
-        "गर्मी, बंद बाड़े, कसरत या उत्तेजना (Excitement) की स्थिति में तापमान बढ़ता है",
-        "मदकाल (Estrous) के समय 1°F बढ़ता है, जबकि अंडोत्सर्ग (Ovulation) पर कम होता है",
-        "पूँछ के नीचे, पूँछ के आधार (Root of Tail) से लगभग 10 से 16 cm नीचे (सबसे व्यावहारिक स्थान)",
-        "Median artery और Great Metatarsal artery"
+        "Facial artery और Transverse facial artery",
+        "Median artery और Great Metatarsal artery",
+        "Middle Coccygeal Artery और Femoral Artery",
+        "Femoral Artery और Facial artery"
       ],
-      "correct_index": 3,
-      "note": "अन्य स्थान: Median artery और Great Metatarsal artery।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 1,
+      "note": "घोड़ा, गधा और खच्चर — अन्य स्थान: Median artery और Great Metatarsal artery।"
     },
     {
       "id": "LPM_CH8_Q27",
@@ -389,17 +387,15 @@
       "id": "LPM_CH8_Q28",
       "chapter_id": "lpm_ch_8",
       "topic": "पशुओं में शरीर का तापक्रम, श्वसन, गति व नाड़ी ज्ञात करना",
-      "question": "'Facial artery, Transverse facial artery और Median artery' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "गाय और भैंस में नाड़ी मापने के अन्य स्थान (Middle Coccygeal Artery के अलावा) कौन-से हैं?",
       "options": [
-        "नस्ल का प्रभाव",
-        "अन्य स्थान",
-        "वातावरण का प्रभाव",
-        "प्रसव व दुग्ध स्थिति"
+        "External Maxillary Artery और Great Metatarsal artery",
+        "Femoral Artery और Great Metatarsal artery",
+        "External Maxillary Artery और Femoral Artery",
+        "Facial artery, Transverse facial artery और Median artery"
       ],
-      "correct_index": 1,
-      "note": "अन्य स्थान: Facial artery, Transverse facial artery और Median artery।",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 3,
+      "note": "गाय और भैंस — अन्य स्थान: Facial artery, Transverse facial artery और Median artery।"
     },
     {
       "id": "LPM_CH8_Q29",

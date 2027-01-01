@@ -79,65 +79,57 @@
       "id": "LPM_CH1_Q6",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'बुबालस (Bubalus)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में भैंस (Buffalo) का वंश (Genus) कौन-सा है?",
       "options": [
-        "ऑर्डर (Order)",
-        "परिवार (Family)",
-        "वंश (Genus)",
-        "किंगडम (Kingdom)"
+        "बोस (Bos)",
+        "बुबालस (Bubalus)",
+        "कैपरा (Capra)",
+        "ओविस (Ovis)"
       ],
-      "correct_index": 2,
-      "note": "वंश (Genus): बुबालस (Bubalus)",
-      "hold_for_review": true,
-      "hold_reason": "परिभाषा बहुत छोटा टुकड़ा है, संदर्भ गायब है — notes से संदर्भ जोड़कर सीधा प्रश्न बनाओ, संदर्भ न मिले तो प्रश्न हटाओ"
+      "correct_index": 1,
+      "note": "भैंस (Buffalo) — वंश (Genus): बुबालस (Bubalus)"
     },
     {
       "id": "LPM_CH1_Q7",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'बुबालस बुबालिस (Bubalus bubalis)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में भैंस (Buffalo) की जाति (Species) कौन-सी है?",
       "options": [
-        "फाइलम (Phylum)",
-        "किंगडम (Kingdom)",
-        "ऑर्डर (Order)",
-        "जाति (Species)"
+        "कैपरा हिरकस (Capra hircus)",
+        "बोस इंडिकस (Bos indicus)",
+        "ओविस एरीज (Ovis aries)",
+        "बुबालस बुबालिस (Bubalus bubalis)"
       ],
       "correct_index": 3,
-      "note": "जाति (Species): बुबालस बुबालिस (Bubalus bubalis)",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "note": "भैंस (Buffalo) — जाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
     },
     {
       "id": "LPM_CH1_Q8",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'कैपरा हिरकस (Capra hircus)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में बकरी (Goat) की जाति (Species) कौन-सी है?",
       "options": [
-        "फाइलम (Phylum)",
-        "किंगडम (Kingdom)",
-        "ऑर्डर (Order)",
-        "जाति (Species)"
+        "कैपरा हिरकस (Capra hircus)",
+        "बुबालस बुबालिस (Bubalus bubalis)",
+        "ओविस एरीज (Ovis aries)",
+        "बोस टॉरस (Bos taurus)"
       ],
-      "correct_index": 3,
-      "note": "जाति (Species): कैपरा हिरकस (Capra hircus)",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "correct_index": 0,
+      "note": "बकरी (Goat) — जाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
       "id": "LPM_CH1_Q9",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'ओविस (Ovis)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में भेड़ (Sheep) का वंश (Genus) कौन-सा है?",
       "options": [
-        "वंश (Genus)",
-        "परिवार (Family)",
-        "जाति (Species)",
-        "ऑर्डर (Order)"
+        "कैपरा (Capra)",
+        "बोस (Bos)",
+        "ओविस (Ovis)",
+        "सूस (Sus)"
       ],
-      "correct_index": 0,
-      "note": "वंश (Genus): ओविस (Ovis)",
-      "hold_for_review": true,
-      "hold_reason": "परिभाषा बहुत छोटा टुकड़ा है, संदर्भ गायब है — notes से संदर्भ जोड़कर सीधा प्रश्न बनाओ, संदर्भ न मिले तो प्रश्न हटाओ"
+      "correct_index": 2,
+      "note": "भेड़ (Sheep) — वंश (Genus): ओविस (Ovis)"
     },
     {
       "id": "LPM_CH1_Q10",
@@ -157,17 +149,15 @@
       "id": "LPM_CH1_Q11",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'इक्वस (Equus)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में घोड़ा (Horse) का वंश (Genus) कौन-सा है?",
       "options": [
-        "किंगडम (Kingdom)",
-        "वंश (Genus)",
-        "ऑर्डर (Order)",
-        "क्लास (Class)"
+        "कैमेलस (Camelus)",
+        "इक्वस (Equus)",
+        "बुबालस (Bubalus)",
+        "बोस (Bos)"
       ],
       "correct_index": 1,
-      "note": "वंश (Genus): इक्वस (Equus)",
-      "hold_for_review": true,
-      "hold_reason": "परिभाषा बहुत छोटा टुकड़ा है, संदर्भ गायब है — notes से संदर्भ जोड़कर सीधा प्रश्न बनाओ, संदर्भ न मिले तो प्रश्न हटाओ"
+      "note": "घोड़ा (Horse) — वंश (Genus): इक्वस (Equus)"
     },
     {
       "id": "LPM_CH1_Q12",
@@ -187,17 +177,15 @@
       "id": "LPM_CH1_Q13",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'कैमेलस (Camelus)' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में ऊँट (Camel) का वंश (Genus) कौन-सा है?",
       "options": [
-        "वंश (Genus)",
-        "ऑर्डर (Order)",
-        "परिवार (Family)",
-        "जाति (Species)"
+        "इक्वस (Equus)",
+        "सूस (Sus)",
+        "कैपरा (Capra)",
+        "कैमेलस (Camelus)"
       ],
-      "correct_index": 0,
-      "note": "वंश (Genus): कैमेलस (Camelus)",
-      "hold_for_review": true,
-      "hold_reason": "परिभाषा बहुत छोटा टुकड़ा है, संदर्भ गायब है — notes से संदर्भ जोड़कर सीधा प्रश्न बनाओ, संदर्भ न मिले तो प्रश्न हटाओ"
+      "correct_index": 3,
+      "note": "ऊँट (Camel) — वंश (Genus): कैमेलस (Camelus)"
     },
     {
       "id": "LPM_CH1_Q14",
@@ -217,17 +205,15 @@
       "id": "LPM_CH1_Q15",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus' — यह कथन/परिभाषा किससे संबंधित है?",
+      "question": "पशु वर्गीकरण में सुअर (Pig) की जाति (Species) कौन-सी बताई गई है?",
       "options": [
-        "जाति (Species)",
-        "परिवार (Family)",
-        "ऑर्डर (Order)",
-        "किंगडम (Kingdom)"
+        "Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus",
+        "बोस टॉरस (Bos taurus) / बोस इंडिकस (Bos indicus)",
+        "कैमेलस ड्रोमेडेरियस (Camelus dromedarius) / कैमेलस बैक्टीरिएनस (Camelus bacterianus)",
+        "E. caballus (पालतू घोड़ा) / E. przewalski (जंगली घोड़ा)"
       ],
       "correct_index": 0,
-      "note": "जाति (Species): Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus",
-      "hold_for_review": true,
-      "hold_reason": "एक ही शीर्षक पर कई प्रश्न हैं और विषय/पशु का संदर्भ गायब है — notes से संदर्भ जोड़कर अलग-अलग सीधा प्रश्न बनाओ"
+      "note": "सुअर (Pig) — जाति (Species): Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus"
     },
     {
       "id": "LPM_CH1_Q16",
