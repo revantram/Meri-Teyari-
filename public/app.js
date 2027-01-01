@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.42';
-  const APP_BUILD_CODE = 74420;
+  const APP_VERSION = '7.4.43';
+  const APP_BUILD_CODE = 74430;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -3823,14 +3823,16 @@ function init() {
             if (docUrl2027 && docUrl2027 !== docUrl) {
               try {
                 const rawText2027 = await fetchFn(docUrl2027);
-                if (rawText2027 && rawText2027.trim().length > 0) {
+                if (rawText2027 && rawText2027.trim().length > 0 && !/^<!doctype html/i.test(rawText2027.trim())) {
                   const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca');
                   const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
                   Object.keys(dateMap2027).forEach((dk) => {
                     if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
                   });
                 }
-              } catch (_) {}
+              } catch (err2027) {
+                console.warn('[CA Sync] 2027 Doc skipped:', catKey, err2027 && err2027.message);
+              }
             }
 
             const syncReport = reconcileCategoryDatesFromDoc(catKey, combinedDateMap);
@@ -13423,7 +13425,32 @@ async function downloadAllSelectedBundles() {
 
       const res = window.TaiyariParser.parseCurrentAffairsText(text, existingMap, targetCat === 'rajasthan_ca');
       const dateMap = (res && res.parsedDates) ? res.parsedDates : (res || {});
-      const syncReport = reconcileCategoryDatesFromDoc(targetCat, dateMap);
+      const combinedDateMap = Object.assign({}, dateMap);
+
+      // 2027+ separate Google Docs (explicit 4-option MCQs) — merge so manual sync loads 2027 dates too!
+      const docUrl2027 = targetCat === 'rajasthan_ca'
+        ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
+        : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
+      let err2027 = null;
+      if (docUrl2027 && docUrl2027 !== docUrl) {
+        try {
+          const text2027 = await window.TaiyariParser.fetchGoogleDocText(docUrl2027);
+          if (text2027 && text2027.trim().length > 0 && !/^<!doctype html/i.test(text2027.trim())) {
+            const res2027 = window.TaiyariParser.parseCurrentAffairsText(text2027, existingMap, targetCat === 'rajasthan_ca');
+            const dateMap2027 = (res2027 && res2027.parsedDates) ? res2027.parsedDates : (res2027 || {});
+            Object.keys(dateMap2027).forEach((dk) => {
+              if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
+            });
+          } else {
+            err2027 = new Error('2027 Doc private/empty');
+          }
+        } catch (fetchErr2027) {
+          err2027 = fetchErr2027;
+          console.warn('[CA Sync] 2027 Doc fetch failed:', targetCat, fetchErr2027 && fetchErr2027.message);
+        }
+      }
+
+      const syncReport = reconcileCategoryDatesFromDoc(targetCat, combinedDateMap);
       const newlyAdded = syncReport.addedCount || 0;
 
       AppState.db[targetCat].last_synced = new Date().toISOString();
@@ -13436,9 +13463,13 @@ async function downloadAllSelectedBundles() {
           selectDateForActiveCalendarMonth(selectedCaMonth);
         }
       }
-      showToast(newlyAdded > 0
-        ? `✨ सिंक सफल! ${newlyAdded} नए प्रश्न अपडेट हो गए।`
-        : `✅ गूगल डॉक्यूमेंट के अनुसार सभी तारीखें 100% अपडेट हैं।`);
+      if (err2027 && newlyAdded === 0) {
+        showToast('⚠️ 2027 Doc लोड नहीं हुआ — कृपया Google Drive में "Anyone with the link → Viewer" शेयरिंग चालू करें।');
+      } else {
+        showToast(newlyAdded > 0
+          ? `✨ सिंक सफल! ${newlyAdded} नए प्रश्न अपडेट हो गए।`
+          : `✅ गूगल डॉक्यूमेंट के अनुसार सभी तारीखें 100% अपडेट हैं।`);
+      }
     } catch (e) {
       console.warn("Doc sync background error (offline data intact):", e);
       showToast(`⚠️ सिंक में समस्या आई: इंटरनेट कनेक्शन जांचें`);
