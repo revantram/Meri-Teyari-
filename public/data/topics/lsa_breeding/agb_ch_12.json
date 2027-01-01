@@ -724,6 +724,62 @@
       ],
       "correct_index": 2,
       "note": "अन्य उदाहरण: माथे के सफेद बाल (Forelock), कटा हुआ होठ (Hare lip) या कटा हुआ तालु (Cleft palate), और हकलाना/शब्दों को दोहराना (Stuttering)—ये पुरुषों में अधिक देखे जाते हैं।"
+    },
+    {
+      "id": "AGB_CH_12_NEW_1",
+      "chapter_id": "agb_ch_12",
+      "topic": "होलैन्द्रिक जीन",
+      "question": "Y गुणसूत्र के असमजात भाग पर पाए जाने वाले, केवल पिता से पुत्र में जाने वाले जीन क्या कहलाते हैं?",
+      "options": [
+        "ऑटोसोमल जीन (Autosomal genes)",
+        "होलैन्द्रिक जीन (Holandric genes)",
+        "हाइपोस्टेटिक जीन (Hypostatic genes)",
+        "एपिस्टेटिक जीन (Epistatic genes)"
+      ],
+      "correct_index": 1,
+      "note": "Holandric genes Y के non-homologous भाग पर होते हैं व पिता से पुत्र में जाते हैं।"
+    },
+    {
+      "id": "AGB_CH_12_NEW_2",
+      "chapter_id": "agb_ch_12",
+      "topic": "क्रिस-क्रॉस वंशागति",
+      "question": "पिता अपना X गुणसूत्र केवल पुत्रियों को देता है — यह किस नियम से संबंधित है?",
+      "options": [
+        "मेंडल का पृथक्करण नियम (Segregation)",
+        "स्वतंत्र अपव्यूहन नियम (Assortment)",
+        "क्रिस-क्रॉस नियम (Criss-cross rule)",
+        "प्रभाविता नियम (Dominance rule)"
+      ],
+      "correct_index": 2,
+      "note": "Criss-cross नियम: पिता X केवल पुत्रियों को, Y केवल पुत्रों को देता है।"
+    },
+    {
+      "id": "AGB_CH_12_NEW_3",
+      "chapter_id": "agb_ch_12",
+      "topic": "वर्णान्धता",
+      "question": "वर्णान्धता (Colour blindness) को अन्य किस नाम से जाना जाता है?",
+      "options": [
+        "रॉयल डिज़ीज़ (Royal disease)",
+        "मायोपिया (Myopia)",
+        "ऑप्टिक एट्रोफी (Optic atrophy)",
+        "डालटेनिज्म (Daltonism)"
+      ],
+      "correct_index": 3,
+      "note": "Colour blindness को daltonism भी कहते हैं; Horner ने 1877 में अध्ययन किया।"
+    },
+    {
+      "id": "AGB_CH_12_NEW_4",
+      "chapter_id": "agb_ch_12",
+      "topic": "हीमोफीलिया",
+      "question": "हीमोफीलिया को 'रॉयल डिज़ीज़' (Royal disease) क्यों कहा जाता है?",
+      "options": [
+        "यह महारानी विक्टोरिया के वंशजों में फैला था",
+        "यह केवल राजाओं और राजपरिवार के पुरुषों में होता है",
+        "इसका इलाज बहुत महँगा है और केवल अमीर करा सकते हैं",
+        "यह इंग्लैंड के राजमहल में पहली बार खोजा गया था"
+      ],
+      "correct_index": 0,
+      "note": "Haemophilia महारानी Victoria के वंशजों में फैला, इसलिए royal disease कहलाता है; Haldane ने अध्ययन किया।"
     }
   ]
 }

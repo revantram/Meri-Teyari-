@@ -988,6 +988,34 @@
       ],
       "correct_index": 0,
       "note": "रसायन: फॉर्मेल्डिहाइड, इथाइल मीथेन सल्फोनेट्स (EMS), मिथाइल मीथेन सल्फोनेट्स (MMS)।"
+    },
+    {
+      "id": "AGB_CH_10_NEW_1",
+      "chapter_id": "agb_ch_10",
+      "topic": "उत्परिवर्तन के लाभ",
+      "question": "उत्परिवर्तन (Mutation) से विकसित चावल की अधिक पैदावार वाली किस्म कौन-सी है?",
+      "options": [
+        "बासमती चावल (Basmati rice)",
+        "जापोनिका चावल (Japonica rice)",
+        "पूसा चावल (Pusa rice)",
+        "सोना चावल (Sona rice)"
+      ],
+      "correct_index": 1,
+      "note": "Japonica चावल की किस्म mutation द्वारा विकसित लाभदायक उदाहरण है।"
+    },
+    {
+      "id": "AGB_CH_10_NEW_2",
+      "chapter_id": "agb_ch_10",
+      "topic": "युग्मकी उत्परिवर्तन",
+      "question": "एनकोन भेड़ (Ancon sheep) में लंबा शरीर और छोटे पैर किसका उदाहरण है?",
+      "options": [
+        "कायिक उत्परिवर्तन (Somatic mutation)",
+        "पॉइंट उत्परिवर्तन (Point mutation)",
+        "युग्मकी उत्परिवर्तन (Germinal mutation)",
+        "प्रेरित उत्परिवर्तन (Induced mutation)"
+      ],
+      "correct_index": 2,
+      "note": "Ancon sheep germinal mutation का उदाहरण है, जो वंशागत होता है।"
     }
   ]
 }

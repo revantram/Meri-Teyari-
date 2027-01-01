@@ -955,6 +955,62 @@
       ],
       "correct_index": 0,
       "note": "लिखित अभिलेख (Pedigree Record): पूर्वजों के लिखित स्वास्थ्य और जनन क्षमता के रिकॉर्ड का गहन अध्ययन।"
+    },
+    {
+      "id": "AGB_CH_15_NEW_1",
+      "chapter_id": "agb_ch_15",
+      "topic": "प्रदर्शन वृत्त चयन",
+      "question": "पशु मेलों/प्रदर्शनियों में विजेताओं को चुनने की विधि क्या कहलाती है?",
+      "options": [
+        "प्रदर्शन वृत्त चयन (Show-ring selection)",
+        "वंशावली चयन (Pedigree selection)",
+        "संतति परीक्षण (Progeny test)",
+        "व्यक्तिगत चयन (Individual selection)"
+      ],
+      "correct_index": 0,
+      "note": "Show-ring selection पशु मेलों व प्रदर्शनियों में विजेता चुनने की विधि है।"
+    },
+    {
+      "id": "AGB_CH_15_NEW_2",
+      "chapter_id": "agb_ch_15",
+      "topic": "प्रदर्शन वृत्त चयन",
+      "question": "प्रदर्शन वृत्त चयन का एक दुरुपयोग कौन-सा है?",
+      "options": [
+        "पशु का पूरा रिकॉर्ड रखना और नस्ल का प्रचार करना",
+        "टूटे सींग पर कवर चढ़ाना और दाँत घिसकर युवा दिखाना",
+        "नस्ल का प्रचार करना और विजेताओं को पुरस्कार देना",
+        "पुरस्कार देना और पशु का वंश-रिकॉर्ड दिखाना"
+      ],
+      "correct_index": 1,
+      "note": "Show-ring में टूटे सींग पर artificial cover, दाँत घिसना आदि दुरुपयोग होते हैं।"
+    },
+    {
+      "id": "AGB_CH_15_NEW_3",
+      "chapter_id": "agb_ch_15",
+      "topic": "व्यक्तिगत चयन",
+      "question": "व्यक्तिगत चयन (Individual selection) का अन्य नाम कौन-सा है?",
+      "options": [
+        "जीनोटाइप वरण (Genotype selection)",
+        "वंशावली चयन (Pedigree selection)",
+        "दृश्य वरण (Phenotypic selection)",
+        "संतति परीक्षण (Progeny test)"
+      ],
+      "correct_index": 2,
+      "note": "Individual selection को mass/phenotypic selection भी कहते हैं।"
+    },
+    {
+      "id": "AGB_CH_15_NEW_4",
+      "chapter_id": "agb_ch_15",
+      "topic": "संतति परीक्षण",
+      "question": "संतति परीक्षण (Progeny test) को अन्य किस नाम से जाना जाता है?",
+      "options": [
+        "समूह वरण (Mass selection)",
+        "दृश्य वरण (Phenotypic selection)",
+        "प्रदर्शन वृत्त चयन (Show-ring selection)",
+        "जीनोटाइप वरण (Genotype selection)"
+      ],
+      "correct_index": 3,
+      "note": "Progeny test को genotype selection भी कहते हैं।"
     }
   ]
 }

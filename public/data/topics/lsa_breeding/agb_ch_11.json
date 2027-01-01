@@ -1339,6 +1339,132 @@
       ],
       "correct_index": 3,
       "note": "निर्माण का कारण: भ्रूण विकास के समय कोशिका विभाजन (Abnormal mitotic division) के दौरान किसी एक X गुणसूत्र का नष्ट (Loss) हो जाना।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_1",
+      "chapter_id": "agb_ch_11",
+      "topic": "लाइगीयस प्रकार",
+      "question": "XX–XY लिंग निर्धारण विधि को किस प्रकार के नाम से जाना जाता है?",
+      "options": [
+        "लाइगीयस प्रकार (Lygaeus type)",
+        "प्रोटेनेर प्रकार (Protenor type)",
+        "ZW–ZZ प्रकार (ZW–ZZ type)",
+        "ZO–ZZ प्रकार (ZO–ZZ type)"
+      ],
+      "correct_index": 0,
+      "note": "XX–XY विधि lygaeus type कहलाती है; Wilson व Stevens ने milkweed bug में खोजी।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_2",
+      "chapter_id": "agb_ch_11",
+      "topic": "प्रोटेनेर प्रकार",
+      "question": "XX–XO लिंग निर्धारण विधि को किस प्रकार के नाम से जाना जाता है?",
+      "options": [
+        "लाइगीयस प्रकार (Lygaeus type)",
+        "प्रोटेनेर प्रकार (Protenor type)",
+        "ZW–ZZ प्रकार (ZW–ZZ type)",
+        "अगुणित-द्विगुणित प्रकार (Haplodiploid)"
+      ],
+      "correct_index": 1,
+      "note": "XX–XO विधि protenor type है; McClung ने squash bug में खोजी।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_3",
+      "chapter_id": "agb_ch_11",
+      "topic": "प्रोटेनेर प्रकार",
+      "question": "टिड्डे (Grasshopper) में लिंग निर्धारण की कौन-सी विधि पाई जाती है?",
+      "options": [
+        "XX–XY विधि",
+        "ZW–ZZ विधि",
+        "XX–XO विधि",
+        "ZO–ZZ विधि"
+      ],
+      "correct_index": 2,
+      "note": "Grasshopper, squash bug व round worms में XX–XO विधि होती है।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_4",
+      "chapter_id": "agb_ch_11",
+      "topic": "ZO–ZZ विधि",
+      "question": "कुछ तितलियों और मोथ्स में लिंग निर्धारण की कौन-सी विधि पाई जाती है?",
+      "options": [
+        "XX–XY विधि",
+        "XX–XO विधि",
+        "ZW–ZZ विधि",
+        "ZO–ZZ विधि"
+      ],
+      "correct_index": 3,
+      "note": "कुछ butterflies व moths में ZO–ZZ विधि होती है।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_5",
+      "chapter_id": "agb_ch_11",
+      "topic": "अगुणित-द्विगुणित विधि",
+      "question": "मधुमक्खी में नर (Drone) किससे विकसित होता है?",
+      "options": [
+        "बिना निषेचन के अंडे से",
+        "निषेचित अंडे से विकसित होकर",
+        "केवल रानी के शरीर से बनकर",
+        "केवल परागकण से विकसित होकर"
+      ],
+      "correct_index": 0,
+      "note": "Honey bee में नर haploid होता है व बिना निषेचन (parthenogenesis) विकसित होता है।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_6",
+      "chapter_id": "agb_ch_11",
+      "topic": "वातावरणीय लिंग निर्धारण",
+      "question": "समुद्री कृमि बोनेलिया (Bonellia) का लार्वा मादा की सूंड (Proboscis) पर बैठ जाए तो क्या बनता है?",
+      "options": [
+        "बड़ी मादा बनता है",
+        "छोटा नर बनता है",
+        "उभयलिंगी बनता है",
+        "लार्वा ही रहता है"
+      ],
+      "correct_index": 1,
+      "note": "Bonellia लार्वा मादा की proboscis पर बैठने से छोटा नर बनता है; अकेला बैठने से बड़ी मादा।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_7",
+      "chapter_id": "agb_ch_11",
+      "topic": "प्रोगेमिक लिंग निर्धारण",
+      "question": "निषेचन से पहले ही लिंग का निर्धारण हो जाना क्या कहलाता है?",
+      "options": [
+        "सिनगैमिक (Syngamic)",
+        "एपीगैमिक (Epigamic)",
+        "प्रोगेमिक (Progamic)",
+        "हार्मोनल (Hormonal)"
+      ],
+      "correct_index": 2,
+      "note": "Progamic में लिंग निर्धारण निषेचन से पहले हो जाता है।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_8",
+      "chapter_id": "agb_ch_11",
+      "topic": "सिनगैमिक लिंग निर्धारण",
+      "question": "पशुओं में लिंग निर्धारण मुख्य रूप से किस प्रकार का होता है?",
+      "options": [
+        "प्रोगेमिक (Progamic)",
+        "एपीगैमिक (Epigamic)",
+        "तापमान-आधारित (Thermal)",
+        "सिनगैमिक (Syngamic)"
+      ],
+      "correct_index": 3,
+      "note": "पशुओं में लिंग निर्धारण मुख्यतः syngamic (निषेचन के समय) होता है।"
+    },
+    {
+      "id": "AGB_CH_11_NEW_9",
+      "chapter_id": "agb_ch_11",
+      "topic": "सेक्स रिवर्सल",
+      "question": "मुर्गियों में अंडे देने वाली मादा का कुछ वर्षों बाद नर में बदल जाना क्या कहलाता है और इसका अध्ययन किसने किया?",
+      "options": [
+        "सेक्स रिवर्सल (Sex reversal) — क्रू (Crew)",
+        "फ्री मार्टिन (Freemartin) — लिली (Lillie)",
+        "अनिषेकजनन (Parthenogenesis) — मैकलुंग",
+        "कायांतरण (Metamorphosis) — विल्सन (Wilson)"
+      ],
+      "correct_index": 0,
+      "note": "मुर्गियों में sex reversal का अध्ययन Crew ने किया।"
     }
   ]
 }
