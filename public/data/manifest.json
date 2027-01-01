@@ -67,8 +67,8 @@
       "section": "lsa_subjects",
       "key": "anatomy",
       "file": "data/lsa_anatomy.json",
-      "sizeKB": 730,
-      "questionCount": 1780,
+      "sizeKB": 1608,
+      "questionCount": 1799,
       "topicSplit": true,
       "chapterCount": 14
     },
