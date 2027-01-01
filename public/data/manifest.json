@@ -157,8 +157,8 @@
       "section": "lsa_subjects",
       "key": "gynaecology",
       "file": "data/lsa_gynaecology.json",
-      "sizeKB": 2077,
-      "questionCount": 1529,
+      "sizeKB": 2118,
+      "questionCount": 1576,
       "topicSplit": true,
       "chapterCount": 14
     }
