@@ -1746,10 +1746,8 @@
     return statusEl;
   }
 
-  // iOS Safari / Standalone PWA flow: use native Vector Print-to-PDF (tiny, razor-sharp at any zoom)
+  // iOS Safari / Standalone PWA flow: 1-click real multi-page A4 binary .pdf (NO Print Menu, NO blank pages!)
   function generateAndPresentIosPdf(cleanHtml, fileName) {
-    downloadPdfDirectlyOnWeb(cleanHtml, fileName);
-    return null;
     const safeFileName = sanitizePdfFileName(fileName);
     const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
     const { pages, previewCanvas } = renderModelToJpegPages(model);
@@ -1799,62 +1797,9 @@
     return { pageCount: pages.length, sizeBytes: pdfBlob.size, fileName: safeFileName };
   }
 
-  // Desktop & Android Web direct 1-click .pdf file download (same UX as Android App, no print dialog)
+  // Desktop & Mobile Web: direct 1-click .pdf file download (NO Print Menu, NO blank pages!)
   function downloadPdfDirectlyOnWeb(cleanHtml, fileName) {
     const safeFileName = sanitizeWebPdfFileName(fileName);
-    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
-    const isIos = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
-    if (isIos) {
-      try {
-        const printWin = window.open('', '_blank');
-        if (printWin && printWin.document) {
-          printWin.document.open();
-          const toolbarHtml =
-            '<style>@media screen{body{padding-top:58px!important;}}@media print{.mt-ios-print-bar{display:none!important;}body{padding-top:0!important;}}</style>' +
-            '<div class="mt-ios-print-bar" style="position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(255,255,255,0.96);border-bottom:1px solid #cbd5e1;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,0.08);">' +
-            '<button type="button" onclick="window.close();if(!window.closed)history.back();" style="padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:700;cursor:pointer;">← वापस जाएं</button>' +
-            '<button type="button" onclick="try{window.print();}catch(e){}" style="padding:8px 16px;border-radius:10px;border:none;background:#1d4ed8;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">📥 PDF सेव / प्रिंट</button>' +
-            '</div>';
-          const withPrint = String(cleanHtml || '')
-            .replace(/<body([^>]*)>/i, '<body$1>' + toolbarHtml)
-            .replace(
-              /<\/body>/i,
-              '<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print();}catch(e){}},300);});<\/script></body>'
-            );
-          printWin.document.write(withPrint);
-          printWin.document.close();
-          printWin.document.title = safeFileName.replace(/\.pdf$/i, '');
-          return;
-        }
-      } catch (_) {}
-      // Fallback if popups are blocked on iOS: print current window
-      try { window.print(); return; } catch (_) {}
-    }
-    try {
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-      const doc = iframe.contentDocument || iframe.contentWindow.document;
-      doc.open();
-      doc.write(cleanHtml);
-      doc.close();
-      doc.title = safeFileName.replace(/\.pdf$/i, '');
-      setTimeout(() => {
-        try {
-          iframe.contentWindow.focus();
-          iframe.contentWindow.print();
-        } catch (_) {
-          window.print();
-        }
-        setTimeout(() => { try { iframe.remove(); } catch (_) {} }, 1500);
-      }, 250);
-      return;
-    } catch (_) {}
     const model = parseCleanHtmlToModel(cleanHtml, String(fileName || '').replace(/\.pdf$/i, ''));
     const { pages } = renderModelToJpegPages(model);
     if (!pages.length) {

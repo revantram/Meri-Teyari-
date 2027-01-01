@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.65';
-  const APP_BUILD_CODE = 74650;
+  const APP_VERSION = '7.4.66';
+  const APP_BUILD_CODE = 74660;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -2289,17 +2289,31 @@ function init() {
         saveAllUserDataToFirestore();
       }
     };
+    let _lastFgCheckTs = 0;
+    const safeForegroundRefresh = () => {
+      const now = Date.now();
+      if (now - _lastFgCheckTs < 3000) return;
+      _lastFgCheckTs = now;
+      // Never run heavy cloud refresh / auto-sync while a test/quiz is actively open (prevents iOS PWA memory kill/reload)
+      const wsActive = Boolean(document.getElementById('view-workspace')?.classList.contains('active'));
+      if (wsActive) return;
+      void triggerForegroundCloudRefresh(false);
+      // Rate-limited auto-sync: runs ONLY if >= 4 hours elapsed and < 4 times today (never every 30s!)
+      if (canRunAutoCaSyncNow()) {
+        setTimeout(() => {
+          if (!document.getElementById('view-workspace')?.classList.contains('active')) {
+            autoSyncCurrentAffairsInBackground(false, { silent: true });
+          }
+        }, 1200);
+      }
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         pauseAppTimers();
         flushNow();
       } else {
         resumeAppTimers();
-        void triggerForegroundCloudRefresh(false);
-        // Rate-limited auto-sync: runs ONLY if >= 4 hours elapsed and < 4 times today (never every 30s!)
-        if (canRunAutoCaSyncNow()) {
-          setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1200);
-        }
+        safeForegroundRefresh();
       }
     });
     window.addEventListener('online', () => {
@@ -2308,9 +2322,16 @@ function init() {
         _cloudSyncRetryTimer = null;
       }
       _cloudSyncRetryCount = 0;
-      void triggerForegroundCloudRefresh(true);
-      if (canRunAutoCaSyncNow()) {
-        setTimeout(() => autoSyncCurrentAffairsInBackground(false, { silent: true }), 1500);
+      const wsActive = Boolean(document.getElementById('view-workspace')?.classList.contains('active'));
+      if (!wsActive) {
+        void triggerForegroundCloudRefresh(true);
+        if (canRunAutoCaSyncNow()) {
+          setTimeout(() => {
+            if (!document.getElementById('view-workspace')?.classList.contains('active')) {
+              autoSyncCurrentAffairsInBackground(false, { silent: true });
+            }
+          }, 1500);
+        }
       }
     });
     window.addEventListener('pagehide', () => {
@@ -2319,14 +2340,14 @@ function init() {
     });
     window.addEventListener('pageshow', () => {
       resumeAppTimers();
-      void triggerForegroundCloudRefresh(false);
+      safeForegroundRefresh();
     });
     window.addEventListener('blur', () => {
       pauseAppTimers();
     });
     window.addEventListener('focus', () => {
       resumeAppTimers();
-      void triggerForegroundCloudRefresh(false);
+      safeForegroundRefresh();
     });
   }
 

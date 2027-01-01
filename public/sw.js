@@ -1,14 +1,9 @@
-const CACHE_NAME = 'meri-taiyari-v91';
+const CACHE_NAME = 'meri-taiyari-v92';
+// Keep install precache lightweight so iOS standalone PWA WebKit never hits memory kill
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.css',
-  './app.js',
-  './notes_module.js',
-  './ios_pdf_engine.js',
-  './initial_data.js',
-  './special_info_seed.js',
-  './parser.js',
   './manifest.json',
   './icon.svg'
 ];
@@ -17,7 +12,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -35,11 +29,30 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const isNavigate = event.request.mode === 'navigate';
+  const isVersionedAsset = url.searchParams.has('v') && /\.(js|css|json)$/i.test(url.pathname);
 
+  // Cache-first for versioned static assets (prevents repeated multi-MB downloads on iOS)
+  if (isVersionedAsset) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return response;
+        }).catch(() => caches.match(event.request, { ignoreSearch: true }));
+      })
+    );
+    return;
+  }
+
+  // Network-first for HTML navigation & unversioned JSON with offline fallback
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200) {
+        if (response && response.status === 200 && !url.pathname.endsWith('/sw.js')) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
         }
