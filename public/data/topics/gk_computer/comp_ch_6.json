@@ -2279,17 +2279,15 @@
       "id": "COMP_LINE_COMP_CH_6_163",
       "chapter_id": "comp_ch_6",
       "topic": "अध्याय-6: माइक्रोसॉफ्ट ऑफिस (MS Word, Excel, PowerPoint, Access)",
-      "question": "'माइक्रोसॉफ्ट ऑफिस' के संदर्भ में 'AVG()' से संबंधित सही उत्तर क्या है?",
+      "question": "MS Excel में औसत (Average) निकालने के लिए किस फंक्शन का उपयोग होता है?",
       "options": [
-        "पेज पर वाटरमार्क",
-        "फॉन्ट साइज घटाना",
-        "औसत निकालने के लिए",
-        "बहुत बड़ी संख्याएँ"
+        "SUM()",
+        "AVERAGE()",
+        "COUNT()",
+        "MAX()"
       ],
-      "correct_index": 2,
-      "note": "AVG(): औसत निकालने के लिए।",
-      "hold_for_review": true,
-      "hold_reason": "notes में AVG() लिखा है, जबकि Excel में औसत का फंक्शन AVERAGE() होता है — notes का तथ्य पक्का नहीं है, इसलिए hold रखा गया है"
+      "correct_index": 1,
+      "note": "नोट: MS Excel में औसत निकालने का फंक्शन AVERAGE() है; AVG() Excel का फंक्शन नहीं है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_6_164",
