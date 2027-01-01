@@ -714,10 +714,10 @@
       "group": "lsa",
       "num": "03",
       "title": "पशुधन प्रबंधन (Management)",
-      "subtitle": "Livestock Production Management • 24 अध्याय संपूर्ण नोट्स",
+      "subtitle": "Livestock Production Management • 18 अध्याय संपूर्ण नोट्स",
       "docUrl": "https://docs.google.com/document/d/1D16Q-F40LmXj1IHkAAx011QptdUE10-oybcrvLc6yPA/edit?usp=drivesdk",
-      "chapterCount": 24,
-      "blockCount": 6596,
+      "chapterCount": 18,
+      "blockCount": 3652,
       "chapters": [
         {
           "title": "अध्याय 3: पशुपालन से संबंधित तकनीकी शब्दावली",
@@ -790,30 +790,6 @@
         {
           "title": "अध्याय 20: कुक्कुट पालन (Poultry Farm)",
           "blockCount": 316
-        },
-        {
-          "title": "अतिरिक्त नोट्स: सामान्य पशु प्रबंधन व शब्दावली",
-          "blockCount": 487
-        },
-        {
-          "title": "अतिरिक्त नोट्स: प्रजनन, पोषण एवं ऊन प्रबंधन",
-          "blockCount": 361
-        },
-        {
-          "title": "अतिरिक्त नोट्स: पोल्ट्री (मुर्गी पालन) प्रबंधन",
-          "blockCount": 254
-        },
-        {
-          "title": "अतिरिक्त नोट्स: दुग्ध गुणवत्ता एवं आवास प्रबंधन",
-          "blockCount": 463
-        },
-        {
-          "title": "अतिरिक्त नोट्स: पशुओं की प्रमुख नस्लें (अपडेट सहित)",
-          "blockCount": 1128
-        },
-        {
-          "title": "अतिरिक्त नोट्स: ऊँट एवं मुर्गी नस्लें (सारांश)",
-          "blockCount": 251
         }
       ]
     },
