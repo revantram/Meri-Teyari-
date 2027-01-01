@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.62';
-  const APP_BUILD_CODE = 74620;
+  const APP_VERSION = '7.4.63';
+  const APP_BUILD_CODE = 74630;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -8114,23 +8114,30 @@ async function downloadAllSelectedBundles() {
   const CA_REVISION_CACHE_KEY = 'mt_ca_revision_v1';
   const CA_REVISION_PAGE_SIZE = 100;
   const CA_REVISION_DEFAULT_URLS = {
+    national: 'https://docs.google.com/document/d/1EEDq2GZn4d9UucwlEifT6KF37IN1bK3a4A_Ch8a5JOg?tab=t.1sz76tks7wlk',
+    rajasthan: 'https://docs.google.com/document/d/1gEJesr7k_8B8wTkuvsmnm6Wo1m9CQZwpL-x50aBLrMY?tab=t.h5tbmvfh84wa',
     monthly: '',
     half_yearly: '',
     yearly: 'https://docs.google.com/document/d/1EEDq2GZn4d9UucwlEifT6KF37IN1bK3a4A_Ch8a5JOg?tab=t.1sz76tks7wlk',
   };
   const CA_REVISION_LABELS = {
+    national: 'राष्ट्रीय एवं अंतरराष्ट्रीय रिवीजन 2026',
+    rajasthan: 'राजस्थान करंट अफेयर रिवीजन 2026',
     monthly: 'मासिक रिवीजन',
     half_yearly: '6 महीने रिवीजन',
     yearly: 'करंट अफेयर रिवीजन 2026',
   };
 
   const caRevisionState = {
-    activePeriod: 'yearly',
+    activePeriod: 'national',
     searchQuery: '',
     renderLimit: CA_REVISION_PAGE_SIZE,
     linkPanelOpen: false,
     syncing: false,
+    offlineLoaded: false,
     data: {
+      national: { url: CA_REVISION_DEFAULT_URLS.national, items: [], updatedAt: 0 },
+      rajasthan: { url: CA_REVISION_DEFAULT_URLS.rajasthan, items: [], updatedAt: 0 },
       monthly: { url: CA_REVISION_DEFAULT_URLS.monthly, items: [], updatedAt: 0 },
       half_yearly: { url: CA_REVISION_DEFAULT_URLS.half_yearly, items: [], updatedAt: 0 },
       yearly: { url: CA_REVISION_DEFAULT_URLS.yearly, items: [], updatedAt: 0 },
@@ -8339,14 +8346,48 @@ async function downloadAllSelectedBundles() {
     }
   }
 
+  let _caRevOfflinePromise = null;
+  function loadCaRevisionOfflineSeed(forceRender = false) {
+    if (caRevisionState.offlineLoaded) return Promise.resolve();
+    if (_caRevOfflinePromise) return _caRevOfflinePromise;
+    _caRevOfflinePromise = fetch('./data/ca_revision_2026.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((seed) => {
+        if (!seed || typeof seed !== 'object') return;
+        let changed = false;
+        ['national', 'rajasthan'].forEach((p) => {
+          const seedItems = Array.isArray(seed[p]) ? seed[p] : [];
+          if (seedItems.length > 0 && (!caRevisionState.data[p].items || caRevisionState.data[p].items.length === 0)) {
+            caRevisionState.data[p].items = seedItems;
+            changed = true;
+          }
+        });
+        caRevisionState.offlineLoaded = true;
+        if (changed) {
+          saveCaRevisionCache();
+          updateCaRevisionBadge();
+          if (forceRender || document.getElementById('view-ca-revision-hub')?.classList.contains('active')) {
+            renderCaRevisionHub();
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => { _caRevOfflinePromise = null; });
+    return _caRevOfflinePromise;
+  }
+
   function updateCaRevisionBadge() {
+    const natCount = caRevisionState.data.national?.items?.length || 0;
+    const rajCount = caRevisionState.data.rajasthan?.items?.length || 0;
+    const natEl = document.getElementById('ca-rev-count-national');
+    const rajEl = document.getElementById('ca-rev-count-rajasthan');
+    if (natEl && natCount > 0) natEl.textContent = `${natCount} प्रश्न-उत्तर`;
+    if (rajEl && rajCount > 0) rajEl.textContent = `${rajCount} प्रश्न-उत्तर`;
+
     const badgeEl = document.getElementById('badge-ca-revision-count');
     if (!badgeEl) return;
-    const total =
-      (caRevisionState.data.monthly.items?.length || 0) +
-      (caRevisionState.data.half_yearly.items?.length || 0) +
-      (caRevisionState.data.yearly.items?.length || 0);
-    badgeEl.textContent = total > 0 ? `${total} नोट्स • लाइव` : 'Google Doc सिंक';
+    const total = natCount + rajCount;
+    badgeEl.textContent = total > 0 ? `${total} नोट्स • 2 फोल्डर` : 'राष्ट्रीय + राजस्थान 2026';
   }
 
   function getFilteredCaRevisionItems() {
@@ -8367,7 +8408,7 @@ async function downloadAllSelectedBundles() {
 
   function renderCaRevisionHub() {
     const period = caRevisionState.activePeriod;
-    ['monthly', 'half_yearly', 'yearly'].forEach((p) => {
+    ['national', 'rajasthan', 'monthly', 'half_yearly', 'yearly'].forEach((p) => {
       const btn = document.getElementById(`ca-rev-tab-${p}`);
       if (btn) btn.classList.toggle('active', p === period);
     });
@@ -8377,10 +8418,11 @@ async function downloadAllSelectedBundles() {
     const filtered = getFilteredCaRevisionItems();
     if (statusEl && !caRevisionState.syncing) {
       const total = bucket.items?.length || 0;
+      const label = CA_REVISION_LABELS[period] || 'करंट अफेयर रिवीजन 2026';
       if (total > 0) {
-        statusEl.textContent = `✓ ${total} प्रश्न-उत्तर तैयार`;
+        statusEl.textContent = `✓ ${label} • ${total} प्रश्न-उत्तर तैयार`;
       } else {
-        statusEl.textContent = 'Google Doc से सिंक करने के लिए 🔄 सिंक दबाएं';
+        statusEl.textContent = 'लोड करने के लिए 🔄 सिंक दबाएं';
       }
     }
 
@@ -8475,10 +8517,12 @@ async function downloadAllSelectedBundles() {
   function openCaRevisionHub(pushHistory = true) {
     openSubPage('view-ca-revision-hub', pushHistory ? 'ca_revision_hub' : null);
     renderCaRevisionHub();
-    const bucket = caRevisionState.data[caRevisionState.activePeriod];
-    if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
-      void syncCaRevisionPeriod(caRevisionState.activePeriod, false);
-    }
+    void loadCaRevisionOfflineSeed(true).then(() => {
+      const bucket = caRevisionState.data[caRevisionState.activePeriod];
+      if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
+        void syncCaRevisionPeriod(caRevisionState.activePeriod, false);
+      }
+    });
   }
 
   function downloadCaRevisionPdf() {
@@ -8487,7 +8531,7 @@ async function downloadAllSelectedBundles() {
       showToast('PDF डाउनलोड के लिए कोई रिवीजन नोट्स उपलब्ध नहीं हैं।');
       return;
     }
-    const periodLabel = CA_REVISION_LABELS[caRevisionState.activePeriod] || 'करंट अफेयर रिवीजन';
+    const periodLabel = CA_REVISION_LABELS[caRevisionState.activePeriod] || 'करंट अफेयर रिवीजन 2026';
     const pseudoQuestions = items.map((it) => ({
       question: it.question,
       note: it.detail ? `${it.answer}\nविवरण: ${it.detail}` : (it.answer || ''),
@@ -8508,7 +8552,7 @@ async function downloadAllSelectedBundles() {
     try {
       const cached = JSON.parse(localStorage.getItem(CA_REVISION_CACHE_KEY) || 'null');
       if (cached && typeof cached === 'object') {
-        ['monthly', 'half_yearly', 'yearly'].forEach((p) => {
+        ['national', 'rajasthan', 'monthly', 'half_yearly', 'yearly'].forEach((p) => {
           if (cached[p] && typeof cached[p] === 'object') {
             caRevisionState.data[p] = {
               url: typeof cached[p].url === 'string' && cached[p].url.trim()
@@ -8519,6 +8563,12 @@ async function downloadAllSelectedBundles() {
             };
           }
         });
+        // Migrate legacy yearly cache into national folder if national is still empty
+        if ((!caRevisionState.data.national.items || caRevisionState.data.national.items.length === 0) &&
+            Array.isArray(caRevisionState.data.yearly.items) && caRevisionState.data.yearly.items.length > 0) {
+          caRevisionState.data.national.items = caRevisionState.data.yearly.items;
+          caRevisionState.data.national.updatedAt = caRevisionState.data.yearly.updatedAt || 0;
+        }
       }
       const searchEl = document.getElementById('ca-rev-search-input');
       if (searchEl && !searchEl.dataset.caRevBound) {
@@ -8530,6 +8580,7 @@ async function downloadAllSelectedBundles() {
         });
       }
       updateCaRevisionBadge();
+      void loadCaRevisionOfflineSeed(false);
     } catch (err) {
       console.warn('[CA Revision] Init warning:', err);
     }
@@ -11488,14 +11539,16 @@ async function downloadAllSelectedBundles() {
       }
       case 'switch-ca-revision-tab': {
         const period = el.getAttribute('data-period');
-        if (period === 'monthly' || period === 'half_yearly' || period === 'yearly') {
+        if (period === 'national' || period === 'rajasthan' || period === 'monthly' || period === 'half_yearly' || period === 'yearly') {
           caRevisionState.activePeriod = period;
           caRevisionState.renderLimit = CA_REVISION_PAGE_SIZE;
           renderCaRevisionHub();
-          const bucket = caRevisionState.data[period];
-          if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
-            void syncCaRevisionPeriod(period, false);
-          }
+          void loadCaRevisionOfflineSeed(true).then(() => {
+            const bucket = caRevisionState.data[period];
+            if (bucket && bucket.url && (!bucket.items || bucket.items.length === 0)) {
+              void syncCaRevisionPeriod(period, false);
+            }
+          });
         }
         break;
       }

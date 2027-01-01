@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png">
-  <link rel="stylesheet" href="./app.css?v=7.4.62">
+  <link rel="stylesheet" href="./app.css?v=7.4.63">
 </head>
 <body class="auth-checking">
   
@@ -319,8 +319,8 @@
               </svg>
             </div>
             <div class="ca-hub-text">
-              <h3 class="card-title ca-hub-title">करंट अफेयर रिवीजन (वन-लाइनर नोट्स)</h3>
-              <p class="ca-hub-sub">मासिक • 6 महीने • वार्षिक • सीधे रंगीन नोट्स</p>
+              <h3 class="card-title ca-hub-title">करंट अफेयर रिवीजन 2026</h3>
+              <p class="ca-hub-sub">राष्ट्रीय एवं अंतरराष्ट्रीय • राजस्थान • सीधे रंगीन नोट्स</p>
             </div>
           </div>
           <div class="ca-hub-footer">
@@ -456,12 +456,24 @@
         <div class="ca-rev-header">
           <div style="min-width: 0; flex: 1;">
             <h2 style="font-size: 17px; font-weight: 800; margin: 0; color: var(--text-main); line-height: 1.3;">⚡ करंट अफेयर रिवीजन 2026</h2>
-            <div id="ca-rev-sync-status" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Google Doc से लाइव सिंक</div>
+            <div id="ca-rev-sync-status" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">ऑफ़लाइन + लाइव सिंक</div>
           </div>
           <div class="ca-rev-actions">
             <button type="button" class="btn btn-secondary btn-sm ca-rev-action-btn" data-action="download-ca-revision-pdf">📥 PDF</button>
             <button type="button" class="btn btn-secondary btn-sm ca-rev-action-btn" data-action="sync-ca-revision" id="btn-sync-ca-revision">🔄 सिंक</button>
           </div>
+        </div>
+
+        <!-- 2 फोल्डर: राष्ट्रीय एवं अंतरराष्ट्रीय 2026 | राजस्थान 2026 -->
+        <div class="ca-rev-folders" role="tablist" aria-label="रिवीजन 2026 फोल्डर">
+          <button type="button" id="ca-rev-tab-national" class="ca-rev-folder-btn active" data-action="switch-ca-revision-tab" data-period="national">
+            <span class="ca-rev-folder-title">राष्ट्रीय एवं अंतरराष्ट्रीय 2026</span>
+            <span class="ca-rev-folder-count" id="ca-rev-count-national">1379 प्रश्न-उत्तर</span>
+          </button>
+          <button type="button" id="ca-rev-tab-rajasthan" class="ca-rev-folder-btn" data-action="switch-ca-revision-tab" data-period="rajasthan">
+            <span class="ca-rev-folder-title">राजस्थान करंट अफेयर 2026</span>
+            <span class="ca-rev-folder-count" id="ca-rev-count-rajasthan">447 प्रश्न-उत्तर</span>
+          </button>
         </div>
 
         <!-- रंगीन डायरेक्ट नोट्स कार्ड लिस्ट -->
@@ -1114,7 +1126,7 @@
             <div class="dev-icon-badge" style="width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-family: monospace; font-size: 13px; flex-shrink: 0;">&lt;/&gt;</div>
             <span class="dev-title-text" style="font-size: 14.5px; font-weight: 800;">डेवलपर एवं अपडेट</span>
           </div>
-          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.62</span>
+          <span class="dev-top-badge" id="dev-apk-top-badge" style="font-size: 11px; padding: 2px 10px; flex-shrink: 0;">v7.4.63</span>
         </div>
 
         <div class="dev-info-table" style="width: 100%; margin-bottom: 14px;">
@@ -1881,11 +1893,11 @@
   </div>
 
   <!-- Scripts: Lightweight Initial Data (~3.3MB) -> Notes Module -> App Controller (parser.js loads on-demand only!) -->
-  <script src="./initial_data.js?v=7.4.62"></script>
+  <script src="./initial_data.js?v=7.4.63"></script>
   <script src="./special_info_seed.js"></script>
-  <script src="./notes_module.js?v=7.4.62"></script>
-  <script src="./ios_pdf_engine.js?v=7.4.62"></script>
-  <script src="./app.js?v=7.4.62"></script>
+  <script src="./notes_module.js?v=7.4.63"></script>
+  <script src="./ios_pdf_engine.js?v=7.4.63"></script>
+  <script src="./app.js?v=7.4.63"></script>
   <script>
     if (window.location.protocol.startsWith('http')) {
       document.body.classList.add('is-web-view');

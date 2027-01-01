@@ -8887,6 +8887,67 @@ body.startup-sync-blocking {
   flex-wrap: wrap;
 }
 
+.ca-rev-folders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ca-rev-folder-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--glass-border-subtle, #e2e8f0);
+  background: var(--card-bg, #f8fafc);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.ca-rev-folder-btn.active {
+  border-color: var(--primary, #2563eb);
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.ca-rev-folder-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+.ca-rev-folder-btn.active .ca-rev-folder-title {
+  color: var(--primary, #2563eb);
+}
+
+.ca-rev-folder-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .ca-rev-folder-btn,
+[data-theme="oled"] .ca-rev-folder-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .ca-rev-folder-btn.active,
+[data-theme="oled"] .ca-rev-folder-btn.active {
+  border-color: #60a5fa;
+  background: rgba(59, 130, 246, 0.18);
+}
+
+[data-theme="dark"] .ca-rev-folder-btn.active .ca-rev-folder-title,
+[data-theme="oled"] .ca-rev-folder-btn.active .ca-rev-folder-title {
+  color: #93c5fd;
+}
+
 .ca-rev-actions {
   display: flex;
   align-items: center;
