@@ -147,8 +147,8 @@
       "section": "lsa_subjects",
       "key": "surgery",
       "file": "data/lsa_surgery.json",
-      "sizeKB": 807,
-      "questionCount": 897,
+      "sizeKB": 1163,
+      "questionCount": 949,
       "topicSplit": true,
       "chapterCount": 12
     },
