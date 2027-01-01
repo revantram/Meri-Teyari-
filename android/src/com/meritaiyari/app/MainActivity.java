@@ -1706,6 +1706,23 @@ public class MainActivity extends Activity {
         });
 
         initWebView();
+        registerPredictiveBackCallback();
+    }
+
+    private void registerPredictiveBackCallback() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    new android.window.OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            dispatchBackToWebView();
+                        }
+                    }
+                );
+            } catch (Throwable ignored) {}
+        }
     }
 
     @Override
@@ -1833,8 +1850,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
+    private void dispatchBackToWebView() {
         if (mWebView != null && !isFinishing()) {
             try {
                 mWebView.evaluateJavascript("window.handleNativeBackPressed ? window.handleNativeBackPressed() : false", new ValueCallback<String>() {
@@ -1867,5 +1883,11 @@ public class MainActivity extends Activity {
         } else {
             super.onBackPressed();
         }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        dispatchBackToWebView();
     }
 }

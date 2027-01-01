@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.48';
-  const APP_BUILD_CODE = 74480;
+  const APP_VERSION = '7.4.49';
+  const APP_BUILD_CODE = 74490;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -4529,6 +4529,14 @@ async function downloadAllSelectedBundles() {
     }
     if (!isReturningFromSubView && AppState.currentTab === tabId && document.getElementById(tabId)?.classList.contains('active') && renderedTabsCache[tabId]) {
       return;
+    }
+    if (pushHistory && AppState.currentTab && AppState.currentTab !== tabId) {
+      if (!Array.isArray(AppState._tabBackStack)) AppState._tabBackStack = [];
+      const prevTab = AppState.currentTab;
+      if (AppState._tabBackStack[AppState._tabBackStack.length - 1] !== prevTab) {
+        AppState._tabBackStack.push(prevTab);
+        if (AppState._tabBackStack.length > 12) AppState._tabBackStack.shift();
+      }
     }
     AppState.currentTab = tabId;
     document.body.classList.remove('audio-tab-active');
@@ -16270,7 +16278,26 @@ ${cardsHtml}  </div>
         return true;
       }
 
-      // 10. If on another tab (GK, Subject, Settings) -> return to Home Tab ('tab-ca')
+      // 10. Step back to the exact previously visited main tab before falling back to Home ('tab-ca')
+      if (Array.isArray(AppState._tabBackStack) && AppState._tabBackStack.length > 0) {
+        let prevTab = null;
+        while (AppState._tabBackStack.length > 0) {
+          const cand = AppState._tabBackStack.pop();
+          if (cand && cand !== AppState.currentTab && document.getElementById(cand)) {
+            prevTab = cand;
+            break;
+          }
+        }
+        if (prevTab) {
+          switchTab(prevTab, false);
+          if (prevTab === 'tab-ca') {
+            initSpecialInfoSection();
+            initCaRevisionSection();
+          }
+          return true;
+        }
+      }
+
       if (AppState.currentTab !== 'tab-ca') {
         switchTab('tab-ca', false);
         initSpecialInfoSection();
@@ -16297,9 +16324,12 @@ ${cardsHtml}  </div>
   // Expose checkForAppUpdates globally for native Android notification tap
   window.checkForAppUpdates = checkForAppUpdates;
 
-  // Support HTML5 popstate event (for edge-swipe back gestures in Android WebView & browser)
-  window.addEventListener('popstate', function(e) {
-    window.handleNativeBackPressed();
+  // Support HTML5 popstate event (for edge-swipe back gestures in Android WebView & iOS Safari/PWA)
+  window.addEventListener('popstate', function() {
+    const handled = window.handleNativeBackPressed();
+    if (handled) {
+      try { history.pushState({ screen: 'mt_guard' }, ''); } catch (_) {}
+    }
   });
 
   // Start app on DOMContentLoaded
