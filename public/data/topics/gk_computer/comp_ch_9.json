@@ -356,6 +356,1910 @@
       ],
       "correct_index": 1,
       "note": "नोट: कथन 1 और 2 दोनों सही हैं।\nसही तथ्य: कथन 1 — TCP/IP — इंटरनेट का आधारभूत प्रोटोकॉल | कथन 2 — HTTP (Hyper Text Transfer Protocol): वेब सर्वर और ब्राउज़र के बीच हाइपरटेक्स्ट ट्रांसफर करने के लिए उपयोग होता है"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_28",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ALU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Synchronous Graphics RAM",
+        "Light Emitting Diode",
+        "Microcom Network Protocol",
+        "Arithmetic Logic Unit"
+      ],
+      "correct_index": 3,
+      "note": "ALU: Arithmetic Logic Unit."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_29",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'AMD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "eXtended Graphics Array",
+        "Direct Current (दिष्ट धारा)",
+        "Integrated Circuit (इंटीग्रेटेड सर्किट)",
+        "Advanced Micro Devices, Inc"
+      ],
+      "correct_index": 3,
+      "note": "AMD: Advanced Micro Devices, Inc."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_30",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'API' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Network Interface Card",
+        "Application Program Interface",
+        "Compact Disc-ReWritable",
+        "Enhanced Parallel Port"
+      ],
+      "correct_index": 1,
+      "note": "API: Application Program Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_31",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ATA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "AT Bus Attachment",
+        "Zero Insertion Force",
+        "Operating System",
+        "Network File System"
+      ],
+      "correct_index": 0,
+      "note": "ATA: AT Bus Attachment।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_32",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ATM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmable Logic Array",
+        "Microsoft Disk Operating System",
+        "Asynchronous Transfer Mode",
+        "Programmable Logic Devices"
+      ],
+      "correct_index": 2,
+      "note": "ATM: Asynchronous Transfer Mode."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_33",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'BIOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Compact Disc Read-Only Memory",
+        "Telecomm Industry Association",
+        "Video Cassette Recorder",
+        "Basic Input / Output System"
+      ],
+      "correct_index": 3,
+      "note": "BIOS: Basic Input / Output System."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_34",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'BCD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Logical Unit Number",
+        "Binary Coded Decimal",
+        "Electro-Magnetic Force",
+        "Power On Self Test"
+      ],
+      "correct_index": 1,
+      "note": "BCD: Binary Coded Decimal।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_35",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'BPS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Video Graphics Array",
+        "Read Only Memory",
+        "Bytes Per Second",
+        "Tracks Per Inch"
+      ],
+      "correct_index": 2,
+      "note": "BPS: Bytes Per Second."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_36",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "'कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर' के संदर्भ में 'bps' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Laptop, Desktop, AI",
+        "bits Per Second",
+        "eXtended Technology",
+        "एक्टिव सर्वर पेज"
+      ],
+      "correct_index": 1,
+      "note": "bps: bits Per Second."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_37",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'COMPUTER' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Common Oriented Machine Particularly Used for Trade Education and Research",
+        "कीबोर्ड, माउस, प्रिंटर जैसे इनपुट/आउटपुट डिवाइस को कंट्रोल करना",
+        "उपयोगकर्ता के विशिष्ट कार्यों (जैसे टाइपिंग, गेमिंग) को पूरा करना",
+        "नेटवर्क में वह कंप्यूटर जो सर्वर से सूचनाएं या सेवाएं मांगता है"
+      ],
+      "correct_index": 0,
+      "note": "COMPUTER: Common Oriented Machine Particularly Used for Trade Education and Research।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_38",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CPU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Not-Frequently Used",
+        "Central Processing Unit",
+        "Hyper Text Markup Language",
+        "Character User Interface"
+      ],
+      "correct_index": 1,
+      "note": "CPU: Central Processing Unit."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_39",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CAD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Visual Interface",
+        "Computer Aided Design",
+        "Character User Interface",
+        "Short Message Service"
+      ],
+      "correct_index": 1,
+      "note": "CAD: Computer Aided Design।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_40",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Time Division Multiplexing",
+        "Musical Instrument Data Interface",
+        "Computer Aided Manufacturing",
+        "Quadrature Amplitude Modulation"
+      ],
+      "correct_index": 2,
+      "note": "CAM: Computer Aided Manufacturing."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_41",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Universal Serial Bus",
+        "Electro-Magnetic Force",
+        "Zero Insertion Force",
+        "Compact Disc"
+      ],
+      "correct_index": 3,
+      "note": "CD: Compact Disc."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_42",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CD-R' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Asynchronous Transfer Mode",
+        "Logical Unit Number",
+        "Rotations Per Minute",
+        "Compact Disc-Recordable"
+      ],
+      "correct_index": 3,
+      "note": "CD-R: Compact Disc-Recordable।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_43",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CD-RW' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Compact Disc-ReWritable",
+        "File Transfer Protocol",
+        "Direct Memory Access",
+        "Logical Unit Number"
+      ],
+      "correct_index": 0,
+      "note": "CD-RW: Compact Disc-ReWritable."
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_44",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CD-ROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Compact Disc Read-Only Memory",
+        "Automated Teller Machine",
+        "International Business Machines",
+        "Personal Computer / Program Counter"
+      ],
+      "correct_index": 0,
+      "note": "CD-ROM: Compact Disc Read-Only Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_45",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CMOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Enhanced Graphics Adapter",
+        "Language of Graphic-Oriented",
+        "Complementary Metal-Oxide Semiconductor",
+        "Radio Frequency Interference"
+      ],
+      "correct_index": 2,
+      "note": "CMOS: Complementary Metal-Oxide Semiconductor।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_46",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CRT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Cathode Ray Tube",
+        "Read Only Memory",
+        "Single Processor Unit",
+        "Zero Insertion Force"
+      ],
+      "correct_index": 0,
+      "note": "CRT: Cathode Ray Tube।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_47",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'CUI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Static Random Access Memory",
+        "Remote Procedure Call",
+        "Random Access Memory",
+        "Character User Interface"
+      ],
+      "correct_index": 3,
+      "note": "CUI: Character User Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_48",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DVD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Video Disc",
+        "Routing Control Center",
+        "Liquid Crystal Display",
+        "Operating System"
+      ],
+      "correct_index": 0,
+      "note": "DVD: Digital Video Disc।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_49",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DVI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Dynamic Random Access Memory",
+        "Digital Visual Interface",
+        "Binary Coded Decimal",
+        "Single Processor Unit"
+      ],
+      "correct_index": 1,
+      "note": "DVI: Digital Visual Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_50",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DAT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Electro-Magnetic Force",
+        "Disk Operating System",
+        "Visual Display Unit",
+        "Digital Audio Tape"
+      ],
+      "correct_index": 3,
+      "note": "DAT: Digital Audio Tape।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_51",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Advanced Micro Devices, Inc",
+        "Direct Current (दिष्ट धारा)",
+        "Integrated Circuit (इंटीग्रेटेड सर्किट)",
+        "eXtended Graphics Array"
+      ],
+      "correct_index": 1,
+      "note": "DC: Direct Current (दिष्ट धारा)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_52",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DEC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Compact Disc-ReWritable",
+        "Hyper Text Markup Language",
+        "Automated Teller Machine",
+        "Digital Equipment Corporation"
+      ],
+      "correct_index": 3,
+      "note": "DEC: Digital Equipment Corporation।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_53",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DMA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Disk Operating System",
+        "Direct Memory Access",
+        "Mega Bytes / bits",
+        "Light Emitting Diode"
+      ],
+      "correct_index": 1,
+      "note": "DMA: Direct Memory Access।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_54",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DMI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Very Large Scale Integration",
+        "User Datagram Protocol",
+        "Dynamic Random Access Memory",
+        "Desktop Management Interface"
+      ],
+      "correct_index": 3,
+      "note": "DMI: Desktop Management Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_55",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Random Access Memory",
+        "Light Emitting Diode",
+        "Programmed Input / Output",
+        "Disk Operating System"
+      ],
+      "correct_index": 3,
+      "note": "DOS: Disk Operating System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_56",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "User Datagram Protocol",
+        "Dynamic Random Access Memory",
+        "Video Cassette Recorder",
+        "Voltage Reduction Technology"
+      ],
+      "correct_index": 1,
+      "note": "DRAM: Dynamic Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_57",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'DSP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Signal Processor",
+        "File Allocation Table",
+        "Error Check and Correction",
+        "Large Scale Integration"
+      ],
+      "correct_index": 0,
+      "note": "DSP: Digital Signal Processor।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_58",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Error Check",
+        "Visual Display Unit",
+        "Computer Aided Design",
+        "Write Once Read-Many"
+      ],
+      "correct_index": 0,
+      "note": "EC: Error Check।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_59",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ECC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Error Check and Correction",
+        "Window Random Access Memory",
+        "Network Operating System",
+        "Telecomm Industry Association"
+      ],
+      "correct_index": 0,
+      "note": "ECC: Error Check and Correction।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_60",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EEPROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Enhanced Graphics Adapter",
+        "Quadrature Amplitude Modulation",
+        "Electrically Erasable Programmable Read Only Memory",
+        "Random Access Memory Digital to Analogue Converter"
+      ],
+      "correct_index": 2,
+      "note": "EEPROM: Electrically Erasable Programmable Read Only Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_61",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EGA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Arithmetic Logic Unit",
+        "Enhanced Graphics Adapter",
+        "Metal-Oxide Semiconductor",
+        "Remote Procedure Call"
+      ],
+      "correct_index": 1,
+      "note": "EGA: Enhanced Graphics Adapter।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_62",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EMI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Wide Area Telephone Service",
+        "Synchronous Dynamic RAM",
+        "Electro-Magnetic Interference",
+        "Point-to-Point Protocol"
+      ],
+      "correct_index": 2,
+      "note": "EMI: Electro-Magnetic Interference।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_63",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EMF' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Visual Display Unit",
+        "Synchronous Dynamic RAM",
+        "Digital Signal Processor",
+        "Electro-Magnetic Force"
+      ],
+      "correct_index": 3,
+      "note": "EMF: Electro-Magnetic Force।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_64",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EPP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Hyper Text Markup Language",
+        "Programmable Logic Array",
+        "Programmable Logic Devices",
+        "Enhanced Parallel Port"
+      ],
+      "correct_index": 3,
+      "note": "EPP: Enhanced Parallel Port।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_65",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'EPROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Visual Interface",
+        "Erasable Programmable Read Only Memory",
+        "Non-Volatile Random Access Memory",
+        "Compact Disc-ReWritable"
+      ],
+      "correct_index": 1,
+      "note": "EPROM: Erasable Programmable Read Only Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_66",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FTP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Electro-Magnetic Force",
+        "Arithmetic Logic Unit",
+        "File Transfer Protocol",
+        "Multi-Color Graphics Array"
+      ],
+      "correct_index": 2,
+      "note": "FTP: File Transfer Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_67",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FAT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "First-In First-Out",
+        "Universal Serial Bus",
+        "File Allocation Table",
+        "Write Once Read-Many"
+      ],
+      "correct_index": 2,
+      "note": "FAT: File Allocation Table।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_68",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FDD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Fixed/Floppy Disk Drive",
+        "Random Access Memory",
+        "Floating Point Unit",
+        "Character User Interface"
+      ],
+      "correct_index": 0,
+      "note": "FDD: Fixed/Floppy Disk Drive।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_69",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FIFO' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "First-In First-Out",
+        "Plug-and-Play",
+        "Virtual Memory",
+        "Multi-Processor"
+      ],
+      "correct_index": 0,
+      "note": "FIFO: First-In First-Out।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_70",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Frequency Modulation",
+        "Printed Circuit Board",
+        "Automated Teller Machine",
+        "Enhanced Parallel Port"
+      ],
+      "correct_index": 0,
+      "note": "FM: Frequency Modulation।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_71",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'FPU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Audio Tape",
+        "Request To Send",
+        "Floating Point Unit",
+        "Microsoft Office"
+      ],
+      "correct_index": 2,
+      "note": "FPU: Floating Point Unit।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_72",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'GUI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Synchronous Dynamic RAM",
+        "Network Interface Card",
+        "Graphical User Interface",
+        "Short Message Service"
+      ],
+      "correct_index": 2,
+      "note": "GUI: Graphical User Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_73",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'HTML' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Desktop Management Interface",
+        "Digital Equipment Corporation",
+        "Enhanced Graphics Adapter",
+        "Hyper Text Markup Language"
+      ],
+      "correct_index": 3,
+      "note": "HTML: Hyper Text Markup Language।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_74",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'HD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Multi-Processor System",
+        "High Density",
+        "Floating Point Unit",
+        "Logical Unit Number"
+      ],
+      "correct_index": 1,
+      "note": "HD: High Density।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_75",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'HDD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Video Graphics Array",
+        "Computer Aided Design",
+        "Visual Display Unit",
+        "Hard Disk Drive"
+      ],
+      "correct_index": 3,
+      "note": "HDD: Hard Disk Drive।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_76",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'HPFS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Liquid Crystal Display",
+        "Surface Mount Technology",
+        "Magnetic Ink Character Recognition",
+        "High Performance File System"
+      ],
+      "correct_index": 3,
+      "note": "HPFS: High Performance File System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_77",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'IBM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "International Business Machines",
+        "Video Random Access Memory",
+        "Surface Mount Technology",
+        "Graphical User Interface"
+      ],
+      "correct_index": 0,
+      "note": "IBM: International Business Machines।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_78",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'I/O' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "No-Connect",
+        "Microsoft Office",
+        "Input/Output",
+        "Liquid Crystal Display"
+      ],
+      "correct_index": 2,
+      "note": "I/O: Input/Output।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_79",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'IC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Advanced Micro Devices, Inc",
+        "Direct Current (दिष्ट धारा)",
+        "Integrated Circuit (इंटीग्रेटेड सर्किट)",
+        "eXtended Graphics Array"
+      ],
+      "correct_index": 2,
+      "note": "IC: Integrated Circuit (इंटीग्रेटेड सर्किट)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_80",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'IMP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Voltage Reduction Technology",
+        "Interface Message Processor",
+        "Digital Visual Interface",
+        "Computer Aided Manufacturing"
+      ],
+      "correct_index": 1,
+      "note": "IMP: Interface Message Processor।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_81",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'IP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Internet Protocol",
+        "Real Time Clock",
+        "Direct Memory Access",
+        "Printed Circuit Board"
+      ],
+      "correct_index": 0,
+      "note": "IP: Internet Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_82",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ISO' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Musical Instrument Data Interface",
+        "Synchronous Dynamic RAM",
+        "International Standards Organization",
+        "Digital Visual Interface"
+      ],
+      "correct_index": 2,
+      "note": "ISO: International Standards Organization।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_83",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LCD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Liquid Crystal Display",
+        "Video Cassette Recorder",
+        "Master Boot Record",
+        "Multi-Color Graphics Array"
+      ],
+      "correct_index": 0,
+      "note": "LCD: Liquid Crystal Display।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_84",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LAN' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Direct Memory Access",
+        "Local Area Network",
+        "Fixed/Floppy Disk Drive",
+        "Video Tape Recorder"
+      ],
+      "correct_index": 1,
+      "note": "LAN: Local Area Network।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_85",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LOGO' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Microsoft Disk Operating System",
+        "Synchronous Graphics RAM",
+        "Language of Graphic-Oriented",
+        "Microcom Network Protocol"
+      ],
+      "correct_index": 2,
+      "note": "LOGO: Language of Graphic-Oriented।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_86",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LED' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Remote Procedure Call",
+        "Light Emitting Diode",
+        "Compact Disc-Recordable",
+        "Cathode Ray Tube"
+      ],
+      "correct_index": 1,
+      "note": "LED: Light Emitting Diode।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_87",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LSI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Large Scale Integration",
+        "Video Random Access Memory",
+        "Fixed/Floppy Disk Drive",
+        "Arithmetic Logic Unit"
+      ],
+      "correct_index": 0,
+      "note": "LSI: Large Scale Integration।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_88",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'LUN' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Audio Tape",
+        "Character User Interface",
+        "Printed Circuit Board",
+        "Logical Unit Number"
+      ],
+      "correct_index": 3,
+      "note": "LUN: Logical Unit Number।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_89",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "'कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर' के संदर्भ में 'MS Office' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Liquid Crystal Display",
+        "Microsoft Office",
+        "Master Boot Record",
+        "Mega Bytes / bits"
+      ],
+      "correct_index": 1,
+      "note": "MS Office: Microsoft Office।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_90",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "'कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर' के संदर्भ में 'MB/Mb' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Mega Bytes / bits",
+        "Binary Coded Decimal",
+        "Single Density",
+        "Direct Memory Access"
+      ],
+      "correct_index": 0,
+      "note": "MB/Mb: Mega Bytes / bits।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_91",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MBR' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Sectors Per Track",
+        "Network File System",
+        "Master Boot Record",
+        "Request To Send"
+      ],
+      "correct_index": 2,
+      "note": "MBR: Master Boot Record।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_92",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MCGA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Printed Circuit Board",
+        "Network Operating System",
+        "Multi-Color Graphics Array",
+        "Radio Corporation of America"
+      ],
+      "correct_index": 2,
+      "note": "MCGA: Multi-Color Graphics Array।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_93",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "'कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर' के संदर्भ में 'MHz' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Binary Coded Decimal",
+        "Sectors Per Track",
+        "Local Area Network",
+        "MegaHertz"
+      ],
+      "correct_index": 3,
+      "note": "MHz: MegaHertz।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_94",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MICR' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Voltage Reduction Technology",
+        "Fixed/Floppy Disk Drive",
+        "Magnetic Ink Character Recognition",
+        "Desktop Management Interface"
+      ],
+      "correct_index": 2,
+      "note": "MICR: Magnetic Ink Character Recognition।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_95",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MIDI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmable Read Only Memory",
+        "Time Division Multiplexing",
+        "Musical Instrument Data Interface",
+        "Static Random Access Memory"
+      ],
+      "correct_index": 2,
+      "note": "MIDI: Musical Instrument Data Interface।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_96",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MNP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Desktop Management Interface",
+        "Programmable Logic Array",
+        "Microcom Network Protocol",
+        "Single Processor Unit"
+      ],
+      "correct_index": 2,
+      "note": "MNP: Microcom Network Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_97",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Metal-Oxide Semiconductor",
+        "Time Division Multiplexing",
+        "Voltage Reduction Technology",
+        "Very Large Scale Integration"
+      ],
+      "correct_index": 0,
+      "note": "MOS: Metal-Oxide Semiconductor।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_98",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Random Access Memory",
+        "Internet Protocol",
+        "Multi-Processor",
+        "Digital Video Disc"
+      ],
+      "correct_index": 2,
+      "note": "MP: Multi-Processor।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_99",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MPS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Liquid Crystal Display",
+        "File Transfer Protocol",
+        "Digital Visual Interface",
+        "Multi-Processor System"
+      ],
+      "correct_index": 3,
+      "note": "MPS: Multi-Processor System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_100",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'MSDOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Microsoft Disk Operating System",
+        "High Performance File System",
+        "Telecomm Industry Association",
+        "Compact Disc Read-Only Memory"
+      ],
+      "correct_index": 0,
+      "note": "MSDOS: Microsoft Disk Operating System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_101",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'N/C' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Network File System",
+        "No-Connect",
+        "Error Check",
+        "Sectors Per Track"
+      ],
+      "correct_index": 1,
+      "note": "N/C: No-Connect।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_102",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'NFS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Read Only Memory",
+        "Mega Bytes / bits",
+        "Network File System",
+        "Compact Disc-ReWritable"
+      ],
+      "correct_index": 2,
+      "note": "NFS: Network File System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_103",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'NFU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Light Emitting Diode",
+        "Network Interface Card",
+        "Binary Coded Decimal",
+        "Not-Frequently Used"
+      ],
+      "correct_index": 3,
+      "note": "NFU: Not-Frequently Used।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_104",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'NIC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Binary Coded Decimal",
+        "Network Interface Card",
+        "First-In First-Out",
+        "Printed Circuit Board"
+      ],
+      "correct_index": 1,
+      "note": "NIC: Network Interface Card।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_105",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'NOS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Network Operating System",
+        "Remote Procedure Call",
+        "Computer Aided Design",
+        "Random Access Memory"
+      ],
+      "correct_index": 0,
+      "note": "NOS: Network Operating System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_106",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'NVRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Non-Volatile Random Access Memory",
+        "Desktop Management Interface",
+        "Graphical User Interface",
+        "Window Random Access Memory"
+      ],
+      "correct_index": 0,
+      "note": "NVRAM: Non-Volatile Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_107",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'OCR' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Video Cassette Recorder",
+        "Time Division Multiplexing",
+        "Optical Character Recognition",
+        "Digital Signal Processor"
+      ],
+      "correct_index": 2,
+      "note": "OCR: Optical Character Recognition।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_108",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'OS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Frequency Modulation",
+        "Operating System",
+        "Read Only Memory",
+        "Bytes Per Second"
+      ],
+      "correct_index": 1,
+      "note": "OS: Operating System।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_109",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PAL' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmable Array Logic",
+        "Compact Disc-Recordable",
+        "Digital Signal Processor",
+        "Wide Area Telephone Service"
+      ],
+      "correct_index": 0,
+      "note": "PAL: Programmable Array Logic।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_110",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Musical Instrument Data Interface",
+        "File Transfer Protocol",
+        "Personal Computer / Program Counter",
+        "Video Random Access Memory"
+      ],
+      "correct_index": 2,
+      "note": "PC: Personal Computer / Program Counter।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_111",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PCB' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Audio Tape",
+        "Liquid Crystal Display",
+        "Short Message Service",
+        "Printed Circuit Board"
+      ],
+      "correct_index": 3,
+      "note": "PCB: Printed Circuit Board।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_112",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PIC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Electro-Magnetic Interference",
+        "International Standards Organization",
+        "Digital Visual Interface",
+        "Programmable Interrupt Controller"
+      ],
+      "correct_index": 3,
+      "note": "PIC: Programmable Interrupt Controller।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_113",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PIO' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmed Input / Output",
+        "Graphical User Interface",
+        "Programmable Logic Array",
+        "Optical Character Recognition"
+      ],
+      "correct_index": 0,
+      "note": "PIO: Programmed Input / Output।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_114",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PLA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Visual Interface",
+        "High Performance File System",
+        "Programmable Logic Array",
+        "Video Cassette Recorder"
+      ],
+      "correct_index": 2,
+      "note": "PLA: Programmable Logic Array।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_115",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PLD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Static Random Access Memory",
+        "Voltage Reduction Technology",
+        "Programmable Logic Devices",
+        "Metal-Oxide Semiconductor"
+      ],
+      "correct_index": 2,
+      "note": "PLD: Programmable Logic Devices।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_116",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "'कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर' के संदर्भ में 'PnP' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Network Interface Card",
+        "Plug-and-Play",
+        "Liquid Crystal Display",
+        "World Wide Web"
+      ],
+      "correct_index": 1,
+      "note": "PnP: Plug-and-Play।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_117",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'POST' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Large Scale Integration",
+        "Cathode Ray Tube",
+        "Central Processing Unit",
+        "Power On Self Test"
+      ],
+      "correct_index": 3,
+      "note": "POST: Power On Self Test।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_118",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PPP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Random Access Memory",
+        "Hyper Text Markup Language",
+        "Write Once Read-Many",
+        "Point-to-Point Protocol"
+      ],
+      "correct_index": 3,
+      "note": "PPP: Point-to-Point Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_119",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'PROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Desktop Management Interface",
+        "Programmable Read Only Memory",
+        "Microsoft Disk Operating System",
+        "Programmed Input / Output"
+      ],
+      "correct_index": 1,
+      "note": "PROM: Programmable Read Only Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_120",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'QAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Telecomm Industry Association",
+        "Erasable Programmable Read Only Memory",
+        "Quadrature Amplitude Modulation",
+        "Programmable Read Only Memory"
+      ],
+      "correct_index": 2,
+      "note": "QAM: Quadrature Amplitude Modulation।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_121",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'QFP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Zero Insertion Force",
+        "Write Once Read-Many",
+        "Hard Disk Drive",
+        "Quad Flat Pack"
+      ],
+      "correct_index": 3,
+      "note": "QFP: Quad Flat Pack।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_122",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Bytes Per Second",
+        "Video Cassette Recorder",
+        "Random Access Memory",
+        "Multi-Processor System"
+      ],
+      "correct_index": 2,
+      "note": "RAM: Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_123",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RAMDAC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Electrically Erasable Programmable Read Only Memory",
+        "Random Access Memory Digital to Analogue Converter",
+        "Desktop Management Interface",
+        "Programmable Read Only Memory"
+      ],
+      "correct_index": 1,
+      "note": "RAMDAC: Random Access Memory Digital to Analogue Converter।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_124",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RCA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Radio Corporation of America",
+        "Surface Mount Technology",
+        "Digital Visual Interface",
+        "Multi-Color Graphics Array"
+      ],
+      "correct_index": 0,
+      "note": "RCA: Radio Corporation of America।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_125",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RCC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Routing Control Center",
+        "Rotations Per Minute",
+        "Digital Signal Processor",
+        "Central Processing Unit"
+      ],
+      "correct_index": 0,
+      "note": "RCC: Routing Control Center।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_126",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RFI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Digital Signal Processor",
+        "Optical Character Recognition",
+        "Radio Frequency Interference",
+        "Digital Visual Interface"
+      ],
+      "correct_index": 2,
+      "note": "RFI: Radio Frequency Interference।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_127",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "MegaHertz",
+        "Liquid Crystal Display",
+        "Ring Indicator",
+        "Visual Display Unit"
+      ],
+      "correct_index": 2,
+      "note": "RI: Ring Indicator।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_128",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ROM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Single Density",
+        "Frequency Modulation",
+        "Read Only Memory",
+        "Sectors Per Track"
+      ],
+      "correct_index": 2,
+      "note": "ROM: Read Only Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_129",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RPC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "File Transfer Protocol",
+        "Remote Procedure Call",
+        "Large Scale Integration",
+        "Programmed Input / Output"
+      ],
+      "correct_index": 1,
+      "note": "RPC: Remote Procedure Call।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_130",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RPM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Rotations Per Minute",
+        "Compact Disc-Recordable",
+        "Visual Display Unit",
+        "Digital Audio Tape"
+      ],
+      "correct_index": 0,
+      "note": "RPM: Rotations Per Minute।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_131",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RTC' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Light Emitting Diode",
+        "Short Message Service",
+        "Printed Circuit Board",
+        "Real Time Clock"
+      ],
+      "correct_index": 3,
+      "note": "RTC: Real Time Clock।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_132",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'RTS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Single Processor Unit",
+        "Light Emitting Diode",
+        "Request To Send",
+        "Digital Video Disc"
+      ],
+      "correct_index": 2,
+      "note": "RTS: Request To Send।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_133",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SD' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Power On Self Test",
+        "File Allocation Table",
+        "Zero Insertion Force",
+        "Single Density"
+      ],
+      "correct_index": 3,
+      "note": "SD: Single Density।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_134",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SDRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Synchronous Dynamic RAM",
+        "Video Tape Recorder",
+        "Video Cassette Recorder",
+        "Time Division Multiplexing"
+      ],
+      "correct_index": 0,
+      "note": "SDRAM: Synchronous Dynamic RAM।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_135",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SGRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Remote Procedure Call",
+        "Synchronous Graphics RAM",
+        "Digital Signal Processor",
+        "Digital Visual Interface"
+      ],
+      "correct_index": 1,
+      "note": "SGRAM: Synchronous Graphics RAM।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_136",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SMS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "First-In First-Out",
+        "Remote Procedure Call",
+        "Enhanced Graphics Adapter",
+        "Short Message Service"
+      ],
+      "correct_index": 3,
+      "note": "SMS: Short Message Service।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_137",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SMT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Surface Mount Technology",
+        "Printed Circuit Board",
+        "Programmed Input / Output",
+        "Light Emitting Diode"
+      ],
+      "correct_index": 0,
+      "note": "SMT: Surface Mount Technology।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_138",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SOL' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Multi-Processor",
+        "Network Interface Card",
+        "Small Out Line",
+        "World Wide Web"
+      ],
+      "correct_index": 2,
+      "note": "SOL: Small Out Line।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_139",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SPT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Light Emitting Diode",
+        "Power On Self Test",
+        "User Datagram Protocol",
+        "Sectors Per Track"
+      ],
+      "correct_index": 3,
+      "note": "SPT: Sectors Per Track।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_140",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SPU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmed Input / Output",
+        "Single Processor Unit",
+        "Central Processing Unit",
+        "Printed Circuit Board"
+      ],
+      "correct_index": 1,
+      "note": "SPU: Single Processor Unit।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_141",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'SRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Asynchronous Transfer Mode",
+        "Computer Aided Design",
+        "Static Random Access Memory",
+        "Digital Equipment Corporation"
+      ],
+      "correct_index": 2,
+      "note": "SRAM: Static Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_142",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'TCP/IP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Metal-Oxide Semiconductor",
+        "Transmission Control Protocol / Internet Protocol",
+        "Programmed Input / Output",
+        "Error Check and Correction"
+      ],
+      "correct_index": 1,
+      "note": "TCP/IP: Transmission Control Protocol / Internet Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_143",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'TDM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Programmable Read Only Memory",
+        "High Performance File System",
+        "Time Division Multiplexing",
+        "Very Large Scale Integration"
+      ],
+      "correct_index": 2,
+      "note": "TDM: Time Division Multiplexing।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_144",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'TIA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Telecomm Industry Association",
+        "Programmable Logic Array",
+        "Large Scale Integration",
+        "Automated Teller Machine"
+      ],
+      "correct_index": 0,
+      "note": "TIA: Telecomm Industry Association।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_145",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'TPI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Remote Procedure Call",
+        "Tracks Per Inch",
+        "AT Bus Attachment",
+        "Operating System"
+      ],
+      "correct_index": 1,
+      "note": "TPI: Tracks Per Inch।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_146",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'UDP' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "User Datagram Protocol",
+        "Logical Unit Number",
+        "Liquid Crystal Display",
+        "Multi-Color Graphics Array"
+      ],
+      "correct_index": 0,
+      "note": "UDP: User Datagram Protocol।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_147",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'USB' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Master Boot Record",
+        "Universal Serial Bus",
+        "Short Message Service",
+        "Cathode Ray Tube"
+      ],
+      "correct_index": 1,
+      "note": "USB: Universal Serial Bus।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_148",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VDU' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Floating Point Unit",
+        "Visual Display Unit",
+        "Digital Visual Interface",
+        "Digital Video Disc"
+      ],
+      "correct_index": 1,
+      "note": "VDU: Visual Display Unit।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_149",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VCR' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Zero Insertion Force",
+        "Video Cassette Recorder",
+        "Digital Visual Interface",
+        "Universal Serial Bus"
+      ],
+      "correct_index": 1,
+      "note": "VCR: Video Cassette Recorder।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_150",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VGA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Video Graphics Array",
+        "First-In First-Out",
+        "Compact Disc-ReWritable",
+        "Video Tape Recorder"
+      ],
+      "correct_index": 0,
+      "note": "VGA: Video Graphics Array।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_151",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VLSI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Radio Corporation of America",
+        "Automated Teller Machine",
+        "Programmable Logic Devices",
+        "Very Large Scale Integration"
+      ],
+      "correct_index": 3,
+      "note": "VLSI: Very Large Scale Integration।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_152",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Hard Disk Drive",
+        "Cathode Ray Tube",
+        "Virtual Memory",
+        "Wide Area Network"
+      ],
+      "correct_index": 2,
+      "note": "VM: Virtual Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_153",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Compact Disc-ReWritable",
+        "Interface Message Processor",
+        "Surface Mount Technology",
+        "Video Random Access Memory"
+      ],
+      "correct_index": 3,
+      "note": "VRAM: Video Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_154",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VRT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "High Performance File System",
+        "Digital Visual Interface",
+        "Voltage Reduction Technology",
+        "Language of Graphic-Oriented"
+      ],
+      "correct_index": 2,
+      "note": "VRT: Voltage Reduction Technology।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_155",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'VTR' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Remote Procedure Call",
+        "Video Tape Recorder",
+        "Digital Video Disc",
+        "First-In First-Out"
+      ],
+      "correct_index": 1,
+      "note": "VTR: Video Tape Recorder।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_156",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'WAN' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "AT Bus Attachment",
+        "High Density",
+        "Visual Display Unit",
+        "Wide Area Network"
+      ],
+      "correct_index": 3,
+      "note": "WAN: Wide Area Network।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_157",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'WATS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Very Large Scale Integration",
+        "Character User Interface",
+        "Wide Area Telephone Service",
+        "Radio Corporation of America"
+      ],
+      "correct_index": 2,
+      "note": "WATS: Wide Area Telephone Service।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_158",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'WORM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Wide Area Network",
+        "Write Once Read-Many",
+        "Programmable Array Logic",
+        "Microsoft Office"
+      ],
+      "correct_index": 1,
+      "note": "WORM: Write Once Read-Many।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_159",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'WRAM' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Metal-Oxide Semiconductor",
+        "Window Random Access Memory",
+        "Interface Message Processor",
+        "Radio Corporation of America"
+      ],
+      "correct_index": 1,
+      "note": "WRAM: Window Random Access Memory।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_160",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'WWW' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "World Wide Web",
+        "Network Interface Card",
+        "Internet Protocol",
+        "Random Access Memory"
+      ],
+      "correct_index": 0,
+      "note": "WWW: World Wide Web।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_161",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'XGA' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Integrated Circuit (इंटीग्रेटेड सर्किट)",
+        "eXtended Graphics Array",
+        "Advanced Micro Devices, Inc",
+        "Direct Current (दिष्ट धारा)"
+      ],
+      "correct_index": 1,
+      "note": "XGA: eXtended Graphics Array।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_162",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'XT' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "bits Per Second",
+        "पुरानी फाइल खोलना",
+        "eXtended Technology",
+        "ग्रुप को वापस अलग करना"
+      ],
+      "correct_index": 2,
+      "note": "XT: eXtended Technology।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_9_163",
+      "chapter_id": "comp_ch_9",
+      "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
+      "question": "कम्प्यूटर में 'ZIF' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "Single Processor Unit",
+        "Zero Insertion Force",
+        "AT Bus Attachment",
+        "Write Once Read-Many"
+      ],
+      "correct_index": 1,
+      "note": "ZIF: Zero Insertion Force।"
     }
   ]
 }

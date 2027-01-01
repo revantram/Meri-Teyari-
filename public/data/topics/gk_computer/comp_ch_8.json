@@ -440,6 +440,1490 @@
       "correct_index": 1,
       "note": "नोट: F1 सार्वभौमिक सहायता (Universal Help) कुंजी है। F2 का उपयोग विंडोज़ में फाइल/फोल्डर का नाम बदलने और एक्सेल में सेल एडिट करने में होता है। Rename / Excel Edit। F1 (Help) तथा F2",
       "explanation": "नोट: F1 सार्वभौमिक सहायता (Universal Help) कुंजी है। F2 का उपयोग विंडोज़ में फाइल/फोल्डर का नाम बदलने और एक्सेल में सेल एडिट करने में होता है। Rename / Excel Edit"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_34",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + A' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "डॉक्यूमेंट के बिल्कुल शुरू या अंत में जाना",
+        "सभी टेक्स्ट/फाइल को एक साथ चुनना (Select All)",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "सॉफ्ट लाइन ब्रेक (बिना पैराग्राफ बदले अगली लाइन)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + A: सभी टेक्स्ट/फाइल को एक साथ चुनना (Select All)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_35",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + B' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को मोटा करना (Bold)",
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "सर्च (Search) फीचर सक्रिय करना",
+        "डबल अंडरलाइन (Double Underline) करना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + B: टेक्स्ट को मोटा करना (Bold)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_36",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + C' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर के बाईं",
+        "पिछले पेज पर वापस जाना",
+        "कॉपी करना (Copy)",
+        "नया टैब खोलना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + C: कॉपी करना (Copy)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_37",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + D' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कॉपी या कट किया हुआ डेटा चिपकाना (Paste)",
+        "जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं",
+        "फॉन्ट विंडो खोलना (Word) / ब्राउज़र में बुकमार्क करना",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल अंत में ले जाना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + D: फॉन्ट विंडो खोलना (Word) / ब्राउज़र में बुकमार्क करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_38",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + E' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सॉफ्ट लाइन ब्रेक (बिना पैराग्राफ बदले अगली लाइन)",
+        "टेक्स्ट को सेंटर में लाना (Center Alignment)",
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + E: टेक्स्ट को सेंटर में लाना (Center Alignment)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_39",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + F' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "किसी शब्द को खोजना (Find)",
+        "गलती सुधारने के लिए पीछे जाना (Undo)",
+        "फाइल को सुरक्षित करना (Save)",
+        "फाइल एक्सप्लोरर (My Computer) खोलना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + F: किसी शब्द को खोजना (Find)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_40",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + G' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "किसी निश्चित पेज, लाइन या सेक्शन पर जाना (Go To)",
+        "वर्तमान समय (Current Time) डॉक्यूमेंट में डालना",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल शुरुआत में ले जाना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + G: किसी निश्चित पेज, लाइन या सेक्शन पर जाना (Go To)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_41",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + H' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)",
+        "कर्सर को पिछले पैराग्राफ की शुरुआत में ले जाना",
+        "पैराग्राफ को दोनों तरफ से बराबर करना (Justify)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + H: किसी शब्द को दूसरे शब्द से बदलना (Replace)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_42",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + I' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सर्च (Search) फीचर सक्रिय करना",
+        "एक्सेल फ़ॉर्मूला विंडो खोलना",
+        "टेक्स्ट को तिरछा करना (Italic)",
+        "सभी ओपन विंडो को मिनिमाइज करना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + I: टेक्स्ट को तिरछा करना (Italic)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_43",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + J' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान सक्रिय प्रोग्राम या विंडो बंद करना",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "पैराग्राफ को दोनों तरफ से बराबर करना (Justify)",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल अंत में ले जाना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + J: पैराग्राफ को दोनों तरफ से बराबर करना (Justify)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_44",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + K' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "फाइल एक्सप्लोरर (My Computer) खोलना",
+        "हाइपरलिंक इन्सर्ट करना (Hyperlink)",
+        "वर्तमान पेज को बुकमार्क करना",
+        "टेक्स्ट को दाईं ओर अलाइन करना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + K: हाइपरलिंक इन्सर्ट करना (Hyperlink)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_45",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + L' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को बाईं ओर अलाइन करना (Left Alignment)",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल शुरुआत में ले जाना",
+        "कर्सर को अगले पैराग्राफ की शुरुआत में ले जाना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + L: टेक्स्ट को बाईं ओर अलाइन करना (Left Alignment)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_46",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + M' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना",
+        "कर्सर को एक शब्द बाईं ओर ले जाना",
+        "पैराग्राफ इंडेंट बढ़ाना (Move Indent)"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + M: पैराग्राफ इंडेंट बढ़ाना (Move Indent)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_47",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + N' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "पूरी रो (Row) सेलेक्ट करना",
+        "डाउनलोड की गई फाइलों की लिस्ट देखना",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)",
+        "नई फाइल या डॉक्यूमेंट खोलना (New)"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + N: नई फाइल या डॉक्यूमेंट खोलना (New)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_48",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + O' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)",
+        "चयनित सेल को संपादित (Edit) करना",
+        "पहले से बनी फाइल को खोलना (Open)",
+        "वर्कबुक को मैक्सिमाइज (बड़ा) करना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + O: पहले से बनी फाइल को खोलना (Open)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_49",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + P' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)",
+        "सर्च (Search) फीचर सक्रिय करना",
+        "सभी ओपन विंडो को मिनिमाइज करना",
+        "हाइपरलिंक इन्सर्ट करना (Hyperlink)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + P: प्रिंट डायलॉग बॉक्स खोलना (Print)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_50",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Q' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "पैराग्राफ फॉर्मेटिंग को समाप्त करना (Clear Indent)",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल अंत में ले जाना",
+        "पैराग्राफ को दोनों तरफ से बराबर करना (Justify)",
+        "वर्तमान स्लाइड (Current Slide) से प्रेजेंटेशन शुरू करना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Q: पैराग्राफ फॉर्मेटिंग को समाप्त करना (Clear Indent)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_51",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + R' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को दाईं ओर अलाइन करना",
+        "कर्सर को एक शब्द दाईं ओर ले जाना",
+        "किसी शब्द को खोजना (Find)",
+        "पहले से बनी फाइल को खोलना (Open)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + R: टेक्स्ट को दाईं ओर अलाइन करना (Right Alignment) / ब्राउज़र रिफ्रेश।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_52",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + S' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)",
+        "फाइल को सुरक्षित करना (Save)",
+        "टेक्स्ट को दाईं ओर अलाइन करना",
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + S: फाइल को सुरक्षित करना (Save)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_53",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + T' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना",
+        "मेन्यू बार सक्रिय करना (राइट क्लिक के विकल्प दिखाना)",
+        "हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)",
+        "कंप्यूटर को कीबोर्ड से तुरंत शटडाउन (Shutdown) करना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + T: हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_54",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + U' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)",
+        "स्टार्ट मेन्यू (Start Menu) खोलना",
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + U: टेक्स्ट के नीचे लाइन खींचना (Underline)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_55",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + V' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना",
+        "केस बदलना (Upper, lower, Sentence case)",
+        "कॉपी या कट किया हुआ डेटा चिपकाना (Paste)",
+        "कर्सर को पिछले पैराग्राफ की शुरुआत में ले जाना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + V: कॉपी या कट किया हुआ डेटा चिपकाना (Paste)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_56",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + W' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान विंडो या फाइल बंद करना (Close)",
+        "पिछली स्लाइड (Previous Slide) पर जाना",
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)",
+        ": वर्तमान समय (Current Time) दर्ज करना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + W: वर्तमान विंडो या फाइल बंद करना (Close)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_57",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + X' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)",
+        "कर्सर को एक शब्द दाईं ओर ले जाना",
+        "केस बदलना (Upper, lower, Sentence case)",
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + X: टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_58",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Y' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)",
+        "पूरी रो (Row) सेलेक्ट करना",
+        "फाइल एक्सप्लोरर (My Computer) खोलना",
+        "पिछले एक्शन को दोहराना (Redo)"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + Y: पिछले एक्शन को दोहराना (Redo)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_59",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Z' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "® (रजिस्टर्ड ट्रेडमार्क) बनाना",
+        "वर्तमान विंडो या फाइल बंद करना (Close)",
+        "गलती सुधारने के लिए पीछे जाना (Undo)",
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Z: गलती सुधारने के लिए पीछे जाना (Undo)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_60",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'फंक्शन कीज़ (Function Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "F2",
+        "Alt+F4 के साथ विंडो बंद करना",
+        "F1",
+        "F1 - F12)"
+      ],
+      "correct_index": 3,
+      "note": "फंक्शन कीज़ (Function Keys: F1 - F12)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_61",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'मुख्य कार्य' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "F1 - F12)",
+        "F2",
+        "Alt+F4 के साथ विंडो बंद करना",
+        "F1"
+      ],
+      "correct_index": 3,
+      "note": "मुख्य कार्य: F1।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_62",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'हेल्प (Help) स्क्रीन खोलना' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "Alt+F4 के साथ विंडो बंद करना",
+        "F2",
+        "F1 - F12)",
+        "F1"
+      ],
+      "correct_index": 1,
+      "note": "हेल्प (Help) स्क्रीन खोलना: F2।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_63",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F3' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "रन (Run) कमांड बॉक्स खोलना",
+        "फाइल एक्सप्लोरर (My Computer) खोलना",
+        "पिछली स्लाइड (Previous Slide) पर जाना",
+        "सर्च (Search) फीचर सक्रिय करना"
+      ],
+      "correct_index": 3,
+      "note": "F3: सर्च (Search) फीचर सक्रिय करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_64",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F4' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "F1 - F12)",
+        "Alt+F4 के साथ विंडो बंद करना",
+        "F1",
+        "F2"
+      ],
+      "correct_index": 1,
+      "note": "F4: Alt+F4 के साथ विंडो बंद करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_65",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F5' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "डबल अंडरलाइन (Double Underline) करना",
+        "रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'",
+        "वर्तमान विंडो या फाइल बंद करना (Close)",
+        "प्रेजेंटेशन को शुरू से (From Beginning) शुरू करना"
+      ],
+      "correct_index": 1,
+      "note": "F5: रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_66",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F6' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "ब्राउज़र के एड्रेस बार पर कर्सर ले जाना",
+        "टेक्स्ट को बाईं ओर अलाइन करना (Left Alignment)",
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)",
+        "डबल अंडरलाइन (Double Underline) करना"
+      ],
+      "correct_index": 0,
+      "note": "F6: ब्राउज़र के एड्रेस बार पर कर्सर ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_67",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F7' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        ": वर्तमान समय (Current Time) दर्ज करना",
+        "जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं",
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना",
+        "स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना"
+      ],
+      "correct_index": 3,
+      "note": "F7: स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_68",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F8' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)",
+        "सभी टेक्स्ट/फाइल को एक साथ चुनना (Select All)",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "कंप्यूटर स्टार्ट करते समय बूट मेन्यू (Boot Menu) खोलना"
+      ],
+      "correct_index": 3,
+      "note": "F8: कंप्यूटर स्टार्ट करते समय बूट मेन्यू (Boot Menu) खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_69",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F9' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "डॉक्यूमेंट रिफ्रेश करना / आउटलुक में ईमेल भेजना-प्राप्त करना",
+        "चुनी हुई स्लाइड या ऑब्जेक्ट का डुप्लीकेट (Duplicate) बनाना",
+        "कॉपी की गई फॉर्मेटिंग (Style) को दूसरे टेक्स्ट पर पेस्ट करना",
+        "कंप्यूटर हैंग होने पर रिस्टार्ट, शटडाउन या टास्क मैनेजर के विकल्प"
+      ],
+      "correct_index": 0,
+      "note": "F9: डॉक्यूमेंट रिफ्रेश करना / आउटलुक में ईमेल भेजना-प्राप्त करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_70",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F10' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना",
+        "मेन्यू बार सक्रिय करना (राइट क्लिक के विकल्प दिखाना)",
+        "पैराग्राफ फॉर्मेटिंग को समाप्त करना (Clear Indent)",
+        "कंटेंट को एक-एक अक्षर करके सेलेक्ट करना"
+      ],
+      "correct_index": 1,
+      "note": "F10: मेन्यू बार सक्रिय करना (राइट क्लिक के विकल्प दिखाना)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_71",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F11' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "डॉक्यूमेंट रिफ्रेश करना / आउटलुक में ईमेल भेजना-प्राप्त करना",
+        "चुनी हुई स्लाइड या ऑब्जेक्ट का डुप्लीकेट (Duplicate) बनाना",
+        "फुल स्क्रीन मोड (Full Screen) ऑन/ऑफ करना / एक्सेल में चार्ट बनाना",
+        "फाइल को परमानेंटली डिलीट करना (बिना रिसाइकिल बिन में भेजे)"
+      ],
+      "correct_index": 2,
+      "note": "F11: फुल स्क्रीन मोड (Full Screen) ऑन/ऑफ करना / एक्सेल में चार्ट बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_72",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F12' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना",
+        "फाइल को नए नाम से सेव करना (Save As)",
+        "टेक्स्ट को दाईं ओर अलाइन करना",
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)"
+      ],
+      "correct_index": 1,
+      "note": "F12: फाइल को नए नाम से सेव करना (Save As)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_73",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + =' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "ब्राउज़र के एड्रेस बार पर कर्सर ले जाना",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "कर्सर को वर्तमान लाइन के अंत में ले जाना",
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)"
+      ],
+      "correct_index": 3,
+      "note": "Alt + =: ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_74",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "कम्प्यूटर में 'F2' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "options": [
+        "चयनित सेल को संपादित (Edit) करना",
+        "टेक्स्ट को तिरछा करना (Italic)",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)",
+        "टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)"
+      ],
+      "correct_index": 0,
+      "note": "F2: चयनित सेल को संपादित (Edit) करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_75",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + ;' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "डबल अंडरलाइन (Double Underline) करना",
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + ;: वर्तमान तिथि (Current Date) दर्ज करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_76",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift +' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "फाइल एक्सप्लोरर (My Computer) खोलना",
+        "चयनित सेल को संपादित (Edit) करना",
+        ": वर्तमान समय (Current Time) दर्ज करना",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Shift +: : वर्तमान समय (Current Time) दर्ज करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_77",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Shift + F1' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)",
+        "हाइपरलिंक इन्सर्ट करना (Hyperlink)",
+        "नई वर्कशीट इन्सर्ट करना",
+        "फाइल को नए नाम से सेव करना (Save As)"
+      ],
+      "correct_index": 2,
+      "note": "Alt + Shift + F1: नई वर्कशीट इन्सर्ट करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_78",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + F3' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सक्रिय विंडो का सिस्टम मेन्यू",
+        "कर्सर को एक शब्द बाईं ओर ले जाना",
+        "एक्सेल फ़ॉर्मूला विंडो खोलना",
+        "सर्च (Search) फीचर सक्रिय करना"
+      ],
+      "correct_index": 2,
+      "note": "Shift + F3: एक्सेल फ़ॉर्मूला विंडो खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_79",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + 5' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)",
+        "डॉक्यूमेंट के बिल्कुल शुरू या अंत में जाना",
+        "टेक्स्ट को सेंटर में लाना (Center Alignment)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + 5: टेक्स्ट के बीच में लाइन खींचना (Strikethrough)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_80",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + F9' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सर्च (Search) फीचर सक्रिय करना",
+        "वर्तमान वर्कबुक को मिनिमाइज करना",
+        "पिछली स्लाइड (Previous Slide) पर जाना",
+        "किसी शब्द को खोजना (Find)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + F9: वर्तमान वर्कबुक को मिनिमाइज करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_81",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + F10' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कंप्यूटर को तुरंत लॉक करना",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "वर्कबुक को मैक्सिमाइज (बड़ा) करना",
+        "फाइल को नए नाम से सेव करना (Save As)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + F10: वर्कबुक को मैक्सिमाइज (बड़ा) करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_82",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Space' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "पूरा कॉलम सेलेक्ट करना",
+        "फॉन्ट साइज घटाना",
+        "विंडोज सर्च बार खोलना",
+        "फॉन्ट साइज बढ़ाना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Space: पूरा कॉलम सेलेक्ट करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_83",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + Space' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना",
+        "पूरी रो (Row) सेलेक्ट करना",
+        "सभी ओपन विंडो को मिनिमाइज करना"
+      ],
+      "correct_index": 2,
+      "note": "Shift + Space: पूरी रो (Row) सेलेक्ट करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_84",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + D' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सीधे डेस्कटॉप पर जाना (सभी विंडो मिनिमाइज/रिस्टोर)",
+        "किसी निश्चित पेज, लाइन या सेक्शन पर जाना (Go To)",
+        "सुपरस्क्रिप्ट (Superscript) जैसे A2 में 2 लिखना",
+        "कंप्यूटर स्टार्ट करते समय बूट मेन्यू (Boot Menu) खोलना"
+      ],
+      "correct_index": 0,
+      "note": "Win + D: सीधे डेस्कटॉप पर जाना (सभी विंडो मिनिमाइज/रिस्टोर)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_85",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + R' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "एक्सेल फ़ॉर्मूला विंडो खोलना",
+        "डाउनलोड की गई फाइलों की लिस्ट देखना",
+        "पैराग्राफ इंडेंट बढ़ाना (Move Indent)",
+        "रन (Run) कमांड बॉक्स खोलना"
+      ],
+      "correct_index": 3,
+      "note": "Win + R: रन (Run) कमांड बॉक्स खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_86",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + E' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "जो ऑन/ऑफ मोड में काम करती हैं",
+        "फाइल एक्सप्लोरर (My Computer) खोलना",
+        ": वर्तमान समय (Current Time) दर्ज करना",
+        "टास्क मैनेजर (Task Manager) खोलना"
+      ],
+      "correct_index": 1,
+      "note": "Win + E: फाइल एक्सप्लोरर (My Computer) खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_87",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + L' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना",
+        "सर्च (Search) फीचर सक्रिय करना",
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)",
+        "कंप्यूटर को तुरंत लॉक करना"
+      ],
+      "correct_index": 3,
+      "note": "Win + L: कंप्यूटर को तुरंत लॉक करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_88",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + M' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्कबुक को मैक्सिमाइज (बड़ा) करना",
+        "नई फाइल या डॉक्यूमेंट खोलना (New)",
+        "© (कॉपीराइट सिंबल) बनाना",
+        "सभी ओपन विंडो को मिनिमाइज करना"
+      ],
+      "correct_index": 3,
+      "note": "Win + M: सभी ओपन विंडो को मिनिमाइज करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_89",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Tab' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सिलेक्टेड फाइल की 'Properties' देखना",
+        "डबल अंडरलाइन (Double Underline) करना",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'"
+      ],
+      "correct_index": 2,
+      "note": "Alt + Tab: खुले हुए प्रोग्राम्स के बीच स्विच करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_90",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + F4' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान सक्रिय प्रोग्राम या विंडो बंद करना",
+        "स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना",
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना",
+        "वर्तमान समय (Current Time) डॉक्यूमेंट में डालना"
+      ],
+      "correct_index": 0,
+      "note": "Alt + F4: वर्तमान सक्रिय प्रोग्राम या विंडो बंद करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_91",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + Esc' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को मोटा करना (Bold)",
+        "सभी ओपन विंडो को मिनिमाइज करना",
+        "टास्क मैनेजर (Task Manager) खोलना",
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Shift + Esc: टास्क मैनेजर (Task Manager) खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_92",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Alt + Del' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कंप्यूटर हैंग होने पर रिस्टार्ट, शटडाउन या टास्क मैनेजर के विकल्प",
+        "फाइल को परमानेंटली डिलीट करना (बिना रिसाइकिल बिन में भेजे)",
+        "किसी भी फाइल या फोल्डर की प्रॉपर्टीज (Properties) चेक करना",
+        "डॉक्यूमेंट रिफ्रेश करना / आउटलुक में ईमेल भेजना-प्राप्त करना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Alt + Del: कंप्यूटर हैंग होने पर रिस्टार्ट, शटडाउन या टास्क मैनेजर के विकल्प।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_93",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + Delete' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "चुनी हुई स्लाइड या ऑब्जेक्ट का डुप्लीकेट (Duplicate) बनाना",
+        "फुल स्क्रीन मोड (Full Screen) ऑन/ऑफ करना / एक्सेल में चार्ट बनाना",
+        "चुनी गई टेक्स्ट की सभी फॉर्मेटिंग हटाकर उसे डिफ़ॉल्ट बनाना",
+        "फाइल को परमानेंटली डिलीट करना (बिना रिसाइकिल बिन में भेजे)"
+      ],
+      "correct_index": 3,
+      "note": "Shift + Delete: फाइल को परमानेंटली डिलीट करना (बिना रिसाइकिल बिन में भेजे)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_94",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + ← / Backspace' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "फॉन्ट साइज बढ़ाना",
+        "कॉपी करना (Copy)",
+        "विंडोज सर्च बार खोलना",
+        "पिछले पेज पर वापस जाना"
+      ],
+      "correct_index": 3,
+      "note": "Alt + ← / Backspace: पिछले पेज पर वापस जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_95",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Backspace' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को एक शब्द बाईं ओर ले जाना",
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना",
+        "गलती सुधारने के लिए पीछे जाना (Undo)",
+        "डाउनलोड की गई फाइलों की लिस्ट देखना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + Backspace: कर्सर के बाईं ओर का पूरा शब्द हटाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_96",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Del' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "स्लाइड शो (Slide Show) को बीच में रोकना",
+        "तुरंत बुलेट पॉइंट्स (Bullet Points) बनाना",
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना",
+        "सभी ओपन विंडो को मिनिमाइज करना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Del: कर्सर के दाईं ओर का पूरा शब्द हटाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_97",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Home / End' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "डॉक्यूमेंट के बिल्कुल शुरू या अंत में जाना",
+        ": वर्तमान समय (Current Time) दर्ज करना",
+        "कर्सर को अगले पैराग्राफ की शुरुआत में ले जाना",
+        "गलती सुधारने के लिए पीछे जाना (Undo)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Home / End: डॉक्यूमेंट के बिल्कुल शुरू या अंत में जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_98",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + Enter' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सॉफ्ट लाइन ब्रेक (बिना पैराग्राफ बदले अगली लाइन)",
+        "केस बदलना (Upper, lower, Sentence case)",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)"
+      ],
+      "correct_index": 0,
+      "note": "Shift + Enter: सॉफ्ट लाइन ब्रेक (बिना पैराग्राफ बदले अगली लाइन)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_99",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Enter' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को दाईं ओर अलाइन करना",
+        "सिलेक्टेड फाइल की 'Properties' देखना",
+        "कॉपी या कट किया हुआ डेटा चिपकाना (Paste)",
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना"
+      ],
+      "correct_index": 1,
+      "note": "Alt + Enter: सिलेक्टेड फाइल की 'Properties' देखना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_100",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + →' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "हाइपरलिंक इन्सर्ट करना (Hyperlink)",
+        "पैराग्राफ इंडेंट बढ़ाना (Move Indent)",
+        "फाइल को नए नाम से सेव करना (Save As)",
+        "कंटेंट को एक-एक अक्षर करके सेलेक्ट करना"
+      ],
+      "correct_index": 3,
+      "note": "Shift + →: कंटेंट को एक-एक अक्षर करके सेलेक्ट करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_101",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Toggle Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "जो ऑन/ऑफ मोड में काम करती हैं",
+        "वर्तमान वर्कबुक को मिनिमाइज करना",
+        "™ (ट्रेडमार्क सिंबल) बनाना",
+        "डबल अंडरलाइन (Double Underline) करना"
+      ],
+      "correct_index": 0,
+      "note": "Toggle Keys: जो ऑन/ऑफ मोड में काम करती हैं (जैसे: Caps Lock, Num Lock, Scroll Lock)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_102",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Modifier Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "किसी भी फाइल या फोल्डर की प्रॉपर्टीज (Properties) चेक करना",
+        "कॉपी की गई फॉर्मेटिंग (Style) को दूसरे टेक्स्ट पर पेस्ट करना",
+        "जो अन्य कीज़ के साथ मिलकर कार्य करती हैं (जैसे: Ctrl, Alt, Shift)",
+        "फाइल को परमानेंटली डिलीट करना (बिना रिसाइकिल बिन में भेजे)"
+      ],
+      "correct_index": 2,
+      "note": "Modifier Keys: जो अन्य कीज़ के साथ मिलकर कार्य करती हैं (जैसे: Ctrl, Alt, Shift)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_103",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Navigation Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को वर्तमान लाइन के अंत में ले जाना",
+        "स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना",
+        "जो स्क्रीन पर कर्सर मूव करने में मदद करती हैं",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)"
+      ],
+      "correct_index": 2,
+      "note": "Navigation Keys: जो स्क्रीन पर कर्सर मूव करने में मदद करती हैं (जैसे: Arrow Keys, Home, End, Page Up/Down)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_104",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alphanumeric Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सीधे डेस्कटॉप पर जाना (सभी विंडो मिनिमाइज/रिस्टोर)",
+        "ब्राउज़र के एड्रेस बार पर कर्सर ले जाना",
+        "जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं",
+        "चयनित आइटम पर राइट-क्लिक करने के बराबर (Shortcut Menu)"
+      ],
+      "correct_index": 2,
+      "note": "Alphanumeric Keys: जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_105",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + I' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "अगली स्लाइड (Next Slide) पर जाना",
+        "सेटिंग्स (Settings) विंडो खोलना",
+        "रन (Run) कमांड बॉक्स खोलना",
+        "टेक्स्ट को तिरछा करना (Italic)"
+      ],
+      "correct_index": 1,
+      "note": "Win + I: सेटिंग्स (Settings) विंडो खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_106",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + S' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "विंडोज सर्च बार खोलना",
+        "पूरा कॉलम सेलेक्ट करना",
+        "कॉपी करना (Copy)",
+        "क्विक लिंक मेन्यू"
+      ],
+      "correct_index": 0,
+      "note": "Win + S: विंडोज सर्च बार खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_107",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + X' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "एलिप्सिस (...) बनाना",
+        "फॉन्ट साइज घटाना",
+        "पिछले पेज पर वापस जाना",
+        "क्विक लिंक मेन्यू"
+      ],
+      "correct_index": 3,
+      "note": "Win + X: क्विक लिंक मेन्यू (Quick Link Menu) खोलना (जैसे डिवाइस मैनेजर, डिस्क मैनेजमेंट)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_108",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + V' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "क्लिपबोर्ड हिस्ट्री",
+        "फॉन्ट साइज बढ़ाना",
+        "एलिप्सिस (...) बनाना",
+        "फुल स्क्रीन मोड"
+      ],
+      "correct_index": 0,
+      "note": "Win + V: क्लिपबोर्ड हिस्ट्री (Clipboard History) देखना (जो आपने पिछले कुछ समय में कॉपी किया है)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_109",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + P' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "प्रिंट डायलॉग बॉक्स खोलना (Print)",
+        "पिछली स्लाइड (Previous Slide) पर जाना",
+        "प्रोजेक्ट स्क्रीन सेटिंग्स",
+        "टेक्स्ट को दाईं ओर अलाइन करना"
+      ],
+      "correct_index": 2,
+      "note": "Win + P: प्रोजेक्ट स्क्रीन सेटिंग्स (Duplicate, Extend, Second Screen Only) बदलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_110",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + C' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "फॉर्मेट पेंटर (Format Painter) - केवल टेक्स्ट की स्टाइल कॉपी करना",
+        "कॉपी की गई फॉर्मेटिंग (Style) को दूसरे टेक्स्ट पर पेस्ट करना",
+        "स्लाइड शो के दौरान कर्सर को पेन (Pen) में बदलना (लिखने के लिए)",
+        "चुनी हुई स्लाइड या ऑब्जेक्ट का डुप्लीकेट (Duplicate) बनाना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Shift + C: फॉर्मेट पेंटर (Format Painter) - केवल टेक्स्ट की स्टाइल कॉपी करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_111",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + V' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "फुल स्क्रीन मोड (Full Screen) ऑन/ऑफ करना / एक्सेल में चार्ट बनाना",
+        "स्लाइड शो के दौरान कर्सर को पेन (Pen) में बदलना (लिखने के लिए)",
+        "स्लाइड शो के दौरान स्क्रीन पर लिखे हुए निशानों को छिपाना/दिखाना",
+        "कॉपी की गई फॉर्मेटिंग (Style) को दूसरे टेक्स्ट पर पेस्ट करना"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + Shift + V: कॉपी की गई फॉर्मेटिंग (Style) को दूसरे टेक्स्ट पर पेस्ट करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_112",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + W' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कंटेंट को एक-एक अक्षर करके सेलेक्ट करना",
+        "मेन्यू बार सक्रिय करना (राइट क्लिक के विकल्प दिखाना)",
+        "केवल शब्दों के नीचे अंडरलाइन करना (खाली जगहों को छोड़कर)",
+        "कॉपी या कट किया हुआ डेटा चिपकाना (Paste)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Shift + W: केवल शब्दों के नीचे अंडरलाइन करना (खाली जगहों को छोड़कर)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_113",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + D' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)",
+        "सर्च (Search) फीचर सक्रिय करना",
+        "वर्तमान विंडो या फाइल बंद करना (Close)",
+        "डबल अंडरलाइन (Double Underline) करना"
+      ],
+      "correct_index": 3,
+      "note": "Ctrl + Shift + D: डबल अंडरलाइन (Double Underline) करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_114",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Shift + D' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'",
+        "कर्सर को वर्तमान लाइन के अंत में ले जाना",
+        "वर्तमान तारीख (Current Date) डॉक्यूमेंट में डालना",
+        "सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना"
+      ],
+      "correct_index": 2,
+      "note": "Alt + Shift + D: वर्तमान तारीख (Current Date) डॉक्यूमेंट में डालना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_115",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Shift + T' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान सक्रिय प्रोग्राम या विंडो बंद करना",
+        "वर्तमान समय (Current Time) डॉक्यूमेंट में डालना",
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना",
+        "कंप्यूटर स्टार्ट करते समय बूट मेन्यू (Boot Menu) खोलना"
+      ],
+      "correct_index": 1,
+      "note": "Alt + Shift + T: वर्तमान समय (Current Time) डॉक्यूमेंट में डालना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_116",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + L' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "तुरंत बुलेट पॉइंट्स (Bullet Points) बनाना",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)",
+        "किसी निश्चित पेज, लाइन या सेक्शन पर जाना (Go To)",
+        "सुपरस्क्रिप्ट (Superscript) जैसे A2 में 2 लिखना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Shift + L: तुरंत बुलेट पॉइंट्स (Bullet Points) बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_117",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Spacebar' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "बाईं ओर वाले सेल के डेटा को दाईं ओर कॉपी (Fill Right) करना",
+        "किसी भी फाइल या फोल्डर की प्रॉपर्टीज (Properties) चेक करना",
+        "चुनी गई टेक्स्ट की सभी फॉर्मेटिंग हटाकर उसे डिफ़ॉल्ट बनाना",
+        "डॉक्यूमेंट रिफ्रेश करना / आउटलुक में ईमेल भेजना-प्राप्त करना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Spacebar: चुनी गई टेक्स्ट की सभी फॉर्मेटिंग हटाकर उसे डिफ़ॉल्ट बनाना (Clear Formatting)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_118",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Alt + C' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट को मोटा करना (Bold)",
+        "हाइपरलिंक इन्सर्ट करना (Hyperlink)",
+        "© (कॉपीराइट सिंबल) बनाना",
+        "गलती सुधारने के लिए पीछे जाना (Undo)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Alt + C: © (कॉपीराइट सिंबल) बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_119",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Alt + R' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "® (रजिस्टर्ड ट्रेडमार्क) बनाना",
+        "गलती सुधारने के लिए पीछे जाना (Undo)",
+        "कर्सर के बाईं ओर का पूरा शब्द हटाना",
+        "कर्सर को एक शब्द दाईं ओर ले जाना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Alt + R: ® (रजिस्टर्ड ट्रेडमार्क) बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_120",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Alt + T' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "टेक्स्ट या ऑब्जेक्ट को हटाना (Cut)",
+        "™ (ट्रेडमार्क सिंबल) बनाना",
+        "© (कॉपीराइट सिंबल) बनाना",
+        "वर्तमान वर्कबुक को मिनिमाइज करना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + Alt + T: ™ (ट्रेडमार्क सिंबल) बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_121",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Ctrl + . (Period)' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "नया टैब खोलना",
+        "विंडोज सर्च बार खोलना",
+        "एलिप्सिस (...) बनाना",
+        "क्लिपबोर्ड हिस्ट्री"
+      ],
+      "correct_index": 2,
+      "note": "Alt + Ctrl + . (Period): एलिप्सिस (...) बनाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_122",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + F5' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "वर्तमान स्लाइड (Current Slide) से प्रेजेंटेशन शुरू करना",
+        "ऑटो सम (ऊपर के सभी सेल्स का जोड़ करना)",
+        "हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)",
+        "जो स्क्रीन पर कर्सर मूव करने में मदद करती हैं"
+      ],
+      "correct_index": 0,
+      "note": "Shift + F5: वर्तमान स्लाइड (Current Slide) से प्रेजेंटेशन शुरू करना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_123",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Esc' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "पैराग्राफ इंडेंट बढ़ाना (Move Indent)",
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "सिलेक्टेड फाइल की 'Properties' देखना",
+        "स्लाइड शो (Slide Show) को बीच में रोकना"
+      ],
+      "correct_index": 3,
+      "note": "Esc: स्लाइड शो (Slide Show) को बीच में रोकना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_124",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'N / Page Down' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "अगली स्लाइड (Next Slide) पर जाना",
+        "पिछले एक्शन को दोहराना (Redo)",
+        "फाइल को सुरक्षित करना (Save)",
+        "टेक्स्ट को मोटा करना (Bold)"
+      ],
+      "correct_index": 0,
+      "note": "N / Page Down: अगली स्लाइड (Next Slide) पर जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_125",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'P / Page Up' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "डॉक्यूमेंट के बिल्कुल शुरू या अंत में जाना",
+        "फाइल को नए नाम से सेव करना (Save As)",
+        "पिछली स्लाइड (Previous Slide) पर जाना",
+        "रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'"
+      ],
+      "correct_index": 2,
+      "note": "P / Page Up: पिछली स्लाइड (Previous Slide) पर जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_126",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Left Arrow' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को एक शब्द बाईं ओर ले जाना",
+        "कर्सर के दाईं ओर का पूरा शब्द हटाना",
+        "सभी ओपन विंडो को मिनिमाइज करना",
+        "फाइल को नए नाम से सेव करना (Save As)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Left Arrow: कर्सर को एक शब्द बाईं ओर ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_127",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Right Arrow' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को एक शब्द दाईं ओर ले जाना",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "टेक्स्ट के नीचे लाइन खींचना (Underline)",
+        "पिछले एक्शन को दोहराना (Redo)"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Right Arrow: कर्सर को एक शब्द दाईं ओर ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_128",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Up Arrow' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)",
+        "कर्सर को पिछले पैराग्राफ की शुरुआत में ले जाना",
+        "ब्राउज़र के एड्रेस बार पर कर्सर ले जाना",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + Up Arrow: कर्सर को पिछले पैराग्राफ की शुरुआत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_129",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Down Arrow' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को अगले पैराग्राफ की शुरुआत में ले जाना",
+        "वर्तमान तिथि (Current Date) दर्ज करना",
+        "स्पेलिंग और ग्रामर (Spelling & Grammar) चेक करना",
+        "सुपरस्क्रिप्ट (Superscript) जैसे A2 में 2 लिखना"
+      ],
+      "correct_index": 0,
+      "note": "Ctrl + Down Arrow: कर्सर को अगले पैराग्राफ की शुरुआत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_130",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Home' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "सिलेक्टेड फाइल की 'Properties' देखना",
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)"
+      ],
+      "correct_index": 0,
+      "note": "Home: कर्सर को वर्तमान लाइन की शुरुआत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_131",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'End' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को अगले पैराग्राफ की शुरुआत में ले जाना",
+        "खुले हुए प्रोग्राम्स के बीच स्विच करना",
+        "कर्सर को वर्तमान लाइन के अंत में ले जाना",
+        "वर्तमान विंडो या फाइल बंद करना (Close)"
+      ],
+      "correct_index": 2,
+      "note": "End: कर्सर को वर्तमान लाइन के अंत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_132",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Shift + F10' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को डॉक्यूमेंट के बिल्कुल शुरुआत में ले जाना",
+        "चयनित आइटम पर राइट-क्लिक करने के बराबर (Shortcut Menu)",
+        "वर्तमान तारीख (Current Date) डॉक्यूमेंट में डालना",
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना"
+      ],
+      "correct_index": 1,
+      "note": "Shift + F10: चयनित आइटम पर राइट-क्लिक करने के बराबर (Shortcut Menu)।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_133",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Alt + Spacebar' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "कर्सर को एक शब्द बाईं ओर ले जाना",
+        "सक्रिय विंडो का सिस्टम मेन्यू",
+        "टेक्स्ट को तिरछा करना (Italic)",
+        "गलती सुधारने के लिए पीछे जाना (Undo)"
+      ],
+      "correct_index": 1,
+      "note": "Alt + Spacebar: सक्रिय विंडो का सिस्टम मेन्यू (Restore, Move, Size, Minimize, Maximize) खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_134",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Esc' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सक्रिय विंडो का सिस्टम मेन्यू",
+        "स्टार्ट मेन्यू (Start Menu) खोलना",
+        "गलती सुधारने के लिए पीछे जाना (Undo)",
+        "केस बदलना (Upper, lower, Sentence case)"
+      ],
+      "correct_index": 1,
+      "note": "Ctrl + Esc: स्टार्ट मेन्यू (Start Menu) खोलना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_135",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Delete' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "सुपरस्क्रिप्ट (Superscript) जैसे A2 में 2 लिखना",
+        "रिफ्रेश (Refresh) करना / एक्सेल में 'Go To'",
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना",
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Delete: कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_136",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Home' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)",
+        "प्रेजेंटेशन को शुरू से (From Beginning) शुरू करना",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल शुरुआत में ले जाना",
+        "स्लाइड शो (Slide Show) को बीच में रोकना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Home: कर्सर को डॉक्यूमेंट के बिल्कुल शुरुआत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_137",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + End' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        ": वर्तमान समय (Current Time) दर्ज करना",
+        "मेन्यू बार सक्रिय करना (राइट क्लिक के विकल्प दिखाना)",
+        "कर्सर को डॉक्यूमेंट के बिल्कुल अंत में ले जाना",
+        "कर्सर के दाईं (Right) ओर का पूरा शब्द मिटाना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + End: कर्सर को डॉक्यूमेंट के बिल्कुल अंत में ले जाना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_138",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift + Arrow Keys' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "स्लाइड शो के दौरान स्क्रीन पर लिखे हुए निशानों को छिपाना/दिखाना",
+        "चुनी गई टेक्स्ट की सभी फॉर्मेटिंग हटाकर उसे डिफ़ॉल्ट बनाना",
+        "एक-एक शब्द को सेलेक्ट (Select) करते हुए आगे या पीछे बढ़ना",
+        "चुनी हुई स्लाइड या ऑब्जेक्ट का डुप्लीकेट (Duplicate) बनाना"
+      ],
+      "correct_index": 2,
+      "note": "Ctrl + Shift + Arrow Keys: एक-एक शब्द को सेलेक्ट (Select) करते हुए आगे या पीछे बढ़ना।"
+    },
+    {
+      "id": "COMP_LINE_COMP_CH_8_139",
+      "chapter_id": "comp_ch_8",
+      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
+      "question": "'शॉर्टकट की' के संदर्भ में 'Win + X, फिर U, फिर U' से संबंधित सही उत्तर क्या है?",
+      "options": [
+        "किसी शब्द को दूसरे शब्द से बदलना (Replace)",
+        "चयनित आइटम पर राइट-क्लिक करने के बराबर (Shortcut Menu)",
+        "कंप्यूटर को कीबोर्ड से तुरंत शटडाउन (Shutdown) करना",
+        "कर्सर को पिछले पैराग्राफ की शुरुआत में ले जाना"
+      ],
+      "correct_index": 2,
+      "note": "Win + X, फिर U, फिर U: कंप्यूटर को कीबोर्ड से तुरंत शटडाउन (Shutdown) करना।"
     }
   ]
 }
