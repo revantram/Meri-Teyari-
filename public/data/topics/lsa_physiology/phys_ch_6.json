@@ -2118,6 +2118,20 @@
       ],
       "correct_index": 0,
       "note": "कुल: 38 ATP।"
+    },
+    {
+      "id": "PHYS_CH_6_NEW_1",
+      "chapter_id": "phys_ch_6",
+      "topic": "पाचन कोशिकाएँ",
+      "question": "आमाशय की ECL (एंटेरोक्रोमैफिन-जैसी) कोशिकाएँ क्या स्रावित करती हैं?",
+      "options": [
+        "गैस्ट्रिन (Gastrin)",
+        "हिस्टामाइन (Histamine)",
+        "पेप्सिनोजेन (Pepsinogen)",
+        "म्यूकस (Mucus)"
+      ],
+      "correct_index": 1,
+      "note": "नोट्स: ECL कोशिकाएँ हिस्टामाइन स्रावित करती हैं।"
     }
   ]
 }

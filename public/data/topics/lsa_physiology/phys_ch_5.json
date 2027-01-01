@@ -1040,6 +1040,76 @@
       ],
       "correct_index": 3,
       "note": "अवायवीय श्वसन"
+    },
+    {
+      "id": "PHYS_CH_5_NEW_1",
+      "chapter_id": "phys_ch_5",
+      "topic": "फेफड़े आयतन",
+      "question": "कुल फेफड़ा क्षमता (TLC) का सूत्र क्या है?",
+      "options": [
+        "TLC = IRV + TV + ERV + RV",
+        "TLC = TV + ERV + RV + IC",
+        "TLC = ERV + RV + IC + VC",
+        "TLC = IRV + TV + ERV + IC"
+      ],
+      "correct_index": 0,
+      "note": "नोट्स: TLC = IRV + TV + ERV + RV।"
+    },
+    {
+      "id": "PHYS_CH_5_NEW_2",
+      "chapter_id": "phys_ch_5",
+      "topic": "फेफड़े आयतन",
+      "question": "कार्यात्मक अवशिष्ट क्षमता (FRC) का सूत्र क्या है?",
+      "options": [
+        "FRC = TV + IRV",
+        "FRC = ERV + RV",
+        "FRC = IRV + TV + ERV",
+        "FRC = TV + ERV"
+      ],
+      "correct_index": 1,
+      "note": "नोट्स: FRC = ERV + RV; सामान्य उच्छ्वासन के बाद फेफड़ों में बची हवा।"
+    },
+    {
+      "id": "PHYS_CH_5_NEW_3",
+      "chapter_id": "phys_ch_5",
+      "topic": "फेफड़े आयतन",
+      "question": "श्वसन क्षमता (Inspiratory Capacity, IC) का सूत्र क्या है?",
+      "options": [
+        "IC = ERV + RV",
+        "IC = IRV + TV + ERV",
+        "IC = TV + IRV",
+        "IC = TV + ERV + RV"
+      ],
+      "correct_index": 2,
+      "note": "नोट्स: IC = TV + IRV।"
+    },
+    {
+      "id": "PHYS_CH_5_NEW_4",
+      "chapter_id": "phys_ch_5",
+      "topic": "स्पाइरोग्राम",
+      "question": "स्पाइरोग्राम (Spirogram) किसे कहते हैं?",
+      "options": [
+        "हृदय विद्युत गतिविधि का ग्राफ",
+        "मस्तिष्क तरंगों की गतिविधि का ग्राफ",
+        "रक्तचाप परिवर्तन का ग्राफ रिकॉर्ड",
+        "फेफड़ों के आयतन-क्षमता का ग्राफ"
+      ],
+      "correct_index": 3,
+      "note": "नोट्स: स्पाइरोग्राम फेफड़ों की क्षमताओं/आयतनों का ग्राफ है।"
+    },
+    {
+      "id": "PHYS_CH_5_NEW_5",
+      "chapter_id": "phys_ch_5",
+      "topic": "फेफड़े आयतन",
+      "question": "कार्यात्मक अवशिष्ट क्षमता (Functional Residual Capacity) किसे कहते हैं?",
+      "options": [
+        "सामान्य अंतःश्वसन में ली गई हवा मात्रा",
+        "अधिकतम अंतःश्वसन बाद छोड़ी हवा मात्रा",
+        "फेफड़ों में मौजूद कुल हवा की मात्रा",
+        "सामान्य उच्छ्वासन बाद फेफड़ों में बची हवा"
+      ],
+      "correct_index": 3,
+      "note": "नोट्स: FRC सामान्य उच्छ्वासन के बाद बची हवा है।"
     }
   ]
 }

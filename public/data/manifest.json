@@ -77,8 +77,8 @@
       "section": "lsa_subjects",
       "key": "physiology",
       "file": "data/lsa_physiology.json",
-      "sizeKB": 483,
-      "questionCount": 671,
+      "sizeKB": 508,
+      "questionCount": 703,
       "topicSplit": true,
       "chapterCount": 8
     },
