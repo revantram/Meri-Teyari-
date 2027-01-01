@@ -68,6 +68,15 @@
     }
   }
 
+  // जाँच बाकी (hold_for_review) प्रश्न test/quiz में नहीं आएँगे — admin review
+  // सूची में रहेंगे। Data में प्रश्न हटाया नहीं गया है, सिर्फ़ दिखाया नहीं जाएगा।
+  function isHeldForReview(q) {
+    return !!(q && q.hold_for_review);
+  }
+  function excludeHeldQuestions(questions) {
+    return Array.isArray(questions) ? questions.filter((q) => !isHeldForReview(q)) : questions;
+  }
+
   function orderQuestionsUnsolvedFirstOnReopen(questions) {
     if (!Array.isArray(questions) || questions.length <= 1 || _sessionPriorSolvedIds.size === 0) {
       return { ordered: Array.isArray(questions) ? questions : [], splitIndex: -1, priorSolvedCount: 0 };
@@ -1234,6 +1243,8 @@
             }
           }
           if (!questions || questions.length === 0) return null;
+          questions = excludeHeldQuestions(questions);
+          if (!questions || questions.length === 0) return null;
 
           // Persist offline in IndexedDB (skip failure gracefully) & mark downloaded in localStorage
           await this._putToIdb(topicKey, questions).catch(() => {});
@@ -1265,7 +1276,7 @@
       const topicKey = this.getTopicKey(section, subjKey, chId);
       const chObj = this._findChapterObj(section, subjKey, chId);
       if (chObj && Array.isArray(chObj.questions) && chObj.questions.length > 0) {
-        return chObj.questions;
+        return excludeHeldQuestions(chObj.questions);
       }
       let questions = await this._getFromIdb(topicKey);
       if (!questions || questions.length === 0) {
@@ -1273,7 +1284,7 @@
       } else {
         this.updateProgressMeta(section, subjKey, chId, questions);
       }
-      return questions || [];
+      return excludeHeldQuestions(questions) || [];
     },
 
     unloadAllTopicsFromMemory() {
@@ -1322,7 +1333,7 @@
           const relPath = this._resolveTopicFile(section, key, ch.id, ch);
           const payload = await MT_StaticCache._fetchLocalJson(relPath);
           if (payload && Array.isArray(payload.questions) && payload.questions.length > 0) {
-            buckets.push(payload.questions);
+            buckets.push(excludeHeldQuestions(payload.questions));
           }
         } catch (_) {}
       }
@@ -1583,7 +1594,8 @@
     if (Number.isInteger(parsed) && parsed >= 0 && parsed < q.options.length) {
       return parsed;
     }
-    return 0;
+    // Invalid/missing correct_index पर default 0 नहीं — ऐसा प्रश्न hold रहेगा।
+    return -1;
   }
 
   function updateTestStripScore() {
@@ -2883,34 +2895,46 @@ function init() {
   // Runtime MCQ Sanitization & Saved-Question Healing Helpers (v6.4.6+)
   function sanitizeSingleQuestionRuntime(q, isRaj) {
     if (!q || typeof q !== 'object' || !Array.isArray(q.options)) return q;
-    const parser = window.TaiyariParser;
-    if (!parser) return q;
-    let out = q;
+    // पहले से stored 4 options (किसी भी ID — LSA_/GEO_ के साथ LPM_/POL_LINE_/
+    // NCA_/RCA_ आदि भी) और Doc के explicit options runtime पर pool से कभी
+    // नहीं बदले जाएँगे — सिर्फ़ validation/report होगा। Options अधूरे/
+    // duplicate हों या correct_index मेल न खाए तो hold_for_review रहेगा,
+    // default 0 या pool-fill नहीं होगा।
+    const opts = q.options;
+    const trimmed = opts.map(o => String(o || '').trim());
+    const normKey = s => s.replace(/\s+/g, ' ').trim().toLowerCase().replace(/[।.]+$/, '');
+    const hasCi = q.correct_index !== undefined && q.correct_index !== null && q.correct_index !== '';
+    const hasCiAlt = q.correctIndex !== undefined && q.correctIndex !== null && q.correctIndex !== '';
+    const ciRaw = hasCi ? Number(q.correct_index) : (hasCiAlt ? Number(q.correctIndex) : NaN);
+    const mismatch = hasCi && hasCiAlt && Number(q.correct_index) !== Number(q.correctIndex);
+    const ciValid = !mismatch && Number.isInteger(ciRaw) && ciRaw >= 0 && ciRaw < opts.length;
+    const issues = [];
+    if (opts.length !== 4) issues.push('options_not_4');
+    if (trimmed.some(o => !o)) issues.push('empty_option');
+    if (new Set(trimmed.map(normKey)).size !== trimmed.length) issues.push('duplicate_options');
+    if (mismatch) issues.push('correct_index_mismatch');
+    if (!ciValid && !mismatch) issues.push('invalid_correct_index');
+
+    const out = {
+      ...q,
+      options: opts.slice(),
+      correct_index: ciValid ? ciRaw : -1,
+      correctIndex: ciValid ? ciRaw : -1
+    };
+    if (issues.length > 0) {
+      out.hold_for_review = true;
+      out.hold_reason = issues.join(',');
+      out.validation_issues = issues;
+      return out;
+    }
+    // Validation/report only — options नहीं बदलेंगे।
     try {
-      const isCuratedNonCa = /^(?:LSA_|GEO_|HIST_|AC_|POLITY_|COMP_|SCI_|ECON_|STAT_)/i.test(String(q.id || ''));
-      if (isCuratedNonCa && q.options.length === 4 && q.options.every(o => String(o || '').trim().length > 0)) {
-        if (Number.isInteger(Number(out.correct_index))) {
-          out.correct_index = Number(out.correct_index);
-          out.correctIndex = out.correct_index;
+      const parser = window.TaiyariParser;
+      if (parser && typeof parser.validateMCQStrict === 'function') {
+        const strictRes = parser.validateMCQStrict(out);
+        if (strictRes && !strictRes.valid && Array.isArray(strictRes.reasons) && strictRes.reasons.length > 0) {
+          out.validation_issues = strictRes.reasons;
         }
-        return out;
-      }
-      if (typeof parser.validateAndSanitizeMCQ === 'function') {
-        out = parser.validateAndSanitizeMCQ(out, !!isRaj) || out;
-      }
-      const needsHomog =
-        typeof parser.needsOptionHomogenization === 'function' &&
-        parser.needsOptionHomogenization(out, !!isRaj);
-      const strictRes =
-        typeof parser.validateMCQStrict === 'function'
-          ? parser.validateMCQStrict(out)
-          : { valid: true, reasons: [] };
-      if ((needsHomog || !strictRes.valid) && typeof parser.homogenizeQuestionOptions === 'function') {
-        out = parser.homogenizeQuestionOptions(out, !!isRaj) || out;
-      }
-      if (Number.isInteger(Number(out.correct_index))) {
-        out.correct_index = Number(out.correct_index);
-        out.correctIndex = out.correct_index;
       }
     } catch (_) {}
     return out;
@@ -2920,7 +2944,9 @@ function init() {
     if (!Array.isArray(chapters)) return;
     chapters.forEach((ch) => {
       if (ch && Array.isArray(ch.questions)) {
-        ch.questions = ch.questions.map((q) => sanitizeSingleQuestionRuntime(q, isRaj));
+        ch.questions = excludeHeldQuestions(ch.questions)
+          .map((q) => sanitizeSingleQuestionRuntime(q, isRaj))
+          .filter((q) => !isHeldForReview(q));
       }
     });
   }
@@ -6897,6 +6923,7 @@ async function downloadAllSelectedBundles() {
   const _mtRepairedQCache = new WeakMap();
   function validateAndRepairQuestion(q) {
     if (!q || typeof q !== 'object') return null;
+    if (q.hold_for_review) return null;
     const cached = _mtRepairedQCache.get(q);
     if (cached) return cached;
     let repaired = q;
