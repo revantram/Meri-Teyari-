@@ -127,8 +127,8 @@
       "section": "lsa_subjects",
       "key": "extension",
       "file": "data/lsa_extension.json",
-      "sizeKB": 838,
-      "questionCount": 886,
+      "sizeKB": 1277,
+      "questionCount": 986,
       "topicSplit": true,
       "chapterCount": 12
     },
