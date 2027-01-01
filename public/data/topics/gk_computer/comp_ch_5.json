@@ -412,7 +412,7 @@
       "correct_index": 2,
       "note": "नोट: उपर्युक्त सभी तीनों युग्म (1, 2 और 3) राजस्थान में सम्प्रदाय के संदर्भ में सही सुमेलित हैं — रामचरण दास जी: 1719 ई | संत भीखन जी: 1726 ई | नवलदास जी: 1783 ई।",
       "hold_for_review": true,
-      "hold_reason": "यह राजस्थान सम्प्रदाय का प्रश्न कंप्यूटर (OS) अध्याय में आ गया है — इसे सही subject में भेजें या हटाएँ; वर्षों की जाँच भी बाकी है"
+      "hold_reason": "यह राजस्थान सम्प्रदाय का प्रश्न कंप्यूटर (OS) अध्याय में है; Computer notes में इसका संदर्भ नहीं है — सही subject में भेजना या हटाना बाकी है, इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_5_15",
@@ -614,33 +614,29 @@
       "id": "COMP_LINE_COMP_CH_5_45",
       "chapter_id": "comp_ch_5",
       "topic": "अध्याय-5: ऑपरेटिंग सिस्टम (OS) एवं इसके प्रकार",
-      "question": "'ऑपरेटिंग सिस्टम' के संदर्भ में 'निर्माता' से संबंधित सही उत्तर क्या है?",
+      "question": "Microsoft Windows ऑपरेटिंग सिस्टम का निर्माता कौन है?",
       "options": [
         "Microsoft (मुख्यालय: रेडमण्ड, वॉशिंगटन)",
-        "FORMAT, CHKDSK (अलग फाइल की जरुरत)",
-        "Microsoft (1981 में IBM के लिए)",
-        "CUI (कमांड लाइन इंटरफेस) - केवल टेक्स्ट टाइपिंग"
+        "Apple (स्टीव जॉब्स द्वारा)",
+        "लाइनस टोरवाल्ड्स",
+        "Google"
       ],
       "correct_index": 0,
-      "note": "निर्माता: Microsoft (मुख्यालय: रेडमण्ड, वॉशिंगटन)।",
-      "hold_for_review": true,
-      "hold_reason": "OS-तालिका का label है पर कौन-सा OS (Windows/macOS/Linux) यह गायब है"
+      "note": "Windows का निर्माता Microsoft है, मुख्यालय रेडमण्ड, वॉशिंगटन।"
     },
     {
       "id": "COMP_LINE_COMP_CH_5_46",
       "chapter_id": "comp_ch_5",
       "topic": "अध्याय-5: ऑपरेटिंग सिस्टम (OS) एवं इसके प्रकार",
-      "question": "'ऑपरेटिंग सिस्टम' के संदर्भ में 'इंटरफेस' से संबंधित सही उत्तर क्या है?",
+      "question": "Microsoft Windows का इंटरफेस किस प्रकार का है?",
       "options": [
-        "Yosemite, Tiger, Big Sur, Monterey",
-        "Microsoft (1981 में IBM के लिए)",
+        "CUI (कमांड लाइन इंटरफेस)",
         "GUI (ग्राफिकल यूजर इंटरफेस)",
-        "FORMAT, CHKDSK (अलग फाइल की जरुरत)"
+        "केवल टेक्स्ट टाइपिंग इंटरफेस",
+        "बैच इंटरफेस"
       ],
-      "correct_index": 2,
-      "note": "इंटरफेस: GUI (ग्राफिकल यूजर इंटरफेस)।",
-      "hold_for_review": true,
-      "hold_reason": "OS-तालिका का label है पर कौन-सा OS (Windows/macOS/Linux) यह गायब है"
+      "correct_index": 1,
+      "note": "Windows का इंटरफेस GUI (ग्राफिकल यूजर इंटरफेस) है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_5_47",
@@ -660,49 +656,43 @@
       "id": "COMP_LINE_COMP_CH_5_48",
       "chapter_id": "comp_ch_5",
       "topic": "अध्याय-5: ऑपरेटिंग सिस्टम (OS) एवं इसके प्रकार",
-      "question": "'ऑपरेटिंग सिस्टम' के संदर्भ में संस्करण के नाम क्या / कौन हैं?",
+      "question": "macOS के संस्करणों के नाम कौन-से हैं?",
       "options": [
-        "Windows, Linux, Mac OS आदि",
-        "Apple (1984 में स्टीव जॉब्स द्वारा)",
-        "FORMAT, CHKDSK (अलग फाइल की जरुरत)",
-        "Yosemite, Tiger, Big Sur, Monterey"
+        "Windows 95, XP, 7, 10, 11",
+        "Ubuntu, Fedora, Kali Linux",
+        "Yosemite, Tiger, Big Sur, Monterey",
+        "TIME, DIR, CLS, COPY"
       ],
-      "correct_index": 3,
-      "note": "संस्करण के नाम: Yosemite, Tiger, Big Sur, Monterey।",
-      "hold_for_review": true,
-      "hold_reason": "OS-तालिका का label है पर कौन-सा OS (Windows/macOS/Linux) यह गायब है"
+      "correct_index": 2,
+      "note": "macOS के संस्करण के नाम: Yosemite, Tiger, Big Sur, Monterey।"
     },
     {
       "id": "COMP_LINE_COMP_CH_5_49",
       "chapter_id": "comp_ch_5",
       "topic": "अध्याय-5: ऑपरेटिंग सिस्टम (OS) एवं इसके प्रकार",
-      "question": "'ऑपरेटिंग सिस्टम' के संदर्भ में 'प्रकृति' से संबंधित सही उत्तर क्या है?",
+      "question": "LINUX ऑपरेटिंग सिस्टम की प्रकृति कैसी है?",
       "options": [
-        "1024 एक्साबाइट (EB)",
-        "GUI (प्रीमियम डिजाइन)",
-        "पुरानी फाइल खोलना",
+        "केवल Apple कंप्यूटर पर चलने वाला",
+        "केवल टेक्स्ट टाइपिंग वाला (CUI)",
+        "मोबाइल के लिए बना हुआ",
         "ओपन सोर्स (Free)"
       ],
       "correct_index": 3,
-      "note": "प्रकृति: ओपन सोर्स (Free)।",
-      "hold_for_review": true,
-      "hold_reason": "OS-तालिका का label है पर कौन-सा OS (Windows/macOS/Linux) यह गायब है"
+      "note": "LINUX की प्रकृति ओपन सोर्स (Free) है; निर्माता लाइनस टोरवाल्ड्स (1991)।"
     },
     {
       "id": "COMP_LINE_COMP_CH_5_50",
       "chapter_id": "comp_ch_5",
       "topic": "अध्याय-5: ऑपरेटिंग सिस्टम (OS) एवं इसके प्रकार",
-      "question": "'ऑपरेटिंग सिस्टम' के संदर्भ में लोकप्रिय नाम क्या / कौन हैं?",
+      "question": "LINUX के लोकप्रिय नाम (डिस्ट्रीब्यूशन) कौन-से हैं?",
       "options": [
         "Ubuntu, Fedora, Kali Linux",
-        "Microsoft (1981 में IBM के लिए)",
-        "माइक्रोसॉफ्ट द्वारा 2010 में विकसित",
-        "Yosemite, Tiger, Big Sur, Monterey"
+        "Yosemite, Tiger, Big Sur, Monterey",
+        "Windows 95, XP, 7, 10, 11",
+        "Android, iOS, Symbian"
       ],
       "correct_index": 0,
-      "note": "लोकप्रिय नाम: Ubuntu, Fedora, Kali Linux।",
-      "hold_for_review": true,
-      "hold_reason": "OS-तालिका का label है पर कौन-सा OS (Windows/macOS/Linux) यह गायब है"
+      "note": "LINUX के लोकप्रिय नाम: Ubuntu, Fedora, Kali Linux।"
     },
     {
       "id": "COMP_LINE_COMP_CH_5_51",

@@ -489,33 +489,29 @@
       "id": "COMP_LINE_COMP_CH_3_35",
       "chapter_id": "comp_ch_3",
       "topic": "अध्याय-3: कम्प्यूटर सॉफ्टवेयर एवं भाषा अनुवादक",
-      "question": "'कम्प्यूटर सॉफ्टवेयर एवं भाषा अनुवादक' के संदर्भ में 'MS Word, Chrome, WhatsApp' से संबंधित सही उत्तर क्या है?",
+      "question": "MS Word, Chrome और WhatsApp किस प्रकार के सॉफ्टवेयर के उदाहरण हैं?",
       "options": [
+        "System Software",
         "Utility Software",
-        "Frequency Modulation",
-        "Random Access Memory",
-        "Digital Audio Tape"
+        "Application Software",
+        "Language Translator Software"
       ],
-      "correct_index": 0,
-      "note": "MS Word, Chrome, WhatsApp: Utility Software।",
-      "hold_for_review": true,
-      "hold_reason": "MS Word/Chrome/WhatsApp एप्लीकेशन सॉफ्टवेयर हैं, Utility Software नहीं — note का उत्तर गलत जोड़ी में है"
+      "correct_index": 2,
+      "note": "MS Word, Chrome, WhatsApp Application Software के उदाहरण हैं, जो उपयोगकर्ता के विशिष्ट कार्य पूरे करते हैं।"
     },
     {
       "id": "COMP_LINE_COMP_CH_3_36",
       "chapter_id": "comp_ch_3",
       "topic": "अध्याय-3: कम्प्यूटर सॉफ्टवेयर एवं भाषा अनुवादक",
-      "question": "'कम्प्यूटर सॉफ्टवेयर एवं भाषा अनुवादक' के संदर्भ में 'अनिवार्य' से संबंधित सही उत्तर क्या है?",
+      "question": "बिना किस सॉफ्टवेयर के कंप्यूटर केवल एक \"प्लास्टिक और लोहे का डिब्बा\" है?",
       "options": [
-        "बिना सिस्टम सॉफ्टवेयर के कंप्यूटर केवल एक 'प्लास्टिक और लोहे का डिब्बा' है",
-        "1977 में Apple II के आने से घर-घर में कंप्यूटर की लोकप्रियता बढ़ी",
-        "डेटा स्टोर करने के लिए मैग्नेटिक ड्रम (Magnetic Drums) का उपयोग",
-        "उपयोगकर्ता के विशिष्ट कार्यों (जैसे टाइपिंग, गेमिंग) को पूरा करना"
+        "एप्लीकेशन सॉफ्टवेयर (Application Software)",
+        "यूटिलिटी सॉफ्टवेयर (Utility Software)",
+        "प्रेजेंटेशन सॉफ्टवेयर",
+        "सिस्टम सॉफ्टवेयर (System Software)"
       ],
-      "correct_index": 0,
-      "note": "अनिवार्य: बिना सिस्टम सॉफ्टवेयर के कंप्यूटर केवल एक 'प्लास्टिक और लोहे का डिब्बा' है।",
-      "hold_for_review": true,
-      "hold_reason": "label \"अनिवार्य\" के साथ विषय गायब है"
+      "correct_index": 3,
+      "note": "सिस्टम सॉफ्टवेयर अनिवार्य है: बिना इसके कंप्यूटर केवल एक प्लास्टिक और लोहे का डिब्बा है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_3_37",

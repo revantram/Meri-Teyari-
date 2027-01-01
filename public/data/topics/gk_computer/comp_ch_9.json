@@ -156,16 +156,14 @@
     {
       "id": "COMP_9_39",
       "options": [
-        "सभी कथन (1, 2 और 3) सही हैं",
         "केवल 1 और 2 सही हैं",
+        "सभी कथन (1, 2 और 3) सही हैं",
         "केवल 2 और 3 सही हैं",
         "केवल 1 और 3 सही हैं"
       ],
       "correct_index": 0,
-      "note": "नोट: ‘एम.आई.डी.आई. कीबोर्ड (MIDI Keyboard)’ के संदर्भ में उपर्युक्त सभी कथन सही हैं।\nप्रमुख तथ्य: कथन 1 — Musical Instrument Data Interface | कथन 2 — संगीतकारों द्वारा कंप्यूटर में म्यूजिक नोट्स (धुनों) को इनपुट करने के लिए | कथन 3 — कार्य — यह ध्वनि के बजाय डिजिटल सिग्नल भेजता है जिसे कंप्यूटर संगीत में बदल देता है",
-      "question": "‘एम.आई.डी.आई. कीबोर्ड (MIDI Keyboard)’ के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:\n1. Musical Instrument Data Interface।\n2. उपयोग: संगीतकारों द्वारा कंप्यूटर में म्यूजिक नोट्स (धुनों) को इनपुट करने के लिए।\n3. कार्य: यह ध्वनि के बजाय डिजिटल सिग्नल भेजता है जिसे कंप्यूटर संगीत में बदल देता है।\nउपर्युक्त में से कौन-से कथन ‘एम.आई.डी.आई. कीबोर्ड (MIDI Keyboard)’ पर सही लागू होते हैं?",
-      "hold_for_review": true,
-      "hold_reason": "MIDI का पूरा नाम Musical Instrument Digital Interface है, कथन में Data लिखा है — तथ्य पक्का करके प्रश्न बनाएँ"
+      "note": "नोट: MIDI का पूरा नाम Musical Instrument Digital Interface है। यह ध्वनि के बजाय डिजिटल सिग्नल भेजता है, इसलिए कथन 3 गलत है; कथन 1 और 2 सही हैं।",
+      "question": "‘एम.आई.डी.आई. कीबोर्ड (MIDI Keyboard)’ के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:\n1. इसका पूरा नाम Musical Instrument Digital Interface है।\n2. उपयोग: संगीतकारों द्वारा कंप्यूटर में म्यूजिक नोट्स (धुनों) को इनपुट करने के लिए।\n3. कार्य: यह ध्वनि को सीधे रिकॉर्ड करता है और डिजिटल सिग्नल नहीं भेजता है।\nउपर्युक्त में से कौन-से कथन सही हैं?"
     },
     {
       "id": "COMP_9_6",
@@ -401,7 +399,7 @@
       "correct_index": 1,
       "note": "API: Application Program Interface।",
       "hold_for_review": true,
-      "hold_reason": "API का पूरा नाम Application Programming Interface है, note में Program लिखा है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में API = Application Program Interface लिखा है, जबकि सही विस्तार Application Programming Interface है — notes का तथ्य पक्का नहीं है, इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_31",
@@ -417,7 +415,7 @@
       "correct_index": 0,
       "note": "ATA: AT Bus Attachment।",
       "hold_for_review": true,
-      "hold_reason": "ATA का पूरा नाम Advanced Technology Attachment है, note वाला रूप संदिग्ध है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में ATA = AT Bus Attachment लिखा है, जबकि सही विस्तार Advanced Technology Attachment माना जाता है — notes का तथ्य पक्का नहीं है, इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_32",
@@ -465,17 +463,15 @@
       "id": "COMP_LINE_COMP_CH_9_35",
       "chapter_id": "comp_ch_9",
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
-      "question": "कम्प्यूटर में 'BPS' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "question": "कंप्यूटर में 'BPS' (बड़े अक्षरों में) का पूरा नाम क्या है?",
       "options": [
-        "Video Graphics Array",
-        "Read Only Memory",
-        "Bytes Per Second",
-        "Tracks Per Inch"
+        "bits Per Second",
+        "Binary Per Second",
+        "Bytes Per System",
+        "Bytes Per Second"
       ],
-      "correct_index": 2,
-      "note": "BPS: Bytes Per Second.",
-      "hold_for_review": true,
-      "hold_reason": "BPS/bps में byte/bit का भ्रम है, तथ्य पक्का करें — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "correct_index": 3,
+      "note": "BPS: Bytes Per Second। छोटे अक्षरों में bps: bits Per Second।"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_36",
@@ -799,7 +795,7 @@
       "correct_index": 0,
       "note": "EC: Error Check।",
       "hold_for_review": true,
-      "hold_reason": "EC का यह विस्तार अस्पष्ट है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में EC = Error Check लिखा है, यह विस्तार अस्पष्ट है और notes में कहीं और पुष्टि नहीं है — इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_59",
@@ -871,7 +867,7 @@
       "correct_index": 3,
       "note": "EMF: Electro-Magnetic Force।",
       "hold_for_review": true,
-      "hold_reason": "EMF का पूरा नाम Electromotive Force है, note में Electro-Magnetic Force है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में EMF = Electro-Magnetic Force लिखा है, जो पक्का विस्तार नहीं है — इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_64",
@@ -943,7 +939,7 @@
       "correct_index": 0,
       "note": "FDD: Fixed/Floppy Disk Drive।",
       "hold_for_review": true,
-      "hold_reason": "FDD का पूरा नाम Floppy Disk Drive है, Fixed/Floppy संदिग्ध है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में FDD = Fixed/Floppy Disk Drive लिखा है, यह रूप संदिग्ध है — इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_69",
@@ -1183,7 +1179,7 @@
       "correct_index": 2,
       "note": "LOGO: Language of Graphic-Oriented।",
       "hold_for_review": true,
-      "hold_reason": "LOGO का विस्तार अधूरा है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "hold_reason": "notes में LOGO = Language of Graphic-Oriented लिखा है, यह विस्तार अधूरा/संदिग्ध है — इसलिए hold रखा गया है"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_86",
@@ -1315,17 +1311,15 @@
       "id": "COMP_LINE_COMP_CH_9_95",
       "chapter_id": "comp_ch_9",
       "topic": "अध्याय-9: कम्प्यूटर फुल फॉर्म्स एवं संक्षिप्ताक्षर",
-      "question": "कम्प्यूटर में 'MIDI' किससे संबंधित है / इसका पूरा नाम क्या है?",
+      "question": "कंप्यूटर में 'MIDI' का पूरा नाम क्या है?",
       "options": [
-        "Programmable Read Only Memory",
-        "Time Division Multiplexing",
+        "Musical Instrument Digital Interface",
         "Musical Instrument Data Interface",
-        "Static Random Access Memory"
+        "Musical Input Digital Interface",
+        "Media Instrument Digital Interface"
       ],
-      "correct_index": 2,
-      "note": "MIDI: Musical Instrument Data Interface।",
-      "hold_for_review": true,
-      "hold_reason": "MIDI का पूरा नाम Musical Instrument Digital Interface है, note में Data लिखा है — पहले तथ्य पक्का करें, फिर options बनाएँ"
+      "correct_index": 0,
+      "note": "MIDI का पूरा नाम Musical Instrument Digital Interface है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_96",

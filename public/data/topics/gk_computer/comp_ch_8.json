@@ -823,33 +823,29 @@
       "id": "COMP_LINE_COMP_CH_8_61",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'शॉर्टकट की' के संदर्भ में 'मुख्य कार्य' से संबंधित सही उत्तर क्या है?",
+      "question": "F1 कुंजी का मुख्य कार्य क्या है?",
       "options": [
-        "F1 - F12)",
-        "F1",
-        "Ctrl + Backspace",
-        "F2"
+        "हेल्प (Help) स्क्रीन खोलना",
+        "फाइल या फोल्डर को रीनेम (Rename) करना",
+        "सर्च (Search) फीचर सक्रिय करना",
+        "रिफ्रेश (Refresh) करना"
       ],
-      "correct_index": 1,
-      "note": "मुख्य कार्य: F1।",
-      "hold_for_review": true,
-      "hold_reason": "F1/F2 की rows खिसकी हुई हैं (Help F1 से खुलती है, F2 से नहीं)"
+      "correct_index": 0,
+      "note": "F1 का मुख्य कार्य हेल्प (Help) स्क्रीन खोलना है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_8_62",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'शॉर्टकट की' के संदर्भ में 'हेल्प (Help) स्क्रीन खोलना' से संबंधित सही उत्तर क्या है?",
+      "question": "हेल्प (Help) स्क्रीन खोलने के लिए कौन-सी फंक्शन की दबाई जाती है?",
       "options": [
         "F2",
-        "F11 तथा F12",
-        "F1 - F12)",
-        "F1"
+        "F1",
+        "F3",
+        "F5"
       ],
-      "correct_index": 0,
-      "note": "हेल्प (Help) स्क्रीन खोलना: F2।",
-      "hold_for_review": true,
-      "hold_reason": "F1/F2 की rows खिसकी हुई हैं (Help F1 से खुलती है, F2 से नहीं)"
+      "correct_index": 1,
+      "note": "हेल्प (Help) स्क्रीन F1 कुंजी से खुलती है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_8_63",
@@ -1037,17 +1033,15 @@
       "id": "COMP_LINE_COMP_CH_8_76",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'शॉर्टकट की' के संदर्भ में 'Ctrl + Shift +' से संबंधित सही उत्तर क्या है?",
+      "question": "MS Excel में वर्तमान समय (Current Time) दर्ज करने का शॉर्टकट क्या है?",
       "options": [
-        "फाइल एक्सप्लोरर (My Computer) खोलना",
-        "चयनित सेल को संपादित (Edit) करना",
-        ": वर्तमान समय (Current Time) दर्ज करना",
-        "टेक्स्ट के नीचे लाइन खींचना (Underline)"
+        "Ctrl + ; (Semicolon)",
+        "Ctrl + U",
+        "Ctrl + Shift + : (Colon)",
+        "Win + E"
       ],
       "correct_index": 2,
-      "note": "Ctrl + Shift +: : वर्तमान समय (Current Time) दर्ज करना।",
-      "hold_for_review": true,
-      "hold_reason": "शॉर्टकट ही अधूरा लिखा है (\"Ctrl + Shift +\" के आगे कुंजी गायब है)"
+      "note": "Excel में Ctrl + Shift + : से वर्तमान समय (Current Time) दर्ज होता है; Ctrl + ; से वर्तमान तिथि आती है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_8_77",
