@@ -116,62 +116,6 @@
       ],
       "correct_index": 3,
       "note": "दृष्टि दोष: अबिंदुकता (Astigmatism) | लक्षण व कारण: कॉर्निया की वक्रता अनियमित होने से क्षैतिज/ऊर्ध्वाधर रेखाएं स्पष्ट न दिखना • निवारण हेतु लेंस: बेलनाकार लेंस (Cylindrical Lens)"
-    },
-    {
-      "id": "SCI_CH8_Q9",
-      "chapter_id": "sci_ch_8",
-      "topic": "लेंस एवं दर्पण",
-      "question": "निकट दृष्टि दोष (Myopia) के लिए निवारण हेतु लेंस क्या है?",
-      "options": [
-        "द्विफोकसी लेंस (Bifocal Lens)",
-        "बेलनाकार लेंस (Cylindrical Lens)",
-        "अवतल लेंस (Concave Lens)",
-        "उत्तल लेंस (Convex Lens)"
-      ],
-      "correct_index": 2,
-      "note": "दृष्टि दोष: निकट दृष्टि दोष (Myopia) | लक्षण व कारण: पास की वस्तु स्पष्ट, दूर की अस्पष्ट; नेत्र गोलक लंबा होना या फोकस दूरी घटना • निवारण हेतु लेंस: अवतल लेंस (Concave Lens)"
-    },
-    {
-      "id": "SCI_CH8_Q10",
-      "chapter_id": "sci_ch_8",
-      "topic": "लेंस एवं दर्पण",
-      "question": "दूर दृष्टि दोष (Hypermetropia) के लिए निवारण हेतु लेंस क्या है?",
-      "options": [
-        "द्विफोकसी लेंस (Bifocal Lens)",
-        "उत्तल लेंस (Convex Lens)",
-        "अवतल लेंस (Concave Lens)",
-        "बेलनाकार लेंस (Cylindrical Lens)"
-      ],
-      "correct_index": 1,
-      "note": "दृष्टि दोष: दूर दृष्टि दोष (Hypermetropia) | लक्षण व कारण: दूर की वस्तु स्पष्ट, पास की अस्पष्ट; नेत्र गोलक छोटा होना या फोकस दूरी बढ़ना • निवारण हेतु लेंस: उत्तल लेंस (Convex Lens)"
-    },
-    {
-      "id": "SCI_CH8_Q11",
-      "chapter_id": "sci_ch_8",
-      "topic": "लेंस एवं दर्पण",
-      "question": "जरा दृष्टि दोष (Presbyopia) के लिए निवारण हेतु लेंस क्या है?",
-      "options": [
-        "बेलनाकार लेंस (Cylindrical Lens)",
-        "अवतल लेंस (Concave Lens)",
-        "द्विफोकसी लेंस (Bifocal Lens)",
-        "उत्तल लेंस (Convex Lens)"
-      ],
-      "correct_index": 2,
-      "note": "दृष्टि दोष: जरा दृष्टि दोष (Presbyopia) | लक्षण व कारण: वृद्धावस्था में समंजन क्षमता घटने से दोनों दूरियां अस्पष्ट • निवारण हेतु लेंस: द्विफोकसी लेंस (Bifocal Lens)"
-    },
-    {
-      "id": "SCI_CH8_Q12",
-      "chapter_id": "sci_ch_8",
-      "topic": "लेंस एवं दर्पण",
-      "question": "अबिंदुकता (Astigmatism) के लिए निवारण हेतु लेंस क्या है?",
-      "options": [
-        "द्विफोकसी लेंस (Bifocal Lens)",
-        "बेलनाकार लेंस (Cylindrical Lens)",
-        "अवतल लेंस (Concave Lens)",
-        "उत्तल लेंस (Convex Lens)"
-      ],
-      "correct_index": 1,
-      "note": "दृष्टि दोष: अबिंदुकता (Astigmatism) | लक्षण व कारण: कॉर्निया की वक्रता अनियमित होने से क्षैतिज/ऊर्ध्वाधर रेखाएं स्पष्ट न दिखना • निवारण हेतु लेंस: बेलनाकार लेंस (Cylindrical Lens)"
     }
   ]
 }

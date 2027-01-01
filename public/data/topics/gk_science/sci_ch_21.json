@@ -37,20 +37,6 @@
       "id": "SCI_CH21_Q3",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
-      "question": "'राजस्थान का प्रमुख मोटा अनाज' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "अफीम (Papaver somniferum)",
-        "इसबगोल (Plantago ovata)",
-        "बाजरा (Pennisetum glaucum)",
-        "रेशा उत्पादक"
-      ],
-      "correct_index": 2,
-      "note": "बाजरा (Pennisetum glaucum): राजस्थान का प्रमुख मोटा अनाज। किस्में: HHB 67 (अतिशीघ्र पकने वाली), RHB 121, HHB 67 Improved, राज-171, पूसा मोती।"
-    },
-    {
-      "id": "SCI_CH21_Q4",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
       "question": "मक्का (Zea mays) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
       "options": [
         "राजस्थान के दक्षिणी भाग का मुख्य भोजन",
@@ -62,21 +48,7 @@
       "note": "मक्का (Zea mays): राजस्थान के दक्षिणी भाग का मुख्य भोजन। किस्में: माही कंचन, माही धवल (बांसवाड़ा द्वारा विकसित), गंगा-11, दक्कन-103।"
     },
     {
-      "id": "SCI_CH21_Q5",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'राजस्थान के दक्षिणी भाग का मुख्य भोजन' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "चावल (Oryza sativa)",
-        "बाजरा (Pennisetum glaucum)",
-        "गेहूं (Triticum aestivum)",
-        "मक्का (Zea mays)"
-      ],
-      "correct_index": 3,
-      "note": "मक्का (Zea mays): राजस्थान के दक्षिणी भाग का मुख्य भोजन। किस्में: माही कंचन, माही धवल (बांसवाड़ा द्वारा विकसित), गंगा-11, दक्कन-103।"
-    },
-    {
-      "id": "SCI_CH21_Q6",
+      "id": "SCI_CH21_Q4",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'चना (Cicer arietinum - दालों का राजा), मूंग, मोठ, उड़द, अरहर (Cajanus cajan)' — यह कथन/परिभाषा किससे संबंधित है?",
@@ -90,7 +62,7 @@
       "note": "दालें: चना (Cicer arietinum - दालों का राजा), मूंग, मोठ, उड़द, अरहर (Cajanus cajan)। दलहनी फसलों की जड़ों की ग्रंथियों में राइजोबियम जीवाणु सहजीवी रूप से नाइट्रोजन स्थिरीकरण करता है।"
     },
     {
-      "id": "SCI_CH21_Q7",
+      "id": "SCI_CH21_Q5",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "अश्वगंधा (Withania somnifera) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
@@ -104,21 +76,7 @@
       "note": "अश्वगंधा (Withania somnifera): जड़ उपयोगी, तनाव निवारक व स्फूर्तिदायक।"
     },
     {
-      "id": "SCI_CH21_Q8",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'जड़ उपयोगी, तनाव निवारक व स्फूर्तिदायक' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "सफेद मूसली (Chlorophytum borivilianum)",
-        "रेशा उत्पादक",
-        "गुग्गल (Commiphora wightii)",
-        "अश्वगंधा (Withania somnifera)"
-      ],
-      "correct_index": 3,
-      "note": "अश्वगंधा (Withania somnifera): जड़ उपयोगी, तनाव निवारक व स्फूर्तिदायक।"
-    },
-    {
-      "id": "SCI_CH21_Q9",
+      "id": "SCI_CH21_Q6",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "सफेद मूसली (Chlorophytum borivilianum) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
@@ -132,21 +90,7 @@
       "note": "सफेद मूसली (Chlorophytum borivilianum): शक्तिवर्धक व प्रतिरक्षा सुधारक।"
     },
     {
-      "id": "SCI_CH21_Q10",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'शक्तिवर्धक व प्रतिरक्षा सुधारक' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "सफेद मूसली (Chlorophytum borivilianum)",
-        "इसबगोल (Plantago ovata)",
-        "अफीम (Papaver somniferum)",
-        "गुग्गल (Commiphora wightii)"
-      ],
-      "correct_index": 0,
-      "note": "सफेद मूसली (Chlorophytum borivilianum): शक्तिवर्धक व प्रतिरक्षा सुधारक।"
-    },
-    {
-      "id": "SCI_CH21_Q11",
+      "id": "SCI_CH21_Q7",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "गिलोय / नीम गिलोय (Tinospora cordifolia) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
@@ -160,21 +104,7 @@
       "note": "गिलोय / नीम गिलोय (Tinospora cordifolia): ज्वरनाशक, डेंगू में प्लेटलेट्स बढ़ाने में उपयोगी।"
     },
     {
-      "id": "SCI_CH21_Q12",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'ज्वरनाशक, डेंगू में प्लेटलेट्स बढ़ाने में उपयोगी' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "गिलोय / नीम गिलोय (Tinospora cordifolia)",
-        "गेहूं (Triticum aestivum)",
-        "गुग्गल (Commiphora wightii)",
-        "इमारती लकड़ी (Timber)"
-      ],
-      "correct_index": 0,
-      "note": "गिलोय / नीम गिलोय (Tinospora cordifolia): ज्वरनाशक, डेंगू में प्लेटलेट्स बढ़ाने में उपयोगी।"
-    },
-    {
-      "id": "SCI_CH21_Q13",
+      "id": "SCI_CH21_Q8",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "अफीम (Papaver somniferum) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
@@ -188,21 +118,7 @@
       "note": "अफीम (Papaver somniferum): अपरिपक्व फल के लेटेक्स से मॉर्फिन, कोडीन, हेरोइन निष्कर्षण।"
     },
     {
-      "id": "SCI_CH21_Q14",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'अपरिपक्व फल के लेटेक्स से मॉर्फिन, कोडीन, हेरोइन निष्कर्षण' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "सफेद मूसली (Chlorophytum borivilianum)",
-        "अफीम (Papaver somniferum)",
-        "इसबगोल (Plantago ovata)",
-        "मक्का (Zea mays)"
-      ],
-      "correct_index": 1,
-      "note": "अफीम (Papaver somniferum): अपरिपक्व फल के लेटेक्स से मॉर्फिन, कोडीन, हेरोइन निष्कर्षण।"
-    },
-    {
-      "id": "SCI_CH21_Q15",
+      "id": "SCI_CH21_Q9",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "'बीज की भूसी पेट के पाचन व कब्ज निवारण हेतु प्रयुक्त (जालौर व सिरोही में प्रचुर उत्पादन)' — यह कथन/परिभाषा किससे संबंधित है?",
@@ -216,7 +132,7 @@
       "note": "इसबगोल (Plantago ovata): बीज की भूसी पेट के पाचन व कब्ज निवारण हेतु प्रयुक्त (जालौर व सिरोही में प्रचुर उत्पादन)।"
     },
     {
-      "id": "SCI_CH21_Q16",
+      "id": "SCI_CH21_Q10",
       "chapter_id": "sci_ch_21",
       "topic": "पादपों का आर्थिक महत्व",
       "question": "गुग्गल (Commiphora wightii) के संबंध में निम्न में से सही विकल्प कौन-सा है?",
@@ -227,20 +143,6 @@
         "गठिया व कोलेस्ट्रॉल निवारण में उपयोगी"
       ],
       "correct_index": 3,
-      "note": "गुग्गल (Commiphora wightii): गठिया व कोलेस्ट्रॉल निवारण में उपयोगी।"
-    },
-    {
-      "id": "SCI_CH21_Q17",
-      "chapter_id": "sci_ch_21",
-      "topic": "पादपों का आर्थिक महत्व",
-      "question": "'गठिया व कोलेस्ट्रॉल निवारण में उपयोगी' — यह कथन/परिभाषा किससे संबंधित है?",
-      "options": [
-        "अफीम (Papaver somniferum)",
-        "मक्का (Zea mays)",
-        "गुग्गल (Commiphora wightii)",
-        "बाजरा (Pennisetum glaucum)"
-      ],
-      "correct_index": 2,
       "note": "गुग्गल (Commiphora wightii): गठिया व कोलेस्ट्रॉल निवारण में उपयोगी।"
     }
   ]
