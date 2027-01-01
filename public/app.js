@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.61';
-  const APP_BUILD_CODE = 74610;
+  const APP_VERSION = '7.4.62';
+  const APP_BUILD_CODE = 74620;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -16310,27 +16310,41 @@ ${cardsHtml}  </div>
         return true;
       }
 
-      // 7. If inside Notes Subject Reader -> return smoothly to Notes Subject Hub!
-      if (AppState.currentTab === 'tab-notes' && window.MTNotes && window.MTNotes.isInsideReader()) {
+      // 7. If inside Notes Subject Reader / Chapters list -> return smoothly to Notes Hub!
+      const notesTabEl = document.getElementById('tab-notes');
+      const notesTabVisible = Boolean(notesTabEl && notesTabEl.classList.contains('active'));
+      if ((AppState.currentTab === 'tab-notes' || notesTabVisible) && window.MTNotes && window.MTNotes.isInsideReader()) {
         window.MTNotes.backToHub();
         return true;
       }
 
       // 7.5. If inside Veterinary (LSA) Subject Chapter Detail -> return directly to LSA Subject List!
-      if (AppState.currentTab === 'tab-lsa' && AppState.isInsideSubjectDetail) {
+      const lsaTabEl = document.getElementById('tab-lsa');
+      const lsaDetailEl = document.getElementById('subject-detail-view');
+      const lsaDetailVisible = Boolean(lsaDetailEl && lsaDetailEl.style.display !== 'none' && (lsaTabEl?.classList.contains('active') || AppState.currentTab === 'tab-lsa'));
+      if (AppState.isInsideSubjectDetail || lsaDetailVisible) {
+        AppState.currentTab = 'tab-lsa';
         closeSubjectDetail();
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return true;
       }
 
       // 8. If inside GK Subject Chapter Detail -> return directly to GK Subject List!
-      if (AppState.currentTab === 'tab-gk' && AppState.isInsideGkDetail) {
+      const gkTabEl = document.getElementById('tab-gk');
+      const gkDetailEl = document.getElementById('gk-subject-detail-view');
+      const gkDetailVisible = Boolean(gkDetailEl && gkDetailEl.style.display !== 'none' && (gkTabEl?.classList.contains('active') || AppState.currentTab === 'tab-gk'));
+      if (AppState.isInsideGkDetail || gkDetailVisible) {
+        AppState.currentTab = 'tab-gk';
         closeGkSubjectDetail();
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return true;
       }
 
       // 9. If inside Current Affairs Calendar Detail -> return directly to CA Main Hub!
-      if (AppState.currentTab === 'tab-ca' && AppState.isInsideCaDetail) {
+      const caTabEl = document.getElementById('tab-ca');
+      if ((AppState.currentTab === 'tab-ca' || caTabEl?.classList.contains('active')) && AppState.isInsideCaDetail) {
         backToCaHub();
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return true;
       }
 
