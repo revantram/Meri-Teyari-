@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meri-taiyari-v72';
+const CACHE_NAME = 'meri-taiyari-v73';
 const CORE_ASSETS = [
   './',
   './index.html',
