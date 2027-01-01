@@ -117,8 +117,8 @@
       "section": "lsa_subjects",
       "key": "pharmacology",
       "file": "data/lsa_pharmacology.json",
-      "sizeKB": 1016,
-      "questionCount": 1026,
+      "sizeKB": 1291,
+      "questionCount": 1031,
       "topicSplit": true,
       "chapterCount": 12
     },
