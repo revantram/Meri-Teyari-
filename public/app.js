@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.44';
-  const APP_BUILD_CODE = 74440;
+  const APP_VERSION = '7.4.45';
+  const APP_BUILD_CODE = 74450;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -3664,7 +3664,7 @@ function init() {
   let autoSyncRetryCount = 0;
   let autoSyncRetryTimer = null;
 
-  function reconcileCategoryDatesFromDoc(catKey, dateMap) {
+  function reconcileCategoryDatesFromDoc(catKey, dateMap, preserveOlderYears = false) {
     if (!AppState.db[catKey]) {
       AppState.db[catKey] = { linked: true, dates: {} };
     }
@@ -3679,6 +3679,13 @@ function init() {
     }
 
     const reconciled = {};
+    if (preserveOlderYears) {
+      Object.keys(existingDates).forEach(oldKey => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(oldKey) && !oldKey.startsWith('2027-') && existingDates[oldKey]) {
+          reconciled[oldKey] = existingDates[oldKey];
+        }
+      });
+    }
     let addedCount = 0;
     let changed = false;
 
@@ -3754,7 +3761,7 @@ function init() {
       AppState.db[catKey].last_synced = new Date().toISOString();
     }
 
-    return { changed, addedCount, removedDatesCount, totalDates: validKeys.length };
+    return { changed, addedCount, removedDatesCount, totalDates: Object.keys(reconciled).length };
   }
 
   let _activeCaSyncPromise = null;
@@ -3793,11 +3800,9 @@ function init() {
         for (let ci = 0; ci < categories.length; ci++) {
           const catKey = categories[ci];
           try {
-            const docUrl = AppState.db[catKey]?.doc_url || (window.INITIAL_DATA && window.INITIAL_DATA[catKey]?.doc_url);
-            if (!docUrl) continue;
-
-            const rawText = await fetchFn(docUrl);
-            if (!rawText || rawText.trim().length === 0) continue;
+            const docUrl2027 = catKey === 'rajasthan_ca'
+              ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
+              : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
 
             const existingMap = {};
             if (AppState.db[catKey] && AppState.db[catKey].dates) {
@@ -3808,34 +3813,20 @@ function init() {
                 (d.questions || []).forEach(q => { existingMap[q.id] = q; });
               });
             } else {
-              AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl, dates: {} };
+              AppState.db[catKey] = AppState.db[catKey] || { linked: true, doc_url: docUrl2027, dates: {} };
               AppState.db[catKey].dates = AppState.db[catKey].dates || {};
             }
 
-            const parseResult = parseFn(rawText, existingMap, catKey === 'rajasthan_ca');
-            const dateMap = (parseResult && parseResult.parsedDates) ? parseResult.parsedDates : (parseResult || {});
-            const combinedDateMap = Object.assign({}, dateMap);
-
-            // 2027+ separate Google Docs (explicit 4-option MCQs) — merge BEFORE reconciling so neither doc deletes the other's dates!
-            const docUrl2027 = catKey === 'rajasthan_ca'
-              ? 'https://docs.google.com/document/d/1BtQIOtVwyL4_mg2jvDwJoKzZjnSTXzbBijUYrWn_0wY/edit?usp=drivesdk'
-              : 'https://docs.google.com/document/d/1Bazef7Oz29rjmNMJGsvNWTg345ykzvHiUenBHOl8kxI/edit?usp=drivesdk';
-            if (docUrl2027 && docUrl2027 !== docUrl) {
-              try {
-                const rawText2027 = await fetchFn(docUrl2027);
-                if (rawText2027 && rawText2027.trim().length > 0 && !/^<!doctype html/i.test(rawText2027.trim())) {
-                  const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca', 2027);
-                  const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
-                  Object.keys(dateMap2027).forEach((dk) => {
-                    if (dateMap2027[dk]) combinedDateMap[dk] = dateMap2027[dk];
-                  });
-                }
-              } catch (err2027) {
-                console.warn('[CA Sync] 2027 Doc skipped:', catKey, err2027 && err2027.message);
-              }
+            // Auto-sync fetches ONLY the lightweight 2027+ Google Doc to avoid heavy 2026 Doc load.
+            // Cached 2026 dates stay preserved; 2026 Doc is only fetched when user taps manual Sync button.
+            const rawText2027 = await fetchFn(docUrl2027);
+            if (!rawText2027 || rawText2027.trim().length === 0 || /^<!doctype html/i.test(rawText2027.trim())) {
+              continue;
             }
+            const parseResult2027 = parseFn(rawText2027, existingMap, catKey === 'rajasthan_ca', 2027);
+            const dateMap2027 = (parseResult2027 && parseResult2027.parsedDates) ? parseResult2027.parsedDates : (parseResult2027 || {});
 
-            const syncReport = reconcileCategoryDatesFromDoc(catKey, combinedDateMap);
+            const syncReport = reconcileCategoryDatesFromDoc(catKey, dateMap2027, true);
             if (syncReport) {
               anySucceeded = true;
               if (syncReport.changed) {
