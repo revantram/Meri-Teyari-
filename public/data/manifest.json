@@ -97,8 +97,8 @@
       "section": "lsa_subjects",
       "key": "breeding",
       "file": "data/lsa_breeding.json",
-      "sizeKB": 689,
-      "questionCount": 1290,
+      "sizeKB": 1413,
+      "questionCount": 1306,
       "topicSplit": true,
       "chapterCount": 17
     },
