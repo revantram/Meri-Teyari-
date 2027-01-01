@@ -628,6 +628,62 @@
       ],
       "correct_index": 3,
       "note": "सही उत्तर: **दुग्ध उत्पादन की मात्रा**। (खाद्य मानक, ऊर्जा मूल्यांकन (GE, DE, ME, NE) एवं श्वसन गुणांक)"
+    },
+    {
+      "id": "NUT_CH_10_NEW_1",
+      "chapter_id": "nut_ch_10",
+      "topic": "ऊर्जा मूल्यांकन",
+      "question": "ऊष्मा वृद्धि (Heat Increment) किन दो भागों से मिलकर बनती है?",
+      "options": [
+        "GE + DE",
+        "ME + NE",
+        "FE + UE",
+        "HF + HNM"
+      ],
+      "correct_index": 3,
+      "note": "नोट्स: Heat Increment = HF + HNM।"
+    },
+    {
+      "id": "NUT_CH_10_NEW_2",
+      "chapter_id": "nut_ch_10",
+      "topic": "ऊर्जा मूल्यांकन",
+      "question": "GPD (गैसीय पाचन उत्पाद) से क्या अभिप्राय है?",
+      "options": [
+        "Gross Protein Digestibility",
+        "General Protein Diet",
+        "Gastric Peptide Digestion",
+        "Gaseous Products of Digestion"
+      ],
+      "correct_index": 3,
+      "note": "नोट्स: GPD = Gaseous Products of Digestion।"
+    },
+    {
+      "id": "NUT_CH_10_NEW_3",
+      "chapter_id": "nut_ch_10",
+      "topic": "ऊर्जा मूल्यांकन",
+      "question": "NEm से क्या अभिप्राय है?",
+      "options": [
+        "उत्पादन हेतु निवल ऊर्जा मात्रा",
+        "कुल ऊर्जा की सकल मात्रा",
+        "रख-रखाव हेतु निवल ऊर्जा",
+        "उपापचयी ऊर्जा की मात्रा"
+      ],
+      "correct_index": 2,
+      "note": "नोट्स: NEm = Net Energy for Maintenance।"
+    },
+    {
+      "id": "NUT_CH_10_NEW_4",
+      "chapter_id": "nut_ch_10",
+      "topic": "ऊर्जा मूल्यांकन",
+      "question": "NEp से क्या अभिप्राय है?",
+      "options": [
+        "रख-रखाव हेतु निवल ऊर्जा",
+        "पाचक ऊर्जा की कुल मात्रा",
+        "कुल ऊर्जा की सकल मात्रा",
+        "उत्पादन हेतु निवल ऊर्जा मात्रा"
+      ],
+      "correct_index": 3,
+      "note": "नोट्स: NEp = Net Energy for Production।"
     }
   ]
 }

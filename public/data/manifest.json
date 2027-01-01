@@ -107,8 +107,8 @@
       "section": "lsa_subjects",
       "key": "nutrition",
       "file": "data/lsa_nutrition.json",
-      "sizeKB": 1257,
-      "questionCount": 1195,
+      "sizeKB": 1296,
+      "questionCount": 1245,
       "topicSplit": true,
       "chapterCount": 16
     },
