@@ -2092,6 +2092,62 @@
       ],
       "correct_index": 0,
       "note": "सहायक चिकित्सा: रोगी पशु को हिपेटाइटिस (Hepatitis) का पूरा उपचार दें; जैसे— लिवर एक्सट्रैक्ट इंजेक्शन (Inj. Belamyl), विटामिन बी-कॉम्प्लेक्स और ग्लूकोज ड्रिप।"
+    },
+    {
+      "id": "MED_CH_4_NEW_1",
+      "chapter_id": "med_ch_4",
+      "topic": "नकसीर (Epistaxis)",
+      "question": "घोड़े में नकसीर (Epistaxis) का एक विशेष कारण क्या है?",
+      "options": [
+        "रूमेन का अफारा (Ruminal tympany)",
+        "गटरल पाउच संक्रमण (Guttural pouch infection)",
+        "थनैला रोग (Mastitis disease)",
+        "खुर का घाव (Hoof wound infection)"
+      ],
+      "correct_index": 1,
+      "note": "घोड़े में guttural pouch infection epistaxis का विशेष कारण है।"
+    },
+    {
+      "id": "MED_CH_4_NEW_2",
+      "chapter_id": "med_ch_4",
+      "topic": "मूत्र पथरी",
+      "question": "नर गोवंश में मूत्र पथरी (Urinary calculi) के रुकने का मुख्य स्थान कौन-सा है?",
+      "options": [
+        "मूत्राशय की गर्दन (Neck of bladder)",
+        "वृक्क श्रेणि (Renal pelvis)",
+        "सिग्मॉयड फ्लेक्सर (Sigmoid flexure)",
+        "मूत्रवाहिनी का मध्य भाग (Ureter)"
+      ],
+      "correct_index": 2,
+      "note": "नर गोवंश में urinary calculi मुख्यतः sigmoid flexure of penis पर रुकती है।"
+    },
+    {
+      "id": "MED_CH_4_NEW_3",
+      "chapter_id": "med_ch_4",
+      "topic": "तंत्रिका अवसाद",
+      "question": "तंत्रिका अवसाद (Nervous depression) में तंत्रिका उत्तेजक (Nervous stimulant) का उदाहरण कौन-सा है?",
+      "options": [
+        "मैग्नीशियम सल्फेट (Magnesium sulphate)",
+        "लिक्विड पैराफिन (Liquid paraffin)",
+        "कैल्शियम ग्लुकोनेट (Calcium gluconate)",
+        "ईस्टन सिरप (Easton's syrup)"
+      ],
+      "correct_index": 3,
+      "note": "Nervous depression में Easton's syrup nervous stimulant के रूप में दिया जाता है।"
+    },
+    {
+      "id": "MED_CH_4_NEW_4",
+      "chapter_id": "med_ch_4",
+      "topic": "गठिया (Rheumatism)",
+      "question": "कूल्हे (Croup) और जाँघ (Thigh) के गठिया-दर्द को क्या कहते हैं?",
+      "options": [
+        "साइटिका (Sciatica)",
+        "लुम्बेगो (Lumbago)",
+        "मायाल्जिया (Myalgia)",
+        "न्यूराल्जिया (Neuralgia)"
+      ],
+      "correct_index": 0,
+      "note": "Croup व thigh के rheumatism दर्द को sciatica कहते हैं।"
     }
   ]
 }

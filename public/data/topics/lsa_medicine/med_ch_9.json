@@ -1570,6 +1570,20 @@
       ],
       "correct_index": 3,
       "note": "इंजेक्शन टोनोफॉस्फेन (Inj. Tonophosphan): 15ml, मांसपेशी में (I/M) लगातार 3दिन तक लगाएं।"
+    },
+    {
+      "id": "MED_CH_9_NEW_1",
+      "chapter_id": "med_ch_9",
+      "topic": "बोवाइन मैलिग्नेंट कैटार",
+      "question": "बोवाइन मैलिग्नेंट कैटार (Bovine malignant catarrh) का अन्य नाम क्या है?",
+      "options": [
+        "रानीखेत रोग (Ranikhet disease)",
+        "गैंग्रीनस कोराइज़ा (Gangrenous coryza)",
+        "गलघोंटू रोग (Haemorrhagic septicaemia)",
+        "लंगड़ा बुखार (Black quarter disease)"
+      ],
+      "correct_index": 1,
+      "note": "Bovine malignant catarrh को gangrenous coryza / epitheliosis भी कहते हैं।"
     }
   ]
 }

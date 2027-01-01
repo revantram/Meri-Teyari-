@@ -1297,6 +1297,20 @@
       ],
       "correct_index": 2,
       "note": "आफरा (Bloat/Tympany): रूमन का मूवमेंट बंद होना, पेट का भूख गड्ढे (Para-Lumber Fossa) से ऊपर फूल जाना और पीटने पर 'डफ-डफ' की आवाज आना।"
+    },
+    {
+      "id": "MED_CH_3_NEW_1",
+      "chapter_id": "med_ch_3",
+      "topic": "अफारा (Bloat)",
+      "question": "गंभीर अफारे (Bloat) में बाएँ पार्श्व (Left flank) में गैस निकालने के लिए क्या लगाया जाता है?",
+      "options": [
+        "ट्रोकार-कैनुला (Trocar-cannula)",
+        "स्टमक ट्यूब (Stomach tube)",
+        "मूत्र कैथेटर (Urinary catheter)",
+        "सुई-सिरिंज (Needle-syringe)"
+      ],
+      "correct_index": 0,
+      "note": "अफारे में left flank में trocar and cannula लगाकर गैस निकाली जाती है।"
     }
   ]
 }

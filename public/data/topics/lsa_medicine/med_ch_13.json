@@ -1564,6 +1564,90 @@
       ],
       "correct_index": 2,
       "note": "हाइड्रोपेरीकार्डिटिस (Hydropericarditis): हृदय के बाहरी आवरण की झिल्ली में पानी भर जाना।"
+    },
+    {
+      "id": "MED_CH_13_NEW_1",
+      "chapter_id": "med_ch_13",
+      "topic": "मायासिस",
+      "question": "किस प्रकार के मायासिस (Myiasis) में लार्वा को जीवित रहने के लिए मेज़बान (Host) अनिवार्य होता है?",
+      "options": [
+        "अनिवार्य मायासिस (Obligatory myiasis)",
+        "ऐच्छिक मायासिस (Facultative myiasis)",
+        "आकस्मिक मायासिस (Accidental myiasis)",
+        "त्वचीय मायासिस (Cutaneous myiasis)"
+      ],
+      "correct_index": 0,
+      "note": "Obligatory myiasis में लार्वा को host अनिवार्य होता है।"
+    },
+    {
+      "id": "MED_CH_13_NEW_2",
+      "chapter_id": "med_ch_13",
+      "topic": "मेंज (Mange)",
+      "question": "भेड़ों में 'शीप स्कैब' (Sheep scab) किस प्रकार का मेंज है?",
+      "options": [
+        "सार्कोप्टिक मेंज (Sarcoptic mange)",
+        "सोरोप्टिक मेंज (Psoroptic mange)",
+        "डेमोडेक्टिक मेंज (Demodectic mange)",
+        "कोरियोप्टिक मेंज (Chorioptic mange)"
+      ],
+      "correct_index": 1,
+      "note": "Psoroptic mange को sheep scab / body mange / ear mange कहते हैं।"
+    },
+    {
+      "id": "MED_CH_13_NEW_3",
+      "chapter_id": "med_ch_13",
+      "topic": "मेंज (Mange)",
+      "question": "गायों में 'टेल मेंज' (Tail mange) और घोड़ों में 'लेग मेंज' (Leg mange) किससे होता है?",
+      "options": [
+        "सार्कोप्टिक मेंज (Sarcoptic mange)",
+        "सोरोप्टिक मेंज (Psoroptic mange)",
+        "कोरियोप्टिक मेंज (Chorioptic mange)",
+        "डेमोडेक्टिक मेंज (Demodectic mange)"
+      ],
+      "correct_index": 2,
+      "note": "Chorioptic mange गायों में tail mange व घोड़ों में leg mange करता है।"
+    },
+    {
+      "id": "MED_CH_13_NEW_4",
+      "chapter_id": "med_ch_13",
+      "topic": "मेंज (Mange)",
+      "question": "डेमोडेक्टिक मेंज (Demodectic mange) के माइट्स शरीर में कहाँ रहते हैं?",
+      "options": [
+        "त्वचा की सतह और बालों के ऊपरी भाग पर",
+        "कान की नली और बाहरी कान की त्वचा में",
+        "खुर के नीचे और इंटरडिजिटल त्वचा में",
+        "रोम कूप और वसामय ग्रंथि में"
+      ],
+      "correct_index": 3,
+      "note": "Demodectic mites hair follicle व sebaceous gland में रहते हैं; इसे follicular mange भी कहते हैं।"
+    },
+    {
+      "id": "MED_CH_13_NEW_5",
+      "chapter_id": "med_ch_13",
+      "topic": "जूँ (Lice)",
+      "question": "गाय-भैंस में पाई जाने वाली काटने वाली जूँ (Biting louse) कौन-सी है?",
+      "options": [
+        "बोविकोला बोविस (Bovicola bovis)",
+        "लिनोग्नैथस विटुली (Linognathus vituli)",
+        "टीनोसेफेलाइड्स कैनिस (Ctenocephalides canis)",
+        "सार्कोप्टेस स्केबी (Sarcoptes scabiei)"
+      ],
+      "correct_index": 0,
+      "note": "Bovicola bovis गाय-भैंस की biting louse है।"
+    },
+    {
+      "id": "MED_CH_13_NEW_6",
+      "chapter_id": "med_ch_13",
+      "topic": "पिस्सू (Flea)",
+      "question": "टीनोसेफेलाइड्स (Ctenocephalides) पिस्सू मुख्यतः किनमें पाया जाता है?",
+      "options": [
+        "गाय और भैंस",
+        "कुत्ता और बिल्ली",
+        "भेड़ और बकरी",
+        "घोड़ा और गधा"
+      ],
+      "correct_index": 1,
+      "note": "Ctenocephalides मुख्यतः कुत्ता, बिल्ली व मनुष्य में पाया जाता है।"
     }
   ]
 }

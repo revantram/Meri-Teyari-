@@ -1249,6 +1249,132 @@
       ],
       "correct_index": 3,
       "note": "Hydrocephalus आदि: हाइड्रोसिफेलस (मस्तिष्क में पानी भरना) आदि के कारण।"
+    },
+    {
+      "id": "MED_CH_2_NEW_1",
+      "chapter_id": "med_ch_2",
+      "topic": "थर्मामीटर",
+      "question": "पशु का तापमान लेने से पहले थर्मामीटर को किसमें डुबोकर कीटाणुरहित (Sterilized) किया जाता है?",
+      "options": [
+        "सादा पानी",
+        "सरसों का तेल",
+        "नमक का घोल",
+        "डेटॉल घोल"
+      ],
+      "correct_index": 3,
+      "note": "तापमान लेने से पहले थर्मामीटर को Dettol solution में डुबोकर sterilized किया जाता है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_2",
+      "chapter_id": "med_ch_2",
+      "topic": "थर्मामीटर",
+      "question": "थर्मामीटर पर लगाने के लिए स्नेहक (Lubricant) के रूप में निम्न में से क्या उपयोग होता है?",
+      "options": [
+        "तरल पैराफिन",
+        "डेटॉल घोल",
+        "स्पिरिट घोल",
+        "फिनाइल घोल"
+      ],
+      "correct_index": 0,
+      "note": "Liquid paraffin, glycerine या soap solution थर्मामीटर पर lubricant के रूप में लगाए जाते हैं।"
+    },
+    {
+      "id": "MED_CH_2_NEW_3",
+      "chapter_id": "med_ch_2",
+      "topic": "नाड़ी स्थल",
+      "question": "घोड़े में नाड़ी (Pulse) देखने का प्रमुख स्थल कौन-सी धमनी है?",
+      "options": [
+        "सुपरफिशियल टेम्पोरल धमनी",
+        "एक्सटर्नल मैक्सिलरी धमनी",
+        "मिडिल कॉक्सीजियल धमनी",
+        "ट्रांसवर्स फेशियल धमनी"
+      ],
+      "correct_index": 1,
+      "note": "घोड़ा, गधा व खच्चर में pulse external maxillary artery पर देखी जाती है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_4",
+      "chapter_id": "med_ch_2",
+      "topic": "नाड़ी स्थल",
+      "question": "गाय-भैंस में नाड़ी (Pulse) देखने का प्रमुख स्थल कौन-सी धमनी है?",
+      "options": [
+        "एक्सटर्नल मैक्सिलरी धमनी",
+        "सुपरफिशियल टेम्पोरल धमनी",
+        "मिडिल कॉक्सीजियल धमनी",
+        "ट्रांसवर्स फेशियल धमनी"
+      ],
+      "correct_index": 2,
+      "note": "गाय-भैंस में pulse middle coccygeal artery पर देखी जाती है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_5",
+      "chapter_id": "med_ch_2",
+      "topic": "नाड़ी स्थल",
+      "question": "भेड़, बकरी और कुत्ते में नाड़ी (Pulse) किस धमनी पर देखी जाती है?",
+      "options": [
+        "कैरोटिड धमनी",
+        "ब्रेकियल धमनी",
+        "टेम्पोरल धमनी",
+        "फीमोरल धमनी"
+      ],
+      "correct_index": 3,
+      "note": "भेड़, बकरी व कुत्ते में pulse femoral artery पर देखी जाती है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_6",
+      "chapter_id": "med_ch_2",
+      "topic": "श्वसन शब्दावली",
+      "question": "श्वसन दर अधिक किंतु गहराई कम (उथली साँस) होने को क्या कहते हैं?",
+      "options": [
+        "पॉलीप्निया (Polypnoea)",
+        "हाइपरप्निया (Hyperpnoea)",
+        "ऑलिगोप्निया (Oligopnoea)",
+        "टैकीप्निया (Tachypnoea)"
+      ],
+      "correct_index": 0,
+      "note": "Polypnoea में श्वसन दर बढ़ती है पर गहराई कम रहती है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_7",
+      "chapter_id": "med_ch_2",
+      "topic": "श्वसन शब्दावली",
+      "question": "श्वसन की गहराई और दर दोनों का बढ़ जाना क्या कहलाता है?",
+      "options": [
+        "पॉलीप्निया (Polypnoea)",
+        "हाइपरप्निया (Hyperpnoea)",
+        "ब्रैडीप्निया (Bradypnoea)",
+        "डिस्प्निया (Dyspnea)"
+      ],
+      "correct_index": 1,
+      "note": "Hyperpnoea में श्वसन की गहराई व दर दोनों बढ़ जाती हैं।"
+    },
+    {
+      "id": "MED_CH_2_NEW_8",
+      "chapter_id": "med_ch_2",
+      "topic": "श्वसन शब्दावली",
+      "question": "श्वसन दर का सामान्य से काफी कम हो जाना क्या कहलाता है?",
+      "options": [
+        "पॉलीप्निया (Polypnoea)",
+        "हाइपरप्निया (Hyperpnoea)",
+        "ऑलिगोप्निया (Oligopnoea)",
+        "टैकीप्निया (Tachypnoea)"
+      ],
+      "correct_index": 2,
+      "note": "Oligopnoea/Bradypnoea में श्वसन दर सामान्य से काफी कम हो जाती है।"
+    },
+    {
+      "id": "MED_CH_2_NEW_9",
+      "chapter_id": "med_ch_2",
+      "topic": "श्वसन शब्दावली",
+      "question": "कष्टपूर्ण श्वसन, अर्थात् साँस फूलना/हंफनी, को क्या कहते हैं?",
+      "options": [
+        "यूप्निया (Eupnoea)",
+        "ब्रैडीप्निया (Bradypnoea)",
+        "पॉलीप्निया (Polypnoea)",
+        "डिस्प्निया (Dyspnea)"
+      ],
+      "correct_index": 3,
+      "note": "Dyspnea कष्टपूर्ण श्वसन (साँस फूलना) को कहते हैं।"
     }
   ]
 }

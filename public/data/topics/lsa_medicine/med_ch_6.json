@@ -1042,6 +1042,48 @@
       ],
       "correct_index": 2,
       "note": "मूत्रल (Diuretic): पेशाब निकालने हेतु इंजे. लासिक्स (I/M) दें।"
+    },
+    {
+      "id": "MED_CH_6_NEW_1",
+      "chapter_id": "med_ch_6",
+      "topic": "कोलीन (Choline)",
+      "question": "कोलीन (Choline) का लिपोट्रोपिक (Lipotropic) कार्य क्या है?",
+      "options": [
+        "रक्त में थक्का बनने की प्रक्रिया बढ़ाना",
+        "यकृत में वसा जमा होने से रोकना",
+        "हड्डियों में कैल्शियम जमा करना",
+        "मूत्र निर्माण और उत्सर्जन बढ़ाना"
+      ],
+      "correct_index": 1,
+      "note": "Choline lipotropic है — यह यकृत में वसा जमा होने से रोकता है।"
+    },
+    {
+      "id": "MED_CH_6_NEW_2",
+      "chapter_id": "med_ch_6",
+      "topic": "कोलीन (Choline)",
+      "question": "एसिटाइलेशन (Acetylation) द्वारा कोलीन किसमें बदलता है?",
+      "options": [
+        "एड्रेनालिन (Adrenaline)",
+        "प्रोजेस्टेरोन (Progesterone)",
+        "एसिटाइलकोलीन (Acetylcholine)",
+        "थायरॉक्सिन (Thyroxine)"
+      ],
+      "correct_index": 2,
+      "note": "Choline acetylation द्वारा acetylcholine बनाता है।"
+    },
+    {
+      "id": "MED_CH_6_NEW_3",
+      "chapter_id": "med_ch_6",
+      "topic": "मैग्नीशियम कमी",
+      "question": "मैग्नीशियम की कमी से होने वाली अवस्था का एक नाम कौन-सा है?",
+      "options": [
+        "मिल्क फीवर (Parturient paresis syndrome)",
+        "कीटोसिस (Acetonaemia / bovine ketosis)",
+        "पाइका (Pica / depraved appetite disorder)",
+        "व्हीट पास्चर पॉइज़निंग (Wheat pasture poisoning)"
+      ],
+      "correct_index": 3,
+      "note": "Wheat pasture poisoning मैग्नीशियम कमी की अवस्था का एक नाम है।"
     }
   ]
 }

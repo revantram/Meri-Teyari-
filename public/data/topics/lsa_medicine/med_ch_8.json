@@ -1624,6 +1624,34 @@
       ],
       "correct_index": 2,
       "note": "प्रभाव: अंगों में जकड़न व कड़ापन आ जाता है, जिससे पशु लंगड़ाकर चलता है और उठने-बैठने में अत्यधिक कष्ट महसूस करता है।"
+    },
+    {
+      "id": "MED_CH_8_NEW_1",
+      "chapter_id": "med_ch_8",
+      "topic": "लेप्टोस्पाइरोसिस",
+      "question": "लेप्टोस्पाइरोसिस (Leptospirosis) को मनुष्यों में किस अन्य नाम से भी जाना जाता है?",
+      "options": [
+        "राइस फील्ड वर्कर्स डिज़ीज़ (Rice field workers disease)",
+        "रॉयल डिज़ीज़ (Royal disease - haemophilia)",
+        "स्नोरिंग डिज़ीज़ (Snoring disease - nasal granuloma)",
+        "बॉटल जॉ (Bottle jaw - oedema sign)"
+      ],
+      "correct_index": 0,
+      "note": "Leptospirosis को rice field workers disease / sugarcane worker's disease भी कहते हैं।"
+    },
+    {
+      "id": "MED_CH_8_NEW_2",
+      "chapter_id": "med_ch_8",
+      "topic": "फंगल थनैला",
+      "question": "फंगल थनैला (Fungal mastitis) का एक कारक कौन-सा है?",
+      "options": [
+        "स्ट्रेप्टोकोकस एगैलेक्टी (Streptococcus agalactiae)",
+        "स्टैफिलोकोकस ऑरियस (Staphylococcus aureus)",
+        "क्रिप्टोकोकस नियोफॉर्मन्स (Cryptococcus neoformans)",
+        "कोरिनेबैक्टीरियम बोविस (Corynebacterium bovis)"
+      ],
+      "correct_index": 2,
+      "note": "Cryptococcus neoformans fungal mastitis का एक कारक है।"
     }
   ]
 }

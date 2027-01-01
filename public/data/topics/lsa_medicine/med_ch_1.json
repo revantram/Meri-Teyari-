@@ -1108,6 +1108,48 @@
       ],
       "correct_index": 0,
       "note": "प्रिवेंटिव मेडिसिन (Preventive): बीमारी आने से पहले ही टीका (Vaccine) लगाकर रक्षा करना।"
+    },
+    {
+      "id": "MED_CH_1_NEW_1",
+      "chapter_id": "med_ch_1",
+      "topic": "विभेदक निदान",
+      "question": "समान लक्षण वाली दो या अधिक बीमारियों की आपस में तुलना करके असली बीमारी तक पहुँचने को क्या कहते हैं?",
+      "options": [
+        "विभेदक निदान (Differential diagnosis)",
+        "पूर्वानुमान (Prognosis of disease)",
+        "लक्षण-आधारित निदान (Symptomatic diagnosis)",
+        "शव-परीक्षण निदान (Post-mortem diagnosis)"
+      ],
+      "correct_index": 0,
+      "note": "विभेदक निदान में समान लक्षण वाली बीमारियों की तुलना करके असली बीमारी पहचानी जाती है।"
+    },
+    {
+      "id": "MED_CH_1_NEW_2",
+      "chapter_id": "med_ch_1",
+      "topic": "सान्त्वना उपचार",
+      "question": "मालिक को मानसिक संतुष्टि देने के लिए दी जाने वाली हानिरहित दवाइयों वाले उपचार को क्या कहते हैं?",
+      "options": [
+        "विशिष्ट उपचार (Specific therapeutics)",
+        "सन्तुष्टि उपचार (Expectant therapeutics)",
+        "लक्षणात्मक उपचार (Symptomatic therapeutics)",
+        "प्रतिस्थापन उपचार (Replacement therapeutics)"
+      ],
+      "correct_index": 1,
+      "note": "Expectant therapeutics में मालिक की मानसिक संतुष्टि हेतु हानिरहित दवाइयाँ दी जाती हैं।"
+    },
+    {
+      "id": "MED_CH_1_NEW_3",
+      "chapter_id": "med_ch_1",
+      "topic": "विशिष्ट उपचार",
+      "question": "नाक के ग्रेन्युलोमा (Nasal granuloma) में टार्टर एमेटिक (Tartar emetic) देना किस प्रकार का उपचार है?",
+      "options": [
+        "सान्त्वना उपचार (Expectant therapeutics)",
+        "यांत्रिक उपचार (Mechanical therapeutics)",
+        "विशिष्ट उपचार (Specific therapeutics)",
+        "भौतिक उपचार (Physical therapeutics)"
+      ],
+      "correct_index": 2,
+      "note": "किसी बीमारी की निश्चित दवा देना विशिष्ट उपचार है; nasal granuloma में tartar emetic इसका उदाहरण है।"
     }
   ]
 }

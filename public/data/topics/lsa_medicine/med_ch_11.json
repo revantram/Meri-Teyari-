@@ -1141,6 +1141,90 @@
       ],
       "correct_index": 0,
       "note": "साल्ट हंगर (Salt-hunger): नमक की कमी से दूसरे पशु की या स्वयं की चमड़ी को बार-बार चाटना।"
+    },
+    {
+      "id": "MED_CH_11_NEW_1",
+      "chapter_id": "med_ch_11",
+      "topic": "थैलेरियोसिस",
+      "question": "थैलेरियोसिस (Theileriosis) के उपचार में प्रयुक्त औषधि कौन-सी है?",
+      "options": [
+        "पाइपराज़िन एडिपेट (Piperazine adipate)",
+        "ऑक्सीक्लोज़ानाइड (Oxyclozanide)",
+        "हैलोफ्यूजिनोन लैक्टेट (Halofuginone lactate)",
+        "फेनबेंडाज़ोल (Fenbendazole)"
+      ],
+      "correct_index": 2,
+      "note": "Theileriosis के उपचार में halofuginone lactate प्रयुक्त होती है।"
+    },
+    {
+      "id": "MED_CH_11_NEW_2",
+      "chapter_id": "med_ch_11",
+      "topic": "सर्रा (Surra)",
+      "question": "एंट्रीसाइड प्रोसॉल्ट (Antrycide prosalt) किसका संयुक्त मिश्रण है?",
+      "options": [
+        "3 भाग क्लोराइड + 2 भाग मिथाइल सल्फेट",
+        "बराबर भाग क्लोराइड व सल्फेट (1:1)",
+        "केवल मिथाइल सल्फेट, क्लोराइड नहीं",
+        "3 भाग मिथाइल सल्फेट + 2 भाग क्लोराइड"
+      ],
+      "correct_index": 3,
+      "note": "Antrycide prosalt 3 भाग methyl sulphate व 2 भाग chloride का मिश्रण है।"
+    },
+    {
+      "id": "MED_CH_11_NEW_3",
+      "chapter_id": "med_ch_11",
+      "topic": "लीशमैनियोसिस",
+      "question": "त्वचीय लीशमैनियोसिस (Cutaneous leishmaniosis) का कारक कौन-सा है?",
+      "options": [
+        "लीशमैनिया ट्रॉपिका (Leishmania tropica)",
+        "लीशमैनिया डोनोवानी (Leishmania donovani)",
+        "ट्रिपैनोसोमा इवान्सी (Trypanosoma evansi)",
+        "बेबेसिया बाइजेमिना (Babesia bigemina)"
+      ],
+      "correct_index": 0,
+      "note": "Cutaneous leishmaniosis Leishmania tropica से होती है; घाव oriental sore कहलाता है।"
+    },
+    {
+      "id": "MED_CH_11_NEW_4",
+      "chapter_id": "med_ch_11",
+      "topic": "लीशमैनियोसिस",
+      "question": "कालाज़ार (Kala-azar / Dum-dum fever) किस परजीवी से होता है?",
+      "options": [
+        "लीशमैनिया ट्रॉपिका (Leishmania tropica)",
+        "लीशमैनिया डोनोवानी (Leishmania donovani)",
+        "थैलेरिया एनुलाटा (Theileria annulata)",
+        "एनाप्लाज़्मा मार्जिनेल (Anaplasma marginale)"
+      ],
+      "correct_index": 1,
+      "note": "Visceral leishmaniosis (kala-azar) Leishmania donovani से होती है।"
+    },
+    {
+      "id": "MED_CH_11_NEW_5",
+      "chapter_id": "med_ch_11",
+      "topic": "एनाप्लाज्मोसिस",
+      "question": "गायों में लाल रक्त कोशिका (RBC) के किनारे पाया जाने वाला एनाप्लाज़्मा कौन-सा है?",
+      "options": [
+        "एनाप्लाज़्मा सेंट्रेल (Anaplasma centrale)",
+        "बेबेसिया बोविस (Babesia bovis)",
+        "एनाप्लाज़्मा मार्जिनेल (Anaplasma marginale)",
+        "थैलेरिया म्यूटान्स (Theileria mutans)"
+      ],
+      "correct_index": 2,
+      "note": "गायों में Anaplasma marginale RBC के किनारे पाया जाता है।"
+    },
+    {
+      "id": "MED_CH_11_NEW_6",
+      "chapter_id": "med_ch_11",
+      "topic": "एनाप्लाज्मोसिस",
+      "question": "भेड़-बकरी में RBC के बीच में पाया जाने वाला एनाप्लाज़्मा कौन-सा है?",
+      "options": [
+        "एनाप्लाज़्मा मार्जिनेल (Anaplasma marginale)",
+        "ट्रिपैनोसोमा विवैक्स (Trypanosoma vivax)",
+        "लीशमैनिया ट्रॉपिका (Leishmania tropica)",
+        "एनाप्लाज़्मा सेंट्रेल (Anaplasma centrale)"
+      ],
+      "correct_index": 3,
+      "note": "भेड़-बकरी में Anaplasma centrale RBC के बीच में पाया जाता है।"
     }
   ]
 }

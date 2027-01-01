@@ -137,8 +137,8 @@
       "section": "lsa_subjects",
       "key": "medicine",
       "file": "data/lsa_medicine.json",
-      "sizeKB": 1751,
-      "questionCount": 1568,
+      "sizeKB": 1784,
+      "questionCount": 1611,
       "topicSplit": true,
       "chapterCount": 14
     },
