@@ -29,13 +29,13 @@
       ],
       "correct_index": 2,
       "note": "नोट: विकल्प (C) असंगत है।\nगलत होने का कारण: विकल्प (C) में वर्णित तथ्य — “Ctrl + G — चुने हुए कई ऑब्जेक्ट्स (फोटो, शेप आदि) का Group बनाना” — वास्तव में ‘एडिटिंग और ऑब्जेक्ट हैंडलिंग (Editing & Objects) (पावर पॉइंट शॉर्टकट की (Shortcut Keys))’ की विशेषता/उदाहरण है, इसलिए यह ‘एम एस वर्ड की शॉर्टकट’ पर लागू नहीं होता।\nसही तथ्य: Ctrl + = — सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना | Alt + Shift + D — वर्तमान तारीख (Current Date) डॉक्यूमेंट में डालना | Ctrl + Spacebar — चुनी गई टेक्स्ट की सभी फॉर्मेटिंग हटाकर उसे डिफ़ॉल्ट बनाना (Clear Formatting)",
-      "question": "'सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना' — यह किससे संबंधित है?"
+      "question": "\"सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना\" — इसे क्या कहा जाता है?"
     },
     {
       "id": "COMP_8_2",
       "chapter_id": "comp_ch_8",
       "topic": "A to Z कंट्रोल शॉर्टकट्स: Ctrl+E, F, G, H",
-      "question": "'हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)' — यह किससे संबंधित है?",
+      "question": "\"हैंगिंग इंडेंट बनाना (Word) / नया टैब खोलना (Browser)\" — इसे क्या कहा जाता है?",
       "options": [
         "Ctrl + T",
         "Hardware",
@@ -318,7 +318,7 @@
       ],
       "correct_index": 0,
       "note": "नोट: सही उत्तर — Ctrl + =।",
-      "question": "'सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना' — यह किससे संबंधित है?"
+      "question": "\"सबस्क्रिप्ट (Subscript) जैसे H2O में 2 लिखना\" — इसे क्या कहा जाता है?"
     },
     {
       "id": "COMP_8_35",
@@ -390,7 +390,7 @@
       "id": "COMP_8_23",
       "chapter_id": "comp_ch_8",
       "topic": "पावरपॉइंट शॉर्टकट: ऑब्जेक्ट्स का ग्रुप बनाना",
-      "question": "'चुने हुए कई ऑब्जेक्ट्स (फोटो, शेप आदि) का Group बनाना' — यह किससे संबंधित है?",
+      "question": "\"चुने हुए कई ऑब्जेक्ट्स (फोटो, शेप आदि) का Group बनाना\" — इसे क्या कहा जाता है?",
       "options": [
         "Firewall",
         "Software",
@@ -811,10 +811,10 @@
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
       "question": "फंक्शन कीज़ कौन-सी होती हैं?",
       "options": [
+        "Alt + Enter",
         "Ctrl, Alt, Shift",
-        "Home, End, Page Up, Page Down",
         "F1 - F12",
-        "Caps Lock, Num Lock, Scroll Lock"
+        "F6, F7, F8"
       ],
       "correct_index": 2,
       "note": "फंक्शन कीज़ (Function Keys: F1 - F12)।"
@@ -1035,10 +1035,10 @@
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
       "question": "MS Excel में वर्तमान समय (Current Time) दर्ज करने का शॉर्टकट क्या है?",
       "options": [
-        "Ctrl + ; (Semicolon)",
-        "Ctrl + U",
+        "Ctrl + Shift + N तथा Ctrl + J",
+        "कर्सर को वर्तमान लाइन की शुरुआत में ले जाना",
         "Ctrl + Shift + : (Colon)",
-        "Win + E"
+        "टेक्स्ट के बीच में लाइन खींचना (Strikethrough)"
       ],
       "correct_index": 2,
       "note": "Excel में Ctrl + Shift + : से वर्तमान समय (Current Time) दर्ज होता है; Ctrl + ; से वर्तमान तिथि आती है।"
@@ -1383,7 +1383,7 @@
       "id": "COMP_LINE_COMP_CH_8_101",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'जो ऑन/ऑफ मोड में काम करती हैं (जैसे: Caps Lock, Num Lock, Scroll Lock)' — यह किससे संबंधित है?",
+      "question": "\"जो ऑन/ऑफ मोड में काम करती हैं (जैसे: Caps Lock, Num Lock, Scroll Lock)\" — इसे क्या कहा जाता है?",
       "options": [
         "Placeholder",
         "Toggle Keys",
@@ -1397,7 +1397,7 @@
       "id": "COMP_LINE_COMP_CH_8_102",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'जो अन्य कीज़ के साथ मिलकर कार्य करती हैं (जैसे: Ctrl, Alt, Shift)' — यह किससे संबंधित है?",
+      "question": "\"जो अन्य कीज़ के साथ मिलकर कार्य करती हैं (जैसे: Ctrl, Alt, Shift)\" — इसे क्या कहा जाता है?",
       "options": [
         "Modifier Keys",
         "अनुपम (ANUPAM)",
@@ -1411,7 +1411,7 @@
       "id": "COMP_LINE_COMP_CH_8_103",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'जो स्क्रीन पर कर्सर मूव करने में मदद करती हैं (जैसे: Arrow Keys, Home, End, Page Up/Down)' — यह किससे संबंधित है?",
+      "question": "\"जो स्क्रीन पर कर्सर मूव करने में मदद करती हैं (जैसे: Arrow Keys, Home, End, Page Up/Down)\" — इसे क्या कहा जाता है?",
       "options": [
         "Navigation Keys",
         "अनुपम (ANUPAM)",
@@ -1425,7 +1425,7 @@
       "id": "COMP_LINE_COMP_CH_8_104",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "'जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं' — यह किससे संबंधित है?",
+      "question": "\"जिनमें अक्षर (A-Z) और अंक (0-9) दोनों होते हैं\" — इसे क्या कहा जाता है?",
       "options": [
         "अरेंज (Arrange)",
         "Machine Language",
