@@ -642,7 +642,7 @@
       "id": "LSA_ANATOMY_CH4_NOTE_1",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"ये वे संरचनाएँ हैं जो दो या दो से अधिक हड्डियों/उपस्थियों (Bones/Cartilages) के सिरों/छोरों (Ends) की संधि से बनती हैं।\"?",
       "options": [
-        "जोड़ (Joint)",
+        "जोड़",
         "आवरण",
         "पोषण",
         "Collateral Ligament"
@@ -786,7 +786,7 @@
       "id": "LSA_ANATOMY_CH4_NOTE_13",
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"अंग शरीर के केन्द्रीय अक्ष (Central axis) से दूर जाता है।\"?",
       "options": [
-        "अपवर्तन (Abduction)",
+        "अपवर्तन",
         "विवरण",
         "स्थिरता",
         "बदलाव"
@@ -860,7 +860,7 @@
       "options": [
         "Collateral Ligament",
         "Inter-Osseous Ligament",
-        "Movement (गति)",
+        "Movement",
         "पोषण"
       ],
       "correct_index": 2,
@@ -871,7 +871,7 @@
       "question": "निम्नलिखित विवरण किससे संबंधित है — \"Glenoid cavity of scapula & the head of humerus.\"?",
       "options": [
         "Annular Ligament",
-        "Bone Involved (शामिल हड्डियाँ)",
+        "Bone Involved",
         "Collateral Ligament",
         "Inter-Osseous Ligament"
       ],

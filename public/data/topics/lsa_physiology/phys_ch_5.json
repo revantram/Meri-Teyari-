@@ -13,7 +13,7 @@
       "options": [
         "बहुकेन्द्रकीय",
         "पाश्चुरीकरण",
-        "सक्रिय (Active)",
+        "सक्रिय",
         "अवायवीय श्वसन"
       ],
       "correct_index": 2,
@@ -168,7 +168,7 @@
         "मेडुला ऑब्लांगेटा और पोंस में",
         "मायोसिन तंतुओं द्वारा बनाया गया गहरा क्षेत्र",
         "मायोसिन तंतुओं के मध्य का क्षेत्र",
-        "External Pudic Artery (मैमरी आर्टरी)"
+        "External Pudic Artery"
       ],
       "correct_index": 3,
       "note": "External Pudic Artery (मैमरी आर्टरी)"
@@ -181,7 +181,7 @@
       "options": [
         "Actin एवं Myosin दोनों तंतुओं से मिलकर बना क्षेत्र",
         "कैल्शियम, फास्फोरस, मैग्नीशियम, पोटेशियम, सोडियम",
-        "Subcutaneous Abdominal Vein ( Mammary Artery) External Pudic Vein (एक्सटर्नल पुडिक वेन)",
+        "Subcutaneous Abdominal Vein ( Mammary Artery) External Pudic Vein",
         "Myosin तंतु का Head, Actin तंतु को अंदर की तरफ खींचता है"
       ],
       "correct_index": 2,
@@ -462,7 +462,7 @@
         "ऐच्छिक",
         "एक्टोडर्म",
         "ATP से",
-        "वसा (Fat)"
+        "वसा"
       ],
       "correct_index": 3,
       "note": "वसा (Fat)"
@@ -896,7 +896,7 @@
         "विटामिन C एवं आयरन",
         "पाश्चुरीकरण",
         "चलना, फिरना",
-        "Ca²⁺ (कैल्शियम)"
+        "Ca²⁺"
       ],
       "correct_index": 3,
       "note": "Ca²⁺ (कैल्शियम)"

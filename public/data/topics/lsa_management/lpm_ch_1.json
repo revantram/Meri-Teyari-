@@ -417,12 +417,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "देशी गाय का वैज्ञानिक नाम क्या है?",
       "options": [
-        "Camelus dromedarius",
-        "Bubalus bubalis( 50)",
-        "Camelus bactrianus",
-        "Bos indicus"
+        "Sus scrofa",
+        "Bos indicus",
+        "Equus caballus",
+        "Ovis aries"
       ],
-      "correct_index": 3,
+      "correct_index": 1,
       "note": "पशु का नाम: देशी गाय | वैज्ञानिक नाम: Bos indicus"
     },
     {
@@ -517,7 +517,7 @@
       "options": [
         "Camelus bactrianus",
         "Equus asinus",
-        "Bubalus carabanesis(48)",
+        "Bubalus carabanesis",
         "Sus scrofa"
       ],
       "correct_index": 0,
@@ -544,7 +544,7 @@
       "question": "गधा का वैज्ञानिक नाम क्या है?",
       "options": [
         "Equus asinus",
-        "Bubalus bubalis( 50)",
+        "Bubalus bubalis",
         "Canis familiaris",
         "Sus scrofa"
       ],
@@ -557,7 +557,7 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "मुर्गी का वैज्ञानिक नाम क्या है?",
       "options": [
-        "Bubalus carabanesis(48)",
+        "Bubalus carabanesis",
         "Gallus domesticus",
         "Canis familiaris",
         "Equus caballus"
@@ -613,12 +613,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "बिल्ली का वैज्ञानिक नाम क्या है?",
       "options": [
+        "Sus domesticus",
+        "Gallus domesticus",
         "Felis catus",
-        "Bubalus carabanesis(48)",
-        "Bos frontalis",
-        "Bos grunniens"
+        "Equus caballus"
       ],
-      "correct_index": 0,
+      "correct_index": 2,
       "note": "पशु का नाम: बिल्ली | वैज्ञानिक नाम: Felis catus"
     },
     {
@@ -641,7 +641,7 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "जंगली सूअर का वैज्ञानिक नाम क्या है?",
       "options": [
-        "Bubalus bubalis( 50)",
+        "Bubalus bubalis",
         "Ovis aries",
         "Equus asinus",
         "Sus scrofa"
@@ -655,12 +655,12 @@
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
       "question": "खरगोश का वैज्ञानिक नाम क्या है?",
       "options": [
-        "Bubalus carabanesis(48)",
-        "Bubalus bubalis( 50)",
+        "Camelus dromedarius",
         "Equus asinus",
-        "Oryctolagus cuniculus"
+        "Oryctolagus cuniculus",
+        "Bubalus bubalis"
       ],
-      "correct_index": 3,
+      "correct_index": 2,
       "note": "पशु का नाम: खरगोश | वैज्ञानिक नाम: Oryctolagus cuniculus"
     },
     {

@@ -10,7 +10,7 @@
       "question": "जिंक की कमी से सूअरों में क्या होता है?",
       "options": [
         "इंसुलिन की क्रिया",
-        "पैराकिरेटोसिस (Parakeratosis)",
+        "पैराकिरेटोसिस",
         "Dental caries",
         "कॉपर सल्फेट"
       ],
@@ -311,7 +311,7 @@
       "options": [
         "Trifolium alexandrinum",
         "Leucaena leucocephala",
-        "Goiter disease (घेंघा रोग)",
+        "Goiter disease",
         "Vigna unguiculata"
       ],
       "correct_index": 2,
@@ -345,10 +345,10 @@
       "id": "LSA_NUT_CH14_45",
       "question": "लेक्टेशन टिटेनी अन्य जानवरों में किसकी कमी से होती है?",
       "options": [
-        "जिंक (Zn)",
-        "फॉस्फोरस (P)",
+        "जिंक",
+        "फॉस्फोरस",
         "मैग्नीशियम की कमी",
-        "कॉपर (Cu)"
+        "कॉपर"
       ],
       "correct_index": 2,
       "note": "सही उत्तर: **मैग्नीशियम की कमी**। (पशु पोषण के खनिज तत्व, हार्मोनल नियमन एवं मेटेलो-एंजाइम्स)"
@@ -430,7 +430,7 @@
       "question": "कैल्शियम एवं फॉस्फोरस, मैग्नीशियम एक दूसरे के कैसे कार्य करते हैं?",
       "options": [
         "Parrot beak",
-        "विपरीत (Antagonistic)",
+        "विपरीत",
         "Transferrin",
         "कैल्शियम की कमी"
       ],
@@ -454,7 +454,7 @@
       "question": "क्रोमियम को किस नाम से जाना जाता है?",
       "options": [
         "Medicago sativa",
-        "Glucose tolerance factor (GTF)",
+        "Glucose tolerance factor",
         "Avena sativa",
         "Cyamopsis tetragonoloba"
       ],
@@ -467,7 +467,7 @@
       "options": [
         "Femoral head necrosis",
         "Ferritin एवं Hemosiderin",
-        "विपरीत (Antagonistic)",
+        "विपरीत",
         "मैग्नीशियम की कमी"
       ],
       "correct_index": 2,
