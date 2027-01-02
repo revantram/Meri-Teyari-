@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.74';
-  const APP_BUILD_CODE = 74740;
+  const APP_VERSION = '7.4.75';
+  const APP_BUILD_CODE = 74750;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -77,9 +77,24 @@
     return Array.isArray(questions) ? questions.filter((q) => !isHeldForReview(q)) : questions;
   }
 
+  function shuffleQuestionsArray(list) {
+    if (!Array.isArray(list)) return [];
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
   function orderQuestionsUnsolvedFirstOnReopen(questions) {
-    if (!Array.isArray(questions) || questions.length <= 1 || _sessionPriorSolvedIds.size === 0) {
-      return { ordered: Array.isArray(questions) ? questions : [], splitIndex: -1, priorSolvedCount: 0 };
+    if (!Array.isArray(questions) || questions.length <= 1) {
+      return { ordered: Array.isArray(questions) ? questions.slice() : [], splitIndex: -1, priorSolvedCount: 0, shuffled: true };
+    }
+    if (_sessionPriorSolvedIds.size === 0) {
+      return { ordered: shuffleQuestionsArray(questions), splitIndex: -1, priorSolvedCount: 0, shuffled: true };
     }
     const unsolvedTop = [];
     const solvedBottom = [];
@@ -93,12 +108,15 @@
       }
     }
     if (unsolvedTop.length === 0 || solvedBottom.length === 0) {
-      return { ordered: questions, splitIndex: -1, priorSolvedCount: solvedBottom.length };
+      return { ordered: shuffleQuestionsArray(questions), splitIndex: -1, priorSolvedCount: solvedBottom.length, shuffled: true };
     }
+    const shufTop = shuffleQuestionsArray(unsolvedTop);
+    const shufBottom = shuffleQuestionsArray(solvedBottom);
     return {
-      ordered: unsolvedTop.concat(solvedBottom),
-      splitIndex: unsolvedTop.length,
-      priorSolvedCount: solvedBottom.length
+      ordered: shufTop.concat(shufBottom),
+      splitIndex: shufTop.length,
+      priorSolvedCount: shufBottom.length,
+      shuffled: true
     };
   }
 
@@ -10264,6 +10282,16 @@ async function downloadAllSelectedBundles() {
     }
     closeSettingsDrawer();
     document.body.classList.remove('special-info-reader-active');
+    if (context && Array.isArray(context.questions) && context.questions.length > 1 && !context._shuffled) {
+      const hasSplit = typeof context.priorSolvedSplitIndex === 'number' && context.priorSolvedSplitIndex > 0 && context.priorSolvedSplitIndex < context.questions.length;
+      if (hasSplit) {
+        const top = shuffleQuestionsArray(context.questions.slice(0, context.priorSolvedSplitIndex));
+        const bottom = shuffleQuestionsArray(context.questions.slice(context.priorSolvedSplitIndex));
+        context = Object.assign({}, context, { questions: top.concat(bottom), _shuffled: true });
+      } else {
+        context = Object.assign({}, context, { questions: shuffleQuestionsArray(context.questions), _shuffled: true });
+      }
+    }
     AppState.activeContext = context;
     AppState.examAnswers = {};
     celebratedCorrectKeys.clear();
