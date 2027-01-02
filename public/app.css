@@ -4687,6 +4687,60 @@ body.focus-mode-active::before {
   border-color: rgba(59, 130, 246, 0.45);
 }
 
+.exam-timer-bar.is-review-mode {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.exam-timer-bar.is-review-mode .strip-right {
+  flex: 0 0 auto;
+}
+
+.exam-timer-bar.is-review-mode .strip-pdf-btn {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
+.review-strip-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.review-strip-folder {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review-strip-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--primary);
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .review-strip-folder {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .review-strip-count {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
 @media (max-width: 390px) {
   .exam-timer-bar,
   .live-test-strip,

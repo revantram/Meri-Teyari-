@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.88';
-  const APP_BUILD_CODE = 74880;
+  const APP_VERSION = '7.4.89';
+  const APP_BUILD_CODE = 74890;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -9930,6 +9930,25 @@ async function downloadAllSelectedBundles() {
     return Boolean(q.id && SUBJECT_QID_PREFIX_RE.test(String(q.id)));
   }
 
+  const REVIEW_FOLDER_LABELS = {
+    all: 'सभी सवाल',
+    ca: 'करंट अफेयर',
+    gk: 'राजस्थान जीके',
+    subject: 'सब्जेक्ट',
+    lsa: 'सब्जेक्ट',
+    high_priority: 'महत्वपूर्ण'
+  };
+
+  function updateReviewStripInfo(tag, count) {
+    const folderEl = document.getElementById('review-strip-folder');
+    const countEl = document.getElementById('review-strip-count');
+    const ctxType = AppState.activeContext ? AppState.activeContext.type : '';
+    const prefix = ctxType === 'vault' ? '🚨 गलत सवाल' : '★ बुकमार्क';
+    const label = REVIEW_FOLDER_LABELS[tag] || 'सभी सवाल';
+    if (folderEl) folderEl.textContent = `${prefix} • ${label}`;
+    if (countEl) countEl.textContent = `${Number(count) || 0} प्रश्न`;
+  }
+
   let currentBookmarkFilter = 'all';
   function filterBookmarkByTag(tag) {
     currentBookmarkFilter = tag;
@@ -9937,17 +9956,23 @@ async function downloadAllSelectedBundles() {
       c.classList.toggle('active', c.getAttribute('data-tag') === tag);
     });
 
-    const allBookmarks = Object.values(AppState.bookmarks || {});
-    let filtered = allBookmarks;
+    const isVault = AppState.activeContext && AppState.activeContext.type === 'vault';
+    const allItems = isVault
+      ? Object.values(AppState.wrongVault || {}).map(v => v && v.questionObj).filter(Boolean)
+      : Object.values(AppState.bookmarks || {});
+
+    let filtered = allItems;
     if (tag === 'ca') {
-      filtered = allBookmarks.filter(q => q.bookmarkTag === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_'))));
+      filtered = allItems.filter(q => q.bookmarkTag === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_'))));
     } else if (tag === 'gk') {
-      filtered = allBookmarks.filter(q => !isSubjectBookmarkItem(q) && (q.bookmarkTag === 'gk' || (q.id && (q.id.startsWith('GEO_') || q.id.startsWith('HIST_') || q.id.startsWith('AC_') || q.id.startsWith('POL_')))));
+      filtered = allItems.filter(q => !isSubjectBookmarkItem(q) && (q.bookmarkTag === 'gk' || (q.id && (q.id.startsWith('GEO_') || q.id.startsWith('HIST_') || q.id.startsWith('AC_') || q.id.startsWith('POL_')))));
     } else if (tag === 'subject' || tag === 'lsa') {
-      filtered = allBookmarks.filter(q => isSubjectBookmarkItem(q));
+      filtered = allItems.filter(q => isSubjectBookmarkItem(q));
     } else if (tag === 'high_priority') {
-      filtered = allBookmarks.slice(0, Math.min(10, allBookmarks.length));
+      filtered = allItems.slice(0, Math.min(10, allItems.length));
     }
+
+    updateReviewStripInfo(tag, filtered.length);
 
     const container = document.getElementById('workspace-mcq-list');
     if (container) {
@@ -10332,7 +10357,18 @@ async function downloadAllSelectedBundles() {
       DOM.viewWorkspace.classList.add('active');
     }
     const bf = document.getElementById('workspace-bookmark-filters');
-    if (bf && (!context || context.type !== 'bookmarks')) bf.style.display = 'none';
+    const isCleanReviewMode = Boolean(context && (context.type === 'bookmarks' || context.type === 'vault'));
+    if (bf) {
+      if (isCleanReviewMode) {
+        bf.style.display = 'flex';
+        currentBookmarkFilter = 'all';
+        bf.querySelectorAll('.folder-chip').forEach(c => {
+          c.classList.toggle('active', c.getAttribute('data-tag') === 'all');
+        });
+      } else {
+        bf.style.display = 'none';
+      }
+    }
     window.scrollTo(0, 0);
 
     enterFocusStudyMode();
@@ -10342,14 +10378,18 @@ async function downloadAllSelectedBundles() {
     setQuizMode('practice', true);
 
     const timerBar = document.getElementById('exam-timer-bar');
-    const isCleanReviewMode = Boolean(context && (context.type === 'bookmarks' || context.type === 'vault'));
     if (timerBar) {
       timerBar.style.display = 'flex';
+      timerBar.classList.toggle('is-review-mode', isCleanReviewMode);
       const stripLeft = timerBar.querySelector('.strip-left');
       const stripMetrics = timerBar.querySelector('.strip-metrics');
+      const reviewInfo = document.getElementById('review-strip-info');
       if (stripLeft) stripLeft.style.display = isCleanReviewMode ? 'none' : '';
       if (stripMetrics) stripMetrics.style.display = isCleanReviewMode ? 'none' : '';
-      timerBar.style.justifyContent = isCleanReviewMode ? 'flex-end' : '';
+      if (reviewInfo) reviewInfo.style.display = isCleanReviewMode ? 'flex' : 'none';
+      if (isCleanReviewMode) {
+        updateReviewStripInfo('all', (context.questions || []).length);
+      }
     }
 
     if (isCleanReviewMode) {

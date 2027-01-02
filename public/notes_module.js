@@ -718,7 +718,7 @@
           const rawKey = cur.t === 'kv' ? String(cur.k || '').trim() : String(cur.v || '').replace(/^\*\*/, '').trim();
           const isExampleSub = /^(उदाहरण|उदाहरणार्थ|उदा\.|जैसे|Example)/i.test(rawKey);
           const depth = Math.max(isExampleSub ? 1 : 0, Math.min(2, Number(cur.d) || 0));
-          const markerChar = depth === 0 ? '•' : (depth === 1 ? '○' : '▪');
+          const markerChar = depth === 0 ? '•' : (depth === 1 ? '◦' : '▪');
           let contentHtml;
           if (cur.t === 'kv') {
             contentHtml = `<strong class="mt-notes-strong">${highlightText(cur.k, query)}:</strong> ${renderRichText(cur.v, query)}`;
