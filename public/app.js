@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.68';
-  const APP_BUILD_CODE = 74680;
+  const APP_VERSION = '7.4.69';
+  const APP_BUILD_CODE = 74690;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -12660,45 +12660,105 @@ async function downloadAllSelectedBundles() {
         { bg: 'rgba(225, 29, 72, 0.05)', border: 'rgba(225, 29, 72, 0.26)', left: '#e11d48', badgeBg: '#ffe4e6', badgeText: '#9f1239', div: 'rgba(225, 29, 72, 0.15)' },
         { bg: 'rgba(8, 145, 178, 0.06)', border: 'rgba(8, 145, 178, 0.28)', left: '#0891b2', badgeBg: '#cffafe', badgeText: '#155e75', div: 'rgba(8, 145, 178, 0.16)' }
       ];
-      questions.forEach((q, idx) => {
-        const c = palette[idx % palette.length];
-        const rawNote = String(getQuestionFullNote(q) || '').trim();
+      const splitCaNoteForDisplay = (q) => {
+        const rawNote = String(getQuestionFullNote(q) || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
         const safeCorrectIdx = getSafeCorrectIndex(q);
         const fallbackAns = (Array.isArray(q.options) && q.options[safeCorrectIdx] !== undefined)
-          ? String(q.options[safeCorrectIdx]).trim()
+          ? String(q.options[safeCorrectIdx]).replace(/^[✓✔☑✅]\s*/u, '').trim()
           : '';
 
-        // Split into clean Answer line and Vivaran body (avoid "नोटधोलावीरा" concatenation)
+        const cleanBullet = (ln) => String(ln || '')
+          .replace(/^[●○■◦\*•▪➤→\-–—]+\s*/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
         let answerLine = fallbackAns;
-        let vivaranLine = '';
+        let vivaranPoints = [];
+
         if (rawNote) {
-          const vMatch = rawNote.match(/^(?:नोट\s*[:\-]?\s*)?([\s\S]*?)\n?\s*विवरण\s*[:\-]?\s*([\s\S]*)$/);
+          const stripped = rawNote.replace(/^नोट\s*[:：\-]?\s*/i, '').trim();
+          const vMatch = stripped.match(/^([\s\S]*?)\n?\s*(?:[●○■◦\*•▪➤→\-]\s*)?विवरण\s*[:：\-]?\s*([\s\S]*)$/);
           if (vMatch) {
-            const firstPart = vMatch[1].replace(/^नोट\s*[:\-]?\s*/, '').trim();
-            if (firstPart) answerLine = firstPart;
-            vivaranLine = vMatch[2].replace(/\s+/g, ' ').trim();
+            const firstPart = cleanBullet(vMatch[1]);
+            const vRaw = String(vMatch[2] || '').trim();
+            const vLines = vRaw.split(/\n+/).map(cleanBullet).filter(Boolean);
+
+            if (firstPart) {
+              // If firstPart is a full long sentence while fallbackAns is a crisp answer (e.g. "IIT खड़गपुर"),
+              // show crisp fallbackAns under उत्तर: and preserve firstPart as the 1st bullet of विवरण:!
+              if (fallbackAns && fallbackAns.length <= 80 && firstPart.length > fallbackAns.length + 35 && !firstPart.startsWith(fallbackAns)) {
+                answerLine = fallbackAns;
+                // Avoid duplicating fallbackAns if it leaked at end of last bullet
+                const cleanedLines = vLines.map((ln) => {
+                  const tailRe = new RegExp(`\\s+${fallbackAns.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+                  return tailRe.test(ln) ? ln.replace(tailRe, '').trim() : ln;
+                }).filter(Boolean);
+                vivaranPoints = [firstPart, ...cleanedLines];
+              } else {
+                answerLine = firstPart;
+                vivaranPoints = vLines;
+              }
+            } else {
+              vivaranPoints = vLines;
+            }
           } else {
-            const cleaned = rawNote.replace(/^नोट\s*[:\-]?\s*/, '').replace(/\s+/g, ' ').trim();
-            if (cleaned) answerLine = cleaned;
+            const lines = stripped.split(/\n+/).map(cleanBullet).filter(Boolean);
+            if (lines.length === 1) {
+              answerLine = lines[0] || fallbackAns;
+            } else if (lines.length > 1) {
+              if (fallbackAns && fallbackAns.length <= 80 && lines[0].length > fallbackAns.length + 35 && !lines[0].startsWith(fallbackAns)) {
+                answerLine = fallbackAns;
+                vivaranPoints = lines;
+              } else {
+                answerLine = lines[0];
+                vivaranPoints = lines.slice(1);
+              }
+            }
           }
         }
 
-        const hasDetails = Boolean(answerLine || vivaranLine);
+        // Remove duplicate exact lines in vivaranPoints
+        const seen = new Set();
+        vivaranPoints = vivaranPoints.filter((pt) => {
+          const k = pt.toLowerCase();
+          if (!k || seen.has(k) || k === String(answerLine || '').toLowerCase()) return false;
+          seen.add(k);
+          return true;
+        });
+
+        return { answerLine, vivaranPoints };
+      };
+
+      questions.forEach((q, idx) => {
+        const c = palette[idx % palette.length];
+        const { answerLine, vivaranPoints } = splitCaNoteForDisplay(q);
+
+        const hasDetails = Boolean(answerLine || vivaranPoints.length > 0);
         html += `
           <div class="oneliner-card" style="background: ${c.bg}; border: 1.5px solid ${c.left}; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: none;">
             <div class="oneliner-text" style="font-size: 14.2px; font-weight: 700; color: var(--text-main); line-height: 1.5; margin-bottom: ${hasDetails ? '10px' : '0'};">${idx + 1}. ${formatMarkdown(String(q.question || ''))}</div>
             ${hasDetails ? `
-              <div style="border-top: 1px dashed ${c.div}; padding-top: 9px; padding-left: 8px; display: flex; flex-direction: column; gap: 7px;">
+              <div style="border-top: 1px dashed ${c.div}; padding-top: 9px; padding-left: 8px; display: flex; flex-direction: column;">
                 ${answerLine ? `
                   <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--text-main); line-height: 1.5;">
                     <span style="width: 8px; height: 8px; border-radius: 50%; background: ${c.left}; margin-top: 7px; flex-shrink: 0; display: inline-block;"></span>
                     <div><strong style="color: ${c.badgeText};">उत्तर:</strong> ${formatMarkdown(answerLine)}</div>
                   </div>
                 ` : ''}
-                ${vivaranLine ? `
-                  <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #111827; margin-top: 7px; flex-shrink: 0; display: inline-block;"></span>
-                    <div><strong style="color: var(--text-main);">विवरण:</strong> ${formatMarkdown(vivaranLine)}</div>
+                ${vivaranPoints.length > 0 ? `
+                  <div style="margin-top: ${answerLine ? '12px' : '0'}; padding-top: ${answerLine ? '9px' : '0'}; border-top: ${answerLine ? `1px dotted ${c.div}` : 'none'}; font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
+                    <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-weight: 700; color: var(--text-main);">
+                      <span style="width: 7px; height: 7px; border-radius: 50%; background: #111827; flex-shrink: 0; display: inline-block;"></span>
+                      <span>विवरण:</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding-left: 16px;">
+                      ${vivaranPoints.map((pt) => `
+                        <div style="display: flex; align-items: flex-start; gap: 7px;">
+                          <span style="font-size: 9px; line-height: 1.9; color: ${c.left}; flex-shrink: 0;">■</span>
+                          <span>${formatMarkdown(pt)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
                   </div>
                 ` : ''}
               </div>
@@ -15069,34 +15129,75 @@ ${cardsHtml}  </div>
         : '';
 
       let answerLine = fallbackAns;
-      let vivaranLine = '';
+      let vivaranPoints = [];
+      const cleanBullet = (ln) => String(ln || '')
+        .replace(/^[●○■◦\*•▪➤→\-–—]+\s*/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (rawNote) {
-        const vMatch = rawNote.match(/^(?:नोट\s*[:\-]?\s*)?([\s\S]*?)\n?\s*विवरण\s*[:\-]?\s*([\s\S]*)$/);
+        const stripped = rawNote.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^नोट\s*[:：\-]?\s*/i, '').trim();
+        const vMatch = stripped.match(/^([\s\S]*?)\n?\s*(?:[●○■◦\*•▪➤→\-]\s*)?विवरण\s*[:：\-]?\s*([\s\S]*)$/);
         if (vMatch) {
-          const firstPart = vMatch[1].replace(/^नोट\s*[:\-]?\s*/, '').trim();
-          if (firstPart) answerLine = firstPart;
-          vivaranLine = vMatch[2].replace(/\s+/g, ' ').trim();
+          const firstPart = cleanBullet(vMatch[1]);
+          const vLines = String(vMatch[2] || '').trim().split(/\n+/).map(cleanBullet).filter(Boolean);
+          if (firstPart) {
+            if (fallbackAns && fallbackAns.length <= 80 && firstPart.length > fallbackAns.length + 35 && !firstPart.startsWith(fallbackAns)) {
+              answerLine = fallbackAns;
+              const tailRe = new RegExp(`\\s+${fallbackAns.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+              vivaranPoints = [firstPart, ...vLines.map((ln) => tailRe.test(ln) ? ln.replace(tailRe, '').trim() : ln).filter(Boolean)];
+            } else {
+              answerLine = firstPart;
+              vivaranPoints = vLines;
+            }
+          } else {
+            vivaranPoints = vLines;
+          }
         } else {
-          const cleaned = rawNote.replace(/^नोट\s*[:\-]?\s*/, '').replace(/\s+/g, ' ').trim();
-          if (cleaned) answerLine = cleaned;
+          const lines = stripped.split(/\n+/).map(cleanBullet).filter(Boolean);
+          if (lines.length === 1) {
+            answerLine = lines[0] || fallbackAns;
+          } else if (lines.length > 1) {
+            if (fallbackAns && fallbackAns.length <= 80 && lines[0].length > fallbackAns.length + 35 && !lines[0].startsWith(fallbackAns)) {
+              answerLine = fallbackAns;
+              vivaranPoints = lines;
+            } else {
+              answerLine = lines[0];
+              vivaranPoints = lines.slice(1);
+            }
+          }
         }
       }
+      const seenPts = new Set();
+      vivaranPoints = vivaranPoints.filter((pt) => {
+        const k = pt.toLowerCase();
+        if (!k || seenPts.has(k) || k === String(answerLine || '').toLowerCase()) return false;
+        seenPts.add(k);
+        return true;
+      });
 
       return `
         <div class="note-card" style="display:block; width:100%; background:${c.bg}; border:1.5px solid ${c.left}; border-radius:6px; padding:5px 7.5px; margin:0 0 5px 0; page-break-inside:avoid; break-inside:avoid; -webkit-column-break-inside:avoid;">
-          <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranLine) ? '3px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
-          ${(answerLine || vivaranLine) ? `
+          <div class="q-text" style="font-size:10pt; font-weight:700; color:#0f172a; line-height:1.50; margin-bottom:${(answerLine || vivaranPoints.length) ? '3px' : '0'};">${idx + 1}. ${escapeHtml(String(q.question || ''))}</div>
+          ${(answerLine || vivaranPoints.length) ? `
             <div style="border-top:1px dashed ${c.div}; padding-top:3px; padding-left:2px;">
               ${answerLine ? `
-                <div style="position:relative; padding-left:10.5px; font-size:10pt; line-height:1.50; color:#0f172a; margin-bottom:${vivaranLine ? '2.5px' : '0'};">
+                <div style="position:relative; padding-left:10.5px; font-size:10pt; line-height:1.50; color:#0f172a; margin-bottom:0;">
                   <span style="position:absolute; left:0; top:6.5px; width:5.5px; height:5.5px; border-radius:50%; background:${c.left}; display:block;"></span>
                   <strong style="color:${c.label};">उत्तर:</strong> ${escapeHtml(answerLine)}
                 </div>
               ` : ''}
-              ${vivaranLine ? `
-                <div style="position:relative; padding-left:10.5px; font-size:10pt; line-height:1.50; color:#334155;">
-                  <span style="position:absolute; left:0.25px; top:7px; width:5px; height:5px; border-radius:50%; background:#111827; display:block;"></span>
-                  <strong style="color:#0f172a;">विवरण:</strong> ${escapeHtml(vivaranLine)}
+              ${vivaranPoints.length > 0 ? `
+                <div style="margin-top:${answerLine ? '6px' : '0'}; padding-top:${answerLine ? '4px' : '0'}; border-top:${answerLine ? `1px dotted ${c.div}` : 'none'}; font-size:10pt; line-height:1.50; color:#334155;">
+                  <div style="position:relative; padding-left:10.5px; font-weight:700; color:#0f172a; margin-bottom:2px;">
+                    <span style="position:absolute; left:0.25px; top:6.5px; width:5px; height:5px; border-radius:50%; background:#111827; display:block;"></span>
+                    विवरण:
+                  </div>
+                  ${vivaranPoints.map((pt) => `
+                    <div style="position:relative; padding-left:19px; margin-bottom:2px;">
+                      <span style="position:absolute; left:10px; top:0; font-size:8pt; color:${c.left};">■</span>
+                      ${escapeHtml(pt)}
+                    </div>
+                  `).join('')}
                 </div>
               ` : ''}
             </div>
