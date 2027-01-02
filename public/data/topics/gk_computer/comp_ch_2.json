@@ -1170,20 +1170,6 @@
       "note": "राइट क्लिक (Right Click): चुनी हुई वस्तु की प्रॉपर्टी या कमांड की सूची देखने के लिए।"
     },
     {
-      "id": "COMP_LINE_COMP_CH_2_84",
-      "chapter_id": "comp_ch_2",
-      "topic": "अध्याय-2: कम्प्यूटर हार्डवेयर एवं I/O उपकरण",
-      "question": "\"स्कैन किए गए टेक्स्ट इमेज को संपादन योग्य (Editable) टेक्स्ट में बदलना\" — इसे क्या कहा जाता है?",
-      "options": [
-        "down arrow (Down)",
-        "क्लिक (Left Click)",
-        "OCR (Optical Character Recognition)",
-        "राइट क्लिक (Right Click)"
-      ],
-      "correct_index": 2,
-      "note": "OCR (Optical Character Recognition): स्कैन किए गए टेक्स्ट इमेज को संपादन योग्य (Editable) टेक्स्ट में बदलना।"
-    },
-    {
       "id": "COMP_LINE_COMP_CH_2_85",
       "chapter_id": "comp_ch_2",
       "topic": "अध्याय-2: कम्प्यूटर हार्डवेयर एवं I/O उपकरण",

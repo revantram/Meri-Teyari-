@@ -1536,20 +1536,6 @@
       "note": "Ctrl + Shift + W: केवल शब्दों के नीचे अंडरलाइन करना (खाली जगहों को छोड़कर)।"
     },
     {
-      "id": "COMP_LINE_COMP_CH_8_113",
-      "chapter_id": "comp_ch_8",
-      "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",
-      "question": "MS Word में शॉर्टकट 'Ctrl + Shift + D' का कार्य क्या है?",
-      "options": [
-        "सिलेक्टेड फाइल की 'Properties' देखना",
-        "डबल अंडरलाइन (Double Underline) करना",
-        "हैंगिंग इंडेंट (Hanging Indent) बनाना",
-        "नया डॉक्यूमेंट बनाना (New Document)"
-      ],
-      "correct_index": 1,
-      "note": "Ctrl + Shift + D: डबल अंडरलाइन (Double Underline) करना।"
-    },
-    {
       "id": "COMP_LINE_COMP_CH_8_114",
       "chapter_id": "comp_ch_8",
       "topic": "अध्याय-8: शॉर्टकट की (A to Z Control & Function Keys)",

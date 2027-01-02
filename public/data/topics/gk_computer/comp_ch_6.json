@@ -665,20 +665,6 @@
       "note": "नोट: प्रिंट प्रिव्यू देखने हेतु Ctrl + F2 और 'Save As' डायलॉग बॉक्स खोलने हेतु सीधे F12 फंक्शन की दबाई जाती है। सेव ऐज़"
     },
     {
-      "id": "COMP_6_10",
-      "chapter_id": "comp_ch_6",
-      "topic": "MS Word: ड्रॉप कैप (Drop Cap)",
-      "question": "\"कंप्यूटर चालू होने के बाद सामने दिखने वाली मुख्य स्क्रीन\" — इसे क्या कहा जाता है?",
-      "options": [
-        "AVG()",
-        "Animation",
-        "SUM()",
-        "Desktop"
-      ],
-      "correct_index": 3,
-      "note": "नोट: सही उत्तर — Desktop।"
-    },
-    {
       "id": "COMP_6_2",
       "chapter_id": "comp_ch_6",
       "topic": "MS Word: निर्माता एवं डिफॉल्ट नाम",

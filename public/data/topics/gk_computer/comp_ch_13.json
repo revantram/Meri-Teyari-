@@ -168,18 +168,6 @@
       "note": "नोट: Keylogger एक प्रकार का Spyware है जो हर कीस्ट्रोक (Keystroke) को रिकॉर्ड करता है। इससे बचने हेतु नेट बैंकिंग में वर्चुअल कीबोर्ड (On-screen Keyboard) का उपयोग किया जाता है"
     },
     {
-      "id": "COMP_13_24",
-      "options": [
-        "Digital",
-        "Android",
-        "Handouts",
-        "Offline"
-      ],
-      "correct_index": 0,
-      "note": "नोट: सही उत्तर — Digital।",
-      "question": "\"वह डेटा जो 0 और 1 के रूप में प्रोसेस किया जाता है\" — इसे क्या कहा जाता है?"
-    },
-    {
       "id": "COMP_13_19",
       "options": [
         "Polymorphic Virus",
