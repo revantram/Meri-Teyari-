@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.86';
-  const APP_BUILD_CODE = 74860;
+  const APP_VERSION = '7.4.87';
+  const APP_BUILD_CODE = 74870;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -9922,6 +9922,14 @@ async function downloadAllSelectedBundles() {
   }
 
   // ================= BOOKMARK FOLDER FILTERING =================
+  const SUBJECT_QID_PREFIX_RE = /^(?:LSA_|LPM_|PHYS_|MED_|GYN_|SURG_|NUT_|PHARM_|AGB_|ANAT_|EXT_|COMP_|SCI_)/i;
+  function isSubjectBookmarkItem(q) {
+    if (!q) return false;
+    const t = String(q.bookmarkTag || '').toLowerCase();
+    if (t === 'subject' || t === 'lsa' || t === 'computer') return true;
+    return Boolean(q.id && SUBJECT_QID_PREFIX_RE.test(String(q.id)));
+  }
+
   let currentBookmarkFilter = 'all';
   function filterBookmarkByTag(tag) {
     currentBookmarkFilter = tag;
@@ -9934,7 +9942,9 @@ async function downloadAllSelectedBundles() {
     if (tag === 'ca') {
       filtered = allBookmarks.filter(q => q.bookmarkTag === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_'))));
     } else if (tag === 'gk') {
-      filtered = allBookmarks.filter(q => q.bookmarkTag === 'gk' || (q.id && (q.id.startsWith('GEO_') || q.id.startsWith('HIST_') || q.id.startsWith('AC_') || q.id.startsWith('POL_'))));
+      filtered = allBookmarks.filter(q => !isSubjectBookmarkItem(q) && (q.bookmarkTag === 'gk' || (q.id && (q.id.startsWith('GEO_') || q.id.startsWith('HIST_') || q.id.startsWith('AC_') || q.id.startsWith('POL_')))));
+    } else if (tag === 'subject' || tag === 'lsa') {
+      filtered = allBookmarks.filter(q => isSubjectBookmarkItem(q));
     } else if (tag === 'high_priority') {
       filtered = allBookmarks.slice(0, Math.min(10, allBookmarks.length));
     }
@@ -10332,9 +10342,19 @@ async function downloadAllSelectedBundles() {
     setQuizMode('practice', true);
 
     const timerBar = document.getElementById('exam-timer-bar');
-    if (timerBar) timerBar.style.display = 'flex';
+    const isCleanReviewMode = Boolean(context && (context.type === 'bookmarks' || context.type === 'vault'));
+    if (timerBar) {
+      timerBar.style.display = 'flex';
+      const stripLeft = timerBar.querySelector('.strip-left');
+      const stripMetrics = timerBar.querySelector('.strip-metrics');
+      if (stripLeft) stripLeft.style.display = isCleanReviewMode ? 'none' : '';
+      if (stripMetrics) stripMetrics.style.display = isCleanReviewMode ? 'none' : '';
+      timerBar.style.justifyContent = isCleanReviewMode ? 'flex-end' : '';
+    }
 
-    if (context && (context.autoStartTimer || context.durationMinutes)) {
+    if (isCleanReviewMode) {
+      // No timer / score tracking in Bookmarks or Wrong Questions review
+    } else if (context && (context.autoStartTimer || context.durationMinutes)) {
       const durationSec = (context.durationMinutes || (context.questions.length === 10 ? 5 : 10)) * 60;
       const label = context.type === 'custom_test'
         ? `📝 कस्टम टेस्ट (${context.durationMinutes} मिनट)`
@@ -13304,10 +13324,8 @@ async function downloadAllSelectedBundles() {
       const ctxType = AppState.activeContext ? AppState.activeContext.type : '';
       if (ctxType === 'ca' || (q.id && (q.id.startsWith('NAT_') || q.id.startsWith('RAJ_CA_')))) {
         tag = 'ca';
-      } else if (q.id && q.id.startsWith('COMP_')) {
-        tag = 'computer';
-      } else if (q.id && q.id.startsWith('LSA_')) {
-        tag = 'lsa';
+      } else if (ctxType === 'subject' || ctxType === 'computer' || (q.id && SUBJECT_QID_PREFIX_RE.test(String(q.id)))) {
+        tag = 'subject';
       }
       _sessionRemovedBookmarkIds.delete(qId);
       AppState.bookmarks[qId] = Object.assign({}, q, { bookmarkTag: tag });
