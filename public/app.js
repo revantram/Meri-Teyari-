@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.75';
-  const APP_BUILD_CODE = 74750;
+  const APP_VERSION = '7.4.76';
+  const APP_BUILD_CODE = 74760;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -803,11 +803,12 @@
     },
 
     async _fetchLocalJson(relPath) {
-      const url = relPath.startsWith('./') || relPath.startsWith('/') ? relPath : `./${relPath}`;
+      const base = relPath.startsWith('./') || relPath.startsWith('/') ? relPath : `./${relPath}`;
       const isFileProto = this._isLocalApkFileProto();
+      const url = (!isFileProto && !base.includes('?')) ? `${base}?v=${encodeURIComponent(APP_VERSION)}` : base;
       if (!isFileProto && typeof fetch === 'function') {
         try {
-          const res = await fetch(url, { cache: 'default' });
+          const res = await fetch(url, { cache: 'no-cache' });
           if (res && res.ok) return await res.json();
         } catch (_) {}
       }
@@ -1297,8 +1298,15 @@
         return excludeHeldQuestions(chObj.questions);
       }
       let questions = await this._getFromIdb(topicKey);
-      if (!questions || questions.length === 0) {
-        questions = await this.downloadTopic(section, subjKey, chId);
+      const meta = (this._readMetaMap() || {})[topicKey];
+      const isVersionStale = !meta || meta.version !== APP_VERSION;
+      if (!questions || questions.length === 0 || isVersionStale) {
+        const fresh = await this.downloadTopic(section, subjKey, chId);
+        if (fresh && fresh.length > 0) {
+          questions = fresh;
+        } else if (questions && questions.length > 0) {
+          this.updateProgressMeta(section, subjKey, chId, questions);
+        }
       } else {
         this.updateProgressMeta(section, subjKey, chId, questions);
       }
