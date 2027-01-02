@@ -143,7 +143,7 @@
         "बहुत अच्छी गुणवत्ता (++++)"
       ],
       "correct_index": 0,
-      "note": "notes tab-16_17_18: 'MBR टेस्ट' > 'दुग्ध गुणवत्ता सारणी (शॉर्ट)' — 60 मिनट से कम समय"
+      "note": "MBR टेस्ट — दुग्ध गुणवत्ता सारणी (शॉर्ट) — 60 मिनट से कम समय: खराब गुणवत्ता (+)।"
     },
     {
       "id": "LPM_CH16_Q11",
@@ -185,7 +185,7 @@
         "Streptococcus scarlatinin"
       ],
       "correct_index": 0,
-      "note": "notes: 'दुग्ध जनित बीमारियाँ एवं उनके रोगजनक' > '(A) जीवाणुजनित रोग' — क्षय रोग: रोगाणु"
+      "note": "दुग्ध जनित बीमारियाँ एवं उनके रोगजनक — (A) जीवाणुजनित रोग — क्षय रोग: रोगाणु: Mycobacterium tuberculosis bovis।"
     },
     {
       "id": "LPM_CH16_Q14",
@@ -199,7 +199,7 @@
         "डिप्थेरिया बैसिली (Diptheria bacillus)"
       ],
       "correct_index": 2,
-      "note": "notes: '(A) जीवाणुजनित रोग' — आन्त्र ज्वर/पैरा टाइफाइड: रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — आन्त्र ज्वर/पैरा टाइफाइड: रोगाणु: Salmonella Typhosa / Salmonella Paratyphi।"
     },
     {
       "id": "LPM_CH16_Q15",
@@ -213,7 +213,7 @@
         "Brucella abortus (गाय-भैंस में) / B. melitensis (बकरी में)"
       ],
       "correct_index": 3,
-      "note": "notes: '(A) जीवाणुजनित रोग' — तरंगित ज्वर/ब्रूसेलोसिस: रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — तरंगित ज्वर/ब्रूसेलोसिस: रोगाणु: Brucella abortus (गाय-भैंस में) / B. melitensis (बकरी में)।"
     },
     {
       "id": "LPM_CH16_Q16",
@@ -241,7 +241,7 @@
         "दूध से कीमती वसा (Fat) निकालकर इसकी मिलावट की जाती है"
       ],
       "correct_index": 2,
-      "note": "notes: '(A) जीवाणुजनित रोग' — डिप्थेरिया: रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — डिप्थेरिया: रोगाणु: डिप्थेरिया बैसिली (Diptheria bacillus)।"
     },
     {
       "id": "LPM_CH16_Q18",
@@ -255,7 +255,7 @@
         "Brucella abortus (गाय-भैंस में) / B. melitensis (बकरी में)"
       ],
       "correct_index": 1,
-      "note": "notes: '(A) जीवाणुजनित रोग' — यूदिक गालकोष (Septic sore throat): रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — यूदिक गालकोष (Septic sore throat): रोगाणु: Streptococcus epidermicus।"
     },
     {
       "id": "LPM_CH16_Q19",
@@ -269,7 +269,7 @@
         "Vibrio spp."
       ],
       "correct_index": 1,
-      "note": "notes: '(A) जीवाणुजनित रोग' — स्कारलेट ज्वर: रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — स्कारलेट ज्वर: रोगाणु: Streptococcus scarlatinin।"
     },
     {
       "id": "LPM_CH16_Q20",
@@ -283,7 +283,7 @@
         "Streptococcus aureus"
       ],
       "correct_index": 3,
-      "note": "notes: '(A) जीवाणुजनित रोग' — जठर आंत्र शोथ: रोगाणु"
+      "note": "(A) जीवाणुजनित रोग — जठर आंत्र शोथ: रोगाणु: Streptococcus aureus।"
     },
     {
       "id": "LPM_CH16_Q21",
@@ -297,7 +297,7 @@
         "Mycobacterium tuberculosis bovis"
       ],
       "correct_index": 0,
-      "note": "notes: '(B) अन्य जनित रोग (Viral, Parasitic & Fungal)' — हैजा: रोगाणु"
+      "note": "(B) अन्य जनित रोग (Viral, Parasitic & Fungal) — हैजा: रोगाणु: Vibrio spp."
     },
     {
       "id": "LPM_CH16_Q22",
@@ -311,7 +311,7 @@
         "Streptococcus epidermicus"
       ],
       "correct_index": 1,
-      "note": "notes: '(B) अन्य जनित रोग' — पेट के कृमि (Parasitic): रोगाणु"
+      "note": "(B) अन्य जनित रोग — पेट के कृमि (Parasitic): रोगाणु: Toxoplasma, Round worm आदि।"
     },
     {
       "id": "LPM_CH_16_NEW_1",

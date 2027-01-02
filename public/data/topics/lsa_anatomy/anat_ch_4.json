@@ -15,7 +15,7 @@
         "केवल 1 और 3 सही हैं"
       ],
       "correct_index": 1,
-      "note": "नोट: केवल कथन 1 और 2 सही हैं। कथन 3 गलत है — notes के अनुसार Elbow Joint में Movement केवल Flexion & Extension होता है।"
+      "note": "नोट: केवल कथन 1 और 2 सही हैं। कथन 3 गलत है — Elbow Joint में Movement केवल Flexion & Extension होता है।"
     },
     {
       "id": "LSA_ANAT_CH4_1",
@@ -315,7 +315,7 @@
         "केवल 2 और 3 सही हैं"
       ],
       "correct_index": 3,
-      "note": "नोट: केवल कथन 2 और 3 सही हैं। कथन 1 गलत है — notes के अनुसार Elbow Joint का प्रकार Hinge / ginglymus Joint है; Ball and Socket Joint कंधे (Shoulder) और कूल्हे (Hip) का जोड़ है।"
+      "note": "नोट: केवल कथन 2 और 3 सही हैं। कथन 1 गलत है — Elbow Joint का प्रकार Hinge / ginglymus Joint है; Ball and Socket Joint कंधे (Shoulder) और कूल्हे (Hip) का जोड़ है।"
     },
     {
       "id": "LSA_ANAT_CH4_56",
@@ -603,7 +603,7 @@
         "न तो कथन (1) और न ही कथन (2) सही है"
       ],
       "correct_index": 2,
-      "note": "नोट: केवल कथन (2) सही है। कथन (1) गलत है — notes के अनुसार हिन्ज संधि की बनावट दरवाजे के कब्जे जैसी होती है (एक हड्डी का उभार दूसरे के खाँचे में); गोल सिरा छल्ले में फिट होना पिवट संधि की बनावट है।",
+      "note": "नोट: केवल कथन (2) सही है। कथन (1) गलत है — हिन्ज संधि की बनावट दरवाजे के कब्जे जैसी होती है (एक हड्डी का उभार दूसरे के खाँचे में); गोल सिरा छल्ले में फिट होना पिवट संधि की बनावट है।",
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): (अ) एक-अक्षीय गति (Uniaxial Movement) के संदर्भ में बनावट — दरवाजे के कब्जे जैसी (एक हड्डी का उभार दूसरे के खाँचे में)।\nकथन (2): (अ) एक-अक्षीय गति (Uniaxial Movement) के संदर्भ में गति — केवल दो प्रकार की—Flexion (मोड़ना) और Extension (फैलाना)।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
@@ -618,7 +618,7 @@
         "न तो कथन (1) और न ही कथन (2) सही है"
       ],
       "correct_index": 0,
-      "note": "नोट: केवल कथन (1) सही है। कथन (2) गलत है — notes के अनुसार इस जोड़ में हल्का सा gliding तथा Extension & Flexion होता है; Multiaxial गति Shoulder Joint की है।",
+      "note": "नोट: केवल कथन (1) सही है। कथन (2) गलत है — इस जोड़ में हल्का सा gliding तथा Extension & Flexion होता है; Multiaxial गति Shoulder Joint की है।",
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): Knee Joint / Carpal Joint (घुटने का जोड़) के संदर्भ में Joint का प्रकार — Hing Joint.\nकथन (2): Knee Joint / Carpal Joint (घुटने का जोड़) के संदर्भ में Movement (गति) — हल्का सा gliding तथा Extension & Flexion.\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1
@@ -633,7 +633,7 @@
         "न तो कथन (1) और न ही कथन (2) सही है"
       ],
       "correct_index": 2,
-      "note": "नोट: केवल कथन (2) सही है। कथन (1) गलत है — notes के अनुसार Stifle Joint का प्रकार Hings / Ginglymus (कब्जा या चूलदार संधि) है, तथा पटेला (Patella) द्वारा Gliding गति होती है; Ball & Socket Hip Joint का प्रकार है।",
+      "note": "नोट: केवल कथन (2) सही है। कथन (1) गलत है — Stifle Joint का प्रकार Hings / Ginglymus (कब्जा या चूलदार संधि) है, तथा पटेला (Patella) द्वारा Gliding गति होती है; Ball & Socket Hip Joint का प्रकार है।",
       "q": "निम्नलिखित कथनों पर विचार कीजिए:\nकथन (1): Stifle Joint के संदर्भ में Joint का प्रकार — Hings / Ginglymus (कब्जा या चूलदार संधि), तथा पटेला (Patella) द्वारा Gliding (फिसलने वाली) गति।\nकथन (2): Stifle Joint के संदर्भ में Movement (गति) — Extension (प्रसारण), Flexion (आंकुचन) और Limited rotary (सीमित घूर्णन/घूमावदार गति)।\nउपर्युक्त में से कौन-सा/से कथन सही है/हैं?",
       "correctIndex": 1,
       "answerIndex": 1

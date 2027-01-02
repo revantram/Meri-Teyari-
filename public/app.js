@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.73';
-  const APP_BUILD_CODE = 74730;
+  const APP_VERSION = '7.4.74';
+  const APP_BUILD_CODE = 74740;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -10421,8 +10421,9 @@ async function downloadAllSelectedBundles() {
     while (cleaned && cleaned !== prev) {
       prev = cleaned;
       cleaned = cleaned
-        .replace(/^(?:[✅✓👉🔹🔸•\s]*)(?:\*{1,2}\s*(?:नोट|Note)\s*[:：\-–—]\s*\*{1,2}\s*|(?:नोट|Note)\s*[:：\-–—]\s*)/i, '')
+        .replace(/^(?:[✅✓👉🔹🔸•\s]*)(?:\*{1,2}\s*(?:नोट्स?|Notes?(?:\s+tab[-_\w]*)?)\s*[:：\-–—]\s*\*{1,2}\s*|(?:नोट्स?|Notes?(?:\s+tab[-_\w]*)?)\s*[:：\-–—]\s*)/i, '')
         .replace(/^(?:[✅✓👉🔹🔸•\s]*)(?:\*{1,2}\s*(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans)\s*[:：\-–—।]\s*\*{1,2}\s*|(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans)\s*[:：\-–—।]\s*)/i, '')
+        .replace(/^अध्याय[-–—\s]*[\d०-९]+(?:\s*'[^']*')?(?:\s*तालिका)?\s*[—–\-:：]\s*/i, '')
         .trim();
     }
     return cleaned;
