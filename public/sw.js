@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meri-taiyari-v111';
+const CACHE_NAME = 'meri-taiyari-v112';
 // Keep install precache lightweight so iOS standalone PWA WebKit never hits memory kill
 const CORE_ASSETS = [
   './',
