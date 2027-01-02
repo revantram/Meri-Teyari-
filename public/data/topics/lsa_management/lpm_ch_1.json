@@ -9,7 +9,7 @@
       "id": "LPM_CH1_Q3",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'पेरिसोडैक्टिला (Perissodactyla)' से क्या तात्पर्य है?",
+      "question": "खुर (Hoof) के आधार पर वर्गीकरण के संदर्भ में 'पेरिसोडैक्टिला (Perissodactyla)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)",
         "अविभाजित खुर (Undivided hoof) वाले जानवर",
@@ -17,13 +17,13 @@
         "पेरिसोडैक्टाइला (Perissodactyla)"
       ],
       "correct_index": 1,
-      "note": "पेरिसोडैक्टिला (Perissodactyla): अविभाजित खुर (Undivided hoof) वाले जानवर।"
+      "note": "खुर (Hoof) के आधार पर वर्गीकरण — पेरिसोडैक्टिला (Perissodactyla): अविभाजित खुर (Undivided hoof) वाले जानवर।"
     },
     {
       "id": "LPM_CH1_Q4",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'बोस टॉरस (Bos taurus)' से क्या तात्पर्य है?",
+      "question": "गाय (Cow) के संदर्भ में 'बोस टॉरस (Bos taurus)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)",
         "विदेशी नस्ल की गायें (बिना थूई/Hump वाली)",
@@ -31,13 +31,13 @@
         "बुबालस बुबालिस (Bubalus bubalis)"
       ],
       "correct_index": 1,
-      "note": "बोस टॉरस (Bos taurus): विदेशी नस्ल की गायें (बिना थूई/Hump वाली)"
+      "note": "गाय (Cow) — बोस टॉरस (Bos taurus): विदेशी नस्ल की गायें (बिना थूई/Hump वाली)"
     },
     {
       "id": "LPM_CH1_Q5",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'बोस इंडिकस (Bos indicus)' से क्या तात्पर्य है?",
+      "question": "गाय (Cow) के संदर्भ में 'बोस इंडिकस (Bos indicus)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "बुबालस बुबालिस (Bubalus bubalis)",
         "पेरिसोडैक्टाइला (Perissodactyla)",
@@ -45,7 +45,7 @@
         "एक कूबड़ (One Hump) वाला ऊँट"
       ],
       "correct_index": 2,
-      "note": "बोस इंडिकस (Bos indicus): भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)"
+      "note": "गाय (Cow) — बोस इंडिकस (Bos indicus): भारतीय/देशी नस्ल की गायें (थूई/Hump वाली)"
     },
     {
       "id": "LPM_CH1_Q6",
@@ -163,7 +163,7 @@
       "id": "LPM_CH1_Q14",
       "chapter_id": "lpm_ch_1",
       "topic": "पशुपालन से संबंधित तकनीकी शब्दावली",
-      "question": "'कैमेलस ड्रोमेडेरियस (Camelus dromedarius)' से क्या तात्पर्य है?",
+      "question": "ऊँट (Camel) के संदर्भ में 'कैमेलस ड्रोमेडेरियस (Camelus dromedarius)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "विदेशी नस्ल की गायें (बिना थूई/Hump वाली)",
         "बुबालस (Bubalus)",
@@ -171,7 +171,7 @@
         "एक कूबड़ (One Hump) वाला ऊँट"
       ],
       "correct_index": 3,
-      "note": "कैमेलस ड्रोमेडेरियस (Camelus dromedarius): एक कूबड़ (One Hump) वाला ऊँट"
+      "note": "ऊँट (Camel) — कैमेलस ड्रोमेडेरियस (Camelus dromedarius): एक कूबड़ (One Hump) वाला ऊँट"
     },
     {
       "id": "LPM_CH1_Q15",

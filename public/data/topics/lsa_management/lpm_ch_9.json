@@ -121,7 +121,7 @@
       "id": "LPM_CH9_Q9",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Raksha HS+BQ' से क्या तात्पर्य है?",
+      "question": "संयुक्त एवं त्रिसंयुक्त टीके (Combined Vaccines) के संदर्भ में 'Raksha HS+BQ' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
         "इसमें मरे हुए या निष्क्रिय सूक्ष्मजीवों को प्रतिजन (Antigen) के रूप में शरीर में डाला जाता है",
@@ -129,7 +129,7 @@
         "तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)"
       ],
       "correct_index": 2,
-      "note": "Raksha HS+BQ: गलघोंटू और लंगड़ा बुखार का संयुक्त टीका (3 ml, S/C)। 6 माह की उम्र में, फिर वार्षिक।"
+      "note": "संयुक्त एवं त्रिसंयुक्त टीके (Combined Vaccines) — Raksha HS+BQ: गलघोंटू और लंगड़ा बुखार का संयुक्त टीका (3 ml, S/C)। 6 माह की उम्र में, फिर वार्षिक।"
     },
     {
       "id": "LPM_CH9_Q10",
@@ -149,7 +149,7 @@
       "id": "LPM_CH9_Q11",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Raksha Triovac (FMD + HS + BQ)' से क्या तात्पर्य है?",
+      "question": "संयुक्त एवं त्रिसंयुक्त टीके (Combined Vaccines) के संदर्भ में 'Raksha Triovac (FMD + HS + BQ)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)",
         "Polyvalent B.Q. Vaccine / Raksha-BQ (निष्क्रिय Cl. Chauvoei)",
@@ -157,7 +157,7 @@
         "चरने के मौसम से 1 महीना पहले (अधिमानतः फरवरी से मई के बीच)"
       ],
       "correct_index": 0,
-      "note": "Raksha Triovac (FMD + HS + BQ): तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)।"
+      "note": "संयुक्त एवं त्रिसंयुक्त टीके (Combined Vaccines) — Raksha Triovac (FMD + HS + BQ): तीनों बीमारियों का त्रिसंयुक्त टीका, 3ml, गहरी मांसपेशी में (Deep I/M)।"
     },
     {
       "id": "LPM_CH9_Q12",
@@ -205,7 +205,7 @@
       "id": "LPM_CH9_Q15",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Brucella Vaccine (Strain 19)' से क्या तात्पर्य है?",
+      "question": "संक्रामक गर्भपात (Brucellosis) व चिंचड़ी बुखार (Theileriosis) के संदर्भ में 'Brucella Vaccine (Strain 19)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "3 महीने की उम्र में 1 ml, SC/IM वार्षिक पुनः टीकाकरण",
         "केवल मादा कटड़ियों/बछड़ियों में 4 से 8 महीने की उम्र में, 2 से 5 ml, S/C} (जीवन में एक बार)",
@@ -213,13 +213,13 @@
         "Raksha / Raksha-OVAC / Clovax (चतुःसंयोजक - O, A, C, Asia-1)"
       ],
       "correct_index": 1,
-      "note": "Brucella Vaccine (Strain 19): केवल मादा कटड़ियों/बछड़ियों में 4 से 8 महीने की उम्र में, 2 से 5 ml, S/C} (जीवन में एक बार)।"
+      "note": "संक्रामक गर्भपात (Brucellosis) व चिंचड़ी बुखार (Theileriosis) — Brucella Vaccine (Strain 19): केवल मादा कटड़ियों/बछड़ियों में 4 से 8 महीने की उम्र में, 2 से 5 ml, S/C} (जीवन में एक बार)।"
     },
     {
       "id": "LPM_CH9_Q16",
       "chapter_id": "lpm_ch_9",
       "topic": "पालतू पशुओं व कुक्कुट में टीकाकरण",
-      "question": "'Rakshavac-T (Theileriosis)' से क्या तात्पर्य है?",
+      "question": "संक्रामक गर्भपात (Brucellosis) व चिंचड़ी बुखार (Theileriosis) के संदर्भ में 'Rakshavac-T (Theileriosis)' के बारे में सही तथ्य कौन-सा है?",
       "options": [
         "गोवंश में 2 महीने की उम्र में, 3 ml, S/C}। हर 3 साल में दोहराएं",
         "Raksha / Raksha-OVAC / Clovax",
@@ -227,7 +227,7 @@
         "Anthrax Spore Vaccine / Raksha Anthrax"
       ],
       "correct_index": 0,
-      "note": "Rakshavac-T (Theileriosis): गोवंश में 2 महीने की उम्र में, 3 ml, S/C}। हर 3 साल में दोहराएं।"
+      "note": "संक्रामक गर्भपात (Brucellosis) व चिंचड़ी बुखार (Theileriosis) — Rakshavac-T (Theileriosis): गोवंश में 2 महीने की उम्र में, 3 ml, S/C}। हर 3 साल में दोहराएं।"
     },
     {
       "id": "LPM_CH9_Q17",
