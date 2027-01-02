@@ -36,7 +36,10 @@ if (typeof window !== 'undefined') {
 if (typeof window !== 'undefined' && window.location.protocol !== 'file:' && 'serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
     registerSW({
-      immediate: true,
+      immediate: false,
+      onNeedRefresh() {
+        // Never force-reload mid-session on iOS PWA (user gets new version cleanly on next cold open)
+      },
       onRegisterError(error) {
         console.warn('PWA SW registration skipped:', error);
       },

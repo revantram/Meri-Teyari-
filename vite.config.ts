@@ -17,7 +17,7 @@ export default defineConfig(({ command }) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         injectRegister: false,
         manifestFilename: 'manifest.json',
         includeAssets: [
@@ -63,19 +63,18 @@ export default defineConfig(({ command }) => {
         },
         workbox: {
           cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
+          clientsClaim: false,
+          skipWaiting: false,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: [
             '**/*.{html,css,ico,png,svg,woff,woff2}',
             'assets/*.js',
             'app.js',
             'ios_pdf_engine.js',
-            'parser.js',
             'notes_module.js',
             'special_info_seed.js',
           ],
-          globIgnores: ['**/initial_data.js', '**/notes/**', '**/bundles/**'],
+          globIgnores: ['**/initial_data.js', '**/parser.js', '**/notes/**', '**/bundles/**'],
           ignoreURLParametersMatching: [/^v$/],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//, /\/[^/?]+\.[^/?]+$/],

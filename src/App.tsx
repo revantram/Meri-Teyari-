@@ -402,16 +402,26 @@ function CloudWorkspaceHub() {
       }
     };
 
+    const isStudyingNow = () =>
+      Boolean(
+        document.querySelector('#view-workspace.active') ||
+        document.body.classList.contains('notes-reader-active') ||
+        document.body.classList.contains('special-info-reader-active')
+      );
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !isStudyingNow()) {
         void syncOnResumeOrOnline();
       }
     };
     const handleOnline = () => {
-      void syncOnResumeOrOnline();
+      if (!isStudyingNow()) {
+        void syncOnResumeOrOnline();
+      }
     };
     const handleFocus = () => {
-      void syncOnResumeOrOnline();
+      if (!isStudyingNow()) {
+        void syncOnResumeOrOnline();
+      }
     };
 
     document.addEventListener('visibilitychange', handleVisibility);

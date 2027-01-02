@@ -48,8 +48,8 @@
   const DEFAULT_GEMINI_KEY = "";
 
   // Unified App Version & Admin Verification Constants
-  const APP_VERSION = '7.4.67';
-  const APP_BUILD_CODE = 74670;
+  const APP_VERSION = '7.4.68';
+  const APP_BUILD_CODE = 74680;
 
   // Reopen-only smart question ordering state:
   // _sessionPriorSolvedIds holds IDs solved BEFORE this app launch (moved to bottom on reopen).
@@ -4516,9 +4516,14 @@ async function downloadAllSelectedBundles() {
       });
     }
 
-    // Auto-sync Current Affairs whenever user returns/switches back to the application
+    // Auto-sync Current Affairs whenever user returns/switches back to the application (skip mid-quiz/mid-read!)
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      if (
+        document.visibilityState === 'visible' &&
+        !document.getElementById('view-workspace')?.classList.contains('active') &&
+        !document.body.classList.contains('notes-reader-active') &&
+        !document.body.classList.contains('special-info-reader-active')
+      ) {
         autoSyncCurrentAffairsInBackground();
       }
     });
