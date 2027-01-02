@@ -17,7 +17,7 @@
         "छने हुए रक्त का संग्रहण"
       ],
       "correct_index": 2,
-      "note": "किडनी के Nephrons में"
+      "note": "किडनी के Nephrons में\nमूत्र का निर्माण किडनी के Nephrons में होता है।\nमूत्र का संग्रहण मूत्राशय (Urinary bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q2",
@@ -45,7 +45,7 @@
         "वृषण की Seminiferous tubules में"
       ],
       "correct_index": 3,
-      "note": "वृषण की Seminiferous tubules में"
+      "note": "वृषण की Seminiferous tubules में\nशुक्राणु का निर्माण वृषण की Seminiferous tubules में होता है।\nशुक्राणु का संग्रहण Epididymis में होता है।"
     },
     {
       "id": "PHYS_CH8_Q4",
@@ -73,7 +73,7 @@
         "नलिका के द्वारा अंगों तक"
       ],
       "correct_index": 2,
-      "note": "Liver की Hepatocytes में"
+      "note": "Liver की Hepatocytes में\nपित्त (Bile) का निर्माण Liver की Hepatocytes में होता है।\nपित्त (Bile) का संग्रहण पित्ताशय (Gall bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q6",
@@ -87,7 +87,7 @@
         "पित्ताशय (Gall bladder) में"
       ],
       "correct_index": 3,
-      "note": "पित्ताशय (Gall bladder) में"
+      "note": "पित्ताशय (Gall bladder) में\nपित्त (Bile) का निर्माण Liver की Hepatocytes में होता है।\nपित्त (Bile) का संग्रहण पित्ताशय (Gall bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q7",
@@ -101,7 +101,7 @@
         "सीधे रक्त में"
       ],
       "correct_index": 0,
-      "note": "हाइपोथैलेमस में"
+      "note": "हाइपोथैलेमस में\nOxytocin एवं ADH हॉर्मोन का निर्माण हाइपोथैलेमस में होता है।\nGall bladder घोड़ा एवं ऊँट में अनुपस्थित होता है।\nGall bladder अनुपस्थित होने पर हाँ, क्योंकि Liver उपस्थित होता है पित्त (Bile) का निर्माण होता है।\nमूत्राशय पोल्ट्री में अनुपस्थित होता है।"
     },
     {
       "id": "PHYS_CH8_Q8",
@@ -115,7 +115,7 @@
         "पीयूष ग्रंथि का पश्च भाग"
       ],
       "correct_index": 3,
-      "note": "पीयूष ग्रंथि का पश्च भाग"
+      "note": "पीयूष ग्रंथि का पश्च भाग\nOxytocin एवं ADH हॉर्मोन का निर्माण हाइपोथैलेमस में होता है।\nGall bladder घोड़ा एवं ऊँट में अनुपस्थित होता है।\nGall bladder अनुपस्थित होने पर हाँ, क्योंकि Liver उपस्थित होता है पित्त (Bile) का निर्माण होता है।\nमूत्राशय पोल्ट्री में अनुपस्थित होता है।"
     },
     {
       "id": "PHYS_CH8_Q9",
@@ -143,7 +143,7 @@
         "हाँ, क्योंकि Liver उपस्थित होता है"
       ],
       "correct_index": 3,
-      "note": "हाँ, क्योंकि Liver उपस्थित होता है"
+      "note": "हाँ, क्योंकि Liver उपस्थित होता है\nपित्त (Bile) का निर्माण Liver की Hepatocytes में होता है।\nपित्त (Bile) का संग्रहण पित्ताशय (Gall bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q11",
@@ -171,7 +171,7 @@
         "नहीं, क्योंकि Kidney केवल मूत्र का संग्रहण करती है"
       ],
       "correct_index": 2,
-      "note": "सही उत्तर: हाँ, क्योंकि Kidney पाई जाती है। मूत्र का निर्माण Kidney के Nephrons में होता है और मूत्राशय में उसका संग्रहण होता है; पोल्ट्री में मूत्राशय अनुपस्थित होता है।"
+      "note": "सही उत्तर: हाँ, क्योंकि Kidney पाई जाती है। मूत्र का निर्माण Kidney के Nephrons में होता है और मूत्राशय में उसका संग्रहण होता है; पोल्ट्री में मूत्राशय अनुपस्थित होता है।\nमूत्र का निर्माण किडनी के Nephrons में होता है।\nमूत्र का संग्रहण मूत्राशय (Urinary bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q13",
@@ -325,7 +325,7 @@
         "मूत्र का संग्रहण"
       ],
       "correct_index": 1,
-      "note": "ग्लुकागन इंसुलिन"
+      "note": "ग्लुकागन इंसुलिन\nहॉर्मोन: रासायनिक संदेशवाहक पदार्थ\nहॉर्मोन अंतःस्त्रावी ग्रंथियों (Endocrine glands) द्वारा से स्त्रावित होते हैं।\nहॉर्मोन Target organs में पहुँचकर विशिष्ट कार्य करते हैं।\nहॉर्मोन का परिवहन/वितरण: रक्त के द्वारा Target organs तक पहुंचते हैं"
     },
     {
       "id": "PHYS_CH8_Q24",
@@ -395,7 +395,7 @@
         "रक्त के ऑस्मोटिक दबाव को बनाए रखना"
       ],
       "correct_index": 1,
-      "note": "ट्रिप्सिनोजेन काइमोट्रिप्सिनोजेन प्रोकार्बोक्सीपेप्टिडेज पैंक्रियाटिक एमाइलेज"
+      "note": "ट्रिप्सिनोजेन काइमोट्रिप्सिनोजेन प्रोकार्बोक्सीपेप्टिडेज पैंक्रियाटिक एमाइलेज\nएंजाइम: जैव-उत्प्रेरक (Bio-catalyst)\nएंजाइम बहिःस्त्रावी ग्रंथियों (Exocrine glands) ( नलिका युक्त ) से स्त्रावित होते हैं।\nएंजाइम जैव अभिक्रिया (Biological reaction) की दर को तेज करते हैं कार्य करते हैं।\nहाँ सभी एंजाइम प्रोटीन होते हैं।"
     },
     {
       "id": "PHYS_CH8_Q29",
@@ -479,7 +479,7 @@
         "Bowman's capsule"
       ],
       "correct_index": 2,
-      "note": "दोनों किडनी के ऊपर"
+      "note": "दोनों किडनी के ऊपर\n(Adrenal Glands)\nएड्रीनल ग्रंथियाँ दोनों किडनी के ऊपर पाई जाती हैं।\nएड्रीनल ग्रंथियों का आकार: त्रिभुजाकार\nएड्रीनल ग्रंथियों (अन्य नाम): Supra-renal Glands"
     },
     {
       "id": "PHYS_CH8_Q35",
@@ -535,7 +535,7 @@
         "Stomach & Duodenum (G-cells)"
       ],
       "correct_index": 1,
-      "note": "Aldosterone Cortisol Androgens"
+      "note": "Aldosterone Cortisol Androgens\nहॉर्मोन: रासायनिक संदेशवाहक पदार्थ\nहॉर्मोन अंतःस्त्रावी ग्रंथियों (Endocrine glands) द्वारा से स्त्रावित होते हैं।\nहॉर्मोन Target organs में पहुँचकर विशिष्ट कार्य करते हैं।\nहॉर्मोन का परिवहन/वितरण: रक्त के द्वारा Target organs तक पहुंचते हैं"
     },
     {
       "id": "PHYS_CH8_Q39",
@@ -549,7 +549,7 @@
         "Epinephrine Norepinephrine"
       ],
       "correct_index": 3,
-      "note": "Epinephrine Norepinephrine"
+      "note": "Epinephrine Norepinephrine\nAdrenal medulla से Epinephrine, Norepinephrine, Dopaminel हार्मोन निकलते हैं।\nएड्रीनल ग्रंथि को '4S' gland ( 4S ), 1. Sugar Metabolism, 2. Salt Retention, 3. Sex Hormone, 4. Source of Energy कहा जाता है।"
     },
     {
       "id": "PHYS_CH8_Q40",
@@ -577,7 +577,7 @@
         "13 मुख्य कारक"
       ],
       "correct_index": 1,
-      "note": "(3F) Fright/डर, Fight/लड़ना,"
+      "note": "(3F) Fright/डर, Fight/लड़ना,\nEpinephrine (Adrenaline) हॉर्मोन को '3F' hormone (3F), Fright/डर,, Fight/लड़ना,, Flight/भागना कहा जाता है।\n\"Milk Holding Up” हार्मोन Epinephrine कहा जाता है।"
     },
     {
       "id": "PHYS_CH8_Q42",
@@ -605,7 +605,7 @@
         "DCT से Na⁺ का पुन: अवशोषण एवं K⁺ का स्त्रवण"
       ],
       "correct_index": 0,
-      "note": "किडनी की संरचनात्मक एवं क्रियात्मक इकाई"
+      "note": "किडनी की संरचनात्मक एवं क्रियात्मक इकाई\nनेफ्रॉन के मुख्य भाग 1. Malpighian Corpuscle, 2. Bowman's Capsule, 3. Glomerulus ×, 4. Loop of Henle, 5. Collecting Duct × हैं।\nनेफ्रॉन का भाग नहीं होते है: Glomerulus, Collecting Duct"
     },
     {
       "id": "PHYS_CH8_Q44",
@@ -633,7 +633,7 @@
         "Proximal Convoluted Tubule"
       ],
       "correct_index": 2,
-      "note": "Glomerulus Collecting Duct"
+      "note": "Glomerulus Collecting Duct\nनेफ्रॉन: किडनी की संरचनात्मक एवं क्रियात्मक इकाई\nनेफ्रॉन के मुख्य भाग 1. Malpighian Corpuscle, 2. Bowman's Capsule, 3. Glomerulus ×, 4. Loop of Henle, 5. Collecting Duct × हैं।"
     },
     {
       "id": "PHYS_CH8_Q46",
@@ -689,7 +689,7 @@
         "हंसिया के आकार का"
       ],
       "correct_index": 0,
-      "note": "U-आकार का"
+      "note": "U-आकार का\nLoop of Henle का आकार: U-आकार का\nLoop of Henle का मूत्र को सांद्रित करना कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q50",
@@ -703,7 +703,7 @@
         "Blood Pressure को नियंत्रित करना"
       ],
       "correct_index": 1,
-      "note": "मूत्र को सांद्रित करना"
+      "note": "मूत्र को सांद्रित करना\nLoop of Henle का आकार: U-आकार का\nLoop of Henle का मूत्र को सांद्रित करना कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q51",
@@ -717,7 +717,7 @@
         "Urine (मूत्र) में"
       ],
       "correct_index": 0,
-      "note": "मूत्र का संग्रहण"
+      "note": "मूत्र का संग्रहण\nCollecting duct का मूत्र का संग्रहण कार्य है।\nAfferent Arteriole रक्त को Glomerulus में लाती है करती है।\nEfferent Arteriole रक्त को Glomerulus से ले जाती है करती है।\nCortex में Malpighian Corpuscle, PCT, DCT पाया जाता है।"
     },
     {
       "id": "PHYS_CH8_Q52",
@@ -815,7 +815,7 @@
         "रक्त का छनन"
       ],
       "correct_index": 2,
-      "note": "दो 1. Cortical Nephron 2. Juxta-medullary Nephron"
+      "note": "दो 1. Cortical Nephron 2. Juxta-medullary Nephron\nनेफ्रॉन: किडनी की संरचनात्मक एवं क्रियात्मक इकाई\nनेफ्रॉन के मुख्य भाग 1. Malpighian Corpuscle, 2. Bowman's Capsule, 3. Glomerulus ×, 4. Loop of Henle, 5. Collecting Duct × हैं।\nनेफ्रॉन का भाग नहीं होते है: Glomerulus, Collecting Duct"
     },
     {
       "id": "PHYS_CH8_Q59",
@@ -829,7 +829,7 @@
         "Urine (मूत्र) में"
       ],
       "correct_index": 0,
-      "note": "Kidney के Cortex में"
+      "note": "Kidney के Cortex में\nCortical Nephron Kidney के Cortex में स्थित होते हैं।\nCortical nephron, कुल नेफ्रॉन का 85% होता है।\nCortical nephron का पुन: अवशोषण एवं स्त्रवण कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q60",
@@ -843,7 +843,7 @@
         "45%"
       ],
       "correct_index": 1,
-      "note": "85%"
+      "note": "85%\nCortical Nephron Kidney के Cortex में स्थित होते हैं।\nCortical nephron, कुल नेफ्रॉन का 85% होता है।\nCortical nephron का पुन: अवशोषण एवं स्त्रवण कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q61",
@@ -857,7 +857,7 @@
         "पुन: अवशोषण एवं स्त्रवण"
       ],
       "correct_index": 3,
-      "note": "पुन: अवशोषण एवं स्त्रवण"
+      "note": "पुन: अवशोषण एवं स्त्रवण\nCortical Nephron Kidney के Cortex में स्थित होते हैं।\nCortical nephron, कुल नेफ्रॉन का 85% होता है।\nCortical nephron का पुन: अवशोषण एवं स्त्रवण कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q62",
@@ -871,7 +871,7 @@
         "Kidney के Medulla भाग में"
       ],
       "correct_index": 3,
-      "note": "Kidney के Medulla भाग में"
+      "note": "Kidney के Medulla भाग में\nJuxta-medullary Nephron Kidney के Medulla भाग में स्थित होते हैं।\nमूत्र का pH मान: 6 (अम्लीय)\nमूत्र का रंग पीला यूरोक्रोम के कारण होता है।\nनेफ्रॉन में पुन: अवशोषण एवं स्त्रवण"
     },
     {
       "id": "PHYS_CH8_Q63",
@@ -885,7 +885,7 @@
         "15%"
       ],
       "correct_index": 3,
-      "note": "15%"
+      "note": "15%\nJuxta-medullary Nephron Kidney के Medulla भाग में स्थित होते हैं।\nमूत्र का pH मान: 6 (अम्लीय)\nमूत्र का रंग पीला यूरोक्रोम के कारण होता है।\nनेफ्रॉन में पुन: अवशोषण एवं स्त्रवण"
     },
     {
       "id": "PHYS_CH8_Q64",
@@ -899,7 +899,7 @@
         "Biliverdin (हरा)"
       ],
       "correct_index": 0,
-      "note": "Urine की सांद्रता को बढ़ाना"
+      "note": "Urine की सांद्रता को बढ़ाना\nJuxta-medullary Nephron Kidney के Medulla भाग में स्थित होते हैं।\nमूत्र का pH मान: 6 (अम्लीय)\nमूत्र का रंग पीला यूरोक्रोम के कारण होता है।\nनेफ्रॉन में पुन: अवशोषण एवं स्त्रवण"
     },
     {
       "id": "PHYS_CH8_Q65",
@@ -941,7 +941,7 @@
         "Biliverdin And Bilirubin"
       ],
       "correct_index": 1,
-      "note": "PCT (Proximal Convoluted Tubule)"
+      "note": "PCT (Proximal Convoluted Tubule)\nGlucose एवं Galactose का अवशोषण: Active transport द्वारा\nFructose का अवशोषण: Facilitated diffusion द्वारा\nActive transport: ऊर्जा का उपयोग करके अणुओं का परिवहन\nFacilitated diffusion: बिना ऊर्जा के अणुओं का परिवहन"
     },
     {
       "id": "PHYS_CH8_Q68",
@@ -955,7 +955,7 @@
         "PCT, DCT Collecting duct नेफ्रॉन पर कार्य करने वाले मुख्य हॉर्मोन"
       ],
       "correct_index": 3,
-      "note": "PCT, DCT Collecting duct नेफ्रॉन पर कार्य करने वाले मुख्य हॉर्मोन"
+      "note": "PCT, DCT Collecting duct नेफ्रॉन पर कार्य करने वाले मुख्य हॉर्मोन\nGlucose एवं Galactose का अवशोषण: Active transport द्वारा\nFructose का अवशोषण: Facilitated diffusion द्वारा\nActive transport: ऊर्जा का उपयोग करके अणुओं का परिवहन\nFacilitated diffusion: बिना ऊर्जा के अणुओं का परिवहन"
     },
     {
       "id": "PHYS_CH8_Q69",
@@ -969,7 +969,7 @@
         "PCT एवं DCT के चारों ओर पायी जाने वाली रक्त वाहिनियों का जाल"
       ],
       "correct_index": 1,
-      "note": "Adrenal ग्रंथि के Cortex भाग से"
+      "note": "Adrenal ग्रंथि के Cortex भाग से\nAldosterone हॉर्मोन Adrenal ग्रंथि के Cortex भाग से स्त्रावित होता है।\nAldosterone का DCT से Na⁺ का पुन: अवशोषण एवं K⁺ का स्त्रवण कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q70",
@@ -983,7 +983,7 @@
         "रक्त में ग्लूकोज की मात्रा को कम करता है"
       ],
       "correct_index": 0,
-      "note": "DCT से Na⁺ का पुन: अवशोषण एवं K⁺ का स्त्रवण"
+      "note": "DCT से Na⁺ का पुन: अवशोषण एवं K⁺ का स्त्रवण\nAldosterone हॉर्मोन Adrenal ग्रंथि के Cortex भाग से स्त्रावित होता है।\nAldosterone का DCT से Na⁺ का पुन: अवशोषण एवं K⁺ का स्त्रवण कार्य है।"
     },
     {
       "id": "PHYS_CH8_Q71",
@@ -1025,7 +1025,7 @@
         "मूत्र को सांद्रित करना"
       ],
       "correct_index": 1,
-      "note": "Collecting duct से पानी का पुन: अवशोषण कराना"
+      "note": "Collecting duct से पानी का पुन: अवशोषण कराना\nCollecting duct का मूत्र का संग्रहण कार्य है।\nAfferent Arteriole रक्त को Glomerulus में लाती है करती है।\nEfferent Arteriole रक्त को Glomerulus से ले जाती है करती है।\nCortex में Malpighian Corpuscle, PCT, DCT पाया जाता है।"
     },
     {
       "id": "PHYS_CH8_Q74",
@@ -1039,7 +1039,7 @@
         "आमाशय का pH अम्लीय होने के कारण तथा वसा का इमल्सीफिकेशन न होने के कारण"
       ],
       "correct_index": 1,
-      "note": "ADH PCT में किसका पुन: अवशोषण होता है। H₂O Glucose Amino acids Fatty acids Nutrients"
+      "note": "ADH PCT में किसका पुन: अवशोषण होता है। H₂O Glucose Amino acids Fatty acids Nutrients\nहॉर्मोन: रासायनिक संदेशवाहक पदार्थ\nहॉर्मोन अंतःस्त्रावी ग्रंथियों (Endocrine glands) द्वारा से स्त्रावित होते हैं।\nहॉर्मोन Target organs में पहुँचकर विशिष्ट कार्य करते हैं।\nहॉर्मोन का परिवहन/वितरण: रक्त के द्वारा Target organs तक पहुंचते हैं"
     },
     {
       "id": "PHYS_CH8_Q75",
@@ -1095,7 +1095,7 @@
         "रक्त को Glomerulus से ले जाती है"
       ],
       "correct_index": 0,
-      "note": "एड्रीनल ग्रंथि के कॉर्टेक्स भाग से"
+      "note": "एड्रीनल ग्रंथि के कॉर्टेक्स भाग से\nहॉर्मोन: रासायनिक संदेशवाहक पदार्थ\nहॉर्मोन अंतःस्त्रावी ग्रंथियों (Endocrine glands) द्वारा से स्त्रावित होते हैं।\nहॉर्मोन Target organs में पहुँचकर विशिष्ट कार्य करते हैं।\nहॉर्मोन का परिवहन/वितरण: रक्त के द्वारा Target organs तक पहुंचते हैं"
     },
     {
       "id": "PHYS_CH8_Q79",
@@ -1137,7 +1137,7 @@
         "रक्त में ग्लूकोज की मात्रा को बढ़ाता है"
       ],
       "correct_index": 0,
-      "note": "DCT एवं Afferent arterioles के जंक्शन पर"
+      "note": "DCT एवं Afferent arterioles के जंक्शन पर\nJG apparatus DCT एवं Afferent arterioles के जंक्शन पर पाया जाता है।\nJG apparatus का मुख्य कार्य: Blood Pressure को नियंत्रित करना"
     },
     {
       "id": "PHYS_CH8_Q82",
@@ -1151,7 +1151,7 @@
         "कार्बन डाइऑक्साइड के परिवहन में मदद करना"
       ],
       "correct_index": 2,
-      "note": "Blood Pressure को नियंत्रित करना"
+      "note": "Blood Pressure को नियंत्रित करना\nJG apparatus DCT एवं Afferent arterioles के जंक्शन पर पाया जाता है।"
     },
     {
       "id": "PHYS_CH8_Q83",
@@ -1165,7 +1165,7 @@
         "Glomerulus Collecting Duct"
       ],
       "correct_index": 2,
-      "note": "Heme"
+      "note": "Heme\nहीमोग्लोबिन RBC में पाया जाता है।\nहीमोग्लोबिन का मुख्य कार्य: ऑक्सीजन का परिवहन\nहीमोग्लोबिन में: 4 हीम समूह और 4 ग्लोबिन इकाइयाँ\nहीम समूह में: आयरन (Fe)"
     },
     {
       "id": "PHYS_CH8_Q84",
@@ -1319,7 +1319,7 @@
         "Aldosterone Cortisol Androgens"
       ],
       "correct_index": 1,
-      "note": "Biliverdin And Bilirubin"
+      "note": "Biliverdin And Bilirubin\nपित्त (Bile) का निर्माण Liver की Hepatocytes में होता है।\nपित्त (Bile) का संग्रहण पित्ताशय (Gall bladder) में होता है।"
     },
     {
       "id": "PHYS_CH8_Q95",
@@ -1361,7 +1361,7 @@
         "जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है"
       ],
       "correct_index": 3,
-      "note": "जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है"
+      "note": "जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है\nपीलिया जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है होता है।\nपीलिया में आँखों एवं त्वचा का रंग पीला हो जाता है।"
     },
     {
       "id": "PHYS_CH8_Q98",
@@ -1375,7 +1375,7 @@
         "पीला"
       ],
       "correct_index": 3,
-      "note": "सही उत्तर: पीला। रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक होने पर पीलिया होता है और आँखों व त्वचा का रंग पीला हो जाता है।"
+      "note": "सही उत्तर: पीला। रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक होने पर पीलिया होता है और आँखों व त्वचा का रंग पीला हो जाता है।\nपीलिया जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है होता है।\nपीलिया में आँखों एवं त्वचा का रंग पीला हो जाता है।"
     },
     {
       "id": "PHYS_CH8_Q99",
@@ -1487,7 +1487,7 @@
         "अम्लीय"
       ],
       "correct_index": 2,
-      "note": "बिलीरुबिन"
+      "note": "बिलीरुबिन\nपीलिया जब रक्त में बिलीरुबिन की मात्रा सामान्य से अधिक हो जाती है होता है।\nपीलिया में आँखों एवं त्वचा का रंग पीला हो जाता है।"
     },
     {
       "id": "PHYS_CH8_Q107",
@@ -1585,7 +1585,7 @@
         "श्वसन दर का सामान्य स्तर"
       ],
       "correct_index": 2,
-      "note": "नोट्स: RAAS रक्तचाप व रक्त आयतन नियंत्रित करता है।"
+      "note": "नोट्स: RAAS रक्तचाप व रक्त आयतन नियंत्रित करता है।\nRAAS शरीर में Blood pressure एवं Blood volume नियंत्रित करता है।\nRAAS में मुख्य भूमिका किडनी निभाता है।\nएल्डोस्टेरोन हॉर्मोन एड्रीनल ग्रंथि के कॉर्टेक्स भाग से स्त्रावित होता है।"
     },
     {
       "id": "PHYS_CH_8_NEW_6",

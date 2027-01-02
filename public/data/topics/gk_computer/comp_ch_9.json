@@ -73,7 +73,7 @@
         "Control Disc-Recordable Write"
       ],
       "correct_index": 2,
-      "note": "नोट: CD-ROM = Compact Disc Read-Only Memory; CD-R = Compact Disc-Recordable (केवल एक बार रिकॉर्ड); CD-RW = Compact Disc-ReWritable (बार-बार मिटाकर लिखना)। पुनः लिखने योग्य डिस्क"
+      "note": "नोट: CD-ROM = Compact Disc Read-Only Memory; CD-R = Compact Disc-Recordable (केवल एक बार रिकॉर्ड); CD-RW = Compact Disc-ReWritable (बार-बार मिटाकर लिखना)। पुनः लिखने योग्य डिस्क\nइसमें डेटा को पढ़ने और लिखने के लिए लेजर बीम का उपयोग किया जाता है।\nकॉम्पैक्ट डिस्क (CD):\nडिजिटल ऑडियो/वीडियो और डेटा स्टोर करने के लिए सबसे लोकप्रिय और सस्ता माध्यम।\nक्षमता: लगभग 700 MB।"
     },
     {
       "id": "COMP_9_23",
@@ -226,7 +226,7 @@
         "Program Operating System Test"
       ],
       "correct_index": 2,
-      "note": "कंप्यूटर ऑन होते ही BIOS द्वारा हार्डवेयर की प्रारंभिक जांच करने हेतु POST टेस्ट चलाया जाता है।",
+      "note": "कंप्यूटर ऑन होते ही BIOS द्वारा हार्डवेयर की प्रारंभिक जांच करने हेतु POST टेस्ट चलाया जाता है।\nकंप्यूटर की मुख्य मेमोरी (RAM) में ऑपरेटिंग सिस्टम को लोड करने की प्रक्रिया को बूटिंग कहा जाता है।\nकोल्ड बूटिंग (Cold Booting): कंप्यूटर को स्विच ऑफ अवस्था से ऑन करना।\nवार्म बूटिंग (Warm Booting): चालू कंप्यूटर को कीबोर्ड के (Alt+Ctrl+Del) बटन या रीसेट बटन से री-स्टार्ट करना।\nBIOS/फर्मवेयर: बूटिंग निर्देश ROM (रीड-ओनली मेमोरी) में सुरक्षित होते हैं।",
       "question": "कंप्यूटर बूटिंग के समय होने वाली प्रक्रिया POST का पूरा नाम क्या है?"
     },
     {
@@ -314,7 +314,7 @@
         "Primary Central Board"
       ],
       "correct_index": 0,
-      "note": "मदरबोर्ड और अन्य इलेक्ट्रॉनिक परिपथ PCB पर ही मुद्रित होते हैं।",
+      "note": "मदरबोर्ड और अन्य इलेक्ट्रॉनिक परिपथ PCB पर ही मुद्रित होते हैं।\nपरिचय: इसका उपयोग कंप्यूटर में मौजूद सॉफ्ट कॉपी (Soft Copy) को कागज पर हार्ड कॉपी (Hard Copy) के रूप में छापने के लिए किया जाता है।\nResolution: प्रिंटर कितनी साफ छपाई करेगा, यह उसके रिजॉल्यूशन पर निर्भर करता है। इसे DPI (Dots Per Inch) में मापा जाता है।\nSpeed: प्रिंटर की गति को PPM (Pages Per Minute) में मापा जाता है। पुराने प्रिंटर को CPS (Characters Per Second) में मापा जाता था।\nCartridge: इंकजेट प्रिंटर में इस्तेमाल होने वाली स्याही की बोतल।",
       "question": "प्रिंटर व इलेक्ट्रॉनिक सर्किट बोर्ड के संदर्भ में PCB का पूरा नाम क्या है?"
     },
     {
@@ -999,7 +999,7 @@
         "Hyper Transfer Markup Language"
       ],
       "correct_index": 1,
-      "note": "HTML: Hyper Text Markup Language।"
+      "note": "HTML: Hyper Text Markup Language।\nपूरा नाम: Hypertext Markup Language।\nइसका प्रयोग वेबसाइट बनाने के लिए किया जाता है।"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_74",
@@ -1223,7 +1223,7 @@
         "Sectors Per Track"
       ],
       "correct_index": 1,
-      "note": "MS Office: Microsoft Office।"
+      "note": "MS Office: Microsoft Office।\n.xlr - Works Spreadsheet (वर्क्स स्प्रेडशीट)\n.xls - Excel Spreadsheet (एक्सेल स्प्रेडशीट)\n.xlsx - Microsoft Excel Open XML Spreadsheet\n.accdb - Access 2007 Database File"
     },
     {
       "id": "COMP_LINE_COMP_CH_9_90",

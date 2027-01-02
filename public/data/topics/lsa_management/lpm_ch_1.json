@@ -59,7 +59,7 @@
         "ओविस (Ovis)"
       ],
       "correct_index": 1,
-      "note": "भैंस (Buffalo) — वंश (Genus): बुबालस (Bubalus)"
+      "note": "भैंस (Buffalo) — वंश (Genus): बुबालस (Bubalus)\nपरिवार (Family): बोविडी (Bovidae)\nजाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
     },
     {
       "id": "LPM_CH1_Q7",
@@ -73,7 +73,7 @@
         "बुबालस बुबालिस (Bubalus bubalis)"
       ],
       "correct_index": 3,
-      "note": "भैंस (Buffalo) — जाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
+      "note": "भैंस (Buffalo) — जाति (Species): बुबालस बुबालिस (Bubalus bubalis)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): बुबालस (Bubalus)"
     },
     {
       "id": "LPM_CH1_Q8",
@@ -87,7 +87,7 @@
         "बोस टॉरस (Bos taurus)"
       ],
       "correct_index": 0,
-      "note": "बकरी (Goat) — जाति (Species): कैपरा हिरकस (Capra hircus)"
+      "note": "बकरी (Goat) — जाति (Species): कैपरा हिरकस (Capra hircus)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): कैपरा (Capra)"
     },
     {
       "id": "LPM_CH1_Q9",
@@ -101,7 +101,7 @@
         "सूस (Sus)"
       ],
       "correct_index": 2,
-      "note": "भेड़ (Sheep) — वंश (Genus): ओविस (Ovis)"
+      "note": "भेड़ (Sheep) — वंश (Genus): ओविस (Ovis)\nपरिवार (Family): बोविडी (Bovidae)\nजाति (Species): ओविस एरीज (Ovis aries)"
     },
     {
       "id": "LPM_CH1_Q10",
@@ -129,7 +129,7 @@
         "बोस (Bos)"
       ],
       "correct_index": 1,
-      "note": "घोड़ा (Horse) — वंश (Genus): इक्वस (Equus)"
+      "note": "घोड़ा (Horse) — वंश (Genus): इक्वस (Equus)\nपरिवार (Family): इक्विडी (Equidae)\nऑर्डर (Order): पेरिसोडैक्टाइला (Perissodactyla) (नोट: यह विषम-उंगली वाले खुरदार पशु हैं)\nE. caballus (पालतू घोड़ा - 64 गुणसूत्र)\nE. przewalski (जंगली घोड़ा - 66 गुणसूत्र)"
     },
     {
       "id": "LPM_CH1_Q12",
@@ -185,7 +185,7 @@
         "E. caballus (पालतू घोड़ा) / E. przewalski (जंगली घोड़ा)"
       ],
       "correct_index": 0,
-      "note": "सुअर (Pig) — जाति (Species): Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus"
+      "note": "सुअर (Pig) — जाति (Species): Sus domesticus (पालतू) / Sus scrofa (जंगली) / Sus vittatus\nपरिवार (Family): सुइडी (Suidae)\nवंश (Genus): सूस (Sus)"
     },
     {
       "id": "LPM_CH1_Q16",
@@ -199,7 +199,7 @@
         "शेवेलिन (Chevaline)"
       ],
       "correct_index": 1,
-      "note": "जानवर का नाम: बकरी | मांस का तकनीकी नाम: शेवॉन (Chevon)"
+      "note": "जानवर का नाम: बकरी | मांस का तकनीकी नाम: शेवॉन (Chevon)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): कैपरा (Capra)\nजाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
       "id": "LPM_CH1_Q17",
@@ -213,7 +213,7 @@
         "गेम (Game)"
       ],
       "correct_index": 0,
-      "note": "जानवर का नाम: भेड़ | मांस का तकनीकी नाम: मटन (Mutton)"
+      "note": "जानवर का नाम: भेड़ | मांस का तकनीकी नाम: मटन (Mutton)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): ओविस (Ovis)\nजाति (Species): ओविस एरीज (Ovis aries)"
     },
     {
       "id": "LPM_CH1_Q18",
@@ -241,7 +241,7 @@
         "मटन (Mutton)"
       ],
       "correct_index": 0,
-      "note": "जानवर का नाम: भैंस | मांस का तकनीकी नाम: कैराबीफ / बफेन (Carabeef/Buffen)"
+      "note": "जानवर का नाम: भैंस | मांस का तकनीकी नाम: कैराबीफ / बफेन (Carabeef/Buffen)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): बुबालस (Bubalus)\nजाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
     },
     {
       "id": "LPM_CH1_Q20",
@@ -297,7 +297,7 @@
         "मटन (Mutton)"
       ],
       "correct_index": 2,
-      "note": "जानवर का नाम: घोड़ा | मांस का तकनीकी नाम: शेवेलिन (Chevaline)"
+      "note": "जानवर का नाम: घोड़ा | मांस का तकनीकी नाम: शेवेलिन (Chevaline)\nपरिवार (Family): इक्विडी (Equidae)\nऑर्डर (Order): पेरिसोडैक्टाइला (Perissodactyla) (नोट: यह विषम-उंगली वाले खुरदार पशु हैं)\nवंश (Genus): इक्वस (Equus)\nE. caballus (पालतू घोड़ा - 64 गुणसूत्र)"
     },
     {
       "id": "LPM_CH1_Q24",
@@ -311,7 +311,7 @@
         "फैरोइंग (Farrowing)"
       ],
       "correct_index": 2,
-      "note": "पशु का नाम: गाय, भैंस | प्रसव क्रिया (Parturition): काल्विंग (Calving) • समागम क्रिया (Mating): सर्विंग (Serving)"
+      "note": "पशु का नाम: गाय, भैंस | प्रसव क्रिया (Parturition): काल्विंग (Calving) • समागम क्रिया (Mating): सर्विंग (Serving)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): बुबालस (Bubalus)\nजाति (Species): बुबालस बुबालिस (Bubalus bubalis)"
     },
     {
       "id": "LPM_CH1_Q25",
@@ -339,7 +339,7 @@
         "किडिंग (Kidding)"
       ],
       "correct_index": 3,
-      "note": "पशु का नाम: बकरी | प्रसव क्रिया (Parturition): किडिंग (Kidding) • समागम क्रिया (Mating): सर्विंग (Serving)"
+      "note": "पशु का नाम: बकरी | प्रसव क्रिया (Parturition): किडिंग (Kidding) • समागम क्रिया (Mating): सर्विंग (Serving)\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): कैपरा (Capra)\nजाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
       "id": "LPM_CH1_Q27",
@@ -479,7 +479,7 @@
         "Ovis aries"
       ],
       "correct_index": 3,
-      "note": "पशु का नाम: भेड़ | वैज्ञानिक नाम: Ovis aries"
+      "note": "पशु का नाम: भेड़ | वैज्ञानिक नाम: Ovis aries\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): ओविस (Ovis)\nजाति (Species): ओविस एरीज (Ovis aries)"
     },
     {
       "id": "LPM_CH1_Q37",
@@ -493,7 +493,7 @@
         "Bos grunniens"
       ],
       "correct_index": 1,
-      "note": "पशु का नाम: बकरी | वैज्ञानिक नाम: Capra hircus"
+      "note": "पशु का नाम: बकरी | वैज्ञानिक नाम: Capra hircus\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): कैपरा (Capra)\nजाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
       "id": "LPM_CH1_Q38",
@@ -535,7 +535,7 @@
         "Canis familiaris"
       ],
       "correct_index": 1,
-      "note": "पशु का नाम: घोड़ा | वैज्ञानिक नाम: Equus caballus"
+      "note": "पशु का नाम: घोड़ा | वैज्ञानिक नाम: Equus caballus\nपरिवार (Family): इक्विडी (Equidae)\nऑर्डर (Order): पेरिसोडैक्टाइला (Perissodactyla) (नोट: यह विषम-उंगली वाले खुरदार पशु हैं)\nवंश (Genus): इक्वस (Equus)\nE. caballus (पालतू घोड़ा - 64 गुणसूत्र)"
     },
     {
       "id": "LPM_CH1_Q41",
@@ -759,7 +759,7 @@
         "ब्राउज़र (Browser)"
       ],
       "correct_index": 3,
-      "note": "पत्तियाँ चुनकर खाने वाले ब्राउज़र कहलाते हैं।"
+      "note": "पत्तियाँ चुनकर खाने वाले ब्राउज़र कहलाते हैं।\nपरिवार (Family): बोविडी (Bovidae)\nवंश (Genus): कैपरा (Capra)\nजाति (Species): कैपरा हिरकस (Capra hircus)"
     },
     {
       "id": "LPM_CH_1_NEW_8",
