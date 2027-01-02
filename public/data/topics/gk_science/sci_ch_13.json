@@ -104,20 +104,6 @@
       "note": "प्रश्न 1: सेन्ट्रल डोग्मा की अवधारणा किसने प्रस्तुत की?"
     },
     {
-      "id": "SCI_CH13_Q8",
-      "chapter_id": "sci_ch_13",
-      "topic": "न्यूक्लिक अम्ल (DNA/RNA एवं Central Dogma)",
-      "question": "सेन्ट्रल डोग्मा की अवधारणा किसने प्रस्तुत की?",
-      "options": [
-        "जेम्स वाटसन ने (1953)",
-        "फ्रांसिस क्रिक ने (1958)",
-        "टेमिन ने (1970)",
-        "बाल्टीमोर ने (1970)"
-      ],
-      "correct_index": 1,
-      "note": "उत्तर: फ्रांसिस क्रिक ने (1958)।"
-    },
-    {
       "id": "SCI_CH13_Q9",
       "chapter_id": "sci_ch_13",
       "topic": "न्यूक्लिक अम्ल (DNA/RNA एवं Central Dogma)",
@@ -214,20 +200,6 @@
       ],
       "correct_index": 0,
       "note": "प्रश्न 5: m-RNA से प्रोटीन बनने की क्रिया क्या कहलाती है?"
-    },
-    {
-      "id": "SCI_CH13_Q16",
-      "chapter_id": "sci_ch_13",
-      "topic": "न्यूक्लिक अम्ल (DNA/RNA एवं Central Dogma)",
-      "question": "m-RNA से प्रोटीन बनने की क्रिया क्या कहलाती है?",
-      "options": [
-        "रिवर्स ट्रांसक्रिप्शन (Reverse Transcription)",
-        "अनुवादन / रूपांतरण (Translation)",
-        "प्रतिकृतिकरण (Replication)",
-        "अनुलेखन (Transcription)"
-      ],
-      "correct_index": 1,
-      "note": "उत्तर: अनुवादन / रूपांतरण (Translation)।"
     },
     {
       "id": "SCI_CH_13_NEW_1",

@@ -353,20 +353,6 @@
       "note": "प्रोग्रामिंग भाषा: जिस भाषा में प्रोग्राम लिखे जाते हैं, उसे प्रोग्रामिंग भाषा कहा जाता है।"
     },
     {
-      "id": "COMP_LINE_COMP_CH_7_27",
-      "chapter_id": "comp_ch_7",
-      "topic": "अध्याय-7: प्रोग्रामिंग भाषाएं एवं कंप्यूटर पीढ़ियां",
-      "question": "BASIC का पूरा नाम क्या है?",
-      "options": [
-        "Basic All-purpose System Instruction Code",
-        "Beginner's Advanced Symbolic Instruction Code",
-        "Beginner's All-purpose Symbolic Instruction Code",
-        "Basic Application Symbolic Internal Code"
-      ],
-      "correct_index": 2,
-      "note": "पूरा नाम: Beginner's All-purpose Symbolic Instruction Code।"
-    },
-    {
       "id": "COMP_LINE_COMP_CH_7_28",
       "chapter_id": "comp_ch_7",
       "topic": "अध्याय-7: प्रोग्रामिंग भाषाएं एवं कंप्यूटर पीढ़ियां",
